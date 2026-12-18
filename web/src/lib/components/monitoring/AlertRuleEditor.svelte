@@ -1,4 +1,5 @@
 <script lang="ts">
+	import { untrack } from 'svelte';
 	import { Plus, X } from '@lucide/svelte';
 	import EditionBadge from '#lib/components/EditionBadge.svelte';
 	import Notice from '#lib/components/Notice.svelte';
@@ -76,10 +77,15 @@
 	let form = $state(initial());
 	let failure = $state('');
 	let busy = $state(false);
+	// Start over only for another rule: the alerts page refreshes its list (and hands
+	// over a new rule object) every 30 s, which must not reset the form being edited.
+	const ruleId = $derived(rule?.id);
 	$effect(() => {
-		void rule?.id;
-		form = initial();
-		failure = '';
+		void ruleId;
+		untrack(() => {
+			form = initial();
+			failure = '';
+		});
 	});
 	$effect(() => {
 		if (!form.steps?.length && channels.length)

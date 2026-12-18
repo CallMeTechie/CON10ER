@@ -1,6 +1,5 @@
 <script lang="ts">
 	import { Plus, Trash2 } from '@lucide/svelte';
-	import { untrack } from 'svelte';
 	import Modal from './Modal.svelte';
 	import Notice from './Notice.svelte';
 	import Spinner from './Spinner.svelte';
@@ -16,6 +15,7 @@
 	import { roles } from '#lib/roles.svelte.ts';
 	import { toasts } from '#lib/toast.svelte.ts';
 	import { m, roleLabel } from '#lib/i18n.ts';
+	import { onOpen } from '#lib/dialog-open.svelte.ts';
 
 	let {
 		open = $bindable(false),
@@ -71,15 +71,16 @@
 		}
 	}
 
-	$effect(() => {
-		if (!open || !provider) return;
-		const p = provider;
-		untrack(() => {
+	onOpen(
+		() => open && !!provider,
+		() => {
+			const p = provider;
+			if (!p) return;
 			rows = undefined;
 			failure = '';
 			void load(p);
-		});
-	});
+		}
+	);
 
 	function add() {
 		rows = [

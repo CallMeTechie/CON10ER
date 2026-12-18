@@ -7,6 +7,7 @@
 	import { isExternalSource } from '#lib/idp.ts';
 	import { toasts } from '#lib/toast.svelte.ts';
 	import { formatDateTime, formatRelative, m } from '#lib/i18n.ts';
+	import { onOpen } from '#lib/dialog-open.svelte.ts';
 
 	let {
 		open = $bindable(false),
@@ -27,12 +28,14 @@
 	let failure = $state('');
 	const id = $props.id();
 
-	$effect(() => {
-		if (!open) return;
-		current = group;
-		adding = '';
-		failure = '';
-	});
+	onOpen(
+		() => open,
+		() => {
+			current = group;
+			adding = '';
+			failure = '';
+		}
+	);
 
 	const memberIds = $derived(new Set(current?.members.map((x) => x.userId) ?? []));
 	const addable = $derived(candidates.filter((u) => !memberIds.has(u.id)));

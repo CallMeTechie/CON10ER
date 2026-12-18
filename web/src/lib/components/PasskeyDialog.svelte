@@ -9,6 +9,7 @@
 	import { toasts } from '#lib/toast.svelte.ts';
 	import { createCredential, webauthnErrorMessage, webauthnSupported } from '#lib/webauthn.ts';
 	import { m } from '#lib/i18n.ts';
+	import { onOpen } from '#lib/dialog-open.svelte.ts';
 
 	let {
 		open = $bindable(false),
@@ -29,12 +30,14 @@
 	const id = $props.id();
 	const supported = webauthnSupported();
 
-	$effect(() => {
-		if (!open) return;
-		name = credential?.name ?? '';
-		failure = '';
-		codes = [];
-	});
+	onOpen(
+		() => open,
+		() => {
+			name = credential?.name ?? '';
+			failure = '';
+			codes = [];
+		}
+	);
 
 	async function submit(e: SubmitEvent) {
 		e.preventDefault();

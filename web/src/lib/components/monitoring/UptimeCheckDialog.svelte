@@ -6,6 +6,7 @@
 	import { m } from '#lib/i18n.ts';
 	import type { UptimeCheck, UptimeCheckInput, UptimeSuggestion } from '#lib/monitoring.ts';
 	import { isPlatformAdmin } from '#lib/tenants.ts';
+	import { onOpen } from '#lib/dialog-open.svelte.ts';
 
 	/** Create or edit an uptime check; route domains are offered as suggestions. */
 	let {
@@ -31,34 +32,36 @@
 	let failure = $state('');
 	let busy = $state(false);
 
-	$effect(() => {
-		if (!open) return;
-		failure = '';
-		form = check
-			? {
-					name: check.name,
-					kind: check.kind,
-					target: check.target,
-					expectStatus: check.expectStatus,
-					expectBody: check.expectBody,
-					intervalSeconds: check.intervalSeconds,
-					timeoutSeconds: check.timeoutSeconds,
-					slowMs: check.slowMs,
-					tlsWarnDays: check.tlsWarnDays,
-					secondEnvironmentId: check.secondEnvironmentId,
-					allowInternal: check.allowInternal,
-					enabled: check.enabled
-				}
-			: { ...defaults };
-		if (!check) {
-			call(api.GET('/monitoring/uptime-suggestions'))
-				.then((s) => (suggestions = s))
-				.catch(() => (suggestions = []));
+	onOpen(
+		() => open,
+		() => {
+			failure = '';
+			form = check
+				? {
+						name: check.name,
+						kind: check.kind,
+						target: check.target,
+						expectStatus: check.expectStatus,
+						expectBody: check.expectBody,
+						intervalSeconds: check.intervalSeconds,
+						timeoutSeconds: check.timeoutSeconds,
+						slowMs: check.slowMs,
+						tlsWarnDays: check.tlsWarnDays,
+						secondEnvironmentId: check.secondEnvironmentId,
+						allowInternal: check.allowInternal,
+						enabled: check.enabled
+					}
+				: { ...defaults };
+			if (!check) {
+				call(api.GET('/monitoring/uptime-suggestions'))
+					.then((s) => (suggestions = s))
+					.catch(() => (suggestions = []));
+			}
+			call(api.GET('/environments'))
+				.then((list) => (agents = list.filter((e) => e.kind === 'agent')))
+				.catch(() => (agents = []));
 		}
-		call(api.GET('/environments'))
-			.then((list) => (agents = list.filter((e) => e.kind === 'agent')))
-			.catch(() => (agents = []));
-	});
+	);
 
 	function suggest(s: UptimeSuggestion) {
 		form = { ...form, name: s.name, kind: s.kind, target: s.target };

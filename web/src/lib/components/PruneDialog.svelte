@@ -6,6 +6,7 @@
 	import { session } from '#lib/session.svelte.ts';
 	import { toasts } from '#lib/toast.svelte.ts';
 	import { formatBytes, m } from '#lib/i18n.ts';
+	import { onOpen } from '#lib/dialog-open.svelte.ts';
 
 	let {
 		open = $bindable(false),
@@ -34,15 +35,17 @@
 	const canNetworks = $derived(session.can('network:manage'));
 	const canVolumes = $derived(session.can('volume:manage'));
 
-	$effect(() => {
-		if (!open) return;
-		images = preselect === 'images' && session.can('image:manage');
-		networks = preselect === 'networks' && session.can('network:manage');
-		allImages = false;
-		volumes = false;
-		failure = '';
-		result = undefined;
-	});
+	onOpen(
+		() => open,
+		() => {
+			images = preselect === 'images' && session.can('image:manage');
+			networks = preselect === 'networks' && session.can('network:manage');
+			allImages = false;
+			volumes = false;
+			failure = '';
+			result = undefined;
+		}
+	);
 
 	$effect(() => {
 		if (!images) allImages = false;

@@ -409,9 +409,13 @@
 	let envName = $state('');
 	let envValue = $state('');
 	let addingEnv = $state(false);
+	// Strings, not the service object: the model is rebuilt on every refresh of the
+	// stack page, and a new object must not overwrite the image being typed.
+	const selName = $derived(selService?.name);
+	const selImage = $derived(selService?.image);
 	$effect(() => {
-		const name = selService?.name;
-		const image = selService?.image;
+		const name = selName;
+		const image = selImage;
 		untrack(() => {
 			imageDraft = image ?? '';
 			void name;

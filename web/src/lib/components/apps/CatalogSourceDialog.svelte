@@ -6,6 +6,7 @@
 	import type { AppCatalogSource } from '#lib/apps.ts';
 	import { toasts } from '#lib/toast.svelte.ts';
 	import { m } from '#lib/i18n.ts';
+	import { onOpen } from '#lib/dialog-open.svelte.ts';
 
 	/**
 	 * Adds or changes a catalog from Git (M33, Pro): repository, branch, directory, Git
@@ -29,20 +30,22 @@
 	let failure = $state('');
 	const id = $props.id();
 
-	$effect(() => {
-		if (!open) return;
-		name = source?.name ?? '';
-		url = source?.url ?? '';
-		ref = source?.ref ?? '';
-		path = source?.path ?? '';
-		credentialId = source?.credentialId ?? '';
-		publicKey = source?.publicKey ?? '';
-		enabled = source?.enabled ?? true;
-		failure = '';
-		void call(api.GET('/git-credentials'))
-			.then((list) => (creds = list.map((c) => ({ id: c.id, name: c.name }))))
-			.catch(() => (creds = []));
-	});
+	onOpen(
+		() => open,
+		() => {
+			name = source?.name ?? '';
+			url = source?.url ?? '';
+			ref = source?.ref ?? '';
+			path = source?.path ?? '';
+			credentialId = source?.credentialId ?? '';
+			publicKey = source?.publicKey ?? '';
+			enabled = source?.enabled ?? true;
+			failure = '';
+			void call(api.GET('/git-credentials'))
+				.then((list) => (creds = list.map((c) => ({ id: c.id, name: c.name }))))
+				.catch(() => (creds = []));
+		}
+	);
 
 	async function submit(e: SubmitEvent) {
 		e.preventDefault();

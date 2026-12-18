@@ -5,6 +5,7 @@
 	import { api, call, errorMessage } from '#lib/api/client.ts';
 	import { m } from '#lib/i18n.ts';
 	import type { StatusPage, StatusPageInput, UptimeCheck } from '#lib/monitoring.ts';
+	import { onOpen } from '#lib/dialog-open.svelte.ts';
 
 	/** Create or edit a public status page: title, text, the checks shown with public names. */
 	let {
@@ -23,20 +24,22 @@
 	let failure = $state('');
 	let busy = $state(false);
 
-	$effect(() => {
-		if (!open) return;
-		failure = '';
-		form = statusPage
-			? {
-					title: statusPage.title,
-					description: statusPage.description,
-					domain: statusPage.domain,
-					stackId: statusPage.stackId,
-					entries: statusPage.entries.map((e) => ({ ...e })),
-					enabled: statusPage.enabled
-				}
-			: { title: '', description: '', entries: [], enabled: true };
-	});
+	onOpen(
+		() => open,
+		() => {
+			failure = '';
+			form = statusPage
+				? {
+						title: statusPage.title,
+						description: statusPage.description,
+						domain: statusPage.domain,
+						stackId: statusPage.stackId,
+						entries: statusPage.entries.map((e) => ({ ...e })),
+						enabled: statusPage.enabled
+					}
+				: { title: '', description: '', entries: [], enabled: true };
+		}
+	);
 
 	function toggle(c: UptimeCheck, on: boolean) {
 		form.entries = on

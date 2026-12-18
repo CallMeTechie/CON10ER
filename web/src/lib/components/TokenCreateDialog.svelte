@@ -16,6 +16,7 @@
 	} from '#lib/api/client.ts';
 	import { toasts } from '#lib/toast.svelte.ts';
 	import { m } from '#lib/i18n.ts';
+	import { onOpen } from '#lib/dialog-open.svelte.ts';
 
 	let {
 		open = $bindable(false),
@@ -60,17 +61,19 @@
 		}
 	}
 
-	$effect(() => {
-		if (!open) return;
-		name = '';
-		expiry = '90';
-		customDate = '';
-		restrict = false;
-		permissions = [];
-		failure = '';
-		created = undefined;
-		void loadCatalog();
-	});
+	onOpen(
+		() => open,
+		() => {
+			name = '';
+			expiry = '90';
+			customDate = '';
+			restrict = false;
+			permissions = [];
+			failure = '';
+			created = undefined;
+			void loadCatalog();
+		}
+	);
 
 	function expiresAt(): string | undefined {
 		if (expiry === 'never') return undefined;
