@@ -26,6 +26,7 @@ import {
 	FileText,
 	Globe,
 	KeyRound,
+	Vault,
 	LayoutGrid,
 	Layers,
 	LayoutDashboard,
@@ -308,7 +309,15 @@ export const secondaryNav: NavItem[] = [
 		countTitle: () => m.shell_bell_label({ count: approvalSummary.summary?.pendingForMe ?? 0 })
 	},
 	{ label: m.notify_nav, href: '/notifications', icon: Bell, permission: 'notification:read' },
-	{ label: m.git_nav, href: '/git-credentials', icon: KeyRound, permission: 'git:read' },
+	// Tresor (0.5.0): credentials of the tenant, Git and registry credentials included.
+	{
+		label: m.v050_title,
+		href: '/tresor',
+		icon: Vault,
+		permission: 'vault:read',
+		dot: () => (shellData.vaultAttention ?? 0) > 0,
+		dotLabel: () => m.v050_nav_dot({ count: shellData.vaultAttention ?? 0 })
+	},
 	{ label: m.hb_nav, href: '/handbook', icon: BookText, kbd: '?' }
 ];
 

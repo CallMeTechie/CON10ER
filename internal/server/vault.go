@@ -559,22 +559,31 @@ func vaultConflict(err error) error {
 
 // logVaultManage writes a management line to the usage log.
 func (h *handlers) logVaultManage(ctx context.Context, e store.VaultEntry, action, reason string) {
+	name, detail := userActor(ctx)
 	err := h.opts.Store.AddVaultUsage(ctx, store.VaultUsage{TenantID: e.TenantID, EntryID: e.ID, ActorKind: vault.ActorUser,
-		ActorName: actorName(ctx), ActorDetail: actorDisplay(ctx), Action: action, Mode: vault.ModeManage, Outcome: store.VaultOutcomeOK,
-		Reason: reason}, 0)
+		ActorName: name, ActorDetail: detail, Action: action, Mode: vault.ModeManage, Outcome: store.VaultOutcomeOK, Reason: reason}, 0)
 	if err != nil {
 		h.log.WarnContext(ctx, "vault usage log", "error", err)
 	}
 }
 
-// actorDisplay is the role-ish detail shown under the name in the usage log.
-func actorDisplay(ctx context.Context) string {
-	if p, ok := principalFrom(ctx); ok {
-		if p.User.DisplayName != "" && p.User.DisplayName != p.User.Username {
-			return p.User.DisplayName
-		}
+// userActor returns how a person appears in the usage log: display name
+// (or user name) and, below it, the role (or user name).
+func userActor(ctx context.Context) (string, string) {
+	p, ok := principalFrom(ctx)
+	if !ok {
+		return actorName(ctx), ""
 	}
-	return ""
+	name, detail := p.User.Username, ""
+	if p.User.DisplayName != "" {
+		name = p.User.DisplayName
+	}
+	if r := string(p.User.Role); r != "" {
+		detail = strings.ToUpper(r[:1]) + r[1:]
+	} else if name != p.User.Username {
+		detail = p.User.Username
+	}
+	return name, detail
 }
 
 func (h *handlers) CreateVaultEntry(ctx context.Context, req api.CreateVaultEntryRequestObject) (api.CreateVaultEntryResponseObject, error) {
@@ -854,15 +863,22 @@ func (h *handlers) RotateVaultEntry(ctx context.Context, req api.RotateVaultEntr
 		}
 		res.Restarts = append(res.Restarts, rs)
 	}
+	started := 0
+	for _, r := range res.Restarts {
+		if r.Error == nil {
+			started++
+		}
+	}
 	reason := "kein Neustart nötig"
 	switch {
 	case len(res.Restarts) > 0:
-		reason = fmt.Sprintf("%d Stack(s) neu gestartet", len(res.Restarts))
+		reason = fmt.Sprintf("%d von %d Stack(s) neu gestartet", started, len(res.Restarts))
 	case len(refs) > 0:
 		reason = "Stacks übernehmen ihn beim nächsten Neustart"
 	}
 	h.audit(ctx, auditEntry{Action: "vault.entry.rotate", ResourceType: "vault_entry", ResourceID: e.ID, ResourceName: e.Name,
-		Outcome: outcomeSuccess, Details: map[string]any{"restarted": len(res.Restarts), "stacks": len(refs), "expiresAt": e.ExpiresAt}})
+		Outcome: outcomeSuccess, Details: map[string]any{"restarted": started, "restartsFailed": len(res.Restarts) - started,
+			"stacks": len(refs), "expiresAt": e.ExpiresAt}})
 	h.logVaultManage(ctx, e, "Wert erneuert", reason)
 	if res.Entry, err = h.apiVaultEntry(ctx, e); err != nil {
 		return nil, err
@@ -1066,10 +1082,8 @@ func (h *handlers) MoveStackSecretToVault(ctx context.Context, req api.MoveStack
 		Description: &desc, Value: &value}, true, p.User.Username, now); err != nil {
 		return nil, err
 	}
-	if err := h.opts.Store.CreateVaultEntry(ctx, e); err != nil {
-		return nil, vaultConflict(err)
-	}
-	targets := []store.VaultSecretRef{{StackID: s.ID, StackName: s.Name, EnvironmentID: s.EnvironmentID, SecretName: src.Name}}
+	targets := []store.VaultSecretRef{{StackID: s.ID, StackName: s.Name, EnvironmentID: s.EnvironmentID, SecretName: src.Name,
+		UpdatedAt: src.UpdatedAt}}
 	if deref(req.Body.IncludeSameValue) && src.ValueHash != "" {
 		same, err := h.opts.Store.StackSecretsWithHash(ctx, src.ValueHash)
 		if err != nil {
@@ -1084,6 +1098,16 @@ func (h *handlers) MoveStackSecretToVault(ctx context.Context, req api.MoveStack
 				targets = append(targets, r)
 			}
 		}
+	}
+	// The value itself did not change: stacks need no restart for it.
+	e.ValueChangedAt = src.UpdatedAt
+	for _, t := range targets {
+		if t.UpdatedAt.Before(e.ValueChangedAt) {
+			e.ValueChangedAt = t.UpdatedAt
+		}
+	}
+	if err := h.opts.Store.CreateVaultEntry(ctx, e); err != nil {
+		return nil, vaultConflict(err)
 	}
 	res := api.MoveToVaultResult{}
 	for _, t := range targets {

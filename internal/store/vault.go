@@ -163,7 +163,7 @@ func (d *DB) ListVaultEntries(ctx context.Context, kinds ...string) ([]VaultEntr
 			args = append(args, k)
 		}
 	}
-	return d.queryVaultEntries(ctx, `SELECT `+vaultColumns+` FROM vault_entries WHERE 1 = 1`+cond+` ORDER BY name`, args...)
+	return d.queryVaultEntries(ctx, `SELECT `+vaultColumns+` FROM vault_entries WHERE 1 = 1`+cond+` ORDER BY lower(name), name`, args...)
 }
 
 // ListVaultEntriesForEnvironment returns the entries of a kind that belong
@@ -317,11 +317,11 @@ func (d *DB) ListVaultUsage(ctx context.Context, entryID string, limit int) ([]V
 	return out, rows.Err()
 }
 
-// CountVaultUsageSince counts the usage lines of the tenant of ctx since t.
+// CountVaultUsageSince counts the uses (not management lines) of the tenant of ctx since t.
 func (d *DB) CountVaultUsageSince(ctx context.Context, t time.Time) (int, error) {
 	cond, args := tenantCond(ctx, "tenant_id")
 	var n int
-	err := d.QueryRowContext(ctx, d.q(`SELECT COUNT(*) FROM vault_usage WHERE at >= ?`+cond), append([]any{micros(t)}, args...)...).Scan(&n)
+	err := d.QueryRowContext(ctx, d.q(`SELECT COUNT(*) FROM vault_usage WHERE mode <> 'manage' AND at >= ?`+cond), append([]any{micros(t)}, args...)...).Scan(&n)
 	return n, err
 }
 

@@ -7,6 +7,7 @@ import {
 	ACTIVITY_PARTS,
 	activityKey,
 	activityParts,
+	objectKey,
 	outcomeKind,
 	reasonId,
 	TENANT_VERBS,
@@ -71,7 +72,7 @@ assert.deepEqual(unphrased, [], 'audit actions without a phrase in src/lib/audit
 for (const a of Object.keys(ACTIVITY_PARTS))
 	assert.ok(actions.includes(a), `phrase for unknown audit action ${a}`);
 for (const [object, verb] of Object.values(ACTIVITY_PARTS)) {
-	need('v041_obj_' + object);
+	need(objectKey(object));
 	need('v041_verb_' + verb);
 	need('v041_try_' + verb);
 }

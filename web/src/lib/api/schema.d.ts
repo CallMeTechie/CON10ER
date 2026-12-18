@@ -6386,6 +6386,133 @@ export interface paths {
 		patch?: never;
 		trace?: never;
 	};
+	'/vault': {
+		parameters: {
+			query?: never;
+			header?: never;
+			path?: never;
+			cookie?: never;
+		};
+		/**
+		 * Vault entries of the active tenant with overview figures (values are never returned)
+		 * @description Needs `vault:read`.
+		 */
+		get: operations['listVault'];
+		put?: never;
+		/** Create a vault entry; the value is write-only; needs `vault:manage` */
+		post: operations['createVaultEntry'];
+		delete?: never;
+		options?: never;
+		head?: never;
+		patch?: never;
+		trace?: never;
+	};
+	'/vault/{entryId}': {
+		parameters: {
+			query?: never;
+			header?: never;
+			path: {
+				entryId: string;
+			};
+			cookie?: never;
+		};
+		/** One vault entry (never its value); needs `vault:read` */
+		get: operations['getVaultEntry'];
+		put?: never;
+		post?: never;
+		/** Delete an entry; 409 `in_use` while stack secrets refer to it, or Git sources use it unless `force`; needs `vault:manage` */
+		delete: operations['deleteVaultEntry'];
+		options?: never;
+		head?: never;
+		/** Change an entry (name, purpose, targets, AI use, expiry; a new value replaces the old one); needs `vault:manage` */
+		patch: operations['updateVaultEntry'];
+		trace?: never;
+	};
+	'/vault/{entryId}/rotate': {
+		parameters: {
+			query?: never;
+			header?: never;
+			path?: never;
+			cookie?: never;
+		};
+		get?: never;
+		put?: never;
+		/** Replace the value of an entry and optionally restart the stacks that use it (needs `vault:manage`, restarts `stack:deploy`) */
+		post: operations['rotateVaultEntry'];
+		delete?: never;
+		options?: never;
+		head?: never;
+		patch?: never;
+		trace?: never;
+	};
+	'/vault/{entryId}/usage': {
+		parameters: {
+			query?: never;
+			header?: never;
+			path?: never;
+			cookie?: never;
+		};
+		/** Usage log of an entry, newest first (who used it for what; never the value); needs `vault:read` */
+		get: operations['listVaultUsage'];
+		put?: never;
+		post?: never;
+		delete?: never;
+		options?: never;
+		head?: never;
+		patch?: never;
+		trace?: never;
+	};
+	'/vault/{entryId}/references': {
+		parameters: {
+			query?: never;
+			header?: never;
+			path?: never;
+			cookie?: never;
+		};
+		/** Where an entry is used (stack secrets, Git sources, app catalogs, image pulls); needs `vault:read` */
+		get: operations['getVaultReferences'];
+		put?: never;
+		post?: never;
+		delete?: never;
+		options?: never;
+		head?: never;
+		patch?: never;
+		trace?: never;
+	};
+	'/vault/{entryId}/test': {
+		parameters: {
+			query?: never;
+			header?: never;
+			path?: never;
+			cookie?: never;
+		};
+		get?: never;
+		put?: never;
+		/** Test the login of a registry entry with its stored value; needs `vault:manage` */
+		post: operations['testVaultEntry'];
+		delete?: never;
+		options?: never;
+		head?: never;
+		patch?: never;
+		trace?: never;
+	};
+	'/stacks/{stackId}/secrets/{name}/move-to-vault': {
+		parameters: {
+			query?: never;
+			header?: never;
+			path?: never;
+			cookie?: never;
+		};
+		get?: never;
+		put?: never;
+		/** Move the own value of a stack secret into a new vault entry (kind secret) and refer to it; other secrets of the tenant with the same value can follow. Needs `stack:write` and `vault:manage` */
+		post: operations['moveStackSecretToVault'];
+		delete?: never;
+		options?: never;
+		head?: never;
+		patch?: never;
+		trace?: never;
+	};
 }
 export type webhooks = Record<string, never>;
 export interface components {
@@ -6969,9 +7096,34 @@ export interface components {
 			/** Format: date-time */
 			updatedAt: string;
 			updatedBy?: string;
+			/** @enum {string} */
+			source: 'own' | 'vault';
+			vaultEntryId?: string;
+			/** @description Empty when the entry is gone or not visible */
+			vaultEntryName?: string;
+			vaultEntryKind?: components['schemas']['VaultKind'];
+			/** @enum {string} */
+			vaultField?: 'value' | 'username' | 'password';
+			vaultStatus?: components['schemas']['VaultStatus'];
+			vaultDaysLeft?: number;
+			/** Format: date-time */
+			vaultValueChangedAt?: string;
+			/** @description The vault value changed after the last deploy of the stack */
+			needsRestart?: boolean;
+			/** @description Services of the deployed Compose file that use the secret (with needsRestart) */
+			services?: string[];
+			/** @description Other stacks of the tenant with the same own value */
+			sameValueIn?: string[];
 		};
+		/** @description Either an own value or a reference to a vault entry (vaultEntryId; needs `vault:manage`) */
 		SetSecretRequest: {
-			value: string;
+			value?: string;
+			vaultEntryId?: string;
+			/**
+			 * @description Part of the vault entry (default value; password for user/password entries)
+			 * @enum {string}
+			 */
+			vaultField?: 'value' | 'username' | 'password';
 		};
 		SecretValue: {
 			name: string;
@@ -12770,6 +12922,219 @@ export interface components {
 			suggest: 'secret' | 'env';
 			/** @description Line of the first use in compose.yaml */
 			line: number;
+		};
+		/** @enum {string} */
+		VaultKind: 'token' | 'userpass' | 'ssh' | 'registry' | 'git' | 'secret';
+		/** @enum {string} */
+		VaultAIAccess: 'off' | 'read' | 'write';
+		/**
+		 * @description expiring: expires within the reminder window (at least 30 days); expired: past its expiry; unused: not used for 60 days and referred to nowhere
+		 * @enum {string}
+		 */
+		VaultStatus: 'ok' | 'expiring' | 'expired' | 'unused';
+		/** @description A credential of the tenant. The value is write-only and never part of any response. */
+		VaultEntry: {
+			id: string;
+			name: string;
+			kind: components['schemas']['VaultKind'];
+			/**
+			 * @description Git entries only
+			 * @enum {string}
+			 */
+			authMode?: 'https' | 'ssh';
+			username?: string;
+			hasValue: boolean;
+			/** @description SSH keys, authorized_keys format */
+			publicKey?: string;
+			fingerprint?: string;
+			knownHosts?: string;
+			/** @description Registry host (optionally with a path prefix) */
+			host?: string;
+			description?: string;
+			targets: string[];
+			aiAccess: components['schemas']['VaultAIAccess'];
+			writeNeedsApproval: boolean;
+			aiForBuiltin: boolean;
+			aiForMcp: boolean;
+			/** Format: date-time */
+			expiresAt?: string;
+			/** @description Days before expiry the reminder goes out (0 = none) */
+			remindDays: number;
+			status: components['schemas']['VaultStatus'];
+			/** @description Whole days until expiry (negative when expired) */
+			daysLeft?: number;
+			/** @description Days without use (status unused) */
+			unusedDays?: number;
+			usePulls: boolean;
+			useScans: boolean;
+			hostLabel: string[];
+			hasCa: boolean;
+			caName?: string;
+			/** Format: date-time */
+			caExpiresAt?: string;
+			/** Format: date-time */
+			lastTestAt?: string;
+			lastTestOk?: boolean;
+			lastTestMessage?: string;
+			/**
+			 * @description Taken over from the old Git or registry credentials (0.5.0)
+			 * @enum {string}
+			 */
+			origin?: 'git' | 'registry';
+			/** Format: date-time */
+			valueChangedAt: string;
+			valueChangedBy?: string;
+			/** Format: date-time */
+			lastUsedAt?: string;
+			createdBy: string;
+			/** Format: date-time */
+			createdAt: string;
+			updatedBy?: string;
+			/** Format: date-time */
+			updatedAt: string;
+			usedBy: components['schemas']['VaultUsedBy'];
+		};
+		VaultUsedBy: {
+			/** @description Names of the stacks whose secrets refer to the entry */
+			stacks: string[];
+			/** @description Names of the stacks whose Git source uses the entry */
+			gitSources: string[];
+			/** @description App catalogs fetched with the entry */
+			catalogs: number;
+			/** @description Registry entry used for image pulls or scans */
+			imagePulls: boolean;
+		};
+		/** @description Create: name, kind and value are required (a Git or SSH entry may use generateKey instead of a value). Update: only given fields change; kind cannot change. */
+		VaultEntryInput: {
+			name?: string;
+			kind?: components['schemas']['VaultKind'];
+			/** @enum {string} */
+			authMode?: 'https' | 'ssh';
+			username?: string;
+			/** @description The secret part (token, password, private key); write-only */
+			value?: string;
+			/** @description For SSH keys and Git over SSH, generate an ed25519 key pair */
+			generateKey?: boolean;
+			knownHosts?: string;
+			/** @description Registry host */
+			host?: string;
+			description?: string;
+			targets?: string[];
+			aiAccess?: components['schemas']['VaultAIAccess'];
+			writeNeedsApproval?: boolean;
+			aiForBuiltin?: boolean;
+			aiForMcp?: boolean;
+			/** Format: date-time */
+			expiresAt?: string;
+			clearExpiry?: boolean;
+			remindDays?: number;
+			usePulls?: boolean;
+			useScans?: boolean;
+			/** @description Host selector terms for registry entries (empty = all hosts) */
+			hostLabel?: string[];
+			caCert?: string;
+			caName?: string;
+			clearCa?: boolean;
+		};
+		VaultOverview: {
+			entries: components['schemas']['VaultEntry'][];
+			total: number;
+			/** @description Entries expiring soon or expired */
+			expiringCount: number;
+			nextExpiring?: {
+				name: string;
+				daysLeft: number;
+			};
+			aiCount: number;
+			aiWriteCount: number;
+			usesToday: number;
+			/** @description Entries taken over from the old Git and registry credentials */
+			takenOver: number;
+		};
+		VaultUsageLine: {
+			/** Format: int64 */
+			id: number;
+			/** Format: date-time */
+			at: string;
+			/** @enum {string} */
+			actorKind: 'user' | 'assistant' | 'mcp' | 'stack' | 'system';
+			actorName: string;
+			actorDetail?: string;
+			action: string;
+			/** @enum {string} */
+			mode: 'read' | 'write' | 'manage';
+			target?: string;
+			/** @enum {string} */
+			outcome: 'ok' | 'blocked' | 'failed';
+			reason?: string;
+			resourceType?: string;
+			resourceId?: string;
+			resourceName?: string;
+		};
+		VaultSecretRef: {
+			stackId: string;
+			stackName: string;
+			environmentId: string;
+			environmentName: string;
+			secretName: string;
+			/** @enum {string} */
+			field: 'value' | 'username' | 'password';
+			deployed: boolean;
+			/** @description At least one container of the stack runs */
+			running: boolean;
+			/** @description Services of the deployed Compose file that use the secret */
+			services: string[];
+			/** @description The value changed after the last deploy */
+			needsRestart: boolean;
+		};
+		VaultGitRef: {
+			/** @enum {string} */
+			kind: 'stack' | 'catalog';
+			id: string;
+			name: string;
+			ref?: string;
+			autoDeploy: boolean;
+			pollSeconds: number;
+		};
+		VaultReferences: {
+			secrets: components['schemas']['VaultSecretRef'][];
+			gitSources: components['schemas']['VaultGitRef'][];
+			imagePulls: boolean;
+		};
+		VaultRotateRequest: {
+			value: string;
+			/** @description New user name (user/password, registry and Git entries) */
+			username?: string;
+			/** Format: date-time */
+			expiresAt?: string;
+			clearExpiry?: boolean;
+			/** @description Stacks to recreate right away so they take the new value */
+			restartStacks?: string[];
+		};
+		VaultRestart: {
+			stackId: string;
+			stackName: string;
+			operationId?: string;
+			error?: string;
+		};
+		VaultRotateResult: {
+			entry: components['schemas']['VaultEntry'];
+			restarts: components['schemas']['VaultRestart'][];
+		};
+		MoveToVaultRequest: {
+			entryName: string;
+			description?: string;
+			/** @description Also turn the other secrets of the tenant with the same value into references */
+			includeSameValue?: boolean;
+		};
+		MoveToVaultResult: {
+			entry: components['schemas']['VaultEntry'];
+			converted: components['schemas']['VaultConvertedSecret'][];
+		};
+		VaultConvertedSecret: {
+			stackId: string;
+			stackName: string;
+			secretName: string;
 		};
 	};
 	responses: {
@@ -23133,6 +23498,241 @@ export interface operations {
 				};
 				content: {
 					'application/json': components['schemas']['StackVariable'][];
+				};
+			};
+		};
+	};
+	listVault: {
+		parameters: {
+			query?: never;
+			header?: never;
+			path?: never;
+			cookie?: never;
+		};
+		requestBody?: never;
+		responses: {
+			/** @description Entries and figures */
+			200: {
+				headers: {
+					[name: string]: unknown;
+				};
+				content: {
+					'application/json': components['schemas']['VaultOverview'];
+				};
+			};
+		};
+	};
+	createVaultEntry: {
+		parameters: {
+			query?: never;
+			header?: never;
+			path?: never;
+			cookie?: never;
+		};
+		requestBody: {
+			content: {
+				'application/json': components['schemas']['VaultEntryInput'];
+			};
+		};
+		responses: {
+			/** @description Created */
+			201: {
+				headers: {
+					[name: string]: unknown;
+				};
+				content: {
+					'application/json': components['schemas']['VaultEntry'];
+				};
+			};
+		};
+	};
+	getVaultEntry: {
+		parameters: {
+			query?: never;
+			header?: never;
+			path: {
+				entryId: string;
+			};
+			cookie?: never;
+		};
+		requestBody?: never;
+		responses: {
+			/** @description Entry */
+			200: {
+				headers: {
+					[name: string]: unknown;
+				};
+				content: {
+					'application/json': components['schemas']['VaultEntry'];
+				};
+			};
+		};
+	};
+	deleteVaultEntry: {
+		parameters: {
+			query?: {
+				force?: boolean;
+			};
+			header?: never;
+			path: {
+				entryId: string;
+			};
+			cookie?: never;
+		};
+		requestBody?: never;
+		responses: {
+			/** @description Deleted */
+			204: {
+				headers: {
+					[name: string]: unknown;
+				};
+				content?: never;
+			};
+		};
+	};
+	updateVaultEntry: {
+		parameters: {
+			query?: never;
+			header?: never;
+			path: {
+				entryId: string;
+			};
+			cookie?: never;
+		};
+		requestBody: {
+			content: {
+				'application/json': components['schemas']['VaultEntryInput'];
+			};
+		};
+		responses: {
+			/** @description Updated */
+			200: {
+				headers: {
+					[name: string]: unknown;
+				};
+				content: {
+					'application/json': components['schemas']['VaultEntry'];
+				};
+			};
+		};
+	};
+	rotateVaultEntry: {
+		parameters: {
+			query?: never;
+			header?: never;
+			path: {
+				entryId: string;
+			};
+			cookie?: never;
+		};
+		requestBody: {
+			content: {
+				'application/json': components['schemas']['VaultRotateRequest'];
+			};
+		};
+		responses: {
+			/** @description Value replaced */
+			200: {
+				headers: {
+					[name: string]: unknown;
+				};
+				content: {
+					'application/json': components['schemas']['VaultRotateResult'];
+				};
+			};
+		};
+	};
+	listVaultUsage: {
+		parameters: {
+			query?: {
+				limit?: number;
+			};
+			header?: never;
+			path: {
+				entryId: string;
+			};
+			cookie?: never;
+		};
+		requestBody?: never;
+		responses: {
+			/** @description Usage lines */
+			200: {
+				headers: {
+					[name: string]: unknown;
+				};
+				content: {
+					'application/json': components['schemas']['VaultUsageLine'][];
+				};
+			};
+		};
+	};
+	getVaultReferences: {
+		parameters: {
+			query?: never;
+			header?: never;
+			path: {
+				entryId: string;
+			};
+			cookie?: never;
+		};
+		requestBody?: never;
+		responses: {
+			/** @description References */
+			200: {
+				headers: {
+					[name: string]: unknown;
+				};
+				content: {
+					'application/json': components['schemas']['VaultReferences'];
+				};
+			};
+		};
+	};
+	testVaultEntry: {
+		parameters: {
+			query?: never;
+			header?: never;
+			path: {
+				entryId: string;
+			};
+			cookie?: never;
+		};
+		requestBody?: never;
+		responses: {
+			/** @description Result */
+			200: {
+				headers: {
+					[name: string]: unknown;
+				};
+				content: {
+					'application/json': components['schemas']['RegistryTestResult'];
+				};
+			};
+		};
+	};
+	moveStackSecretToVault: {
+		parameters: {
+			query?: never;
+			header?: never;
+			path: {
+				stackId: components['parameters']['StackId'];
+				name: string;
+			};
+			cookie?: never;
+		};
+		requestBody: {
+			content: {
+				'application/json': components['schemas']['MoveToVaultRequest'];
+			};
+		};
+		responses: {
+			/** @description Moved */
+			200: {
+				headers: {
+					[name: string]: unknown;
+				};
+				content: {
+					'application/json': components['schemas']['MoveToVaultResult'];
 				};
 			};
 		};

@@ -71,7 +71,9 @@ export type Permission =
 	| 'tenant:manage'
 	| 'approval:manage'
 	| 'monitoring:read'
-	| 'monitoring:manage';
+	| 'monitoring:manage'
+	| 'vault:read'
+	| 'vault:manage';
 
 /** How recent a second-factor confirmation must be for sensitive actions (server: 5 min). */
 export const STEP_UP_WINDOW_MS = 5 * 60 * 1000;

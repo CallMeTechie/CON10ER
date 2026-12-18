@@ -329,6 +329,7 @@ export const ACTIVITY_PARTS: Record<string, readonly [object: string, verb: stri
 	'stack.domain.remove': ['stack_domain', 'removed'],
 	'stack.recreate': ['stack_containers', 'recreated'],
 	'stack.secret.delete': ['secret', 'deleted'],
+	'stack.secret.move_to_vault': ['v050_obj_secret_vault', 'accepted'],
 	'stack.secret.reveal': ['secret', 'revealed'],
 	'stack.secret.set': ['secret', 'set'],
 	'status_page.create': ['status_page', 'created'],
@@ -381,8 +382,18 @@ export const ACTIVITY_PARTS: Record<string, readonly [object: string, verb: stri
 	'user.password.change': ['password_of', 'changed'],
 	'user.profile.update': ['profile_of', 'changed'],
 	'user.update': ['account', 'changed'],
+	'vault.entry.create': ['v050_obj_vault_entry', 'created'],
+	'vault.entry.delete': ['v050_obj_vault_entry', 'deleted'],
+	'vault.entry.rotate': ['v050_obj_vault_value', 'renewed'],
+	'vault.entry.test': ['v050_obj_vault_entry', 'tested'],
+	'vault.entry.update': ['v050_obj_vault_entry', 'changed'],
 	'volume.remove': ['volume', 'removed']
 };
+
+/** Message key of an object: `v041_obj_<object>`, or the object itself when it already is a key (`v050_obj_…`). */
+export function objectKey(object: string): string {
+	return /^v\d+_obj_/.test(object) ? object : 'v041_obj_' + object;
+}
 
 export function activityParts(action: string): { object: string; verb: string } | undefined {
 	if (!Object.hasOwn(ACTIVITY_PARTS, action)) return undefined;

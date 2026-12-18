@@ -3,7 +3,7 @@
 	import type { AuditEvent } from '#lib/api/client.ts';
 	import { formatWhen } from '#lib/dashboard.ts';
 	import { m } from '#lib/i18n.ts';
-	import { activityKey, activityParts, outcomeKind } from '#lib/auditoutcome.ts';
+	import { activityKey, activityParts, objectKey, outcomeKind } from '#lib/auditoutcome.ts';
 	import { attemptStatus, msg } from '#lib/auditphrases.ts';
 
 	let { events }: { events: AuditEvent[] } = $props();
@@ -20,7 +20,7 @@
 		if (key) return msg(ok ? key : 'rel040_try_' + key, { name: MARK });
 		const parts = activityParts(e.action);
 		if (!parts) return undefined;
-		const obj = msg('v041_obj_' + parts.object, { name: MARK });
+		const obj = msg(objectKey(parts.object), { name: MARK });
 		return msg((ok ? 'v041_verb_' : 'v041_try_') + parts.verb, { obj });
 	}
 

@@ -301,8 +301,9 @@ func (h *handlers) testRegistryLogin(ctx context.Context, host, username, passwo
 		if !res.Ok {
 			outcome, reason = store.VaultOutcomeFailed, res.Message
 		}
+		name, detail := userActor(ctx)
 		_ = h.opts.Store.AddVaultUsage(ctx, store.VaultUsage{TenantID: stored.TenantID, EntryID: stored.ID, ActorKind: "user",
-			ActorName: actorName(ctx), Action: "Anmeldung getestet", Mode: "read", Target: reg, Outcome: outcome, Reason: reason}, 0)
+			ActorName: name, ActorDetail: detail, Action: "Anmeldung getestet", Mode: "read", Target: reg, Outcome: outcome, Reason: reason}, 0)
 	}
 	return res, nil
 }

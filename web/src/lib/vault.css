@@ -1,0 +1,286 @@
+/*
+ * Tresor (0.5.0): shared look of the vault pages and the stack secrets (badges, chips,
+ * kind tiles, option tiles, the dark info cards). Colours follow the 0.5 designs.
+ */
+/* In the components layer, so Tailwind utilities on the same element win. */
+@layer components {
+	.vt-bd {
+		display: inline-flex;
+		align-items: center;
+		gap: 5px;
+		font-size: 11px;
+		font-weight: 700;
+		letter-spacing: 0.04em;
+		padding: 3px 8px;
+		border-radius: 999px;
+		white-space: nowrap;
+		text-transform: uppercase;
+		line-height: 1.2;
+	}
+	.vt-b-off {
+		background: #f1f3f7;
+		color: #4b5568;
+	}
+	.vt-b-read {
+		background: #e6f6f4;
+		color: #0f766e;
+	}
+	.vt-b-write {
+		background: #eef2ff;
+		color: #3730a3;
+	}
+	.vt-b-warn {
+		background: #fff4e5;
+		color: #92400e;
+	}
+	.vt-b-err {
+		background: #feeceb;
+		color: #b42318;
+	}
+	.vt-b-info {
+		background: #e8f7fd;
+		color: #075985;
+	}
+	.vt-chip {
+		display: inline-flex;
+		align-items: center;
+		font-family: 'JetBrains Mono', ui-monospace, monospace;
+		font-size: 12px;
+		padding: 2px 7px;
+		border-radius: 6px;
+		background: #f4f6fa;
+		color: #1f2937;
+		border: 1px solid #e4e8f0;
+		white-space: nowrap;
+	}
+	.vt-st {
+		display: inline-flex;
+		align-items: center;
+		gap: 6px;
+		font-size: 13px;
+		white-space: nowrap;
+	}
+	.vt-dot {
+		width: 8px;
+		height: 8px;
+		border-radius: 50%;
+		flex: none;
+		background: #16a34a;
+	}
+	.vt-dot.grey {
+		background: #98a2b3;
+	}
+	.vt-dot.red {
+		background: #dc2626;
+	}
+	.vt-dot.amber {
+		background: #d97706;
+	}
+	.vt-kt {
+		flex: none;
+		display: grid;
+		place-items: center;
+		border-radius: 8px;
+	}
+	.vt-k-token {
+		background: #fef3c7;
+		color: #92400e;
+	}
+	.vt-k-userpass {
+		background: #e0f2fe;
+		color: #075985;
+	}
+	.vt-k-ssh {
+		background: #f1f5f9;
+		color: #334155;
+	}
+	.vt-k-registry {
+		background: #ede9fe;
+		color: #5b21b6;
+	}
+	.vt-k-git {
+		background: #ffedd5;
+		color: #c2410c;
+	}
+	.vt-k-secret {
+		background: #ecfdf5;
+		color: #047857;
+	}
+	.vt-k-neutral {
+		background: #f1f4f9;
+		color: #334155;
+	}
+	.vt-lock {
+		display: inline-flex;
+		align-items: center;
+		gap: 6px;
+		padding: 3px 9px;
+		border-radius: 999px;
+		background: #101828;
+		color: #f8fafc;
+		font-size: 12px;
+		font-weight: 500;
+		white-space: nowrap;
+	}
+	.vt-dark {
+		border-radius: 12px;
+		background: #101828;
+		color: #e2e8f0;
+		font-size: 13px;
+		line-height: 1.6;
+	}
+	.vt-info {
+		display: flex;
+		gap: 10px;
+		align-items: flex-start;
+		padding: 12px 14px;
+		border-radius: 10px;
+		background: #e8f7fd;
+		border: 1px solid #a5e3f8;
+		font-size: 13px;
+		line-height: 1.55;
+	}
+	.vt-warnbox {
+		display: flex;
+		gap: 10px;
+		align-items: flex-start;
+		padding: 12px 14px;
+		border-radius: 10px;
+		background: #fff8eb;
+		border: 1px solid #f6ddb0;
+		font-size: 13px;
+		line-height: 1.55;
+	}
+	.vt-opt {
+		display: flex;
+		gap: 10px;
+		align-items: flex-start;
+		padding: 12px 14px;
+		border: 1px solid #e4e8f0;
+		border-radius: 10px;
+		background: #fff;
+		text-align: left;
+		cursor: pointer;
+	}
+	.vt-opt[aria-pressed='true'],
+	.vt-opt[aria-checked='true'],
+	.vt-opt.sel {
+		border: 2px solid #1f4b99;
+		background: #f4f7fc;
+		padding: 11px 13px;
+	}
+	.vt-opt:disabled {
+		cursor: default;
+		opacity: 0.6;
+	}
+	.vt-radio {
+		flex: none;
+		width: 16px;
+		height: 16px;
+		border-radius: 50%;
+		border: 1.5px solid #98a2b3;
+		box-sizing: border-box;
+		margin-top: 2px;
+	}
+	.vt-radio.on {
+		border: 5px solid #1f4b99;
+	}
+	.vt-lbl {
+		font-size: 13px;
+		font-weight: 600;
+		color: #1f2937;
+	}
+	.vt-hint {
+		font-size: 12.5px;
+		color: #5b6478;
+		line-height: 1.5;
+	}
+	.vt-kv {
+		display: grid;
+		grid-template-columns: 170px minmax(0, 1fr);
+		gap: 12px 16px;
+		font-size: 13.5px;
+		align-items: baseline;
+	}
+	.vt-kv > dt {
+		color: #4b5568;
+	}
+	.vt-kv > dd {
+		margin: 0;
+	}
+	.vt-table {
+		border-collapse: separate;
+		border-spacing: 0;
+		width: 100%;
+	}
+	.vt-table thead th {
+		font-size: 11.5px;
+		font-weight: 600;
+		letter-spacing: 0.05em;
+		text-transform: uppercase;
+		color: #4b5568;
+		text-align: left;
+		padding: 11px 14px;
+		background: #f8fafc;
+		border-bottom: 1px solid #e4e8f0;
+		white-space: nowrap;
+	}
+	.vt-table td {
+		font-size: 13px;
+		padding: 12px 14px;
+		border-bottom: 1px solid #eef1f6;
+		vertical-align: middle;
+	}
+	.vt-table tbody tr:last-child td {
+		border-bottom: 0;
+	}
+	.vt-section-label {
+		font-size: 12px;
+		color: #4b5568;
+		letter-spacing: 0.06em;
+		text-transform: uppercase;
+		font-weight: 600;
+	}
+	.vt-seg {
+		display: inline-flex;
+		align-items: center;
+		border: 1px solid #d5dbe6;
+		border-radius: 8px;
+		background: #fff;
+		padding: 3px;
+		gap: 2px;
+	}
+	.vt-seg > button {
+		padding: 6px 10px;
+		border-radius: 6px;
+		font-size: 13px;
+		font-weight: 500;
+		color: #4b5568;
+		white-space: nowrap;
+	}
+	.vt-seg > button[aria-pressed='true'] {
+		font-weight: 600;
+		background: #eaf1fc;
+		color: #1f4b99;
+	}
+	.vt-mono {
+		font-family: 'JetBrains Mono', ui-monospace, monospace;
+	}
+	.vt-step {
+		flex: none;
+		display: grid;
+		place-items: center;
+		width: 26px;
+		height: 26px;
+		border-radius: 50%;
+		background: #1f4b99;
+		color: #fff;
+		font-size: 12px;
+		font-weight: 700;
+	}
+	.vt-dots {
+		letter-spacing: 3px;
+		font-size: 16px;
+		color: #1f2937;
+	}
+}

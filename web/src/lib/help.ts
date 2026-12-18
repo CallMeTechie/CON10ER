@@ -102,7 +102,7 @@ export const pageHelp: { path: string; ref: string }[] = [
 	{ path: '/approvals', ref: 'assistent/freigaben' },
 	{ path: '/notifications', ref: 'betrieb/benachrichtigungen' },
 	{ path: '/audit', ref: 'zugriff/audit-log' },
-	{ path: '/git-credentials', ref: 'git/zugangsdaten' },
+	{ path: '/tresor', ref: 'tresor/ueberblick' },
 	{ path: '/access', ref: 'zugriff/benutzer-und-rollen' },
 	{ path: '/settings', ref: 'betrieb/konfiguration' },
 	{ path: '/assistant', ref: 'assistent/chat' },
