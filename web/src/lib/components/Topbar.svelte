@@ -2,7 +2,7 @@
 	import { Menu as MenuIcon, Search } from '@lucide/svelte';
 	import CommandPalette from './CommandPalette.svelte';
 	import LanguageSwitch from './LanguageSwitch.svelte';
-	import NotificationBell from './NotificationBell.svelte';
+	import Inbox from './Inbox.svelte';
 	import UserMenu from './UserMenu.svelte';
 	import AssistantIcon from './icons/AssistantIcon.svelte';
 	import { breadcrumbs } from '#lib/breadcrumbs.svelte.ts';
@@ -43,15 +43,15 @@
 	</button>
 	<nav aria-label={m.breadcrumb_label()} class="min-w-0 flex-1">
 		<ol class="flex items-center gap-1 truncate text-sm text-ink-muted">
-			{#each breadcrumbs.items as crumb, i (i)}
+			{#each breadcrumbs.all as crumb, i (i)}
 				{#if i > 0}
 					<li aria-hidden="true">/</li>
 				{/if}
 				<li class="truncate">
-					{#if crumb.href && i < breadcrumbs.items.length - 1}
+					{#if crumb.href && i < breadcrumbs.all.length - 1}
 						<a href={crumb.href} class="hover:text-brand-blue hover:underline">{crumb.label}</a>
 					{:else}
-						<span aria-current={i === breadcrumbs.items.length - 1 ? 'page' : undefined}>
+						<span aria-current={i === breadcrumbs.all.length - 1 ? 'page' : undefined}>
 							{crumb.label}
 						</span>
 					{/if}
@@ -94,7 +94,7 @@
 		</a>
 	{/if}
 	<div class="hidden sm:block"><LanguageSwitch variant="topbar" /></div>
-	<NotificationBell />
+	<Inbox />
 	<!-- From md up the user block sits at the bottom of the sidebar (language included). -->
 	<div class="md:hidden"><UserMenu /></div>
 </header>

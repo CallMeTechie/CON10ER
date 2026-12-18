@@ -6,7 +6,7 @@
 	import NavLink from './NavLink.svelte';
 	import UserMenu from './UserMenu.svelte';
 	import {
-		adminNav,
+		bottomNav,
 		currentNavRuntime,
 		navForRuntime,
 		secondaryNav,
@@ -19,6 +19,8 @@
 	import { m } from '#lib/i18n.ts';
 	import { DEFAULT_TENANT, isPlatformAdmin, meTenant } from '#lib/tenants.ts';
 
+	// Sidebar (0.6.0): daily work only. Upper block by runtime, operations below, Einstellungen
+	// and Hilfe & Support at the bottom; the old "Verwaltung" block moved into Einstellungen.
 	// The dot on "Einstellungen" when a newer, verified version exists.
 	usePolling(() => updateHint.refresh(), 10 * 60_000);
 
@@ -27,7 +29,7 @@
 	// The upper block follows the runtime of the environment chosen in the switcher.
 	const runtime = $derived(currentNavRuntime());
 	const primary = $derived(visibleNav(navForRuntime(runtime)));
-	const admin = $derived(visibleNav(adminNav));
+	const bottom = $derived(visibleNav(bottomNav));
 
 	// Counters of the Kubernetes set (workloads, pods, nodes) from the cluster overview.
 	const kubeEnv = $derived(selectedKubernetesEnv());
@@ -64,23 +66,19 @@
 		{#each visibleNav(secondaryNav) as item (item.href)}
 			<NavLink {item} {onnavigate} dimmed={!!item.dockerOnly && runtime !== 'docker'} />
 		{/each}
-		{#if admin.length}
-			<p
-				class="mx-3 mt-3 mb-0.5 shrink-0 text-[11px] font-semibold tracking-wider text-nav-muted uppercase"
-			>
-				{m.v043_nav_admin()}
-			</p>
-			{#each admin as item (item.href)}
-				<NavLink {item} {onnavigate} />
-			{/each}
-		{/if}
 		<!-- Fades out the entries below the visible area while the list can still scroll. -->
 		<div
 			class="pointer-events-none sticky bottom-0 -mb-1 h-5 shrink-0 bg-linear-to-t from-nav to-transparent"
 			aria-hidden="true"
 		></div>
 	</nav>
-	<div class="flex flex-col gap-2.5 pt-4">
+	<div class="mx-1 mt-1 h-px shrink-0 bg-nav-line" role="presentation"></div>
+	<nav class="flex flex-col gap-1 pt-3" aria-label={m.ia06_nav_bottom()}>
+		{#each bottom as item (item.href)}
+			<NavLink {item} {onnavigate} />
+		{/each}
+	</nav>
+	<div class="flex flex-col gap-2.5 pt-3">
 		<AssistantCard {onnavigate} />
 		<UserMenu sidebar {onnavigate} />
 	</div>

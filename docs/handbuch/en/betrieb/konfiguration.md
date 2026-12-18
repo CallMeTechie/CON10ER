@@ -9,7 +9,7 @@ keywords: [configuration, environment variable, env, CON10ER_PUBLIC_URL, CON10ER
 updated: 0.4.3
 ---
 
-Almost everything about the server you set with **environment variables**, for example in the `.env` next to the Compose file. What the server offers in the interface (sign-in, certificates, registries, AI assistant, updates, license) you set under **Settings**; only accounts with one of these permissions see the page. Users are managed under **Access**, your own account under **My account**.
+Almost everything about the server you set with **environment variables**, for example in the `.env` next to the Compose file. What the server offers in the interface (sign-in, certificates, registries, AI connection, updates, license) you set under **Settings › Server**; only operators see that part. Users are managed under **Settings › Tenant › Users & roles**, your own account under **Settings › Personal**.
 
 ## The most important variables {#wichtig}
 

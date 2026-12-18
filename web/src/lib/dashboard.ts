@@ -431,7 +431,7 @@ export function attentionItems(data: DashboardData, updates: StackUpdate[]): Att
 				type: jobTypeName(lastJob.type),
 				host: envName(lastJob.environmentId)
 			}),
-			links: [{ href: '/jobs?status=failed', label: m.dash_open_jobs() }]
+			links: [{ href: '/schedules?tab=jobs&status=failed', label: m.dash_open_jobs() }]
 		});
 	}
 

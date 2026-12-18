@@ -228,6 +228,7 @@
 	"status_page.create",
 	"status_page.delete",
 	"status_page.update",
+	"support.bundle",
 	"swarm.config.create",
 	"swarm.config.remove",
 	"swarm.network.create",

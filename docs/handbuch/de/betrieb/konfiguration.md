@@ -9,7 +9,7 @@ keywords: [konfiguration, umgebungsvariable, env, CON10ER_PUBLIC_URL, CON10ER_LI
 updated: 0.4.3
 ---
 
-Fast alles, was den Server betrifft, stellst du mit **Umgebungsvariablen** ein, etwa in der `.env` neben der Compose-Datei. Was der Server in der Oberfläche anbietet (Anmeldung, Zertifikate, Registries, KI-Assistent, Updates, Lizenz), stellst du unter **Einstellungen** ein; die Seite sehen nur Konten mit einem dieser Rechte. Benutzer verwaltest du unter **Zugriff**, dein eigenes Konto unter **Mein Konto**.
+Fast alles, was den Server betrifft, stellst du mit **Umgebungsvariablen** ein, etwa in der `.env` neben der Compose-Datei. Was der Server in der Oberfläche anbietet (Anmeldung, Zertifikate, Registries, KI-Anbindung, Updates, Lizenz), stellst du unter **Einstellungen › Server** ein; diesen Teil sehen nur Betreiber. Benutzer verwaltest du unter **Einstellungen › Mandant › Benutzer & Rollen**, dein eigenes Konto unter **Einstellungen › Persönlich**.
 
 ## Die wichtigsten Variablen {#wichtig}
 

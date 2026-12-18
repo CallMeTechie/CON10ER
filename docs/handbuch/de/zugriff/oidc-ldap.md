@@ -3,13 +3,13 @@ title: Anmeldung mit OIDC und LDAP
 summary: Single Sign-on mit Keycloak, Authentik, Entra ID und anderen OIDC-Anbietern oder Anmeldung gegen LDAP und Active Directory, mit Gruppen-Zuordnung zu Rollen.
 order: 40
 related: [zugriff/benutzer-und-rollen, zugriff/zwei-faktor]
-open_in: /settings?tab=login
-open_in_label: Einstellungen › Anmeldung
+open_in: /settings/server/login
+open_in_label: Anmeldung (SSO)
 keywords: [oidc, openid connect, sso, single sign-on, keycloak, authentik, entra, ldap, active directory, gruppen, claims]
 updated: 0.2.0
 ---
 
-Statt eigener Passwörter können sich Benutzer über einen zentralen Anbieter anmelden. Eingerichtet wird das unter **Einstellungen › Anmeldung**.
+Statt eigener Passwörter können sich Benutzer über einen zentralen Anbieter anmelden. Eingerichtet wird das unter **Einstellungen › Server › Anmeldung (SSO)**.
 
 ## OpenID Connect {#oidc}
 

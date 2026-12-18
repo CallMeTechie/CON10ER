@@ -3,13 +3,13 @@ title: Passwort vergessen
 summary: Lokale Konten mit bestätigter E-Mail-Adresse setzen ihr Passwort über einen einmaligen Link selbst zurück.
 order: 16
 related: [zugriff/mein-konto, zugriff/zwei-faktor, zugriff/e-mail-benachrichtigungen]
-open_in: /account
-open_in_label: Mein Konto
+open_in: /settings/profile
+open_in_label: Profil & E-Mail
 keywords: [passwort vergessen, zurücksetzen, reset, link, e-mail, gesperrt, anmeldung]
 updated: 0.4.3
 ---
 
-Auf der Anmeldeseite erscheint **Passwort vergessen?**, sobald ein Administrator unter Einstellungen › E-Mail-Versand den Versand eingerichtet hat.
+Auf der Anmeldeseite erscheint **Passwort vergessen?**, sobald ein Administrator unter Einstellungen › Server › E-Mail-Versand den Versand eingerichtet hat.
 
 ## So geht's {#ablauf}
 
@@ -25,4 +25,4 @@ Die Antwort ist immer gleich – ob es das Konto gibt oder nicht. So lässt sich
 
 ## Wenn kein Link kommt {#kein-link}
 
-Prüfe den Spam-Ordner. Konten aus OIDC oder LDAP setzen ihr Passwort beim Anbieter zurück. Ohne bestätigte Adresse oder ohne eingerichteten Versand setzt ein Administrator das Passwort unter **Zugriff › Benutzer** neu.
+Prüfe den Spam-Ordner. Konten aus OIDC oder LDAP setzen ihr Passwort beim Anbieter zurück. Ohne bestätigte Adresse oder ohne eingerichteten Versand setzt ein Administrator das Passwort unter **Einstellungen › Mandant › Benutzer & Rollen › Benutzer** neu.

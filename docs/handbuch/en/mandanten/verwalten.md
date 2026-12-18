@@ -3,13 +3,13 @@ title: Managing tenants
 summary: Create tenants, set quotas, assign hosts, invite people and suspend tenants – as platform administrator.
 order: 20
 related: [mandanten/ueberblick, mandanten/eigene-ip, hosts/agent]
-open_in: /tenants
+open_in: /settings/server/tenants
 open_in_label: Tenants
 keywords: [create tenant, quota, assign host, suspend, invite, tenant administrator, licence]
 updated: 0.4.0
 ---
 
-As platform administrator you manage tenants under **Tenants** in the sidebar.
+As platform administrator you manage tenants under **Settings › Server › Tenants**.
 
 ## Create a tenant {#anlegen}
 

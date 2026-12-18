@@ -4,8 +4,8 @@ summary: Warum CON10ER HTTPS braucht und wie du es einrichtest – direkt im Ser
 order: 40
 related: [betrieb/reverse-proxy, zugriff/zwei-faktor, betrieb/haertung]
 keywords: [https, tls, zertifikat, lets encrypt, acme, 8443, sicher, hsts, weiterleitung, port 80, eigenes zertifikat]
-open_in: /settings?tab=tls
-open_in_label: Server & TLS
+open_in: /settings/server/tls
+open_in_label: Zertifikate & Zugang
 updated: 0.2.0
 ---
 
@@ -23,7 +23,7 @@ Auch im Heimnetz lohnt sich HTTPS, etwa mit einer eigenen Domain und DNS-Challen
 
 ## Direkt im Server {#eingebaut}
 
-CON10ER spricht HTTPS auch selbst, standardmäßig auf Port **8443**, und leitet HTTP weiter. Du richtest es unter **Einstellungen › Server & TLS** ein (Recht `settings:manage`). [In CON10ER öffnen: Server & TLS](app:/settings?tab=tls)
+CON10ER spricht HTTPS auch selbst, standardmäßig auf Port **8443**, und leitet HTTP weiter. Du richtest es unter **Einstellungen › Server › Zertifikate & Zugang** ein (Recht `settings:manage`). [In CON10ER öffnen: Zertifikate & Zugang](app:/settings/server/tls)
 
 1. Wähle den **TLS-Modus**:
    - **ACME (Let’s Encrypt):** Trag die Domains und eine E-Mail-Adresse ein. Die Domains müssen per DNS auf den Server zeigen, und Port 80 muss von außen erreichbar sein (HTTP-01). **Erreichbarkeit von Port 80 prüfen** testet das vorher. CON10ER erneuert das Zertifikat 30 Tage vor Ablauf selbst; **Jetzt erneuern** holt sofort ein neues.

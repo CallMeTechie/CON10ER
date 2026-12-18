@@ -43,7 +43,9 @@
 	</div>
 	{#if canVault && entries[0]}
 		<a
-			href={entries.length === 1 ? `/tresor/${entries[0].id}` : '/tresor'}
+			href={entries.length === 1
+				? `/settings/tenant/tresor/${entries[0].id}`
+				: '/settings/tenant/tresor'}
 			class="text-[13px] font-semibold text-brand-blue hover:underline"
 		>
 			{m.vai_open_vault()}
@@ -67,7 +69,7 @@
 		</ul>
 		{#if canVault}
 			<a
-				href="/tresor/{github.id}"
+				href="/settings/tenant/tresor/{github.id}"
 				class="text-[13px] font-semibold text-brand-blue hover:underline"
 			>
 				{m.vai_open_usage()}

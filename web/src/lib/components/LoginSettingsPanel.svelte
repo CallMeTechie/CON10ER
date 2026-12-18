@@ -216,7 +216,7 @@
 		{#if ssoLocked}
 			<Notice kind="warning">
 				{m.lic_idp_locked()}
-				<a href="/settings?tab=license" class="font-semibold text-brand-blue underline">
+				<a href="/settings/server/license" class="font-semibold text-brand-blue underline">
 					{m.lic_banner_link()}
 				</a>
 			</Notice>

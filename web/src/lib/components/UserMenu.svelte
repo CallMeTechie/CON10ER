@@ -1,10 +1,11 @@
 <script lang="ts">
 	import UserAvatar from './UserAvatar.svelte';
-	import { ChevronDown, Languages, LogOut } from '@lucide/svelte';
+	import { ChevronDown, ChevronUp, Languages, LogOut } from '@lucide/svelte';
 	import Menu, { type MenuEntry } from './Menu.svelte';
 	import { accountNav } from '#lib/nav.ts';
 	import { session } from '#lib/session.svelte.ts';
 	import { getLocale, m, roleLabel, setLocale } from '#lib/i18n.ts';
+	import { isPlatformAdmin } from '#lib/tenants.ts';
 
 	let {
 		sidebar = false,
@@ -18,7 +19,10 @@
 	const user = $derived(session.user);
 	const name = $derived(user?.displayName || user?.username || '?');
 
-	// Personal things only (0.4.3): tenant and server pages are in the sidebar.
+	// Personal things only: Persönliche Einstellungen, language, sign out (0.6.0). Platform
+	// administrators carry the orange "Betreiber" badge, so their own controls never get mixed
+	// up with a tenant's.
+	const operator = $derived(isPlatformAdmin());
 	const items: MenuEntry[] = $derived([
 		...accountNav.map((n): MenuEntry => ({
 			label: n.label(),
@@ -51,8 +55,17 @@
 				<UserAvatar {user} size="sm" />
 				<span class="flex min-w-0 flex-col text-[13px]">
 					<span class="truncate font-medium text-brand-light">{name}</span>
-					<span class="truncate text-xs text-nav-muted">{roleLabel(user.role)}</span>
+					{#if operator}
+						<span
+							class="mt-0.5 self-start rounded-md bg-lv-server px-1.5 text-[11px] leading-4 font-semibold text-white"
+						>
+							{m.ia06_role_operator()}
+						</span>
+					{:else}
+						<span class="truncate text-xs text-nav-muted">{roleLabel(user.role)}</span>
+					{/if}
 				</span>
+				<ChevronUp class="ml-auto size-4 shrink-0 text-nav-muted" aria-hidden="true" />
 			{/snippet}
 		</Menu>
 	{:else}
@@ -65,7 +78,9 @@
 				<UserAvatar {user} size="sm" />
 				<span class="hidden flex-col text-left leading-tight sm:flex">
 					<span class="text-[13px] font-medium">{name}</span>
-					<span class="text-xs text-ink-faint">{roleLabel(user.role)}</span>
+					<span class="text-xs {operator ? 'font-semibold text-lv-server' : 'text-ink-faint'}">
+						{operator ? m.ia06_role_operator() : roleLabel(user.role)}
+					</span>
 				</span>
 				<ChevronDown class="size-4 text-ink-faint" aria-hidden="true" />
 			{/snippet}

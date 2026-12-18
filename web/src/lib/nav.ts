@@ -4,9 +4,9 @@
  * The upper block of the sidebar follows the runtime of the environment chosen in the
  * switcher (`navForRuntime`): Docker, Podman, Docker-TCP and "Alle Umgebungen" show the
  * Docker set, a Swarm environment the Swarm set, a Kubernetes cluster the Kubernetes set.
- * The lower blocks (`secondaryNav`, and `adminNav` under "Verwaltung") never change; entries
- * marked `dockerOnly` are dimmed with "nur Docker" outside the Docker set. Personal pages
- * (Mein Konto, Kontosicherheit) open from the user menu at the bottom of the sidebar.
+ * The lower block (`secondaryNav`) and the bottom entries (`bottomNav`: Einstellungen, Hilfe &
+ * Support) never change; entries marked `dockerOnly` are dimmed with "nur Docker" outside the
+ * Docker set. Settings of every level live in Einstellungen (0.6.0), see #lib/settings-nav.ts.
  *
  * Adding a runtime's pages: fill its array (e.g. `kubernetesNav`) with complete entries,
  * Dashboard and Hosts included, in the order of the sidebar, and give it a landing page in
@@ -16,27 +16,19 @@
 import {
 	Activity,
 	Archive,
-	Bell,
-	BookText,
-	Building2,
 	Box,
 	Clock,
-	ClipboardCheck,
 	Database,
 	FileText,
 	Globe,
-	KeyRound,
-	Vault,
 	LayoutGrid,
 	Layers,
 	LayoutDashboard,
-	ListChecks,
-	MonitorSmartphone,
+	LifeBuoy,
 	Server,
 	Settings,
 	ShieldCheck,
-	UserRound,
-	Users
+	UserRound
 } from '@lucide/svelte';
 import AppsIcon from '#lib/components/icons/AppsIcon.svelte';
 import ConfigIcon from '#lib/components/icons/ConfigIcon.svelte';
@@ -47,13 +39,11 @@ import PodIcon from '#lib/components/icons/PodIcon.svelte';
 import WorkloadsIcon from '#lib/components/icons/WorkloadsIcon.svelte';
 import type { Component } from 'svelte';
 import { m } from '#lib/i18n.ts';
-import { approvalSummary } from '#lib/approvals.svelte.ts';
 import { canAnywhere } from '#lib/git.ts';
 import { kubeNav } from '#lib/kubernetes-nav.svelte.ts';
 import { session, type Permission } from '#lib/session.svelte.ts';
 import { environmentSelection, shellData } from '#lib/shell.svelte.ts';
 import { updateHint } from '#lib/sysupdate.svelte.ts';
-import { isPlatformAdmin, meTenant } from '#lib/tenants.ts';
 
 export interface NavItem {
 	label: () => string;
@@ -87,6 +77,8 @@ export interface NavItem {
 	dotTone?: 'warning' | 'danger';
 	/** Only for Docker and Podman: dimmed with "nur Docker" in the Swarm and Kubernetes sets. */
 	dockerOnly?: boolean;
+	/** Further address prefixes that mark the entry as open (e.g. /jobs for Zeitpläne & Jobs). */
+	match?: string[];
 }
 
 /** Runtime families with their own sidebar set. Podman and Docker-TCP use the Docker set. */
@@ -259,16 +251,9 @@ export function inNavSet(items: NavItem[], pathname: string): boolean {
 	);
 }
 
-/** Whether the user may open Einstellungen: it holds server settings only (0.4.3). */
-export function canOpenSettings(): boolean {
-	return (
-		session.canAny(['settings:manage', 'assistant:manage', 'registry:manage', 'system:update']) ||
-		isPlatformAdmin()
-	);
-}
-
-// Lower block, operations of the tenant. The AI assistant has its own status card at the
-// bottom of the sidebar; personal pages (Mein Konto, Kontosicherheit) are in the user menu.
+// Lower block, operations of the tenant (0.6.0: 22 → 15 entries). Everything that is
+// configured rather than operated moved into Einstellungen; Freigaben wait in the Eingang of
+// the top bar, the handbook is part of Hilfe & Support.
 export const secondaryNav: NavItem[] = [
 	{
 		label: m.nav_backups,
@@ -296,67 +281,30 @@ export const secondaryNav: NavItem[] = [
 		dotLabel: () => m.mon_nav_firing({ count: shellData.firingAlerts ?? 0 }),
 		dotTone: 'danger'
 	},
-	{ label: m.nav_schedules, href: '/schedules', icon: Clock, envPermission: 'job:read' },
-	{ label: m.jobs_nav, href: '/jobs', icon: ListChecks, envPermission: 'job:read' },
 	{
-		label: m.approval_nav,
-		href: '/approvals',
-		icon: ClipboardCheck,
-		visible: () =>
-			session.canAny(['assistant:use', 'assistant:manage', 'approval:manage']) ||
-			canAnywhere('approval:decide'),
-		count: () => approvalSummary.summary?.pendingForMe || undefined,
-		countTitle: () => m.shell_bell_label({ count: approvalSummary.summary?.pendingForMe ?? 0 })
-	},
-	{ label: m.notify_nav, href: '/notifications', icon: Bell, permission: 'notification:read' },
-	// Tresor (0.5.0): credentials of the tenant, Git and registry credentials included.
-	{
-		label: m.v050_title,
-		href: '/tresor',
-		icon: Vault,
-		permission: 'vault:read',
-		dot: () => (shellData.vaultAttention ?? 0) > 0,
-		dotLabel: () =>
-			shellData.vaultAttention === 1
-				? m.fx050_nav_dot_one()
-				: m.v050_nav_dot({ count: shellData.vaultAttention ?? 0 })
-	},
-	{ label: m.hb_nav, href: '/handbook', icon: BookText, kbd: '?' }
+		label: m.ia06_nav_schedules,
+		href: '/schedules',
+		match: ['/jobs'],
+		icon: Clock,
+		envPermission: 'job:read'
+	}
 ];
 
-/** Lowest block under "Verwaltung": users and rights, audit, tenants, server settings. */
-export const adminNav: NavItem[] = [
-	{
-		label: m.nav_access,
-		href: '/access',
-		icon: Users,
-		anyPermission: ['role:manage', 'user:manage', 'token:manage']
-	},
-	{ label: m.nav_audit, href: '/audit', icon: FileText, permission: 'audit:read' },
-	// Mandanten (M35): only platform administrators (tenant:manage through a global binding).
-	{
-		label: m.ten_nav,
-		href: '/tenants',
-		icon: Building2,
-		visible: () => isPlatformAdmin(),
-		count: () => meTenant()?.tenants?.length
-	},
+/** Bottom of the sidebar: Einstellungen (every level) and Hilfe & Support (0.6.0). */
+export const bottomNav: NavItem[] = [
 	{
 		label: m.nav_settings,
 		href: '/settings',
 		icon: Settings,
-		visible: canOpenSettings,
-		dot: () => updateHint.available,
+		dot: () => updateHint.available && session.can('system:update'),
 		dotLabel: m.upd_available_label
-	}
+	},
+	{ label: m.ia06_nav_help, href: '/help', match: ['/handbook'], icon: LifeBuoy, kbd: '?' }
 ];
 
-/** Personal pages: the user menu and the command palette (not in the sidebar). */
+/** Personal entries of the user menu (and the command palette). */
 export const accountNav: NavItem[] = [
-	{ label: m.settings_tab_account, href: '/account', icon: UserRound },
-	{ label: m.user_menu_security, href: '/account/security', icon: ShieldCheck },
-	{ label: m.user_menu_password, href: '/account#password', icon: KeyRound },
-	{ label: m.user_menu_sessions, href: '/account#sessions', icon: MonitorSmartphone }
+	{ label: m.ia06_user_menu_settings, href: '/settings/profile', icon: UserRound }
 ];
 
 /** Navigation entries the user may see. */

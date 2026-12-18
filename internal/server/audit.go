@@ -167,6 +167,14 @@ func (h *handlers) ListAuditEvents(ctx context.Context, req api.ListAuditEventsR
 	if limit <= 0 || limit > 500 {
 		limit = 100
 	}
+	// The server audit log (0.6.0) lists every tenant and the server's own events, whatever
+	// tenant the platform administrator works in.
+	if req.Params.Scope != nil && *req.Params.Scope == api.ListAuditEventsParamsScopeServer {
+		if _, err := requirePlatform(ctx); err != nil {
+			return nil, err
+		}
+		ctx = store.Unscoped(ctx)
+	}
 	events, err := h.opts.Store.ListAudit(ctx, store.AuditFilter{
 		Limit: limit, BeforeSeq: deref(req.Params.Before), ActionPrefix: deref(req.Params.Action), Actor: deref(req.Params.Actor),
 		TenantID: deref(req.Params.TenantId),

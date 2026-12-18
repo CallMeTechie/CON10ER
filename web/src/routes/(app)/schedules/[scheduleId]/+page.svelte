@@ -208,7 +208,7 @@
 					{m.schedules_recent_jobs()}
 				</h2>
 				<a
-					href="/jobs?schedule={encodeURIComponent(schedule.id)}"
+					href="/schedules?tab=jobs&schedule={encodeURIComponent(schedule.id)}"
 					class="text-sm text-brand-blue hover:underline"
 				>
 					{m.schedules_show_jobs()}

@@ -140,7 +140,7 @@ also genau die der API.
 | `changeMyEmail` | `PUT /auth/me/email` | – | ausgeschlossen | – | E-Mail-Adresse: nur der Mensch selbst, mit Passwort |
 | `changeOwnPassword` | `PUT /auth/me/password` | – | ausgeschlossen | – | Eigenes Passwort: nur der Mensch selbst |
 | `getMyProfile` | `GET /auth/me/profile` | `get_my_account` | lesen (automatisch) | – | Eigenes Profil |
-| `updateMyProfile` | `PATCH /auth/me/profile` | – | ausgeschlossen | – | Eigenes Profil ändert nur der Mensch selbst (Mein Konto) |
+| `updateMyProfile` | `PATCH /auth/me/profile` | – | ausgeschlossen | – | Eigenes Profil ändert nur der Mensch selbst (Einstellungen › Persönlich) |
 | `getMe` | `GET /auth/me` | `get_me` | lesen (automatisch) | – | Eigenes Konto und Rechte |
 | `regenerateRecoveryCodes` | `POST /auth/mfa/recovery-codes` | – | ausgeschlossen | – | MFA-Wiederherstellungscodes sind Secrets |
 | `confirmTotp` | `POST /auth/mfa/totp/confirm` | – | ausgeschlossen | – | MFA-Einrichtung: nur der Mensch selbst |
@@ -358,11 +358,11 @@ also genau die der API.
 | Operation | Methode und Pfad | Werkzeug | Stufe | Risiko | Hinweis |
 |---|---|---|---|---|---|
 | `checkLicense` | `POST /license/check` | `license_check` | lesen (automatisch) | – | Lizenz jetzt online prüfen |
-| `importLicenseEolFile` | `POST /license/eol-file` | – | ausgeschlossen | – | EOL-Datei von ACTIV.8: lädt ein Mensch im Browser hoch (Einstellungen › Lizenz) |
-| `importLicenseFile` | `POST /license/file` | – | ausgeschlossen | – | Offline-Lizenzdatei: lädt ein Mensch im Browser hoch (Einstellungen › Lizenz) |
+| `importLicenseEolFile` | `POST /license/eol-file` | – | ausgeschlossen | – | EOL-Datei von ACTIV.8: lädt ein Mensch im Browser hoch (Einstellungen › Server › Lizenz) |
+| `importLicenseFile` | `POST /license/file` | – | ausgeschlossen | – | Offline-Lizenzdatei: lädt ein Mensch im Browser hoch (Einstellungen › Server › Lizenz) |
 | `removeLicenseKey` | `DELETE /license/key` | `license_remove` | Freigabe (kritisch) | hoch | Lizenz entfernen |
 | `setLicenseKey` | `PUT /license/key` | `license_set` | Freigabe | mittel | Lizenzschlüssel eintragen |
-| `importLicenseKeysFile` | `POST /license/keys-file` | – | ausgeschlossen | – | Öffentliche Schlüssel von ACTIV.8: lädt ein Mensch im Browser hoch (Einstellungen › Lizenz) |
+| `importLicenseKeysFile` | `POST /license/keys-file` | – | ausgeschlossen | – | Öffentliche Schlüssel von ACTIV.8: lädt ein Mensch im Browser hoch (Einstellungen › Server › Lizenz) |
 | `getLicenseSummary` | `GET /license/summary` | – | ausgeschlossen | – | Kurzfassung der Lizenz für Kennzeichnungen der Oberfläche; license_status enthält alles |
 | `getLicense` | `GET /license` | `license_status` | lesen (automatisch) | – | Lizenz und Edition |
 
@@ -500,9 +500,9 @@ also genau die der API.
 | `listRegistryCredentials` | `GET /registry-credentials` | `list_registry_credentials` | lesen (automatisch) | – | Registry-Zugänge |
 | `createRegistryCredential` | `POST /registry-credentials` | `registry_credential_create` | Freigabe | niedrig | Registry-Zugang anlegen |
 | `testSystemEmail` | `POST /settings/system-email/test` | – | ausgeschlossen | – | Testmail an die eigene Adresse: nur ein Mensch |
-| `deleteSystemEmail` | `DELETE /settings/system-email` | – | ausgeschlossen | – | E-Mail-Versand schaltet ein Admin in der Oberfläche aus (Einstellungen › E-Mail-Versand) |
-| `getSystemEmail` | `GET /settings/system-email` | – | ausgeschlossen | – | E-Mail-Versand richtet ein Admin in der Oberfläche ein (Einstellungen › E-Mail-Versand) |
-| `setSystemEmail` | `PUT /settings/system-email` | – | ausgeschlossen | – | E-Mail-Versand richtet ein Admin in der Oberfläche ein (Einstellungen › E-Mail-Versand) |
+| `deleteSystemEmail` | `DELETE /settings/system-email` | – | ausgeschlossen | – | E-Mail-Versand schaltet ein Admin in der Oberfläche aus (Einstellungen › Server › E-Mail-Versand) |
+| `getSystemEmail` | `GET /settings/system-email` | – | ausgeschlossen | – | E-Mail-Versand richtet ein Admin in der Oberfläche ein (Einstellungen › Server › E-Mail-Versand) |
+| `setSystemEmail` | `PUT /settings/system-email` | – | ausgeschlossen | – | E-Mail-Versand richtet ein Admin in der Oberfläche ein (Einstellungen › Server › E-Mail-Versand) |
 | `checkServerTLSPort` | `POST /system/tls/check-port` | `check_server_tls_port` | lesen (automatisch) | – | Port 80 prüfen |
 | `renewServerTLS` | `POST /system/tls/renew` | `server_tls_renew` | Freigabe | niedrig | Zertifikat erneuern |
 | `getServerTLS` | `GET /system/tls` | `get_server_tls` | lesen (automatisch) | – | HTTPS im Server |
@@ -539,6 +539,14 @@ also genau die der API.
 | `getStackVariables` | `GET /stacks/{stackId}/variables` | `stack_variables` | lesen (automatisch) | – | Erwartete Variablen |
 | `deleteStack` | `DELETE /stacks/{stackId}` | `stack_delete` | Freigabe (kritisch) | hoch | Stack löschen |
 | `getStack` | `GET /stacks/{stackId}` | `get_stack` | lesen (automatisch) | – | Stack mit Compose-Datei |
+
+### support
+
+| Operation | Methode und Pfad | Werkzeug | Stufe | Risiko | Hinweis |
+|---|---|---|---|---|---|
+| `previewSupportBundle` | `POST /support/bundle/preview` | – | ausgeschlossen | – | Support-Paket sieht sich ein Betreiber im Browser an, bevor er es verschickt |
+| `createSupportBundle` | `POST /support/bundle` | – | ausgeschlossen | – | Support-Paket lädt ein Betreiber im Browser herunter (Hilfe & Support › Support-Paket) |
+| `getSupportStatus` | `GET /support/status` | `get_support_status` | lesen (automatisch) | – | Status und Diagnose des Servers (Datenbank, Lizenz- und Update-Server, Speicher) |
 
 ### swarm
 
@@ -669,4 +677,4 @@ also genau die der API.
 
 ## Summe
 
-452 Operationen: 301 mit Werkzeug, 151 ausgeschlossen. 329 Werkzeuge.
+455 Operationen: 302 mit Werkzeug, 153 ausgeschlossen. 330 Werkzeuge.

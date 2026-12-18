@@ -3,8 +3,8 @@ title: Audit-Log
 summary: Jede Aktion steht mit Person, Zeit und Ergebnis im Audit-Log. Eine Hash-Kette zeigt, ob jemand Einträge verändert hat.
 order: 50
 related: [zugriff/benutzer-und-rollen, container/logs-und-terminal, assistent/ueberblick]
-open_in: /audit
-open_in_label: Audit-Log
+open_in: /settings/tenant/audit
+open_in_label: Audit-Log des Mandanten
 keywords: [audit, audit-log, protokoll, nachvollziehen, hash-kette, integrität, wer hat, aufzeichnung]
 updated: 0.2.0
 ---

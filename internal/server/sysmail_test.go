@@ -182,7 +182,7 @@ func TestSystemEmailTest(t *testing.T) {
 	e, admin, mb := mailEnv(t)
 	var er api.Error
 	if code := admin.do("POST", "/settings/system-email/test", nil, &er); code != 409 || er.Code != "no_email" ||
-		!strings.Contains(er.Message, "Mein Konto") {
+		!strings.Contains(er.Message, "Einstellungen › Persönlich") {
 		t.Fatalf("no address: %d %+v", code, er)
 	}
 	// An unconfirmed address (set while mail was off) is enough for the test.

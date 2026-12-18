@@ -281,7 +281,7 @@
 					{#if sources && !gitAllowed}
 						<p class="text-xs text-ink-muted">
 							{m.app_src_pro()}
-							<a href="/settings?tab=license" class="font-semibold">{m.app_src_pro_link()}</a>
+							<a href="/settings/server/license" class="font-semibold">{m.app_src_pro_link()}</a>
 						</p>
 					{/if}
 				{/if}

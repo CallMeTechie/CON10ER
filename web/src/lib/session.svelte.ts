@@ -10,6 +10,18 @@ import {
 import { setTimeZone } from '#lib/i18n.ts';
 
 /**
+ * Personal settings (Einstellungen › Persönlich, 0.6.0): the only pages that work while a role
+ * still demands a second factor.
+ */
+export function isPersonalPath(pathname: string): boolean {
+	return (
+		pathname.startsWith('/settings/') &&
+		!pathname.startsWith('/settings/tenant') &&
+		!pathname.startsWith('/settings/server')
+	);
+}
+
+/**
  * Permissions the web interface checks. The server is the authority; the UI only hides
  * or disables actions the user lacks.
  */
@@ -202,6 +214,6 @@ setMfaSetupRequiredHandler(() => {
 		.refresh()
 		.catch(() => undefined)
 		.then(() => {
-			if (!window.location.pathname.startsWith('/account')) void goto('/account/security');
+			if (!isPersonalPath(window.location.pathname)) void goto('/settings/security');
 		});
 });

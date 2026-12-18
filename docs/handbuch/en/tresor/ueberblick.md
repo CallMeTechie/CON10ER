@@ -3,13 +3,13 @@ title: The vault at a glance
 summary: All credentials of a tenant in one place – tokens, passwords, SSH keys, Git and registry logins. Values are write-only and nobody can read them.
 order: 10
 related: [tresor/ki-github, tresor/erneuern, stacks/secrets-und-variablen#tresor, git/zugangsdaten, schwachstellen/registries]
-open_in: /tresor
+open_in: /settings/tenant/tresor
 open_in_label: Vault
 keywords: [vault, tresor, credentials, keystore, token, api key, password, ssh key, write-only, allowed targets, ai use, mcp]
 updated: 0.5.0
 ---
 
-The **vault** (Tresor) collects the credentials of your tenant: API keys, passwords, SSH keys, Git and registry logins. Stacks, Git sources and image pulls only refer to an entry. CON10ER puts in the value on the server. [Open in CON10ER: Vault](app:/tresor)
+The **vault** (Tresor) collects the credentials of your tenant: API keys, passwords, SSH keys, Git and registry logins. Stacks, Git sources and image pulls only refer to an entry. CON10ER puts in the value on the server. [Open in CON10ER: Vault](app:/settings/tenant/tresor)
 
 ## Values are write-only {#nur-schreibbar}
 
@@ -30,7 +30,7 @@ You choose the kind when you create the entry; it cannot be changed later.
 
 ## Add an entry {#anlegen}
 
-1. Open **Vault** and click **Add entry**.
+1. Open **Settings › Tenant › Vault** and click **Add entry**.
 2. Enter a **name**, choose the **kind** and describe the **purpose** – the assistant sees it too.
 3. Enter the **value**. For SSH, CON10ER can generate a key pair for you.
 4. Optional: **Expires on** and **Remind** (see [Renewing and expiry](hb:tresor/erneuern#ablauf)).

@@ -14,7 +14,7 @@ Im **eingebauten Chat** fragst du den Assistenten in normaler Sprache, etwa „W
 
 ## Anbieter einrichten {#einrichten}
 
-1. Öffne **Einstellungen › KI-Assistent**, Bereich **Verbindung**. [In CON10ER öffnen: KI-Assistent](app:/settings?tab=assistant)
+1. Öffne **Einstellungen › Server › KI-Anbindung**. [In CON10ER öffnen: KI-Anbindung](app:/settings/server/ai)
 2. Klicke beim eingebauten Chat auf **Anbieter einstellen**.
 3. Trag die Adresse einer Anthropic-kompatiblen Messages-API ein (Standard `https://api.anthropic.com`) oder einen eigenen Endpunkt.
 4. Klicke beim **Modell** auf **Modelle laden** und wähle eins aus der Liste; die neuesten stehen oben. CON10ER fragt die Liste mit deinem Schlüssel beim Anbieter ab (`/v1/models`). Bietet der Anbieter keine Liste an, trägst du das Modell von Hand ein, so wie der Anbieter es nennt. Ohne Modell bleibt der Chat aus.
@@ -32,4 +32,4 @@ Modell-Anbieter in privaten Netzen, etwa ein eigener Proxy im LAN, erlaubst du m
 
 ## Deine Rechte {#rechte}
 
-Im Chat handelt der Assistent mit **deinen** Rechten, aber nie mit mehr, als die Rolle Assistent erlaubt. Die Rolle Assistent darf von Haus aus fast alles verwalten – Hosts, Container, Stacks, Backups, Zeitpläne, Git, Registries, Scan-Richtlinien, Benachrichtigungen, HTTPS und Updates –, aber nie Benutzer, Rollen, Tokens oder Anmeldeanbieter, kein Terminal und keine Dateien. Jede Änderung ist ein Plan, den du freigibst. Einschränken kannst du die Rolle unter **Zugriff › Rollen**. Den Chat nutzen darf, wer `assistant:use` hat (Operator und Administrator). Unterhaltungen ohne Aktivität werden nach `CON10ER_ASSISTANT_RETENTION_DAYS` gelöscht.
+Im Chat handelt der Assistent mit **deinen** Rechten, aber nie mit mehr, als die Rolle Assistent erlaubt. Die Rolle Assistent darf von Haus aus fast alles verwalten – Hosts, Container, Stacks, Backups, Zeitpläne, Git, Registries, Scan-Richtlinien, Benachrichtigungen, HTTPS und Updates –, aber nie Benutzer, Rollen, Tokens oder Anmeldeanbieter, kein Terminal und keine Dateien. Jede Änderung ist ein Plan, den du freigibst. Einschränken kannst du die Rolle unter **Einstellungen › Mandant › Benutzer & Rollen › Rollen**. Den Chat nutzen darf, wer `assistant:use` hat (Operator und Administrator). Unterhaltungen ohne Aktivität werden nach `CON10ER_ASSISTANT_RETENTION_DAYS` gelöscht.

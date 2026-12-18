@@ -614,7 +614,7 @@
 				<Notice kind="info" title={m.ai_chat_setup_title()}>
 					{m.ai_chat_setup_text()}
 					{#if session.can('assistant:manage')}
-						<a href="/settings?tab=assistant" class="ml-1 font-semibold text-brand-blue underline">
+						<a href="/settings/server/ai" class="ml-1 font-semibold text-brand-blue underline">
 							{m.ai_chat_setup_link()}
 						</a>
 					{/if}
@@ -1011,7 +1011,7 @@
 					</h2>
 					{#if canWindows}
 						<a
-							href="/settings?tab=assistant&sub=rules"
+							href="/settings/tenant/maintenance"
 							class="text-xs font-semibold text-brand-blue hover:underline"
 						>
 							{m.asst2_manage_short()}
@@ -1066,7 +1066,10 @@
 					</ul>
 				{/if}
 				{#if session.can('audit:read')}
-					<a href="/audit" class="text-[13px] font-semibold text-brand-blue hover:underline">
+					<a
+						href="/settings/tenant/audit"
+						class="text-[13px] font-semibold text-brand-blue hover:underline"
+					>
 						{m.asst_log_open()}
 					</a>
 				{/if}

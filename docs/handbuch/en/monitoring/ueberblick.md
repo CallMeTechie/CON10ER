@@ -40,7 +40,7 @@ The history lives in the CON10ER database (SQLite or PostgreSQL) and is compacte
 | 15 minutes | 30 days |
 | 1 hour | 1 year |
 
-The job **monitoring_rollup** compacts and cleans up once an hour (listed under **Jobs**). Per host and per container the database holds at most about 14,500 values at a time, each a compact row of integers. Measured, a host with 20 containers needs in the steady state (one year of history) **about 18 MB with SQLite** and **about 75 MB with PostgreSQL**, i.e. about 0.9 MB or 3.5 MB per host or container. It does not grow beyond that because older data is deleted. Restarts and other events are kept one year.
+The job **monitoring_rollup** compacts and cleans up once an hour (listed under **Schedules & jobs › Jobs**). Per host and per container the database holds at most about 14,500 values at a time, each a compact row of integers. Measured, a host with 20 containers needs in the steady state (one year of history) **about 18 MB with SQLite** and **about 75 MB with PostgreSQL**, i.e. about 0.9 MB or 3.5 MB per host or container. It does not grow beyond that because older data is deleted. Restarts and other events are kept one year.
 
 ## Tenants {#mandanten}
 

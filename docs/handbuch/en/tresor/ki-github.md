@@ -3,7 +3,7 @@ title: GitHub token for the assistant
 summary: How to let the AI assistant and MCP clients work with GitHub safely – read repos and propose pull requests without them ever seeing the token.
 order: 30
 related: [tresor/ueberblick, zugriff/vier-augen, assistent/freigaben, mcp/werkzeuge]
-open_in: /tresor/neu
+open_in: /settings/tenant/tresor/neu
 open_in_label: New entry
 keywords: [github, token, fine-grained, personal access token, pull request, pr, branch, repository, ai, assistant, mcp, claude code, approval, main, c10/, github.repo.read, github.file.read, github.pull_request.create, github.pull_request.status]
 updated: 0.5.0
@@ -42,7 +42,7 @@ Use a **fine-grained token** – it only works for the repositories and permissi
 
 ## 2. Put the token into the vault {#eintragen}
 
-1. Open **Vault** and click **New entry**. [Open in CON10ER: New entry](app:/tresor/neu)
+1. Open **Settings › Tenant › Vault** and click **New entry**. [Open in CON10ER: New entry](app:/settings/tenant/tresor/neu)
 2. Choose the kind **Git access** (sign-in **HTTPS with token**) or **Token**.
 3. Enter a name, e.g. `GitHub CallMeTechie (Token)`, and paste the token as the value. Enter GitHub's expiration date under **Expires on** so CON10ER reminds you in time.
 
@@ -64,8 +64,8 @@ Afterwards the entry shows under **Used by › AI tools** what the assistant may
 A pull request only runs once a person approves it. CON10ER splits it into three steps: create the branch `c10/…` from the default branch, change the files there, open the pull request. The approval shows the repository, the branch, the change line by line and which vault entry CON10ER inserts.
 
 - **In the chat** you approve yourself if you have the permissions (`git:manage` and `approval:decide`) – the assistant acts on your behalf. Afterwards the card shows the link to the pull request.
-- **Over MCP** there is no card: the tool answers **approval requested** with the ID and the link to the request. A person decides under **Approvals**; the MCP client checks the state with `get_approval` and after the run only gets the result – the link to the pull request.
-- **Four eyes:** If you switch on the rule **AI write actions with vault access** under **Approvals › Four-eyes rules**, a second person has to approve for entries with **Write actions need approval** – never the one who asked. See [Four-eyes approvals](hb:zugriff/vier-augen).
+- **Over MCP** there is no card: the tool answers **approval requested** with the ID and the link to the request. A person decides in the **inbox** at the top right (or under **Approvals**); the MCP client checks the state with `get_approval` and after the run only gets the result – the link to the pull request.
+- **Four eyes:** If you switch on the rule **AI write actions with vault access** under **Settings › Tenant › Approvals & four eyes**, a second person has to approve for entries with **Write actions need approval** – never the one who asked. See [Four-eyes approvals](hb:zugriff/vier-augen).
 
 If a file on `main` changed since the plan was proposed, CON10ER stops instead of writing a change other than the approved one.
 

@@ -3,13 +3,13 @@ title: Zugangsdaten für private Repositories
 summary: Lege ein Token oder einen SSH-Schlüssel für private Repositories an. Den öffentlichen Schlüssel kann CON10ER selbst erzeugen.
 order: 20
 related: [git/stacks-aus-git, git/zurueckschreiben, tresor/ueberblick, backups/ziele#schluessel]
-open_in: /tresor?art=git
+open_in: /settings/tenant/tresor?art=git
 open_in_label: Tresor › Git
 keywords: [git zugangsdaten, deploy key, ssh-schlüssel, token, https, known_hosts, privat, schlüssel erzeugen]
 updated: 0.5.0
 ---
 
-Öffentliche Repositories brauchen keine Zugangsdaten. Für private legst du im **Tresor** einen Eintrag der Art **Git-Zugang** an (bis 0.4 hieß das „Git-Zugangsdaten“). Werte werden verschlüsselt gespeichert und nie wieder angezeigt. [In CON10ER öffnen: Tresor](app:/tresor?art=git)
+Öffentliche Repositories brauchen keine Zugangsdaten. Für private legst du im **Tresor** einen Eintrag der Art **Git-Zugang** an (bis 0.4 hieß das „Git-Zugangsdaten“). Werte werden verschlüsselt gespeichert und nie wieder angezeigt. [In CON10ER öffnen: Tresor](app:/settings/tenant/tresor?art=git)
 
 ## HTTPS mit Token {#https}
 

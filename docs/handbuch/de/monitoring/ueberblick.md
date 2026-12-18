@@ -40,7 +40,7 @@ Der Verlauf liegt in der CON10ER-Datenbank (SQLite oder PostgreSQL) und wird nac
 | 15 Minuten | 30 Tage |
 | 1 Stunde | 1 Jahr |
 
-Das Verdichten und Aufräumen erledigt einmal pro Stunde der Job **monitoring_rollup** (Liste unter **Jobs**). Pro Host und pro Container liegen so höchstens rund 14.500 Werte gleichzeitig in der Datenbank, jeder als kompakte Zeile aus ganzen Zahlen. Gemessen braucht ein Host mit 20 Containern im eingeschwungenen Zustand (ein Jahr Verlauf) **etwa 18 MB mit SQLite** und **etwa 75 MB mit PostgreSQL**, also rund 0,9 MB bzw. 3,5 MB pro Host oder Container. Mehr wird es nicht, weil Älteres gelöscht wird. Neustarts und andere Ereignisse bleiben ein Jahr.
+Das Verdichten und Aufräumen erledigt einmal pro Stunde der Job **monitoring_rollup** (Liste unter **Zeitpläne & Jobs › Jobs**). Pro Host und pro Container liegen so höchstens rund 14.500 Werte gleichzeitig in der Datenbank, jeder als kompakte Zeile aus ganzen Zahlen. Gemessen braucht ein Host mit 20 Containern im eingeschwungenen Zustand (ein Jahr Verlauf) **etwa 18 MB mit SQLite** und **etwa 75 MB mit PostgreSQL**, also rund 0,9 MB bzw. 3,5 MB pro Host oder Container. Mehr wird es nicht, weil Älteres gelöscht wird. Neustarts und andere Ereignisse bleiben ein Jahr.
 
 ## Mandanten {#mandanten}
 

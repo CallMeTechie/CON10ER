@@ -26,9 +26,9 @@ When CON10ER's own HTTPS uses the same ports (with `install.sh --edge` 443 and 8
 
 ## IP addresses and tenants {#ips}
 
-Edge listens on the server address and on every own IP of a tenant (**Settings › Network**). Routes of a tenant with an own IP answer **only** on that IP; routes of the tenant "Standard" and of tenants without an own IP answer on the server address. TCP ports count per IP: two tenants with own IPs can both use port 2222. If needed, `CON10ER_EDGE_SERVER_IPS` fixes which server addresses Edge binds.
+Edge listens on the server address and on every own IP of a tenant (**Settings › Server › Network**). Routes of a tenant with an own IP answer **only** on that IP; routes of the tenant "Standard" and of tenants without an own IP answer on the server address. TCP ports count per IP: two tenants with own IPs can both use port 2222. If needed, `CON10ER_EDGE_SERVER_IPS` fixes which server addresses Edge binds.
 
-The column **Port 80/443** under Settings › Network shows whether Edge answers on the address. It is checked from the server; whether the address is also reachable from the internet depends on the provider's firewall as well.
+The column **Port 80/443** under Settings › Server › Network shows whether Edge answers on the address. It is checked from the server; whether the address is also reachable from the internet depends on the provider's firewall as well.
 
 ## Forwarding to the services {#agent}
 
@@ -53,7 +53,7 @@ Per route: redirect to HTTPS, HSTS (default max-age 6 months), maximum upload si
 |---|---|
 | Port in use | Another web server or proxy already listens on 80/443. Stop it or change the Edge ports. |
 | No permission for ports below 1024 | `CAP_NET_BIND_SERVICE` is missing. |
-| The address is on no interface | The tenant's IP is not set up on the operating system yet (Settings › Network). |
+| The address is on no interface | The tenant's IP is not set up on the operating system yet (Settings › Server › Network). |
 | Port 80 not reachable (certificate) | A firewall or the provider blocks port 80; Let’s Encrypt checks over HTTP. |
 | DNS does not point to this server | The A/AAAA record points elsewhere; the domain wizard names the target. |
 | 502 "host not connected" | The agent of the host is disconnected; see Hosts. |

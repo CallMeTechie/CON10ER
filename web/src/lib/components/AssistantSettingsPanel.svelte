@@ -74,17 +74,29 @@
 	let tokensOpen = $state(false);
 	let tokensCreate = $state(false);
 
+	/**
+	 * 0.6.0: the connection (provider, key, access) is a server setting (Einstellungen › Server ›
+	 * KI-Anbindung); levels, tools and the emergency stop are under Mandant › KI-Assistent, the
+	 * rules and time windows under Mandant › Wartungsfenster.
+	 */
+	let { scope = 'server' }: { scope?: 'server' | 'tenant' } = $props();
+
 	type Sub = 'connection' | 'levels' | 'rules' | 'tools' | 'kill';
-	const subs: { id: Sub; label: () => string; crumb: () => string }[] = [
+	const allSubs: { id: Sub; label: () => string; crumb: () => string }[] = [
 		{ id: 'connection', label: m.asst2_sub_connection, crumb: m.asst2_sub_connection },
 		{ id: 'levels', label: m.asst2_sub_levels, crumb: m.asst2_sub_levels },
 		{ id: 'rules', label: m.asst2_sub_rules, crumb: m.asst2_crumb_rules },
 		{ id: 'tools', label: m.asst2_sub_tools, crumb: m.asst2_sub_tools },
 		{ id: 'kill', label: m.asst2_sub_kill, crumb: m.asst2_sub_kill }
 	];
+	const subs = $derived(
+		allSubs.filter((x) =>
+			scope === 'server' ? x.id === 'connection' : ['levels', 'tools', 'kill'].includes(x.id)
+		)
+	);
 	const sub = $derived.by((): Sub => {
 		const v = page.url.searchParams.get('sub');
-		return subs.some((x) => x.id === v) ? (v as Sub) : 'connection';
+		return subs.some((x) => x.id === v) ? (v as Sub) : (subs[0]?.id ?? 'connection');
 	});
 	function pickSub(id: Sub) {
 		const url = new URL(page.url.href);
@@ -92,15 +104,11 @@
 		url.hash = '';
 		void goto(url, { replace: true, shallow: true });
 	}
-	// Third level of the trail: Einstellungen / KI-Assistent / <section>.
+	// Trail after "Einstellungen / <level>": the page (the sections are the pills below).
 	$effect(() => {
-		const label = subs.find((x) => x.id === sub)?.crumb() ?? '';
 		queueMicrotask(() => {
-			breadcrumbs.items = [
-				{ label: m.nav_settings(), href: '/settings' },
-				{ label: m.ai_settings_tab(), href: '/settings?tab=assistant' },
-				{ label }
-			];
+			breadcrumbs.items =
+				scope === 'server' ? [{ label: m.ia06_s_ai() }] : [{ label: m.ia06_s_assistant() }];
 		});
 	});
 
@@ -373,23 +381,25 @@
 	<Notice kind="error" title={m.ai_settings_load_failed()}>{failure}</Notice>
 {/if}
 
-<nav class="mb-5 flex flex-wrap gap-1.5" aria-label={m.asst2_sub_nav()}>
-	{#each subs as x (x.id)}
-		<a
-			href="/settings?tab=assistant&sub={x.id}"
-			class="inline-flex h-8 items-center rounded-full border px-3 text-[13px] {sub === x.id
-				? 'border-brand-blue bg-[#eaf1fc] font-semibold text-brand-blue'
-				: 'border-line bg-card font-medium text-ink hover:border-line-strong'}"
-			aria-current={sub === x.id ? 'page' : undefined}
-			onclick={(e) => {
-				e.preventDefault();
-				pickSub(x.id);
-			}}
-		>
-			{x.label()}
-		</a>
-	{/each}
-</nav>
+{#if subs.length > 1}
+	<nav class="mb-5 flex flex-wrap gap-1.5" aria-label={m.asst2_sub_nav()}>
+		{#each subs as x (x.id)}
+			<a
+				href="{page.url.pathname}?sub={x.id}"
+				class="inline-flex h-8 items-center rounded-full border px-3 text-[13px] {sub === x.id
+					? 'border-brand-blue bg-[#eaf1fc] font-semibold text-brand-blue'
+					: 'border-line bg-card font-medium text-ink hover:border-line-strong'}"
+				aria-current={sub === x.id ? 'page' : undefined}
+				onclick={(e) => {
+					e.preventDefault();
+					pickSub(x.id);
+				}}
+			>
+				{x.label()}
+			</a>
+		{/each}
+	</nav>
+{/if}
 
 {#if sub === 'rules'}
 	<AssistantRulesPanel />

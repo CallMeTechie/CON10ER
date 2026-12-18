@@ -34,7 +34,7 @@ func TestLicenseShopLinksReturnAndFiles(t *testing.T) {
 	if code := admin.do("GET", "/license", nil, &st); code != 200 {
 		t.Fatal(code)
 	}
-	ret := "https://c10.example.org/settings?tab=license&license=return"
+	ret := "https://c10.example.org/settings/server/license?license=return"
 	if st.ShopUrl != "https://shop.example" || st.CustomerUrl != "https://shop.example/konto?return="+url.QueryEscape(ret) {
 		t.Fatalf("links: %s %s", st.ShopUrl, st.CustomerUrl)
 	}

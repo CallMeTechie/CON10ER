@@ -66,6 +66,27 @@
 	--font-mono: 'JetBrains Mono', ui-monospace, monospace;
 
 	--radius-card: 0.75rem;
+
+	/* Levels of the settings (0.6.0): who a setting applies to. The same colours mark the
+	   frame of a borrowed view (wave B) and remote support (wave C). */
+	--color-lv-me: #15803d;
+	--color-lv-me-bg: #ecfdf3;
+	--color-lv-me-line: #a7e3bd;
+	--color-lv-tenant: #4338ca;
+	--color-lv-tenant-bg: #eef2ff;
+	--color-lv-tenant-line: #c7d2fe;
+	--color-lv-provider: #9333ea;
+	--color-lv-provider-bg: #f7f0ff;
+	--color-lv-provider-line: #dcc8fb;
+	--color-lv-server: #c2410c;
+	--color-lv-server-bg: #fff4ed;
+	--color-lv-server-line: #fbc8a6;
+	--color-lv-vendor: #be123c;
+	--color-lv-vendor-bg: #fff1f3;
+	--color-lv-vendor-line: #fbc4cf;
+	--color-lv-shop: #0e7490;
+	--color-lv-shop-bg: #ecfeff;
+	--color-lv-shop-line: #a5e7f2;
 }
 
 @layer base {

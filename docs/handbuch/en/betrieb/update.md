@@ -4,7 +4,7 @@ summary: Update CON10ER safely – from the interface with a verified signature 
 order: 50
 related: [backups/con10er-datenbank, betrieb/sicherung, hosts/agent]
 keywords: [update, upgrade, self-update, signature, cosign, new version, migration, downgrade, update agent, backup before update, rollback]
-open_in: /settings?tab=updates
+open_in: /settings/server/updates
 open_in_label: Updates
 updated: 0.2.0
 questions: How do I update CON10ER? | Can I go back to the old version?
@@ -21,7 +21,7 @@ Before every server update CON10ER can automatically create a backup of its own 
 
 ## From the interface {#oberflaeche}
 
-Under **Settings › Updates** (permission `system:update`) CON10ER shows the installed and the newest version with what's new from the changelog. [Open in CON10ER: Updates](app:/settings?tab=updates)
+Under **Settings › Server › Updates** (permission `system:update`) CON10ER shows the installed and the newest version with what's new from the changelog. [Open in CON10ER: Updates](app:/settings/server/updates)
 
 - **Check now** asks GitHub right away; otherwise CON10ER checks daily. You set the **Channel** (stable or pre-releases) and **Notify about new versions** below.
 - Before every installation CON10ER verifies the release's **signature** (cosign). Without a valid signature **Update now** stays locked.
@@ -51,7 +51,7 @@ If you installed with the [installation script](hb:erste-schritte/installation#s
 
 ## Update the agents {#agenten}
 
-Server and agents should run the same version. Under **Settings › Updates** you update single agents or, with **Update all agents**, all of them to the server's version; the signature is verified here too. Offline agents follow as soon as they connect. Older agents (before 0.2.0) and agents without a container you restart on the host by hand with the new image. Volume and settings stay, no new token is needed.
+Server and agents should run the same version. Under **Settings › Server › Updates** you update single agents or, with **Update all agents**, all of them to the server's version; the signature is verified here too. Offline agents follow as soon as they connect. Older agents (before 0.2.0) and agents without a container you restart on the host by hand with the new image. Volume and settings stay, no new token is needed.
 
 ## When something goes wrong {#probleme}
 

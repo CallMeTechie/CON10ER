@@ -3,7 +3,7 @@ title: Mandanten im Überblick
 summary: Mandanten sind getrennte Organisationen auf einer CON10ER-Instanz – mit eigenen Hosts, Stacks, Benutzern, Domains und eigenem Audit-Log.
 order: 10
 related: [mandanten/verwalten, mandanten/eigene-ip, zugriff/benutzer-und-rollen]
-open_in: /tenants
+open_in: /settings/server/tenants
 open_in_label: Mandanten
 keywords: [mandant, mandanten, tenant, organisation, kunde, plattform, plattform-admin, umschalter, trennung]
 updated: 0.4.0

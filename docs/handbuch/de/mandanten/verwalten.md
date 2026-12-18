@@ -3,13 +3,13 @@ title: Mandanten verwalten
 summary: Mandanten anlegen, Kontingente setzen, Hosts zuweisen, Personen einladen und Mandanten sperren – als Plattform-Admin.
 order: 20
 related: [mandanten/ueberblick, mandanten/eigene-ip, hosts/agent]
-open_in: /tenants
+open_in: /settings/server/tenants
 open_in_label: Mandanten
 keywords: [mandant anlegen, kontingent, quota, host zuweisen, sperren, einladen, mandanten-admin, lizenz]
 updated: 0.4.0
 ---
 
-Mandanten verwaltest du als Plattform-Admin unter **Mandanten** in der Seitenleiste.
+Mandanten verwaltest du als Plattform-Admin unter **Einstellungen › Server › Mandanten**.
 
 ## Mandant anlegen {#anlegen}
 

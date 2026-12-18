@@ -34,4 +34,4 @@ If the server was off at the time, the schedule runs once after the start.
 
 ## Follow jobs {#jobs}
 
-Under **Jobs** you see running and finished jobs with their log. Waiting jobs can be cancelled. Finished jobs are deleted after `CON10ER_JOB_RETENTION_DAYS`.
+Under **Schedules & jobs › Jobs** you see running and finished jobs with their log. Waiting jobs can be cancelled. Finished jobs are deleted after `CON10ER_JOB_RETENTION_DAYS`.

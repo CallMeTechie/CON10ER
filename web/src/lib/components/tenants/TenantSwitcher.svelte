@@ -108,7 +108,7 @@
 					{/each}
 					<div class="mt-1 border-t border-line-soft px-2.5 pt-2 pb-1 text-[13px]">
 						<a
-							href="/tenants"
+							href="/settings/server/tenants"
 							class="font-semibold text-brand-blue"
 							onclick={() => {
 								open = false;

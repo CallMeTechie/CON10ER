@@ -915,7 +915,7 @@ func (h *handlers) edgeSSO(w http.ResponseWriter, r *http.Request) {
 		return
 	}
 	if rt.Login.MFA && sess.MFAAt == nil {
-		h.edgeDenied(w, http.StatusForbidden, "Diese Route verlangt einen zweiten Faktor. Richte unter Mein Konto TOTP oder einen Passkey ein und melde dich damit erneut an.")
+		h.edgeDenied(w, http.StatusForbidden, "Diese Route verlangt einen zweiten Faktor. Richte unter Einstellungen › Persönlich › Sicherheit TOTP oder einen Passkey ein und melde dich damit erneut an.")
 		return
 	}
 	code := h.edge.srv.IssueGrant(host, u.ID, path)

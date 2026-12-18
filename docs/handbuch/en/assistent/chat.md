@@ -14,7 +14,7 @@ In the **built-in chat** you ask the assistant in plain language, for example �
 
 ## Set up a provider {#einrichten}
 
-1. Open **Settings › AI assistant**, section **Connection**. [Open in CON10ER: AI assistant](app:/settings?tab=assistant)
+1. Open **Settings › Server › AI connection**. [Open in CON10ER: AI connection](app:/settings/server/ai)
 2. At the built-in chat click **Configure provider**.
 3. Enter the address of an Anthropic-compatible Messages API (default `https://api.anthropic.com`) or your own endpoint.
 4. At **Model**, click **Load models** and pick one from the list; the newest are at the top. CON10ER asks the provider for the list with your key (`/v1/models`). If the provider offers no list, enter the model by hand as the provider names it. Without a model the chat stays off.
@@ -32,4 +32,4 @@ Above the answer you see which tools the assistant read. A click shows the outpu
 
 ## Your permissions {#rechte}
 
-In the chat the assistant acts with **your** permissions, but never with more than the Assistant role allows. By default the Assistant role may manage almost everything – hosts, containers, stacks, backups, schedules, Git, registries, scan policies, notifications, HTTPS and updates – but never users, roles, tokens or sign-in providers, no terminal and no files. Every change is a plan you approve. You can restrict the role under **Access › Roles**. Whoever has `assistant:use` (Operator and Administrator) may use the chat. Conversations without activity are deleted after `CON10ER_ASSISTANT_RETENTION_DAYS`.
+In the chat the assistant acts with **your** permissions, but never with more than the Assistant role allows. By default the Assistant role may manage almost everything – hosts, containers, stacks, backups, schedules, Git, registries, scan policies, notifications, HTTPS and updates – but never users, roles, tokens or sign-in providers, no terminal and no files. Every change is a plan you approve. You can restrict the role under **Settings › Tenant › Users & roles › Roles**. Whoever has `assistant:use` (Operator and Administrator) may use the chat. Conversations without activity are deleted after `CON10ER_ASSISTANT_RETENTION_DAYS`.

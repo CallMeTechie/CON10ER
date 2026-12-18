@@ -208,7 +208,10 @@
 									<span class="text-ink-muted">{m.fe_approvers()}</span>
 									<span>
 										{m.fe_persons({ count: approvers.length })} ·
-										<a href="/access?tab=users" class="font-semibold text-brand-blue">
+										<a
+											href="/settings/tenant/users?tab=users"
+											class="font-semibold text-brand-blue"
+										>
 											{m.fe_in_profile()}
 										</a>
 									</span>

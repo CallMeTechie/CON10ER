@@ -492,7 +492,7 @@
 				{#if st.eol.lifetime}{m.lics_eol_lifetime()}{/if}
 			</span>
 			{#if canUpdates}
-				<a href="/settings?tab=updates" class="font-semibold whitespace-nowrap text-brand-blue">
+				<a href="/settings/server/updates" class="font-semibold whitespace-nowrap text-brand-blue">
 					{m.lics_eol_updates()}
 				</a>
 			{/if}
@@ -543,7 +543,9 @@
 				{#if returnGain.length}
 					{m.lics_return_gained({ list: returnGain.map(gainLabel).join(', ') })}
 					{#if returnGain.includes('max_tenants') || returnGain.includes('tenant_ips')}
-						<a href="/tenants" class="font-semibold text-brand-blue">{m.lics_return_tenants()}</a>
+						<a href="/settings/server/tenants" class="font-semibold text-brand-blue">
+							{m.lics_return_tenants()}
+						</a>
 					{/if}
 				{:else}
 					{m.lics_return_unchanged()}

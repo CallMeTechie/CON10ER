@@ -4,7 +4,7 @@ summary: Was Community ohne Lizenz kann, was Pro und Provider dazubringen und wi
 order: 10
 related: [lizenz/eintragen, zugriff/oidc-ldap, hosts/agent]
 keywords: [lizenz, edition, community, pro, provider, betreiber, preise, kaufen, testen, activ8, hosts, mandanten, abo, lifetime, shop, upgrade, abo verwalten, con10er.com]
-open_in: /settings?tab=license
+open_in: /settings/server/license
 open_in_label: Lizenz
 updated: 0.4.0
 questions: Was kann CON10ER ohne Lizenz? | Was kostet Pro? | Wie viele Hosts darf ich verwalten? | Wie wechsle ich auf Provider?
@@ -25,7 +25,7 @@ Community ist kostenlos und zeitlich unbegrenzt. Du verwaltest bis zu **3 Hosts*
 | Provider | 790 €/Jahr netto | unbegrenzt | alles aus Pro, 25 Mandanten, eigene IP pro Mandant, eigenes Branding, bevorzugter Support |
 | Provider Unlimited | 1.990 €/Jahr netto | unbegrenzt | wie Provider, unbegrenzt viele Mandanten |
 
-Pro kannst du 14 Tage kostenlos testen. Unter **Einstellungen › Lizenz** stehen die Pläne nebeneinander, dein aktueller Plan ist markiert. [In CON10ER öffnen: Lizenz](app:/settings?tab=license)
+Pro kannst du 14 Tage kostenlos testen. Unter **Einstellungen › Server › Lizenz** stehen die Pläne nebeneinander, dein aktueller Plan ist markiert. [In CON10ER öffnen: Lizenz](app:/settings/server/license)
 
 Funktionen, die eine Lizenz brauchen, tragen in der Oberfläche die Kennzeichnung **PRO** oder **PROVIDER**.
 
@@ -33,7 +33,7 @@ Funktionen, die eine Lizenz brauchen, tragen in der Oberfläche die Kennzeichnun
 
 Kaufen, wechseln und kündigen geht im Shop auf **con10er.com**. CON10ER verlinkt nur dorthin: Es kennt weder Zahlungs- noch Shop-Schlüssel.
 
-1. Öffne **Einstellungen › Lizenz**. Unter **Pläne** klickst du beim gewünschten Plan auf **Upgrade**. Bei Pro wählst du über die Links „99 € / Jahr“ oder „299 € Lifetime“ auch eine andere Laufzeit.
+1. Öffne **Einstellungen › Server › Lizenz**. Unter **Pläne** klickst du beim gewünschten Plan auf **Upgrade**. Bei Pro wählst du über die Links „99 € / Jahr“ oder „299 € Lifetime“ auch eine andere Laufzeit.
 2. Der Shop öffnet sich in einem neuen Tab mit dem vorgewählten Plan. Dort bezahlst du.
 3. Der Lizenzschlüssel (`CNTR-…`) kommt per E-Mail und steht im Kundenbereich des Shops. Dort findest du auch Rechnungen, Geräte und Offline-Dateien.
 

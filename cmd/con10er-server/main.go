@@ -5,12 +5,15 @@ import (
 	"context"
 	"crypto/tls"
 	"crypto/x509"
+	"encoding/json"
 	"errors"
 	"flag"
 	"fmt"
+	"io"
 	"log/slog"
 	"net/http"
 	"net/netip"
+	"net/url"
 	"os"
 	"os/signal"
 	"path/filepath"
@@ -67,8 +70,11 @@ func main() {
 		fmt.Fprintln(os.Stderr, "configuration error:\n"+err.Error())
 		os.Exit(2)
 	}
-	log := logging.New(os.Stderr, cfg.LogFormat, cfg.LogLevel)
+	// The newest log lines also stay in memory for the support bundle (0.6.0).
+	ring := logging.NewRing(5000)
+	log := logging.New(io.MultiWriter(os.Stderr, ring), cfg.LogFormat, cfg.LogLevel)
 	slog.SetDefault(log)
+	logRing = ring
 
 	restart := &atomic.Bool{}
 	if err := run(cfg, log, restart); err != nil {
@@ -154,6 +160,42 @@ func updateOptions(cfg config.Server, restart func()) (server.UpdateOptions, err
 			Client: &http.Client{Timeout: 30 * time.Second}}
 	}
 	return o, nil
+}
+
+// logRing keeps the newest log lines for the support bundle.
+var logRing *logging.Ring
+
+// configSnapshot is the configuration for the support bundle: secrets are left
+// out (the secret key is never marshalled, passwords in the database DSN are
+// replaced).
+func configSnapshot(cfg config.Server) map[string]any {
+	out := map[string]any{}
+	b, err := json.Marshal(cfg)
+	if err != nil {
+		return out
+	}
+	_ = json.Unmarshal(b, &out)
+	if dsn, ok := out["DBDSN"].(string); ok && dsn != "" {
+		out["DBDSN"] = redactDSN(dsn)
+	}
+	return out
+}
+
+// redactDSN hides the password of a database DSN (URL or key=value form).
+func redactDSN(dsn string) string {
+	if u, err := url.Parse(dsn); err == nil && u.User != nil {
+		if _, ok := u.User.Password(); ok {
+			u.User = url.UserPassword(u.User.Username(), "REDACTED")
+		}
+		return u.String()
+	}
+	parts := strings.Fields(dsn)
+	for i, p := range parts {
+		if k, _, ok := strings.Cut(p, "="); ok && strings.EqualFold(k, "password") {
+			parts[i] = k + "=REDACTED"
+		}
+	}
+	return strings.Join(parts, " ")
 }
 
 func run(cfg config.Server, log *slog.Logger, restart *atomic.Bool) error {
@@ -325,6 +367,8 @@ func run(cfg config.Server, log *slog.Logger, restart *atomic.Bool) error {
 		BackupImage:        cfg.ResticImage,
 		DataDir:            cfg.DataDir,
 		DBDSN:              cfg.DBDSN,
+		LogRing:            logRing,
+		Config:             configSnapshot(cfg),
 		PGDumpImage:        cfg.PGDumpImage,
 		BackupPolicy:       netguard.Policy{AllowPrivate: cfg.BackupAllowPrivate, AllowHosts: cfg.BackupAllowHosts},
 		AssistantPolicy:    netguard.Policy{AllowPrivate: cfg.AssistantAllowPrivate, AllowHosts: cfg.AssistantAllowHosts},

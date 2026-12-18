@@ -3,8 +3,8 @@ title: Service accounts and API tokens
 summary: Programs, scripts and AI assistants sign in with API tokens. Service accounts are accounts for programs only, with their own role.
 order: 20
 related: [mcp/einrichten, mcp/rest-api, zugriff/benutzer-und-rollen]
-open_in: /access?tab=service-accounts
-open_in_label: Access › Service accounts
+open_in: /settings/tenant/users?tab=service-accounts
+open_in_label: Users & roles › Service accounts
 keywords: [service account, api token, token, c10t, bearer, automation, expiry, limit permissions]
 updated: 0.4.3
 ---
@@ -13,7 +13,7 @@ A **service account** is a user for programs only. It has no password and signs 
 
 ## Create a service account {#anlegen}
 
-1. Open **Access › Service accounts** and create an account, such as `backup-script` or `claude-code`. [Open in CON10ER: Service accounts](app:/access?tab=service-accounts)
+1. Open **Settings › Tenant › Users & roles › Service accounts** and create an account, such as `backup-script` or `claude-code`. [Open in CON10ER: Service accounts](app:/settings/tenant/users?tab=service-accounts)
 2. Choose the role. For AI assistants take the **Assistant** role.
 3. Create a **token**. Optionally with an expiry date and limited to single permissions.
 4. Copy the token right away. CON10ER shows it only once and only stores a hash.
@@ -28,7 +28,7 @@ curl -H "Authorization: Bearer c10t_…" https://con10er.example.com/api/v1/envi
 
 ## Manage tokens {#verwalten}
 
-Under **Access › API tokens** you see all tokens with last use and expiry. Revoke tokens you no longer need. Personal tokens for your own account are under **Account security**. For programs, service accounts are better, because they aren't tied to a person.
+Under **Settings › Tenant › Users & roles › API tokens** you see all tokens with last use and expiry. Revoke tokens you no longer need. Personal tokens for your own account are under **Settings › Personal › My API access**. For programs, service accounts are better, because they aren't tied to a person.
 
 > [!WARNING]
 > A token is a password. Never put it into a Git repository, and give tokens an expiry date.
