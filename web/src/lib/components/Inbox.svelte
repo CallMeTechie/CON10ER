@@ -58,6 +58,24 @@
 	const notices = $derived.by((): Notice[] => {
 		const out: Notice[] = [];
 		for (const n of personal) {
+			if (n.kind === 'remote_support') {
+				// Fernsupport: the support connected, changed something or left a note.
+				const d = n.data as Record<string, string | undefined>;
+				const vendor = d.vendor ?? '';
+				out.push({
+					key: `remote:${n.id}`,
+					title:
+						d.event === 'note'
+							? m.rs06_notice_note({ vendor, text: d.text ?? '' })
+							: d.event === 'change'
+								? m.rs06_notice_change({ vendor, what: d.text ?? '' })
+								: m.rs06_notice_connect({ vendor }),
+					meta: m.rs06_notice_meta({ time: clock(n.createdAt) }),
+					href: '/help/remote',
+					tone: d.event === 'change' ? 'warn' : 'info'
+				});
+				continue;
+			}
 			if (n.kind !== 'viewas') continue;
 			const d = n.data as Record<string, string | undefined>;
 			const own =

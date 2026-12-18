@@ -3,7 +3,7 @@
 	import { LEVELS } from '#lib/settings-nav.ts';
 	import { session } from '#lib/session.svelte.ts';
 	import { m } from '#lib/i18n.ts';
-	import { viewLevel } from '#lib/viewas.svelte.ts';
+	import { vendorNotes, viewLevel } from '#lib/viewas.svelte.ts';
 
 	// Above every page of a borrowed view (0.6.0): what the mode means.
 	const v = $derived(session.view);
@@ -20,7 +20,18 @@
 		].bg} {LEVELS[level].line}"
 		role="note"
 	>
-		{#if v.mode === 'read'}
+		{#if v.kind === 'vendor'}
+			{#if v.mode === 'read'}
+				<Eye class="mt-0.5 size-4 shrink-0 {LEVELS[level].text}" aria-hidden="true" />
+			{:else}
+				<Pencil class="mt-0.5 size-4 shrink-0 {LEVELS[level].text}" aria-hidden="true" />
+			{/if}
+			<p>
+				<b>{v.mode === 'read' ? m.vb06_mode_read() : m.vb06_mode_write()}</b>
+				– {v.mode === 'read' ? m.rs06_banner_read() : m.rs06_banner_write()}
+				{#if vendorNotes.last}{m.rs06_banner_note({ text: vendorNotes.last })}{/if}
+			</p>
+		{:else if v.mode === 'read'}
 			<Eye class="mt-0.5 size-4 shrink-0 {LEVELS[level].text}" aria-hidden="true" />
 			<p><b>{m.vb06_mode_read()}:</b> {m.vb06_banner_read({ who })}</p>
 		{:else}

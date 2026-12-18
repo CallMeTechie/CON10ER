@@ -2,6 +2,7 @@
  * Hilfe & Support (0.6.0): tabs, the contact address and who may build a support bundle.
  */
 import { m } from '#lib/i18n.ts';
+import { session } from '#lib/session.svelte.ts';
 import { isPlatformAdmin } from '#lib/tenants.ts';
 
 /** Where people reach the vendor (no phone: e-mail only). */
@@ -16,8 +17,15 @@ export interface HelpTab {
 	visible?: () => boolean;
 }
 
-/** Support bundles and remote support are for the operator; the server checks again. */
+/** Support bundles are for the operator; the server checks again. */
 export const canBundle = isPlatformAdmin;
+
+/**
+ * Fernsupport: operators, and tenant administrators when the operator allows it (the page then
+ * says whether it is allowed). Never inside a borrowed view.
+ */
+export const canRemote = (): boolean =>
+	!session.view && (isPlatformAdmin() || session.can('user:manage'));
 
 export const helpTabs: HelpTab[] = [
 	{ href: '/help', label: m.ia06_help_tab_overview },
@@ -25,7 +33,7 @@ export const helpTabs: HelpTab[] = [
 	{ href: '/help/status', label: m.ia06_help_tab_status },
 	{ href: '/help/package', label: m.ia06_help_tab_package, visible: canBundle },
 	{ href: '/help/contact', label: m.ia06_help_tab_contact },
-	{ href: '/help/remote', label: m.ia06_remote, visible: canBundle },
+	{ href: '/help/remote', label: m.ia06_remote, visible: canRemote },
 	{ href: '/help/about', label: m.ia06_help_tab_about }
 ];
 

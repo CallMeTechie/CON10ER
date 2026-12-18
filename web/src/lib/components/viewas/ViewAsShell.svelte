@@ -1,6 +1,7 @@
 <script lang="ts">
 	import { page } from '$app/state';
 	import ViewExplainPanel from './ViewExplainPanel.svelte';
+	import Modal from '../Modal.svelte';
 	import { errorMessage } from '#lib/api/client.ts';
 	import { session } from '#lib/session.svelte.ts';
 	import { toasts } from '#lib/toast.svelte.ts';
@@ -9,8 +10,10 @@
 	import {
 		endView,
 		extendView,
+		leftLabel,
 		minutesLeft,
 		recordViewPage,
+		sendVendorNote,
 		viewClock,
 		viewLevel,
 		viewRoleLabel
@@ -31,10 +34,38 @@
 		if (v && minutesLeft(v) <= 0) void endView();
 	});
 
-	// Every page opened in the view is in the audit log.
+	// Every page opened in the view is in the audit log; for the vendor's support with the page
+	// title, so the customer's live log can name it.
 	$effect(() => {
-		if (v) recordViewPage(page.url.pathname);
+		if (!v) return;
+		const path = page.url.pathname;
+		if (v.kind !== 'vendor') {
+			recordViewPage(path);
+			return;
+		}
+		const t = setTimeout(() => recordViewPage(path, document.title), 400);
+		return () => clearTimeout(t);
 	});
+
+	// "Notiz an Kunden" (Fernsupport).
+	let noteOpen = $state(false);
+	let note = $state('');
+	let noteBusy = $state(false);
+	async function sendNote() {
+		const text = note.trim();
+		if (!text) return;
+		noteBusy = true;
+		try {
+			await sendVendorNote(text);
+			toasts.success(m.rs06_note_sent());
+			note = '';
+			noteOpen = false;
+		} catch (err) {
+			toasts.error(m.rs06_note_failed(), errorMessage(err));
+		} finally {
+			noteBusy = false;
+		}
+	}
 
 	async function extend() {
 		try {
@@ -49,8 +80,30 @@
 			viewFrame.current = undefined;
 			return;
 		}
-		const left = minutesLeft(v);
 		const tenant = v.activeTenantName ?? v.tenantName;
+		if (v.kind === 'vendor') {
+			// Fernsupport: whose server, through which relay; the customer decided the mode.
+			viewFrame.current = {
+				level: 'vendor',
+				label: m.rs06_bar({ customer: v.remote?.customer ?? '', host: v.remote?.relayHost ?? '' }),
+				parts: [
+					{ text: m.rs06_bar_at() + ' ' },
+					{ text: v.remote?.customer ?? '', bold: true },
+					{ text: ' · ' + m.rs06_bar_via({ host: v.remote?.relayHost ?? '' }) }
+				],
+				chips: [
+					v.mode === 'read'
+						? { icon: 'eye', text: m.vb06_mode_read() }
+						: { icon: 'pencil', text: m.vb06_mode_write() },
+					{ icon: 'clock', text: leftLabel(v) }
+				],
+				actions: [{ label: m.rs06_note(), icon: 'mail', onclick: () => (noteOpen = true) }],
+				end: () => void endView(),
+				endLabel: m.rs06_bar_end()
+			};
+			return;
+		}
+		const left = minutesLeft(v);
 		const parts =
 			v.kind === 'user'
 				? [
@@ -103,4 +156,25 @@
 
 {#if v && v.kind === 'user'}
 	<ViewExplainPanel view={v} bind:open={explain} />
+{/if}
+{#if v && v.kind === 'vendor'}
+	<Modal bind:open={noteOpen} title={m.rs06_note()} description={m.rs06_note_text()} size="sm">
+		<label class="flex flex-col gap-1.5 text-sm">
+			<span class="font-medium">{m.rs06_note_label()}</span>
+			<textarea class="input min-h-24" maxlength="500" bind:value={note}></textarea>
+		</label>
+		{#snippet footer()}
+			<button type="button" class="btn btn-ghost" onclick={() => (noteOpen = false)}>
+				{m.common_cancel()}
+			</button>
+			<button
+				type="button"
+				class="btn btn-primary"
+				disabled={noteBusy || !note.trim()}
+				onclick={sendNote}
+			>
+				{m.rs06_note_send()}
+			</button>
+		{/snippet}
+	</Modal>
 {/if}
