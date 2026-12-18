@@ -369,7 +369,7 @@ func (h *handlers) dockerConfigFor(ctx context.Context, envID string, images []s
 // (at most hourly per kind of use).
 func (h *handlers) logRegistryUse(ctx context.Context, id, action, target string) {
 	err := h.opts.Store.AddVaultUsage(store.Unscoped(ctx), store.VaultUsage{EntryID: id, ActorKind: "system", ActorName: "CON10ER",
-		ActorDetail: action, Action: action + " von " + target, Mode: "read", Target: target, Outcome: store.VaultOutcomeOK}, vaultPollDedupe)
+		ActorDetail: action, Action: "Für " + action + " eingesetzt", Mode: "read", Target: target, Outcome: store.VaultOutcomeOK}, vaultPollDedupe)
 	if err != nil && !isStoreNotFound(err) {
 		h.log.WarnContext(ctx, "vault usage log", "error", err)
 	}

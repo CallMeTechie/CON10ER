@@ -893,7 +893,7 @@ func (h *handlers) DeleteGitCredential(ctx context.Context, req api.DeleteGitCre
 // most hourly per stack or catalog).
 func (h *handlers) gitPurpose(ctx context.Context, g store.StackGit) vault.Purpose {
 	p := vault.Purpose{Actor: vault.Actor{Kind: vault.ActorStack, Name: "Stack", Detail: "Git-Abruf"}, Target: g.RepoURL,
-		Action: "Repository abgerufen", Dedupe: vaultPollDedupe}
+		Action: "Für Git-Abruf eingesetzt", Dedupe: vaultPollDedupe}
 	if g.StackID == "" {
 		p.Actor = vault.Actor{Kind: vault.ActorSystem, Name: "App-Katalog", Detail: "Git-Abruf"}
 		return p
