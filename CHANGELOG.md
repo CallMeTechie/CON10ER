@@ -6,6 +6,20 @@ Alle nennenswerten Änderungen an CON10ER stehen in dieser Datei. Das Format fol
 
 ## [Unreleased]
 
+## [0.4.3] – 2026-12-18
+
+### Hinzugefügt
+
+- **E-Mail-Versand als Server-Einstellung:** Der SMTP-Zugang für System-Mails (Bestätigungslinks, „Passwort vergessen“, Sicherheitshinweise, persönliche Benachrichtigungen) wird jetzt direkt unter **Einstellungen › E-Mail-Versand** eingerichtet – mit Status, Validierung, verschlüsselt gespeichertem Passwort, optionalem „Antwort an“, **Test an mich** (auch an eine noch unbestätigte Adresse, mit lesbarer SMTP-Fehlermeldung) und **Versand ausschalten**. Die Karte „System-E-Mail“ unter Benachrichtigungen entfällt; ein in 0.4.2 gewählter E-Mail-Kanal wird beim Update samt Passwort automatisch übernommen.
+- **E-Mail-Kanäle mit Server-Versand:** Kanäle vom Typ E-Mail können „Server-E-Mail-Versand verwenden“ und brauchen dann nur noch Empfänger; bestehende Kanäle behalten ihren eigenen SMTP-Server. Freigeben dürfen das nur Server-Administratoren; Admins eines Mandanten tragen einen eigenen SMTP-Server ein.
+- **Mein Konto** hat eine eigene Seite (`/account`) mit Profil, E-Mail-Adresse, persönlichen Benachrichtigungen, Passwort, Sicherheit und Sitzungen.
+
+### Geändert
+
+- **Navigation neu geordnet:** Das Benutzermenü enthält nur noch Persönliches (Mein Konto, Kontosicherheit, Passwort ändern, Sitzungen, Sprache, Abmelden). Jobs, Freigaben, Benachrichtigungen und Git-Zugangsdaten stehen jetzt in der Seitenleiste; Zugriff, Audit-Log, Mandanten und Einstellungen unter „Verwaltung“.
+- **Einstellungen** enthält nur noch Server-Einstellungen (Anmeldung, E-Mail-Versand, Server & TLS, Registries, KI-Assistent, Updates, Lizenz, Netzwerk) und erscheint nur für Konten mit passendem Recht. Benutzer samt Profil verwaltest du unter **Zugriff › Benutzer**, die Vier-Augen-Regeln unter **Freigaben › Vier-Augen-Regeln**. Alte Links (`/settings?tab=account`, `tab=users`, `tab=approvals`) leiten automatisch weiter.
+- **API:** `GET/PUT /settings/system-email` liefern bzw. nehmen jetzt die SMTP-Felder (`host`, `port`, `tls`, `username`, `password`/`clearPassword`, `from`, `replyTo`, `passwordSet`) statt `channelId`/`channels`; neu ist `DELETE /settings/system-email`.
+
 ## [0.4.2] – 2026-12-17
 
 ### Hinzugefügt
@@ -371,7 +385,8 @@ Konfiguration, API und Datenbankschema noch inkompatibel ändern; Hinweise dazu 
 
 - Siehe [Threat-Model](docs/threat-model.md) für Vertrauensgrenzen, Gegenmaßnahmen und bekannte Grenzen.
 
-[Unreleased]: https://github.com/CallMeTechie/CON10ER/compare/v0.4.2...HEAD
+[Unreleased]: https://github.com/CallMeTechie/CON10ER/compare/v0.4.3...HEAD
+[0.4.3]: https://github.com/CallMeTechie/CON10ER/compare/v0.4.2...v0.4.3
 [0.4.2]: https://github.com/CallMeTechie/CON10ER/compare/v0.4.1...v0.4.2
 [0.4.1]: https://github.com/CallMeTechie/CON10ER/compare/v0.4.0...v0.4.1
 [0.4.0]: https://github.com/CallMeTechie/CON10ER/compare/v0.3.0...v0.4.0
