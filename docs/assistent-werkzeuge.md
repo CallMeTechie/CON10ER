@@ -655,8 +655,12 @@ also genau die der API.
 - `four_eyes_restore` – Wiederherstellung nach Vier-Augen-Freigabe
 - `four_eyes_stack_action` – Stack-Aktion nach Vier-Augen-Freigabe
 - `github.branch.create` – GitHub-Branch anlegen
+- `github.file.read` – GitHub-Datei
 - `github.file.update` – Datei auf GitHub ändern
+- `github.pull_request.create` – Pull Request anlegen
 - `github.pull_request.open` – Pull Request öffnen
+- `github.pull_request.status` – Pull-Request-Status
+- `github.repo.read` – GitHub-Repositories
 - `host_terminal_unlock` – Host-Terminal freigeben
 - `human_step` – Schritt für einen Menschen
 - `k8s_get_pod_logs` – Pod-Logs
@@ -665,4 +669,4 @@ also genau die der API.
 
 ## Summe
 
-452 Operationen: 301 mit Werkzeug, 151 ausgeschlossen. 325 Werkzeuge.
+452 Operationen: 301 mit Werkzeug, 151 ausgeschlossen. 329 Werkzeuge.

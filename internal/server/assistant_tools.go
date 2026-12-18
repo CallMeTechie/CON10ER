@@ -224,7 +224,7 @@ func envRead(field string) func(ctx context.Context, a *envArgs) error {
 // assistantTools returns the catalog.
 func assistantTools() []toolDef {
 	envSchema := objSchema(map[string]any{"environmentId": strProp("ID der Umgebung (aus list_environments)")}, "environmentId")
-	out := append(append(handbookTools(), kubernetesTools()...), []toolDef{
+	out := append(append(append(handbookTools(), kubernetesTools()...), githubTools()...), []toolDef{
 		readOnly(toolDef{name: "list_environments", title: "Umgebungen auflisten", perm: auth.PermEnvironmentRead,
 			description: "Listet die Umgebungen (Docker- und Podman-Hosts, Swarms, Kubernetes-Cluster) mit Status, Laufzeit (runtime), Verbindung (connection: socket, agent, tcp-tls, token, kubeconfig) und verfügbaren Funktionen (features), die du sehen darfst. " +
 				"Alle Container- und Stack-Werkzeuge arbeiten auf jeder Docker-Laufzeit gleich; host_stats und Host-Terminal gibt es nur, wenn features sie nennt. " +

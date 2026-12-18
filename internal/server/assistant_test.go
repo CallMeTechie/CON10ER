@@ -185,7 +185,9 @@ func TestMCPProtocol(t *testing.T) {
 		t.Errorf("tool job_create missing: %v", names)
 	}
 	for n := range names {
-		if strings.Contains(n, "exec") || strings.Contains(n, "shell") || strings.Contains(n, "reveal") || strings.Contains(n, "file") ||
+		// github.file.read reads a file of a GitHub repository (0.5.0), not of a host or container.
+		hostFile := strings.Contains(n, "file") && !strings.HasPrefix(n, "github.")
+		if strings.Contains(n, "exec") || strings.Contains(n, "shell") || strings.Contains(n, "reveal") || hostFile ||
 			n == "user_update" || n == "role_binding_create" {
 			t.Errorf("tool %s must not be offered", n)
 		}

@@ -267,7 +267,7 @@ func newServer(o Options) (*handlers, http.Handler) {
 		go h.cleanupHelpers(h.bg, o.Files.CleanupInterval)
 	}
 	h.notifier = newNotifier(o)
-	h.tools = append(assistantTools(), githubTools()...)
+	h.tools = assistantTools()
 	h.assistant = &assistantState{busy: map[string]bool{}, limiters: map[string]*tokenLimiter{}}
 	h.startApprovals()
 	h.initOAuth()
