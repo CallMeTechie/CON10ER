@@ -175,6 +175,8 @@ class ShellData {
 	domainsByEnv = $state<Record<string, number>>({});
 	/** Alert rules that fire now (M32; red dot on "Monitoring"). */
 	firingAlerts = $state<number | undefined>();
+	/** Vault entries that expire soon or expired (dot at Tresor). */
+	vaultAttention = $state<number | undefined>();
 
 	/** Hosts the current selection covers. */
 	scope(): Environment[] {
@@ -226,6 +228,14 @@ class ShellData {
 			session.can('proxy:read') ||
 			Object.values(session.me.environmentPermissions ?? {}).some((p) => p.includes('proxy:read'));
 		await Promise.all([
+			(async () => {
+				if (!session.can('vault:read')) return;
+				try {
+					this.vaultAttention = (await call(api.GET('/vault'))).expiringCount;
+				} catch {
+					// The dot is optional.
+				}
+			})(),
 			(async () => {
 				if (!session.can('monitoring:read')) return;
 				try {

@@ -1080,13 +1080,14 @@ func (h *handlers) knownSecrets(ctx context.Context) []string {
 			}
 		}
 	}
-	creds, err := h.opts.Store.ListGitCredentials(ctx)
-	warn("git credentials", err)
-	for _, c := range creds {
-		if len(c.Secret) == 0 {
+	// Every value of the vault (Git and registry credentials included).
+	entries, err := h.opts.Store.ListVaultEntries(store.Unscoped(ctx))
+	warn("vault entries", err)
+	for _, e := range entries {
+		if len(e.Secret) == 0 {
 			continue
 		}
-		if b, err := h.opts.Secrets.Open(c.Secret, credentialAAD(c.ID)); err == nil {
+		if b, err := h.opts.Secrets.Open(e.Secret, e.AAD()); err == nil {
 			out = append(out, string(b))
 		}
 	}

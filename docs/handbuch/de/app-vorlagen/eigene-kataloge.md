@@ -19,7 +19,7 @@ Unter **Apps › Kataloge › Katalog aus Git hinzufügen** gibst du an:
 
 - **Repository-URL** (https:// oder SSH) und optional **Branch oder Tag**,
 - **Verzeichnis**, in dem `catalog.yaml` liegt (leer = Wurzel),
-- **Git-Zugangsdaten** deines Mandanten für private Repositories (siehe [Zugangsdaten](hb:git/zugangsdaten)),
+- **Git-Zugänge aus dem Tresor** deines Mandanten für private Repositories (siehe [Zugangsdaten](hb:git/zugangsdaten)),
 - optional einen **öffentlichen Signaturschlüssel** (`ed25519:…`).
 
 CON10ER liest das Repository sofort, danach alle sechs Stunden und auf Klick (Pfeil-Symbol). Dafür brauchst du das Recht `git:manage`.

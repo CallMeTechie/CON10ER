@@ -9,7 +9,7 @@ keywords: [tenant, tenants, organisation, customer, platform, platform administr
 updated: 0.4.0
 ---
 
-A **tenant** is an organisation on your CON10ER instance, for example a law firm or a bakery you run servers for. Every tenant has its own **hosts, stacks, users, groups, roles, Git credentials, backup targets, notifications, schedules, domains, DNS zones, API tokens and its own audit log**. A tenant never sees what belongs to another one.
+A **tenant** is an organisation on your CON10ER instance, for example a law firm or a bakery you run servers for. Every tenant has its own **hosts, stacks, users, groups, roles, its own vault (Git and registry credentials), backup targets, notifications, schedules, domains, DNS zones, API tokens and its own audit log**. A tenant never sees what belongs to another one.
 
 ## Platform administrators {#plattform}
 

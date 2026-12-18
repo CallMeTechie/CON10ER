@@ -733,6 +733,8 @@
 			<div id={ids.panel} role="tabpanel" aria-labelledby={ids.tab} tabindex="-1">
 				<StackSecretsPanel
 					{stackId}
+					environmentId={envId}
+					onstarted={(op) => started(op)}
 					{canWrite}
 					{canReveal}
 					expected={missingSecrets}

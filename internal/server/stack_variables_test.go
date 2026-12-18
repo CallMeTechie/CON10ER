@@ -24,7 +24,7 @@ func TestStackVariables(t *testing.T) {
 		t.Fatalf("create: %d", code)
 	}
 	id := *st.Id
-	if code := admin.do("PUT", "/stacks/"+id+"/secrets/DB_PASSWORD", api.SetSecretRequest{Value: "geheim-4711"}, nil); code != 200 {
+	if code := admin.do("PUT", "/stacks/"+id+"/secrets/DB_PASSWORD", api.SetSecretRequest{Value: ptr("geheim-4711")}, nil); code != 200 {
 		t.Fatalf("secret: %d", code)
 	}
 	var vars []api.StackVariable

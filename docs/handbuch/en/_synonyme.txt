@@ -25,3 +25,4 @@ direct, mtls
 route login, basic auth, login in front
 conflict, manual route, taken
 integration token, con10er integration
+vault, tresor, keystore, credential store

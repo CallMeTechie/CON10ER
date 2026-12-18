@@ -529,6 +529,7 @@ also genau die der API.
 | `getStackRevision` | `GET /stacks/{stackId}/revisions/{revision}` | `get_stack_revision` | lesen (automatisch) | – | Revision mit Inhalt |
 | `listStackRevisions` | `GET /stacks/{stackId}/revisions` | `list_stack_revisions` | lesen (automatisch) | – | Revisionen |
 | `checkStackScanPolicy` | `POST /stacks/{stackId}/scan-check` | `check_stack_scan_policy` | lesen (automatisch) | – | Scan-Richtlinie prüfen |
+| `moveStackSecretToVault` | `POST /stacks/{stackId}/secrets/{name}/move-to-vault` | – | ausgeschlossen | – | Verschiebt einen Secret-Wert; entscheidet nur ein Mensch |
 | `revealStackSecret` | `POST /stacks/{stackId}/secrets/{name}/reveal` | – | ausgeschlossen | – | Secret-Werte erreichen nie ein Modell |
 | `deleteStackSecret` | `DELETE /stacks/{stackId}/secrets/{name}` | `stack_secret_delete` | Freigabe | mittel | Secret löschen |
 | `setStackSecret` | `PUT /stacks/{stackId}/secrets/{name}` | `stack_secret_set` | Freigabe | mittel | Secret setzen |
@@ -628,6 +629,20 @@ also genau die der API.
 | `listUsers` | `GET /users` | `list_users` | lesen (automatisch) | – | Benutzer |
 | `createUser` | `POST /users` | – | ausgeschlossen | – | Neue Benutzer brauchen ein Passwort: legt ein Mensch an |
 
+### vault
+
+| Operation | Methode und Pfad | Werkzeug | Stufe | Risiko | Hinweis |
+|---|---|---|---|---|---|
+| `getVaultReferences` | `GET /vault/{entryId}/references` | `get_vault_references` | lesen (automatisch) | – | Verwendung eines Tresor-Eintrags |
+| `rotateVaultEntry` | `POST /vault/{entryId}/rotate` | – | ausgeschlossen | – | Neue Tresor-Werte trägt nur ein Mensch ein |
+| `testVaultEntry` | `POST /vault/{entryId}/test` | – | ausgeschlossen | – | Nutzt den gespeicherten Wert; kommt mit den KI-Werkzeugen des Tresors (Phase 2) |
+| `listVaultUsage` | `GET /vault/{entryId}/usage` | `list_vault_usage` | lesen (automatisch) | – | Nutzungsprotokoll eines Tresor-Eintrags |
+| `deleteVaultEntry` | `DELETE /vault/{entryId}` | – | ausgeschlossen | – | Tresor-Einträge löscht nur ein Mensch |
+| `getVaultEntry` | `GET /vault/{entryId}` | `get_vault_entry` | lesen (automatisch) | – | Tresor-Eintrag |
+| `updateVaultEntry` | `PATCH /vault/{entryId}` | – | ausgeschlossen | – | Tresor-Einträge (KI-Nutzung, Ziele, Werte) ändert nur ein Mensch |
+| `listVault` | `GET /vault` | `list_vault_entries` | lesen (automatisch) | – | Tresor-Einträge |
+| `createVaultEntry` | `POST /vault` | – | ausgeschlossen | – | Tresor-Werte trägt nur ein Mensch ein (der Wert darf kein Modell erreichen) |
+
 ## Werkzeuge ohne eigene Operation
 
 - `assistant_backup` – Backup vor Änderungen
@@ -646,4 +661,4 @@ also genau die der API.
 
 ## Summe
 
-441 Operationen: 297 mit Werkzeug, 144 ausgeschlossen. 318 Werkzeuge.
+451 Operationen: 301 mit Werkzeug, 150 ausgeschlossen. 322 Werkzeuge.

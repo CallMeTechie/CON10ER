@@ -3,11 +3,11 @@ title: Secrets and variables
 summary: Use passwords and keys safely in stacks – with encrypted secrets and the .env file.
 order: 60
 runtimes: [docker]
-related: [stacks/stack-anlegen, zugriff/benutzer-und-rollen, betrieb/sicherung]
+related: [stacks/stack-anlegen, tresor/ueberblick, zugriff/benutzer-und-rollen, betrieb/sicherung]
 open_in: /stacks
 open_in_label: Stacks
 keywords: [secret, secrets, password, variable, env, .env, environment variable, encrypted, missing, required, expected, interpolation]
-updated: 0.4.1
+updated: 0.5.0
 ---
 
 Passwords don't belong in the `compose.yaml`. That's what every stack's **secrets** are for.
@@ -54,9 +54,19 @@ Whether a value should be a secret or a `.env` entry is suggested from its name;
 
 The AI assistant and MCP clients read the same list with the tool `stack_variables` (REST: `GET /api/v1/stacks/{id}/variables`): names, state, required and suggestion, never values.
 
+## From the vault {#tresor}
+
+A secret is either an **own value** for this stack only or a **reference to the vault**. For a reference choose **From the vault** under **Where does the value come from?**, search the entry and – for user + password, registry and Git entries – the **field** (user name or password). The value is put in on the server at deploy time and cannot be shown in the stack.
+
+- When you renew the value in the vault, the **Secrets** tab shows “… has a new value” with **Restart now**, see [Renewing values](hb:tresor/erneuern#neustart).
+- If an own value has the same content as a secret in another stack, it shows “Same value also in …”. **Move to vault** turns it into a vault entry; optionally all stacks with this value refer to it afterwards. CON10ER recognises this for values set from 0.5.0 on.
+- Entries the AI may write with cannot be used. The allowed targets of an entry do not apply inside the container – only use entries meant for this stack.
+
+Using a vault entry needs `stack:write` for the host and `vault:manage`.
+
 ## Who sees secrets {#rechte}
 
-Only whoever has `stack:secrets.read` may show values. The AI assistant never gets secret values; known values are replaced by `[REDACTED]` in its output.
+Only whoever has `stack:secrets.read` may show own values; CON10ER shows values from the vault to nobody. The AI assistant never gets secret values; known values are replaced by `[REDACTED]` in its output.
 
 > [!WARNING]
 > Secrets are encrypted with CON10ER's master key. If `secret.key` is lost, they can't be read any more. Back up the key separately, see [Back up CON10ER](hb:betrieb/sicherung).

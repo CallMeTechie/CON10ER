@@ -13,14 +13,16 @@ const (
 	GitCredentialSSH   = "ssh"
 )
 
-// GitCredential authenticates against Git repositories. Secret holds the
-// encrypted token/password or SSH private key.
+// GitCredential authenticates against Git repositories. Since 0.5.0 it is
+// a view of a vault entry of kind git; Secret holds the sealed token,
+// password or SSH private key, AAD the data it was sealed with.
 type GitCredential struct {
 	ID         string
 	Name       string
-	Kind       string
+	Kind       string // https or ssh
 	Username   string
 	Secret     []byte
+	AAD        string
 	PublicKey  string // SSH only, authorized_keys format
 	KnownHosts string // SSH only, pinned host keys
 	CreatedBy  string
@@ -28,77 +30,73 @@ type GitCredential struct {
 	UpdatedAt  time.Time
 }
 
-const gitCredentialColumns = `id, name, kind, username, secret, public_key, known_hosts, created_by, created_at, updated_at` //nolint:gosec // G101: column list, not a credential
-
-func scanGitCredential(row interface{ Scan(...any) error }) (GitCredential, error) {
-	var (
-		c                GitCredential
-		created, updated int64
-	)
-	err := row.Scan(&c.ID, &c.Name, &c.Kind, &c.Username, &c.Secret, &c.PublicKey, &c.KnownHosts, &c.CreatedBy, &created, &updated)
-	if errors.Is(err, sql.ErrNoRows) {
-		return c, ErrNotFound
-	}
-	c.CreatedAt, c.UpdatedAt = fromMicros(created), fromMicros(updated)
-	return c, err
+func gitCredentialOf(e VaultEntry) GitCredential {
+	return GitCredential{ID: e.ID, Name: e.Name, Kind: e.AuthMode, Username: e.Username, Secret: e.Secret, AAD: e.AAD(),
+		PublicKey: e.PublicKey, KnownHosts: e.KnownHosts, CreatedBy: e.CreatedBy, CreatedAt: e.CreatedAt, UpdatedAt: e.UpdatedAt}
 }
 
-// CreateGitCredential inserts a credential.
+// CreateGitCredential inserts a credential as vault entry of kind git; the
+// secret must be sealed with VaultAAD(c.ID).
 func (d *DB) CreateGitCredential(ctx context.Context, c GitCredential) error {
-	_, err := d.ExecContext(ctx, d.q(`INSERT INTO git_credentials (`+gitCredentialColumns+`, tenant_id) VALUES (?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?)`),
-		c.ID, c.Name, c.Kind, c.Username, c.Secret, c.PublicKey, c.KnownHosts, c.CreatedBy, micros(c.CreatedAt), micros(c.UpdatedAt), tenantOf(ctx))
-	if isUniqueViolation(err) {
-		return ErrConflict
-	}
-	return err
+	return d.CreateVaultEntry(ctx, VaultEntry{ID: c.ID, Name: c.Name, Kind: VaultGit, AuthMode: c.Kind, Username: c.Username,
+		Secret: c.Secret, PublicKey: c.PublicKey, KnownHosts: c.KnownHosts, AIAccess: VaultAIOff, WriteNeedsApproval: true,
+		AIForBuiltin: true, AIForMCP: true, UsePulls: true, UseScans: true, ValueChangedAt: c.UpdatedAt, ValueChangedBy: c.CreatedBy,
+		CreatedBy: c.CreatedBy, CreatedAt: c.CreatedAt, UpdatedBy: c.CreatedBy, UpdatedAt: c.UpdatedAt})
 }
 
-// GetGitCredential returns one credential.
+// GetGitCredential returns one credential (a vault entry of kind git).
 func (d *DB) GetGitCredential(ctx context.Context, id string) (GitCredential, error) {
-	cond, args := tenantCond(ctx, "tenant_id")
-	return scanGitCredential(d.QueryRowContext(ctx, d.q(`SELECT `+gitCredentialColumns+` FROM git_credentials WHERE id = ?`+cond), append([]any{id}, args...)...))
+	e, err := d.GetVaultEntry(ctx, id)
+	if err != nil {
+		return GitCredential{}, err
+	}
+	if e.Kind != VaultGit {
+		return GitCredential{}, ErrNotFound
+	}
+	return gitCredentialOf(e), nil
 }
 
 // ListGitCredentials returns all credentials ordered by name.
 func (d *DB) ListGitCredentials(ctx context.Context) ([]GitCredential, error) {
-	cond, args := tenantCond(ctx, "tenant_id")
-	rows, err := d.QueryContext(ctx, d.q(`SELECT `+gitCredentialColumns+` FROM git_credentials WHERE 1 = 1`+cond+` ORDER BY name`), args...)
+	list, err := d.ListVaultEntries(ctx, VaultGit)
 	if err != nil {
 		return nil, err
 	}
-	defer func() { _ = rows.Close() }()
-	var out []GitCredential
-	for rows.Next() {
-		c, err := scanGitCredential(rows)
-		if err != nil {
-			return nil, err
-		}
-		out = append(out, c)
+	out := make([]GitCredential, 0, len(list))
+	for _, e := range list {
+		out = append(out, gitCredentialOf(e))
 	}
-	return out, rows.Err()
+	return out, nil
 }
 
 // UpdateGitCredential replaces the editable fields (name, username, secret,
-// public key, known hosts, updated_at).
+// public key, known hosts, updated_at). A changed secret must be sealed
+// with VaultAAD(c.ID) and have c.AAD set to that.
 func (d *DB) UpdateGitCredential(ctx context.Context, c GitCredential) error {
-	res, err := d.ExecContext(ctx, d.q(`UPDATE git_credentials SET name = ?, username = ?, secret = ?, public_key = ?, known_hosts = ?,
-		updated_at = ? WHERE id = ?`), c.Name, c.Username, c.Secret, c.PublicKey, c.KnownHosts, micros(c.UpdatedAt), c.ID)
-	if isUniqueViolation(err) {
-		return ErrConflict
-	}
+	e, err := d.GetVaultEntry(ctx, c.ID)
 	if err != nil {
 		return err
 	}
-	return mustAffect(res)
+	if e.Kind != VaultGit {
+		return ErrNotFound
+	}
+	if c.AAD != e.AAD() || string(c.Secret) != string(e.Secret) {
+		e.ValueChangedAt, e.ValueHash = c.UpdatedAt, ""
+		e.SealAAD = ""
+		if c.AAD != VaultAAD(c.ID) {
+			e.SealAAD = c.AAD
+		}
+	}
+	e.Name, e.Username, e.Secret, e.PublicKey, e.KnownHosts, e.UpdatedAt = c.Name, c.Username, c.Secret, c.PublicKey, c.KnownHosts, c.UpdatedAt
+	return d.UpdateVaultEntry(ctx, e)
 }
 
 // DeleteGitCredential removes a credential; stacks using it lose the reference.
 func (d *DB) DeleteGitCredential(ctx context.Context, id string) error {
-	res, err := d.ExecContext(ctx, d.q(`DELETE FROM git_credentials WHERE id = ?`), id)
-	if err != nil {
+	if _, err := d.GetGitCredential(ctx, id); err != nil {
 		return err
 	}
-	return mustAffect(res)
+	return d.DeleteVaultEntry(ctx, id)
 }
 
 // GitCredentialUsage returns how many stacks use each credential.

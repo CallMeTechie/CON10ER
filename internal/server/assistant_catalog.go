@@ -403,6 +403,14 @@ func apiToolCatalog() []toolDef {
 		changeTool("notification_rule_delete", "deleteNotificationRule", auth.PermNotificationManage, "Regel löschen",
 			"Regel {ruleId} löschen", withRisk(low)),
 
+		// Tresor (0.5.0): metadata only, never values. Changes stay with people.
+		readTool("list_vault_entries", "listVault", auth.PermVaultRead, "Tresor-Einträge",
+			withDesc("Listet die Einträge des Tresors mit Name, Art, Zweck, erlaubten Zielen, KI-Nutzung, Ablauf und Verwendung. "+
+				"Werte sind nie lesbar.")),
+		readTool("get_vault_entry", "getVaultEntry", auth.PermVaultRead, "Tresor-Eintrag"),
+		readTool("get_vault_references", "getVaultReferences", auth.PermVaultRead, "Verwendung eines Tresor-Eintrags"),
+		readTool("list_vault_usage", "listVaultUsage", auth.PermVaultRead, "Nutzungsprotokoll eines Tresor-Eintrags"),
+
 		// Registries.
 		readTool("list_registry_credentials", "listRegistryCredentials", auth.PermRegistryManage, "Registry-Zugänge"),
 		readTool("test_registry_credential", "testRegistryCredential", auth.PermRegistryManage, "Registry-Anmeldung testen",
@@ -893,7 +901,15 @@ var excludedOperations = map[string]string{ //nolint:gosec // reasons, not crede
 	"sendChatMessage":          "Chat-Verläufe: der Chat ist der Assistent",
 	"sendHandbookFeedback":     "Rückmeldung zum Handbuch gibt ein Mensch",
 	// Secrets that must never reach a model.
-	"revealStackSecret":           "Secret-Werte erreichen nie ein Modell",
+	"revealStackSecret": "Secret-Werte erreichen nie ein Modell",
+	// Tresor (0.5.0): values are set and replaced by people only; the
+	// assistant uses entries server-side without seeing them (phase 2).
+	"createVaultEntry":            "Tresor-Werte trägt nur ein Mensch ein (der Wert darf kein Modell erreichen)",
+	"updateVaultEntry":            "Tresor-Einträge (KI-Nutzung, Ziele, Werte) ändert nur ein Mensch",
+	"deleteVaultEntry":            "Tresor-Einträge löscht nur ein Mensch",
+	"rotateVaultEntry":            "Neue Tresor-Werte trägt nur ein Mensch ein",
+	"testVaultEntry":              "Nutzt den gespeicherten Wert; kommt mit den KI-Werkzeugen des Tresors (Phase 2)",
+	"moveStackSecretToVault":      "Verschiebt einen Secret-Wert; entscheidet nur ein Mensch",
 	"rotateStackGitWebhookSecret": "Das neue Webhook-Secret würde nur in der Antwort stehen (Secret für das Modell)",
 	"createEnrollment":            "Das Einmal-Token des Agenten ist ein Secret: den Befehl holt ein Mensch (Schritt nach environment_create)",
 	"generateBackupSSHKey":        "Teil von backup_target_create (der Schlüssel entsteht im Server, nie beim Modell)",

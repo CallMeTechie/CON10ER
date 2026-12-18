@@ -5,6 +5,8 @@ import (
 	"database/sql"
 	"encoding/json"
 	"errors"
+	"slices"
+	"strings"
 	"time"
 )
 
@@ -219,11 +221,16 @@ func (d *DB) DeleteScanException(ctx context.Context, id string) error {
 }
 
 // RegistryCredential authenticates image pulls and scanners at a registry.
+// Since 0.5.0 it is a view of a vault entry of kind registry; Secret is
+// sealed with AAD.
 type RegistryCredential struct {
 	ID              string
+	TenantID        string
+	Name            string
 	Host            string
 	Username        string
 	Secret          []byte // encrypted
+	AAD             string
 	Description     string
 	UsePulls        bool
 	UseScans        bool
@@ -239,92 +246,101 @@ type RegistryCredential struct {
 	UpdatedAt       time.Time
 }
 
-//nolint:gosec // G101: column list, not a credential
-const registryCredentialColumns = `id, host, username, secret, description, use_pulls, use_scans, label, ca_cert, ca_name, last_test_at, last_test_ok,
-	last_test_message, created_by, created_at, updated_by, updated_at`
-
-func scanRegistryCredential(row interface{ Scan(...any) error }) (RegistryCredential, error) {
-	var (
-		c                RegistryCredential
-		label            string
-		tested           sql.NullInt64
-		created, updated int64
-	)
-	err := row.Scan(&c.ID, &c.Host, &c.Username, &c.Secret, &c.Description, &c.UsePulls, &c.UseScans, &label, &c.CACert, &c.CAName, &tested,
-		&c.LastTestOK, &c.LastTestMessage, &c.CreatedBy, &created, &c.UpdatedBy, &updated)
-	if errors.Is(err, sql.ErrNoRows) {
-		return c, ErrNotFound
-	}
-	if err != nil {
-		return c, err
-	}
-	_ = json.Unmarshal([]byte(label), &c.Label)
-	c.LastTestAt, c.CreatedAt, c.UpdatedAt = fromNullMicros(tested), fromMicros(created), fromMicros(updated)
-	return c, nil
+func registryCredentialOf(e VaultEntry) RegistryCredential {
+	return RegistryCredential{ID: e.ID, TenantID: e.TenantID, Name: e.Name, Host: e.Host, Username: e.Username, Secret: e.Secret,
+		AAD: e.AAD(), Description: e.Description, UsePulls: e.UsePulls, UseScans: e.UseScans, Label: e.HostLabel, CACert: e.CACert,
+		CAName: e.CAName, LastTestAt: e.LastTestAt, LastTestOK: e.LastTestOK, LastTestMessage: e.LastTestMessage,
+		CreatedBy: e.CreatedBy, CreatedAt: e.CreatedAt, UpdatedBy: e.UpdatedBy, UpdatedAt: e.UpdatedAt}
 }
 
-// ListRegistryCredentials returns all registry credentials ordered by host.
+func registryList(list []VaultEntry) []RegistryCredential {
+	out := make([]RegistryCredential, 0, len(list))
+	for _, e := range list {
+		out = append(out, registryCredentialOf(e))
+	}
+	slices.SortFunc(out, func(a, b RegistryCredential) int { return strings.Compare(a.Host, b.Host) })
+	return out
+}
+
+// ListRegistryCredentials returns the registry entries visible in ctx ordered by host.
 func (d *DB) ListRegistryCredentials(ctx context.Context) ([]RegistryCredential, error) {
-	rows, err := d.QueryContext(ctx, `SELECT `+registryCredentialColumns+` FROM registry_credentials ORDER BY host`)
+	list, err := d.ListVaultEntries(ctx, VaultRegistry)
 	if err != nil {
 		return nil, err
 	}
-	defer func() { _ = rows.Close() }()
-	var out []RegistryCredential
-	for rows.Next() {
-		c, err := scanRegistryCredential(rows)
-		if err != nil {
-			return nil, err
-		}
-		out = append(out, c)
+	return registryList(list), nil
+}
+
+// ListRegistryCredentialsForEnvironment returns the registry entries of the
+// tenant a host belongs to (image pulls, scans).
+func (d *DB) ListRegistryCredentialsForEnvironment(ctx context.Context, envID string) ([]RegistryCredential, error) {
+	list, err := d.ListVaultEntriesForEnvironment(ctx, envID, VaultRegistry)
+	if err != nil {
+		return nil, err
 	}
-	return out, rows.Err()
+	return registryList(list), nil
 }
 
 // GetRegistryCredential returns one credential.
 func (d *DB) GetRegistryCredential(ctx context.Context, id string) (RegistryCredential, error) {
-	return scanRegistryCredential(d.QueryRowContext(ctx, d.q(`SELECT `+registryCredentialColumns+` FROM registry_credentials WHERE id = ?`), id))
+	e, err := d.GetVaultEntry(ctx, id)
+	if err != nil {
+		return RegistryCredential{}, err
+	}
+	if e.Kind != VaultRegistry {
+		return RegistryCredential{}, ErrNotFound
+	}
+	return registryCredentialOf(e), nil
 }
 
 // CreateRegistryCredential inserts a credential; ErrConflict for a known host.
+// The secret must be sealed with VaultAAD(c.ID).
 func (d *DB) CreateRegistryCredential(ctx context.Context, c RegistryCredential) error {
-	_, err := d.ExecContext(ctx, d.q(`INSERT INTO registry_credentials (`+registryCredentialColumns+`)
-		VALUES (?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?)`),
-		c.ID, c.Host, c.Username, c.Secret, c.Description, c.UsePulls, c.UseScans, labelJSON(c.Label), c.CACert, c.CAName,
-		nullMicros(c.LastTestAt), c.LastTestOK, c.LastTestMessage, c.CreatedBy, micros(c.CreatedAt), c.UpdatedBy, micros(c.UpdatedAt))
-	if isUniqueViolation(err) {
-		return ErrConflict
+	name := c.Name
+	if name == "" {
+		name = c.Host
 	}
-	return err
+	target, _, _ := strings.Cut(c.Host, "/")
+	return d.CreateVaultEntry(ctx, VaultEntry{ID: c.ID, TenantID: c.TenantID, Name: name, Kind: VaultRegistry, Username: c.Username,
+		Secret: c.Secret, Host: c.Host, Description: c.Description, Targets: []string{target}, AIAccess: VaultAIOff,
+		WriteNeedsApproval: true, AIForBuiltin: true, AIForMCP: true, UsePulls: c.UsePulls, UseScans: c.UseScans, HostLabel: c.Label,
+		CACert: c.CACert, CAName: c.CAName, ValueChangedAt: c.CreatedAt, ValueChangedBy: c.CreatedBy, CreatedBy: c.CreatedBy,
+		CreatedAt: c.CreatedAt, UpdatedBy: c.UpdatedBy, UpdatedAt: c.UpdatedAt})
 }
 
-// UpdateRegistryCredential stores all editable fields of a credential.
+// UpdateRegistryCredential stores all editable fields of a credential. A
+// changed secret must be sealed with VaultAAD(c.ID) and c.AAD set to that.
 func (d *DB) UpdateRegistryCredential(ctx context.Context, c RegistryCredential) error {
-	res, err := d.ExecContext(ctx, d.q(`UPDATE registry_credentials SET host = ?, username = ?, secret = ?, description = ?, use_pulls = ?,
-		use_scans = ?, label = ?, ca_cert = ?, ca_name = ?, updated_by = ?, updated_at = ? WHERE id = ?`),
-		c.Host, c.Username, c.Secret, c.Description, c.UsePulls, c.UseScans, labelJSON(c.Label), c.CACert, c.CAName, c.UpdatedBy,
-		micros(c.UpdatedAt), c.ID)
-	if isUniqueViolation(err) {
-		return ErrConflict
-	}
+	e, err := d.GetVaultEntry(ctx, c.ID)
 	if err != nil {
 		return err
 	}
-	return mustAffect(res)
+	if e.Kind != VaultRegistry {
+		return ErrNotFound
+	}
+	if c.AAD != e.AAD() || string(c.Secret) != string(e.Secret) {
+		e.ValueChangedAt, e.ValueChangedBy, e.ValueHash, e.SealAAD = c.UpdatedAt, c.UpdatedBy, "", ""
+		if c.AAD != VaultAAD(c.ID) {
+			e.SealAAD = c.AAD
+		}
+	}
+	if e.Name == e.Host {
+		e.Name = c.Host
+	}
+	e.Host, e.Username, e.Secret, e.Description, e.UsePulls, e.UseScans = c.Host, c.Username, c.Secret, c.Description, c.UsePulls, c.UseScans
+	e.HostLabel, e.CACert, e.CAName, e.UpdatedBy, e.UpdatedAt = c.Label, c.CACert, c.CAName, c.UpdatedBy, c.UpdatedAt
+	return d.UpdateVaultEntry(ctx, e)
 }
 
 // SetRegistryTestResult records the outcome of a login test.
 func (d *DB) SetRegistryTestResult(ctx context.Context, id string, at time.Time, ok bool, msg string) error {
-	_, err := d.ExecContext(ctx, d.q(`UPDATE registry_credentials SET last_test_at = ?, last_test_ok = ?, last_test_message = ? WHERE id = ?`),
-		micros(at), ok, msg, id)
-	return err
+	return d.SetVaultTestResult(ctx, id, at, ok, msg)
 }
 
 // DeleteRegistryCredential removes a credential.
 func (d *DB) DeleteRegistryCredential(ctx context.Context, id string) error {
-	res, err := d.ExecContext(ctx, d.q(`DELETE FROM registry_credentials WHERE id = ?`), id)
-	if err != nil {
+	if _, err := d.GetRegistryCredential(ctx, id); err != nil {
 		return err
 	}
-	return mustAffect(res)
+	return d.DeleteVaultEntry(ctx, id)
 }

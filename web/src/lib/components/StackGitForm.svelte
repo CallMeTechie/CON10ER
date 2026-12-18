@@ -238,7 +238,7 @@
 					{credentialsFailure}
 				{:else}
 					{m.git_form_credential_hint()}
-					<a href="/git-credentials" class="font-semibold text-brand-blue underline">
+					<a href="/tresor?art=git" class="font-semibold text-brand-blue underline">
 						{m.git_form_credential_manage()}
 					</a>
 				{/if}

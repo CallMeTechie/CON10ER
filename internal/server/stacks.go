@@ -147,15 +147,13 @@ func (h *handlers) stackSecrets(ctx context.Context, stackID string) (map[string
 		return nil, nil, err
 	}
 	out := make(map[string]string, len(list))
+	entries := map[string]store.VaultEntry{}
 	for _, s := range list {
-		if h.opts.Secrets == nil {
-			return nil, nil, errors.New("secret key not configured")
-		}
-		v, err := h.opts.Secrets.Open(s.Value, stackID+"/"+s.Name)
+		v, err := h.resolveStackSecret(ctx, stackID, s, entries)
 		if err != nil {
-			return nil, nil, fmt.Errorf("secret %s cannot be decrypted (wrong CON10ER_SECRET_KEY?): %w", s.Name, err)
+			return nil, nil, err
 		}
-		out[s.Name] = string(v)
+		out[s.Name] = v
 	}
 	return out, list, nil
 }
@@ -736,7 +734,7 @@ func (h *handlers) deploy(ctx context.Context, s store.Stack, e store.Environmen
 	if err != nil {
 		return api.StackOperation{}, nil, err
 	}
-	sec, _, err := h.stackSecrets(ctx, s.ID)
+	sec, secList, err := h.stackSecrets(ctx, s.ID)
 	if err != nil {
 		return api.StackOperation{}, nil, err
 	}
@@ -771,6 +769,7 @@ func (h *handlers) deploy(ctx context.Context, s store.Stack, e store.Environmen
 	}
 	by := actorName(ctx)
 	pctx := context.WithoutCancel(ctx)
+	h.logStackVaultUse(ctx, s, secList, "Beim Deploy eingesetzt")
 	return h.startOperation(ctx, s, d.kind, nil, func(bctx context.Context, log *liveOp) (*int64, error) {
 		if d.before != nil {
 			if err := d.before(bctx, log); err != nil {
@@ -842,7 +841,7 @@ func (h *handlers) activeProject(ctx context.Context, s store.Stack) (compose.Pr
 // on a host, for compose commands that may pull. Without stored
 // credentials it skips reading the images.
 func (h *handlers) withRegistryLogins(ctx context.Context, envID string, p compose.Project) compose.Project {
-	if creds, _ := h.opts.Store.ListRegistryCredentials(ctx); len(creds) > 0 {
+	if creds, _ := h.opts.Store.ListRegistryCredentialsForEnvironment(ctx, envID); len(creds) > 0 {
 		if images, err := h.stackImages(ctx, p); err == nil {
 			p.DockerConfig = h.dockerConfigFor(ctx, envID, refsOf(images))
 		}
@@ -900,6 +899,7 @@ func (h *handlers) StackAction(ctx context.Context, req api.StackActionRequestOb
 		if pull {
 			args = append(args, "--pull", "always")
 		}
+
 	default:
 		return nil, badRequest("Unbekannte Aktion")
 	}
@@ -918,6 +918,11 @@ func (h *handlers) StackAction(ctx context.Context, req api.StackActionRequestOb
 	})
 	if err != nil {
 		return nil, err
+	}
+	if req.Action == api.StackActionRecreate {
+		if list, err := h.opts.Store.ListStackSecrets(ctx, s.ID); err == nil {
+			h.logStackVaultUse(ctx, s, list, "Beim Neustart eingesetzt")
+		}
 	}
 	return api.StackAction202JSONResponse(op), nil
 }
@@ -1061,11 +1066,7 @@ func (h *handlers) ListStackSecrets(ctx context.Context, req api.ListStackSecret
 	if err != nil {
 		return nil, err
 	}
-	out := make(api.ListStackSecrets200JSONResponse, 0, len(list))
-	for _, sec := range list {
-		out = append(out, api.StackSecret{Name: sec.Name, UpdatedAt: sec.UpdatedAt, UpdatedBy: nonEmpty(sec.UpdatedBy)})
-	}
-	return out, nil
+	return api.ListStackSecrets200JSONResponse(h.stackSecretAPI(ctx, s, list)), nil
 }
 
 func (h *handlers) SetStackSecret(ctx context.Context, req api.SetStackSecretRequestObject) (api.SetStackSecretResponseObject, error) {
@@ -1083,17 +1084,38 @@ func (h *handlers) SetStackSecret(ctx context.Context, req api.SetStackSecretReq
 	if !compose.ValidSecretName(req.Name) {
 		return nil, badRequest("Name: Buchstaben, Ziffern und _, beginnt nicht mit einer Ziffer")
 	}
-	if len(req.Body.Value) > 65536 {
-		return nil, badRequest("Wert ist zu lang")
-	}
+	b := req.Body
 	now := time.Now()
-	if err := h.opts.Store.SetStackSecret(ctx, store.StackSecret{StackID: s.ID, Name: req.Name,
-		Value: h.opts.Secrets.Seal([]byte(req.Body.Value), s.ID+"/"+req.Name), UpdatedAt: now, UpdatedBy: p.User.Username}); err != nil {
+	var (
+		sec     store.StackSecret
+		details = map[string]any{"secret": req.Name}
+	)
+	if id := deref(b.VaultEntryId); id != "" {
+		if b.Value != nil {
+			return nil, badRequest("Entweder ein eigener Wert oder ein Tresor-Eintrag")
+		}
+		var e store.VaultEntry
+		if sec, e, err = h.linkStackSecret(ctx, p, s, req.Name, id, string(deref(b.VaultField))); err != nil {
+			return nil, err
+		}
+		details["vaultEntry"], details["field"] = e.Name, sec.VaultField
+	} else {
+		if b.Value == nil {
+			return nil, badRequest("Wert fehlt")
+		}
+		if len(*b.Value) > 65536 {
+			return nil, badRequest("Wert ist zu lang")
+		}
+		sec = store.StackSecret{StackID: s.ID, Name: req.Name, Value: h.opts.Secrets.Seal([]byte(*b.Value), s.ID+"/"+req.Name),
+			ValueHash: h.opts.Secrets.Digest([]byte(*b.Value)), UpdatedAt: now, UpdatedBy: p.User.Username}
+	}
+	if err := h.opts.Store.SetStackSecret(ctx, sec); err != nil {
 		return nil, err
 	}
 	h.audit(ctx, auditEntry{Action: "stack.secret.set", ResourceType: "stack", ResourceID: s.ID, ResourceName: s.Name,
-		EnvironmentID: s.EnvironmentID, Outcome: "success", Details: map[string]any{"secret": req.Name}})
-	return api.SetStackSecret200JSONResponse{Name: req.Name, UpdatedAt: now, UpdatedBy: ptr(p.User.Username)}, nil
+		EnvironmentID: s.EnvironmentID, Outcome: "success", Details: details})
+	h.invalidateSecretCache()
+	return api.SetStackSecret200JSONResponse(h.stackSecretAPI(ctx, s, []store.StackSecret{sec})[0]), nil
 }
 
 func (h *handlers) DeleteStackSecret(ctx context.Context, req api.DeleteStackSecretRequestObject) (api.DeleteStackSecretResponseObject, error) {
@@ -1123,13 +1145,21 @@ func (h *handlers) RevealStackSecret(ctx context.Context, req api.RevealStackSec
 	if err != nil {
 		return nil, err
 	}
-	sec, _, err := h.stackSecrets(ctx, s.ID)
+	list, err := h.opts.Store.ListStackSecrets(ctx, s.ID)
 	if err != nil {
 		return nil, err
 	}
-	v, ok := sec[req.Name]
-	if !ok {
+	i := slices.IndexFunc(list, func(x store.StackSecret) bool { return x.Name == req.Name })
+	if i < 0 {
 		return nil, errStatus(http.StatusNotFound, "not_found", "Secret nicht gefunden")
+	}
+	if list[i].VaultEntryID != "" {
+		return nil, errStatus(http.StatusConflict, "vault_value",
+			"Der Wert kommt aus dem Tresor und lässt sich nicht anzeigen – auch nicht für Administratoren")
+	}
+	v, err := h.resolveStackSecret(ctx, s.ID, list[i], nil)
+	if err != nil {
+		return nil, err
 	}
 	h.audit(ctx, auditEntry{Action: "stack.secret.reveal", ResourceType: "stack", ResourceID: s.ID, ResourceName: s.Name,
 		EnvironmentID: s.EnvironmentID, Outcome: "success", Details: map[string]any{"secret": req.Name}})

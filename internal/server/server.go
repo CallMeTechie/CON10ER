@@ -265,6 +265,7 @@ func newServer(o Options) (*handlers, http.Handler) {
 	h.assistant = &assistantState{busy: map[string]bool{}, limiters: map[string]*tokenLimiter{}}
 	h.startApprovals()
 	h.initOAuth()
+	h.startVault()
 	h.oidcCache = &oidc.Cache{}
 	h.idpClient = (&netguard.Dialer{Policy: o.IDPPolicy, Timeout: 10 * time.Second}).Client(idpTimeout)
 	h.startJobSystem()

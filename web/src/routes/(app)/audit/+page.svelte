@@ -40,9 +40,11 @@
 	let nextBefore = $state<number | undefined>();
 	let failure = $state('');
 	let loadingMore = $state(false);
-	let actionFilter = $state('');
+	// ?action= preselects a filter (e.g. "vault." from the Tresor).
+	const initialAction = page.url.searchParams.get('action') ?? '';
+	let actionFilter = $state(initialAction);
 	let actorFilter = $state('');
-	let applied = $state({ action: '', actor: '' });
+	let applied = $state({ action: initialAction, actor: '' });
 	let expanded = $state<Set<number>>(new Set());
 	let verifying = $state(false);
 	let verification = $state<AuditVerification | undefined>();

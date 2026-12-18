@@ -4,7 +4,6 @@
 	import AssistantSettingsPanel from '#lib/components/AssistantSettingsPanel.svelte';
 	import LoginSettingsPanel from '#lib/components/LoginSettingsPanel.svelte';
 	import PageHeader from '#lib/components/PageHeader.svelte';
-	import RegistryCredentialsPanel from '#lib/components/RegistryCredentialsPanel.svelte';
 	import Tabs, { tabIds, type TabItem } from '#lib/components/Tabs.svelte';
 	import ServerTlsPanel from '#lib/components/ServerTlsPanel.svelte';
 	import SystemMailPanel from '#lib/components/SystemMailPanel.svelte';
@@ -115,7 +114,14 @@
 	{:else if tab === 'registries' && canRegistries}
 		{@const ids = tabIds('settings', 'registries')}
 		<div id={ids.panel} role="tabpanel" aria-labelledby={ids.tab}>
-			<RegistryCredentialsPanel />
+			<!-- 0.5.0: registry credentials belong to a tenant and live in its Tresor. -->
+			<div class="card flex flex-col items-start gap-3 p-6">
+				<h2 class="font-display text-base font-bold">{m.v050_settings_registries_title()}</h2>
+				<p class="max-w-2xl text-sm text-ink-muted">{m.v050_settings_registries_text()}</p>
+				<a class="btn btn-primary" href="/tresor?art=registry">
+					{m.v050_settings_registries_link()}
+				</a>
+			</div>
 		</div>
 	{:else if tab === 'tls' && canLogin}
 		{@const ids = tabIds('settings', 'tls')}

@@ -578,7 +578,7 @@ func TestToolRedaction(t *testing.T) {
 	if code := admin.do("POST", "/environments/"+e.envID+"/stacks", api.CreateStackRequest{Name: uniqueName("c10red"), Compose: compose}, &st); code != 201 {
 		t.Fatalf("stack: %d", code)
 	}
-	if code := admin.do("PUT", "/stacks/"+*st.Id+"/secrets/TOKEN", api.SetSecretRequest{Value: secret}, nil); code != 200 {
+	if code := admin.do("PUT", "/stacks/"+*st.Id+"/secrets/TOKEN", api.SetSecretRequest{Value: ptr(secret)}, nil); code != 200 {
 		t.Fatalf("secret: %d", code)
 	}
 	e.h.invalidateSecretCache()

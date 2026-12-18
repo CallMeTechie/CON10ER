@@ -1227,7 +1227,7 @@ func (h *handlers) securityNotice(ctx context.Context, e auditEntry) {
 
 // mailUsers sends events that concern people personally to those who
 // switched them on: requests they may decide, the outcome of their own
-// requests and expiring certificates.
+// requests, expiring certificates and expiring vault entries.
 func (h *handlers) mailUsers(ctx context.Context, envID string, m message) {
 	if h.opts.Store == nil || !h.mailAvailable(ctx) {
 		return
@@ -1273,6 +1273,27 @@ func (h *handlers) mailUsers(ctx context.Context, envID string, m message) {
 				continue
 			}
 			if !g.HasAnyEnv(auth.PermApprovalDecide) || !holdsStepPerms(&principal{User: u, Grants: g}, steps) {
+				continue
+			}
+			send(u)
+		}
+	case eventVaultExpiring:
+		// Tresor (0.5.0): to the people who manage the vault of the tenant and
+		// receive reminders of expiring certificates.
+		tenant, ok := store.TenantFrom(ctx)
+		if !ok {
+			tenant = store.DefaultTenantID
+		}
+		users, err := h.opts.Store.ListUsersWithEmail(uctx)
+		if err != nil {
+			return
+		}
+		for _, u := range users {
+			if !prefsOf(u).Certificates {
+				continue
+			}
+			g, err := h.opts.Auth.GrantsIn(uctx, u, nil, tenant)
+			if err != nil || (g.Tenant() != tenant && !g.PlatformAdmin()) || !g.Has(auth.PermVaultManage) {
 				continue
 			}
 			send(u)

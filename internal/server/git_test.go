@@ -514,7 +514,7 @@ func TestGitApply(t *testing.T) {
 		t.Fatalf("create: %d", code)
 	}
 	id := *st.Id
-	if code := admin.do("PUT", "/stacks/"+id+"/secrets/DB_PASSWORD", api.SetSecretRequest{Value: "geheim-git"}, nil); code != 200 {
+	if code := admin.do("PUT", "/stacks/"+id+"/secrets/DB_PASSWORD", api.SetSecretRequest{Value: ptr("geheim-git")}, nil); code != 200 {
 		t.Fatalf("secret: %d", code)
 	}
 	if code := admin.do("PUT", "/stacks/"+id+"/git", api.PutStackGitRequest{RepoUrl: repo.url(), EnvPath: ptr(".env")}, nil); code != 200 {
