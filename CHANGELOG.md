@@ -6,6 +6,33 @@ Alle nennenswerten Änderungen an CON10ER stehen in dieser Datei. Das Format fol
 
 ## [Unreleased]
 
+## [0.6.0] – 2026-12-19
+
+### Hinzugefügt
+
+- **Neue Seitenleiste:** 15 statt 22 Einträge, nur noch die tägliche Arbeit. Jobs ist ein Reiter von „Zeitpläne & Jobs“; Einstellungen und Hilfe & Support stehen unten. „Eingang“ oben rechts ersetzt die Glocke: Freigaben, die auf dich warten, und Hinweise wie ablaufende Tresor-Einträge, Alarme, kritische Lücken oder ein Update.
+- **Einstellungen nach Ebenen und Farben:** Persönlich (grün), Mandant (blau-violett), Provider (lila), Server (orange, nur Betreiber). Getrennte Audit-Logs für Mandant und Server; Mandanten sehen ihre eigenen IPs (nur lesen). Alte Links leiten weiter.
+- **Hilfe & Support:** Handbuch, Status & Diagnose, Kontakt, Über CON10ER; Support-Paket für Betreiber (ZIP mit Protokollen, Status und Einstellungen ohne Geheimnisse, auch ohne Tresor-Werte).
+- **Ansicht übernehmen:** Betreiber sehen CON10ER für begrenzte Zeit als Mandanten-Admin, als bestimmte Person oder als Provider – mit Grund, Dauer und Modus („Nur ansehen“ oder „Ändern erlauben“ mit erneuter Bestätigung). Farbiger Rahmen und Leiste, eigene Werkzeuge ausgeblendet, „Warum sieht sie das?“. Jede Aktion steht im Server- und im Mandanten-Audit-Log; Betroffene bekommen einen Hinweis. Support-Zugänge mit Regeln.
+- **Provider und Unter-Mandanten (Provider-Edition):** Provider verwalten eigene Kunden als Unter-Mandanten mit Kontingenten; Betreiber sehen den Mandanten-Baum.
+- **KI-Assistent pro Mandant:** Freigabestufen, Werkzeuge, Not-Aus, Rechte und Wartungsfenster gelten je Mandant; die KI-Anbindung bleibt beim Betreiber.
+- **Fernsupport:** Betreiber (und auf Wunsch Mandanten-Admins) geben dem CON10ER-Support unter Hilfe & Support › Fernsupport für 1 Std., 24 Std. oder 7 Tage einen Zugang frei – nur ansehen oder mit Änderungen, nur für gewählte Mandanten. Der Server baut selbst eine Verbindung zu support.con10er.com auf (kein offener Port), zeigt einen einmaligen Code, prüft jede Anmeldung des Supports selbst, zeigt live, was der Support tut, und trennt mit „Sofort trennen“ sofort. Neues Programm und Image `con10er-relay`.
+- **Support-Anfragen:** Unter Hilfe & Support › Anfragen stellt jede Person eine Anfrage; sie wandert Ebene für Ebene nach oben (Mandanten-Admin, Provider, Betreiber). Support-Eingang mit internen Notizen, Weitergabe und „Ansicht übernehmen“. Betreiber mit bezahlter Lizenz geben Anfragen an den Hersteller weiter (mit Support-Paket, Namen ersetzbar); Antworten kommen zurück, „Fernsupport anfragen“ öffnet die Freigabe vorausgefüllt.
+- **Token erstellen** mit Vorlagen wie „Server-Automatik (Deploy + Domains)“, durchsuchbarer eigener Auswahl und Zusammenfassung; neue Handbuch-Anleitung „API-Token für Automatisierung anlegen und sicher auf dem Server ablegen“.
+
+### Geändert
+
+- Dialoge passen immer ins Browserfenster; Kopf und Schaltflächen bleiben sichtbar.
+- Alle Rechte haben verständliche Bezeichnungen auf Deutsch und Englisch.
+- Domains-Übersicht und „Domain bearbeiten“ zeigen „gültig bis …“ mit Hinweis auf eine pausierte Erneuerung; Zusatznamen als eigene Zeilen; Host-Spalte zeigt, wie CON10ER Edge den Host erreicht.
+
+### Behoben
+
+- CON10ER Edge verwendet gespeicherte Zertifikate nach Neustarts, Updates und Routen-Änderungen zuverlässig weiter; vorher konnte beim Start eine unnötige Neubestellung entstehen (bis zum Let's-Encrypt-Limit). Bei einem Ratenlimit wartet Edge bis zum genannten Zeitpunkt (auch über Neustarts) und behält das gültige Zertifikat.
+- Zusatznamen an Stack-Routen bleiben bei „Domain zuweisen“ erhalten.
+- Terminals und Log-Streams einer übernommenen Ansicht enden mit der Ansicht.
+- Handbuch: nummerierte Schritte zählen nach einem Codeblock richtig weiter.
+
 ## [0.5.0] – 2026-12-18
 
 ### Hinzugefügt
@@ -408,7 +435,8 @@ Konfiguration, API und Datenbankschema noch inkompatibel ändern; Hinweise dazu 
 
 - Siehe [Threat-Model](docs/threat-model.md) für Vertrauensgrenzen, Gegenmaßnahmen und bekannte Grenzen.
 
-[Unreleased]: https://github.com/CallMeTechie/CON10ER/compare/v0.5.0...HEAD
+[Unreleased]: https://github.com/CallMeTechie/CON10ER/compare/v0.6.0...HEAD
+[0.6.0]: https://github.com/CallMeTechie/CON10ER/compare/v0.5.0...v0.6.0
 [0.5.0]: https://github.com/CallMeTechie/CON10ER/compare/v0.4.3...v0.5.0
 [0.4.3]: https://github.com/CallMeTechie/CON10ER/compare/v0.4.2...v0.4.3
 [0.4.2]: https://github.com/CallMeTechie/CON10ER/compare/v0.4.1...v0.4.2

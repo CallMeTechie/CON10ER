@@ -51,6 +51,8 @@ jobs:
             dockerfile: Dockerfile
           - image: con10er-agent
             dockerfile: Dockerfile.agent
+          - image: con10er-relay
+            dockerfile: Dockerfile.relay
     steps:
       - uses: actions/checkout@v5
 
