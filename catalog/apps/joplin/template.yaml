@@ -4,8 +4,8 @@ description:
   de: Synchronisation für Joplin-Notizen
   en: Sync for Joplin notes
 details:
-  de: Joplin Server synchronisiert Notizen und Notizbücher zwischen den Joplin-Apps auf Desktop und Handy und teilt Notizen. Die Vorlage nutzt das offizielle Image mit PostgreSQL. Erste Anmeldung admin@localhost mit dem Passwort „admin“ – ändere beides sofort.
-  en: Joplin Server syncs notes and notebooks between the Joplin apps on desktop and phone and shares notes. The template uses the official image with PostgreSQL. First login admin@localhost with the password “admin” – change both right away.
+  de: Joplin Server synchronisiert Notizen und Notizbücher zwischen den Joplin-Apps auf Desktop und Handy und teilt Notizen. Die Vorlage nutzt das offizielle Image mit PostgreSQL. Erste Anmeldung admin@localhost mit dem Passwort „admin“ – ändere beides sofort. Beim Start prüft Joplin die Uhrzeit per NTP (UDP 123, pool.ntp.org); ohne ausgehendes NTP startet der Server nicht.
+  en: Joplin Server syncs notes and notebooks between the Joplin apps on desktop and phone and shares notes. The template uses the official image with PostgreSQL. First login admin@localhost with the password “admin” – change both right away. At start Joplin checks the time via NTP (UDP 123, pool.ntp.org); without outgoing NTP the server does not start.
 category: productivity
 icon: {text: JO, color: royal}
 homepage: https://joplinapp.org

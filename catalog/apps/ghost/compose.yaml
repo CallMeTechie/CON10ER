@@ -19,6 +19,7 @@ services:
 # @if !GHOST_URL
       url: http://localhost:2368
 # @endif
+      server__host: 0.0.0.0
       database__client: mysql
       database__connection__host: db
       database__connection__user: ghost
