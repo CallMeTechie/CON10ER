@@ -130,7 +130,7 @@ func (h *handlers) fbDownloadHandler(w http.ResponseWriter, r *http.Request) {
 		return
 	}
 	h.audit(ctx, auditEntry{Action: "fullbackup.download", ResourceType: "fullbackup", ResourceID: f.ID, ResourceName: f.Name,
-		Outcome: outcomeSuccess, TenantID: f.TenantID})
+		Outcome: outcomeSuccess, Details: map[string]any{"kind": f.Kind, "size": f.Size}, TenantID: f.TenantID})
 }
 
 // writeHTTPError writes an error of a strict handler from a plain handler.

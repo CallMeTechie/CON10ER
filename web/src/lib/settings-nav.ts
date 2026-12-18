@@ -133,6 +133,8 @@ export const SETTINGS = {
 	ai: `${S}/server/ai`,
 	supportAccess: `${S}/server/support-access`,
 	serverAudit: `${S}/server/audit`,
+	serverBackup: `${S}/server/backup`,
+	tenantBackup: '/backups?tab=complete',
 	subTenants: `${S}/provider/sub-tenants`,
 	branding: `${S}/provider/branding`,
 	providerQuotas: `${S}/provider/quotas`
@@ -206,6 +208,13 @@ export const settingsGroups: SettingsGroup[] = [
 				label: m.ia06_s_assistant,
 				visible: () => session.canAny(['assistant:manage', 'settings:manage'])
 			},
+			{
+				// Komplettsicherung (0.7.0): edited in one place, under Backups.
+				href: SETTINGS.tenantBackup,
+				label: m.fb_nav_tenant,
+				hint: () => '↗',
+				visible: () => canAnywhere('backup:read')
+			},
 			{ href: SETTINGS.address, label: m.ia06_s_address, hint: m.ia06_s_address_hint },
 			{
 				href: SETTINGS.tenantAudit,
@@ -273,6 +282,11 @@ export const settingsGroups: SettingsGroup[] = [
 				label: m.ia06_s_ai,
 				// The connection to the model provider is the operator's (0.6.0).
 				visible: () => isPlatformAdmin() && session.can('settings:manage')
+			},
+			{
+				href: SETTINGS.serverBackup,
+				label: m.fb_srv_title,
+				visible: () => isPlatformAdmin() && session.canAny(['backup:full-export', 'backup:read'])
 			},
 			{ href: SETTINGS.supportAccess, label: m.ia06_s_support_access, visible: isPlatformAdmin },
 			{

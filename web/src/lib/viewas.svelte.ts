@@ -116,7 +116,10 @@ export function recordViewPage(path: string, title?: string): void {
  * The explanation comes from the server, from the person's real roles and bindings.
  */
 const PAGE_PERMS: [string, string[]][] = [
-	['/backups', ['backup:read', 'backup:run', 'backup:restore']],
+	[
+		'/backups',
+		['backup:read', 'backup:run', 'backup:restore', 'backup:full-export', 'backup:full-import']
+	],
 	['/containers', ['container:read', 'container:start', 'container:logs', 'container:exec']],
 	['/stacks', ['stack:read', 'stack:write', 'stack:deploy']],
 	['/hosts', ['environment:read', 'environment:manage']],

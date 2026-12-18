@@ -104,14 +104,15 @@ func (h *handlers) fbNotifyImport(ctx context.Context, imp *fbImport, res *fbApp
 	tenant := imp.settings.Tenants["t0"]
 	tname := h.fbTenantName(ctx, tenant)
 	s := imp.report.Summary
-	what := fmt.Sprintf("%s hat die Sicherung %s eingespielt (%s): %d neu, %d ersetzt, %d Konflikte gelöst, %d Hinweise.", imp.userName,
-		imp.run.FileName, fbModeLabel(imp.settings.Mode), s.New, s.Replace, s.Conflicts, len(imp.report.Notes))
+	what := fmt.Sprintf("%s hat die Sicherung %s eingespielt (%s): %d neu, %d ersetzt, %s gelöst, %s.", imp.userName,
+		imp.run.FileName, fbModeLabel(imp.settings.Mode), s.New, s.Replace,
+		fbCount(s.Conflicts, "Konflikt", "Konflikte"), fbCount(imp.report.warnings(), "Hinweis", "Hinweise"))
 	h.notify(store.WithTenant(ctx, tenant), "", message{event: eventFullBackupImported, severity: sevInfo,
 		title: "Sicherung eingespielt", body: what, link: "/backups/import/" + imp.run.ID})
 	if admins, err := h.tenantAdminUsers(ctx, tenant); err == nil && len(admins) > 0 {
 		for _, u := range admins {
-			h.fbNotice(ctx, u, tenant, imp.run.ID, map[string]any{"event": "imported", "file": imp.run.FileName, "by": imp.userName,
-				"mode": imp.settings.Mode, "new": s.New, "replaced": s.Replace, "conflicts": s.Conflicts, "notes": len(imp.report.Notes)})
+			h.fbNotice(ctx, u, tenant, imp.run.ID, map[string]any{"event": "imported", "run": imp.run.ID, "file": imp.run.FileName, "by": imp.userName,
+				"mode": imp.settings.Mode, "new": s.New, "replaced": s.Replace, "conflicts": s.Conflicts, "notes": imp.report.warnings()})
 			if u.EmailVerified() && u.ID != imp.userID {
 				lang := mailLang(u.Locale)
 				h.mailLater(ctx, u.Email, mailContent{Lang: lang, Event: eventFullBackupImported,
@@ -179,4 +180,12 @@ func (h *handlers) fbRemindTenant(ctx context.Context, tenant, by string) (int, 
 		}
 	}
 	return len(admins), nil
+}
+
+// fbCount writes "1 Hinweis" or "3 Hinweise".
+func fbCount(n int, one, many string) string {
+	if n == 1 {
+		return "1 " + one
+	}
+	return fmt.Sprintf("%d %s", n, many)
 }

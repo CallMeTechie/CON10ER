@@ -326,7 +326,7 @@ func (h *handlers) fbRecordCheck(ctx context.Context, f *store.FullBackupFile, r
 		actx = withActor(store.Unscoped(ctx), actor{Type: "system", Name: "scheduler"})
 	}
 	h.audit(actx, auditEntry{Action: "fullbackup.check", ResourceType: "fullbackup", ResourceID: f.ID, ResourceName: f.Name, Outcome: outcome,
-		Details: map[string]any{"kind": kind, "status": f.CheckStatus, "detail": f.CheckDetail, "sha256": f.SHA256}, TenantID: f.TenantID})
+		Details: map[string]any{"kind": f.Kind, "check": kind, "status": f.CheckStatus, "detail": f.CheckDetail, "sha256": f.SHA256}, TenantID: f.TenantID})
 	if f.CheckStatus != "ok" {
 		tenant := f.TenantID
 		if tenant == "" {

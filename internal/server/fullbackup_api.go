@@ -585,14 +585,14 @@ func (h *handlers) GetFullBackupSelection(ctx context.Context, req api.GetFullBa
 	for _, st := range stacks {
 		item := map[string]any{"id": st.Str("id"), "name": st.Str("name"), "envId": st.Str("environment_id"),
 			"envName": envNames[st.Str("environment_id")], "containers": []any{}, "volumes": []any{}, "domains": []string{}}
-		var doms []string
+		doms := []string{}
 		for _, r := range routes {
 			if r.Str("target_project") == st.Str("name") && r.Str("environment_id") == st.Str("environment_id") && r.Str("hostname") != "" {
 				doms = append(doms, r.Str("hostname"))
 			}
 		}
 		item["domains"] = doms
-		var cs []map[string]string
+		cs := []map[string]string{}
 		if list, err := h.projectContainers(uctx, st.Str("environment_id"), st.Str("name")); err == nil {
 			for _, ct := range list {
 				name := ""
@@ -603,24 +603,13 @@ func (h *handlers) GetFullBackupSelection(ctx context.Context, req api.GetFullBa
 			}
 		}
 		item["containers"] = cs
-		var vs []api.FullBackupVolumeInfo
+		vs := []api.FullBackupVolumeInfo{}
 		for _, v := range vols {
 			if deref(v.StackId) == st.Str("id") {
 				vs = append(vs, v)
 			}
 		}
 		item["volumes"] = vs
-		var tmp struct {
-			Stacks []json.RawMessage `json:"stacks"`
-		}
-		_ = tmp
-		var si struct {
-			Containers []struct {
-				Image string `json:"image"`
-				Name  string `json:"name"`
-			} `json:"containers"`
-		}
-		_ = si
 		var one api.FullBackupSelection
 		jsonConvert(map[string]any{"stacks": []any{item}, "networks": []any{}, "dependencies": []any{}}, &one)
 		out.Stacks = append(out.Stacks, one.Stacks...)
@@ -700,7 +689,7 @@ func (h *handlers) DeleteFullBackupFile(ctx context.Context, req api.DeleteFullB
 		return nil, err
 	}
 	h.audit(ctx, auditEntry{Action: "fullbackup.delete", ResourceType: "fullbackup", ResourceID: f.ID, ResourceName: f.Name, Outcome: outcomeSuccess,
-		TenantID: f.TenantID})
+		Details: map[string]any{"kind": f.Kind}, TenantID: f.TenantID})
 	return api.DeleteFullBackupFile204Response{}, nil
 }
 

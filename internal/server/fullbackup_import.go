@@ -98,6 +98,17 @@ type fbReport struct {
 	OnlyHere  []fbReportItem `json:"onlyHere,omitempty"`
 }
 
+// warnings counts the notes that ask for action (info notes do not).
+func (r *fbReport) warnings() int {
+	n := 0
+	for _, note := range r.Notes {
+		if note.Level == "warn" {
+			n++
+		}
+	}
+	return n
+}
+
 type fbReportItem struct {
 	Category string `json:"category"`
 	Label    string `json:"label"`
@@ -714,7 +725,7 @@ func (h *handlers) fbRunApply(ctx context.Context, imp *fbImport, checkpoint boo
 	imp.run.Status = fbRunDone
 	now := time.Now().UTC()
 	imp.run.FinishedAt = &now
-	imp.logf("import  fertig  %d Hinweis(e)", len(imp.report.Notes))
+	imp.logf("import  fertig  %d Hinweis(e)", imp.report.warnings())
 	if imp.undoOf == "" {
 		h.fbNotifyImport(ctx, imp, res)
 	}
@@ -735,7 +746,15 @@ func shortSum(s string) string {
 
 func fbStepCounts(res *fbApplyResult, cat string) map[string]any {
 	return map[string]any{"created": len(res.Created[cat]), "replaced": len(res.Replaced[cat]), "deleted": len(res.Deleted[cat]),
-		"createdLabels": res.Created[cat], "replacedLabels": res.Replaced[cat]}
+		"createdLabels": fbNonNil(res.Created[cat]), "replacedLabels": fbNonNil(res.Replaced[cat])}
+}
+
+// fbNonNil keeps JSON arrays as [] instead of null.
+func fbNonNil(s []string) []string {
+	if s == nil {
+		return []string{}
+	}
+	return s
 }
 
 // fbCheckpoint saves the target tenant before an import, encrypted with
@@ -1012,6 +1031,9 @@ func (h *handlers) fbDomainsAfterImport(ctx context.Context, imp *fbImport, plan
 
 // fbCheckDNS resolves domains and compares them with the expected addresses.
 func fbCheckDNS(ctx context.Context, domains, expected []string) []fbDNSCheck {
+	if expected == nil {
+		expected = []string{}
+	}
 	var out []fbDNSCheck
 	for _, d := range domains {
 		c := fbDNSCheck{Domain: d, Expected: expected, Addresses: []string{}}

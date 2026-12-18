@@ -53,7 +53,19 @@
 <h1 class="text-center font-display text-2xl font-bold">{m.setup_title()}</h1>
 <p class="mt-2 text-center text-sm text-ink-muted">{m.setup_intro()}</p>
 
-<form class="mt-8 flex flex-col gap-5" onsubmit={submit} novalidate>
+<a
+	href="/setup/restore"
+	class="mt-6 flex items-center justify-between gap-3 rounded-lg border border-line px-4 py-3 text-sm hover:bg-select"
+>
+	<span>
+		<b class="block">{m.fb_fresh_restore()}</b><span class="text-xs text-ink-muted">
+			{m.fb_fresh_link_hint()}
+		</span>
+	</span>
+	<span aria-hidden="true" class="text-brand-blue">→</span>
+</a>
+
+<form class="mt-6 flex flex-col gap-5" onsubmit={submit} novalidate>
 	{#if failure}<Notice kind="error">{failure}</Notice>{/if}
 	<Field
 		label={m.field_setup_token()}

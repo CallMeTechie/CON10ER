@@ -7124,6 +7124,443 @@ export interface paths {
 		patch?: never;
 		trace?: never;
 	};
+	'/full-backups': {
+		parameters: {
+			query?: never;
+			header?: never;
+			path?: never;
+			cookie?: never;
+		};
+		/**
+		 * Komplettsicherung of the active tenant or, with scope=server, of the server (needs `backup:read`; scope=server needs a platform administrator)
+		 * @description Key status, schedule, the files written (newest first), recent imports and what a
+		 *     file of the tenant contains. Platform administrators see the status of tenant files
+		 *     but cannot open them: tenant files are encrypted for the tenant's backup key.
+		 */
+		get: operations['getFullBackupOverview'];
+		put?: never;
+		/**
+		 * Write a full or partial backup now (needs `backup:full-export`; runs in the background)
+		 * @description Whole tenant (`kind` tenant) or a selection of stacks with their dependencies
+		 *     (`kind` partial; Tresor entries, domains, schedules, backup policies and targets,
+		 *     alert rules come along; shared networks only as reference). Without `withData` the
+		 *     file references the newest snapshots of the backup policies; with it, the data of
+		 *     the volumes and bind mounts (`volumes`, all when empty) is put into the file.
+		 *     `encryption` key uses the backup key of the tenant (or server); `passphrase` an own
+		 *     one-off passphrase (no recovery code). `destination` download keeps the file 24 hours
+		 *     for `GET /api/v1/full-backups/files/{fileId}/download`; target stores it as a restic
+		 *     snapshot in `repositoryId` (path `/c10backup/<folder>/<name>`); both does both.
+		 *     Platform administrators may pass `tenantId` to export another tenant: its admins are
+		 *     told and the file is encrypted for that tenant's key (or an own passphrase).
+		 */
+		post: operations['createFullBackup'];
+		delete?: never;
+		options?: never;
+		head?: never;
+		patch?: never;
+		trace?: never;
+	};
+	'/full-backups/estimate': {
+		parameters: {
+			query?: never;
+			header?: never;
+			path?: never;
+			cookie?: never;
+		};
+		get?: never;
+		put?: never;
+		/** Estimate size and duration of a backup before writing it (needs `backup:full-export`) */
+		post: operations['estimateFullBackup'];
+		delete?: never;
+		options?: never;
+		head?: never;
+		patch?: never;
+		trace?: never;
+	};
+	'/full-backups/selection': {
+		parameters: {
+			query?: never;
+			header?: never;
+			path?: never;
+			cookie?: never;
+		};
+		/** What a partial backup can select (stacks with containers and volumes, networks), with what each stack pulls in (needs `backup:full-export`) */
+		get: operations['getFullBackupSelection'];
+		put?: never;
+		post?: never;
+		delete?: never;
+		options?: never;
+		head?: never;
+		patch?: never;
+		trace?: never;
+	};
+	'/full-backups/files/{fileId}': {
+		parameters: {
+			query?: never;
+			header?: never;
+			path: {
+				fileId: components['parameters']['FullBackupFileId'];
+			};
+			cookie?: never;
+		};
+		/** One backup file (needs `backup:read`) */
+		get: operations['getFullBackupFile'];
+		put?: never;
+		post?: never;
+		/** Delete a backup file here and on its target (needs `backup:full-export`) */
+		delete: operations['deleteFullBackupFile'];
+		options?: never;
+		head?: never;
+		patch?: never;
+		trace?: never;
+	};
+	'/full-backups/files/{fileId}/check': {
+		parameters: {
+			query?: never;
+			header?: never;
+			path?: never;
+			cookie?: never;
+		};
+		get?: never;
+		put?: never;
+		/** Check a file without key – checksum, signature, completeness (needs `backup:read`; fetches it from the target if needed) */
+		post: operations['checkFullBackupFile'];
+		delete?: never;
+		options?: never;
+		head?: never;
+		patch?: never;
+		trace?: never;
+	};
+	'/full-backups/files/{fileId}/test-restore': {
+		parameters: {
+			query?: never;
+			header?: never;
+			path?: never;
+			cookie?: never;
+		};
+		get?: never;
+		put?: never;
+		/** Test restore – decrypt with passphrase or recovery code and compute an import preview against the current state; changes nothing (needs `backup:full-import`) */
+		post: operations['testRestoreFullBackup'];
+		delete?: never;
+		options?: never;
+		head?: never;
+		patch?: never;
+		trace?: never;
+	};
+	'/full-backups/key': {
+		parameters: {
+			query?: never;
+			header?: never;
+			path?: never;
+			cookie?: never;
+		};
+		/** Backup key status (fingerprint, when the passphrase and recovery code were set; never the key itself) */
+		get: operations['getFullBackupKey'];
+		/**
+		 * Set up the backup key with a passphrase (needs `backup:full-export`; a session); returns the recovery code once
+		 * @description Creates an X25519 key pair; its private half is stored only wrapped with the
+		 *     passphrase and with the recovery code (Argon2id each). The recovery code is shown
+		 *     exactly once. `replace` creates a new key although one exists: older files then
+		 *     need the old passphrase or code.
+		 */
+		put: operations['setupFullBackupKey'];
+		post?: never;
+		delete?: never;
+		options?: never;
+		head?: never;
+		patch?: never;
+		trace?: never;
+	};
+	'/full-backups/key/passphrase': {
+		parameters: {
+			query?: never;
+			header?: never;
+			path?: never;
+			cookie?: never;
+		};
+		get?: never;
+		put?: never;
+		/** Change the passphrase (with the current passphrase or the recovery code; needs `backup:full-export` and a session) */
+		post: operations['changeFullBackupPassphrase'];
+		delete?: never;
+		options?: never;
+		head?: never;
+		patch?: never;
+		trace?: never;
+	};
+	'/full-backups/key/recovery-code': {
+		parameters: {
+			query?: never;
+			header?: never;
+			path?: never;
+			cookie?: never;
+		};
+		get?: never;
+		put?: never;
+		/** Issue a new recovery code (with the passphrase; needs `backup:full-export` and a session); the old one stops working for new files */
+		post: operations['renewFullBackupRecoveryCode'];
+		delete?: never;
+		options?: never;
+		head?: never;
+		patch?: never;
+		trace?: never;
+	};
+	'/full-backups/schedule': {
+		parameters: {
+			query?: never;
+			header?: never;
+			path?: never;
+			cookie?: never;
+		};
+		/** Automatic full backup (needs `backup:read`) */
+		get: operations['getFullBackupSchedule'];
+		/** Set the automatic full backup (needs `backup:full-export`); only own backup targets */
+		put: operations['updateFullBackupSchedule'];
+		post?: never;
+		delete?: never;
+		options?: never;
+		head?: never;
+		patch?: never;
+		trace?: never;
+	};
+	'/full-backups/schedule/run': {
+		parameters: {
+			query?: never;
+			header?: never;
+			path?: never;
+			cookie?: never;
+		};
+		get?: never;
+		put?: never;
+		/** Run the automatic full backup once now (needs `backup:full-export`) */
+		post: operations['runFullBackupSchedule'];
+		delete?: never;
+		options?: never;
+		head?: never;
+		patch?: never;
+		trace?: never;
+	};
+	'/full-backups/tenants': {
+		parameters: {
+			query?: never;
+			header?: never;
+			path?: never;
+			cookie?: never;
+		};
+		/** Status of every tenant's own full backups (platform administrators; status only, files stay closed) */
+		get: operations['listFullBackupTenants'];
+		put?: never;
+		post?: never;
+		delete?: never;
+		options?: never;
+		head?: never;
+		patch?: never;
+		trace?: never;
+	};
+	'/full-backups/tenants/{tenantId}/remind': {
+		parameters: {
+			query?: never;
+			header?: never;
+			path?: never;
+			cookie?: never;
+		};
+		get?: never;
+		put?: never;
+		/** Remind the admins of a tenant to set up the automatic full backup (platform administrators) */
+		post: operations['remindFullBackupTenant'];
+		delete?: never;
+		options?: never;
+		head?: never;
+		patch?: never;
+		trace?: never;
+	};
+	'/full-backups/imports': {
+		parameters: {
+			query?: never;
+			header?: never;
+			path?: never;
+			cookie?: never;
+		};
+		/** Recent imports and test restores (needs `backup:read`) */
+		get: operations['listFullBackupImports'];
+		put?: never;
+		/**
+		 * Open a file for import (needs `backup:full-import`) – uploaded, from the list of files, or fetched from a backup target
+		 * @description Upload first with `POST /api/v1/full-backups/uploads` (raw body, up to 5 GB), or name a
+		 *     file of the list (`fileId`; fetched from its target if no copy is here), or a file in a
+		 *     backup target (`repositoryId` + `snapshotId` of a `c10backup` snapshot) for files larger
+		 *     than the browser can upload. The head and end are checked without key; nothing
+		 *     changes until `…/apply`.
+		 */
+		post: operations['createFullBackupImport'];
+		delete?: never;
+		options?: never;
+		head?: never;
+		patch?: never;
+		trace?: never;
+	};
+	'/full-backups/imports/{importId}': {
+		parameters: {
+			query?: never;
+			header?: never;
+			path: {
+				importId: components['parameters']['FullBackupImportId'];
+			};
+			cookie?: never;
+		};
+		/** State, preview, progress and report of an import (needs `backup:read`) */
+		get: operations['getFullBackupImport'];
+		put?: never;
+		post?: never;
+		/** Give up an import before Einspielen (the uploaded file is removed) */
+		delete: operations['cancelFullBackupImport'];
+		options?: never;
+		head?: never;
+		patch?: never;
+		trace?: never;
+	};
+	'/full-backups/imports/{importId}/unlock': {
+		parameters: {
+			query?: never;
+			header?: never;
+			path?: never;
+			cookie?: never;
+		};
+		get?: never;
+		put?: never;
+		/** Unlock with passphrase or recovery code and compute the preview (needs `backup:full-import`); the passphrase is neither stored nor logged */
+		post: operations['unlockFullBackupImport'];
+		delete?: never;
+		options?: never;
+		head?: never;
+		patch?: never;
+		trace?: never;
+	};
+	'/full-backups/imports/{importId}/plan': {
+		parameters: {
+			query?: never;
+			header?: never;
+			path?: never;
+			cookie?: never;
+		};
+		get?: never;
+		/** Change mode, mapping and decisions; returns the new preview (dry run; needs `backup:full-import`) */
+		put: operations['planFullBackupImport'];
+		post?: never;
+		delete?: never;
+		options?: never;
+		head?: never;
+		patch?: never;
+		trace?: never;
+	};
+	'/full-backups/imports/{importId}/apply': {
+		parameters: {
+			query?: never;
+			header?: never;
+			path?: never;
+			cookie?: never;
+		};
+		get?: never;
+		put?: never;
+		/** Einspielen – after a checkpoint of the current state (undo for 7 days); refused while conflicts are open (needs `backup:full-import`) */
+		post: operations['applyFullBackupImport'];
+		delete?: never;
+		options?: never;
+		head?: never;
+		patch?: never;
+		trace?: never;
+	};
+	'/full-backups/imports/{importId}/undo': {
+		parameters: {
+			query?: never;
+			header?: never;
+			path?: never;
+			cookie?: never;
+		};
+		get?: never;
+		put?: never;
+		/** Undo an import with its checkpoint (within 7 days; changes since the import are lost; needs `backup:full-import`) */
+		post: operations['undoFullBackupImport'];
+		delete?: never;
+		options?: never;
+		head?: never;
+		patch?: never;
+		trace?: never;
+	};
+	'/setup/restore': {
+		parameters: {
+			query?: never;
+			header?: never;
+			path?: never;
+			cookie?: never;
+		};
+		get?: never;
+		put?: never;
+		/**
+		 * Fresh server – open an uploaded server backup instead of creating an administrator (setup token; only while no user exists)
+		 * @description Upload the file with `POST /api/v1/setup/restore/upload` (raw body, header
+		 *     `X-Setup-Token`), then open, unlock and apply it here. After the restore the
+		 *     accounts of the backup sign in as before; the setup token is used up.
+		 */
+		post: operations['openSetupRestore'];
+		delete?: never;
+		options?: never;
+		head?: never;
+		patch?: never;
+		trace?: never;
+	};
+	'/setup/restore/{importId}': {
+		parameters: {
+			query?: never;
+			header?: never;
+			path?: never;
+			cookie?: never;
+		};
+		/** State and report of the restore of a fresh server (setup token, or after the restore a platform administrator's session) */
+		get: operations['getSetupRestore'];
+		put?: never;
+		post?: never;
+		delete?: never;
+		options?: never;
+		head?: never;
+		patch?: never;
+		trace?: never;
+	};
+	'/setup/restore/{importId}/unlock': {
+		parameters: {
+			query?: never;
+			header?: never;
+			path?: never;
+			cookie?: never;
+		};
+		get?: never;
+		put?: never;
+		/** Unlock the server backup with passphrase or recovery code and show what changes with the move */
+		post: operations['unlockSetupRestore'];
+		delete?: never;
+		options?: never;
+		head?: never;
+		patch?: never;
+		trace?: never;
+	};
+	'/setup/restore/{importId}/apply': {
+		parameters: {
+			query?: never;
+			header?: never;
+			path?: never;
+			cookie?: never;
+		};
+		get?: never;
+		put?: never;
+		/** Restore the server (or only the dry run with `dryRun`) */
+		post: operations['applySetupRestore'];
+		delete?: never;
+		options?: never;
+		head?: never;
+		patch?: never;
+		trace?: never;
+	};
 }
 export type webhooks = Record<string, never>;
 export interface components {
@@ -14030,7 +14467,7 @@ export interface components {
 		UserNotice: {
 			id: string;
 			/** @enum {string} */
-			kind: 'viewas' | 'remote_support' | 'support_request';
+			kind: 'viewas' | 'remote_support' | 'support_request' | 'fullbackup';
 			/** Format: date-time */
 			createdAt: string;
 			/** Format: date-time */
@@ -14403,6 +14840,530 @@ export interface components {
 			/** @description Tenants the vendor named, as far as they exist here */
 			tenantIds: string[];
 		};
+		/** @description A written .c10backup file (on a backup target, for download here, or both) */
+		FullBackupFile: {
+			id: string;
+			/** @description tenant:<id> or server */
+			scope: string;
+			tenantId?: string;
+			tenantName?: string;
+			/** @enum {string} */
+			kind: 'tenant' | 'partial' | 'server' | 'checkpoint';
+			/** @enum {string} */
+			origin: 'auto' | 'manual' | 'checkpoint';
+			name: string;
+			/** @enum {string} */
+			status: 'running' | 'ok' | 'failed' | 'expired';
+			error?: string;
+			withData: boolean;
+			/** Format: int64 */
+			size: number;
+			sha256: string;
+			/** @description Fingerprint of the backup key (empty for an own passphrase) */
+			keyId?: string;
+			/** @enum {string} */
+			wrapMode?: 'key' | 'passphrase' | 'local' | '';
+			repositoryId?: string;
+			repositoryName?: string;
+			location?: string;
+			snapshotId?: string;
+			onTarget: boolean;
+			/** @description A copy is here (download until localExpiresAt) */
+			downloadable: boolean;
+			/** Format: date-time */
+			localExpiresAt?: string;
+			/** @enum {string} */
+			checkStatus?: 'ok' | 'failed' | '';
+			/** Format: date-time */
+			checkAt?: string;
+			checkDetail?: string;
+			createdBy: string;
+			/** Format: date-time */
+			createdAt: string;
+			/** Format: date-time */
+			finishedAt?: string;
+			/** Format: int64 */
+			durationMs?: number;
+			summary: components['schemas']['FullBackupFileSummary'];
+		};
+		FullBackupFileSummary: {
+			/** @description Partial files, e.g. Teil: gitea */
+			description: string;
+			stacks?: string[];
+			volumes: number;
+			snapshots: number;
+			tenants?: number;
+			counts: {
+				[key: string]: number;
+			};
+			dependencies?: string[];
+			hint?: string;
+		};
+		FullBackupKey: {
+			configured: boolean;
+			fingerprint?: string;
+			/** Format: date-time */
+			passphraseSetAt?: string;
+			passphraseSetBy?: string;
+			/** Format: date-time */
+			recoverySetAt?: string;
+			/** @description First and last block of the recovery code */
+			recoveryMask?: string;
+		};
+		FullBackupKeySetupRequest: {
+			passphrase: string;
+			replace?: boolean;
+		};
+		FullBackupKeySetup: {
+			key: components['schemas']['FullBackupKey'];
+			/** @description Shown once – print or store it outside the server */
+			recoveryCode: string;
+		};
+		FullBackupPassphraseRequest: {
+			/** @description Current passphrase or recovery code */
+			secret: string;
+			newPassphrase: string;
+		};
+		FullBackupSecretRequest: {
+			/** @description Passphrase or recovery code (never stored or logged) */
+			secret: string;
+		};
+		FullBackupSchedule: {
+			enabled: boolean;
+			/** @enum {string} */
+			frequency: 'daily' | 'weekly';
+			/** @description HH:MM in timezone */
+			time: string;
+			/** @description Weekly runs, 0 = Sunday */
+			weekday: number;
+			timezone: string;
+			/** @description Maintenance window during which no backup starts */
+			skipWindowId?: string;
+			keepLast: number;
+			keepMonthly: number;
+			repositoryId?: string;
+			secondRepositoryId?: string;
+			folder: string;
+			withData: boolean;
+			runPoliciesFirst: boolean;
+			includeAudit: boolean;
+			includeSubtenants: boolean;
+			/** @description Weekly check without key on this day (0 = Sunday, -1 off) */
+			checkWeekday: number;
+			notifyChannelId?: string;
+			/** Format: date-time */
+			lastRunAt?: string;
+			/** Format: date-time */
+			nextRunAt?: string;
+			/** Format: date-time */
+			lastCheckAt?: string;
+			updatedBy?: string;
+			/** Format: date-time */
+			updatedAt?: string;
+			/** @description Outcome of the automatic runs of the last 30 days, oldest first */
+			history?: components['schemas']['FullBackupDay'][];
+		};
+		FullBackupDay: {
+			/** Format: date */
+			date: string;
+			/** @enum {string} */
+			status: 'ok' | 'failed' | 'none';
+			error?: string;
+		};
+		FullBackupScheduleRequest: {
+			enabled: boolean;
+			/** @enum {string} */
+			frequency: 'daily' | 'weekly';
+			time: string;
+			weekday?: number;
+			timezone: string;
+			skipWindowId?: string;
+			keepLast: number;
+			keepMonthly: number;
+			repositoryId?: string;
+			secondRepositoryId?: string;
+			folder?: string;
+			withData?: boolean;
+			runPoliciesFirst?: boolean;
+			includeAudit?: boolean;
+			includeSubtenants?: boolean;
+			checkWeekday?: number;
+			notifyChannelId?: string;
+		};
+		FullBackupCreateRequest: {
+			/** @enum {string} */
+			kind: 'tenant' | 'partial' | 'server';
+			/** @description Platform administrators – export this tenant (its admins are told) */
+			tenantId?: string;
+			/** @description Partial backups – selected stack IDs */
+			stacks?: string[];
+			withData?: boolean;
+			/** @description With data – "<envId>/<volume or bind path>"; all of the selection when empty */
+			volumes?: string[];
+			includeAudit?: boolean;
+			includeSubtenants?: boolean;
+			/** @enum {string} */
+			encryption: 'key' | 'passphrase';
+			passphrase?: string;
+			/** @description Readable in the head of the file – never the passphrase itself */
+			hint?: string;
+			/** @enum {string} */
+			destination: 'download' | 'target' | 'both';
+			repositoryId?: string;
+			folder?: string;
+		};
+		FullBackupEstimate: {
+			/**
+			 * Format: int64
+			 * @description Estimated file size
+			 */
+			bytes: number;
+			/**
+			 * Format: int64
+			 * @description Size without data (settings and snapshot references)
+			 */
+			refBytes: number;
+			seconds: number;
+			/** Format: int64 */
+			freeOnTarget?: number;
+			fileName: string;
+			volumes: components['schemas']['FullBackupVolumeInfo'][];
+			keyFingerprint?: string;
+		};
+		FullBackupVolumeInfo: {
+			/** @description <envId>/<name> */
+			key: string;
+			envId: string;
+			envName: string;
+			name: string;
+			stack?: string;
+			stackId?: string;
+			bind: boolean;
+			/** Format: int64 */
+			size?: number;
+			/** @description Looks like a cache (unticked by default) */
+			cache?: boolean;
+		};
+		FullBackupSelection: {
+			stacks: {
+				id: string;
+				name: string;
+				envId: string;
+				envName: string;
+				domains?: string[];
+				containers: {
+					name: string;
+					image: string;
+				}[];
+				volumes: components['schemas']['FullBackupVolumeInfo'][];
+			}[];
+			networks: {
+				name: string;
+				envId: string;
+				usedBy: number;
+			}[];
+			dependencies: components['schemas']['FullBackupDependency'][];
+		};
+		FullBackupDependency: {
+			/** @description vault, route, schedule, policy, target, alert, statuspage, channel, network */
+			kind: string;
+			label: string;
+			note?: string;
+			/** @description Shared – only referenced and mapped on import */
+			reference?: boolean;
+		};
+		FullBackupCheck: {
+			ok: boolean;
+			checksumOk: boolean;
+			signatureOk: boolean;
+			/** @description Signed by this installation */
+			ownSigner: boolean;
+			complete: boolean;
+			parts: number;
+			problems?: string[];
+		};
+		FullBackupTestRestore: {
+			ok: boolean;
+			summary: components['schemas']['FullBackupPlanSummary'];
+			/** @description Snapshot references found */
+			snapshots: number;
+			/** Format: int64 */
+			durationMs: number;
+			problems?: string[];
+		};
+		FullBackupTenantStatus: {
+			tenantId: string;
+			tenantName: string;
+			slug: string;
+			provider?: boolean;
+			parentId?: string;
+			enabled: boolean;
+			frequency?: string;
+			time?: string;
+			repositoryName?: string;
+			ownTarget?: boolean;
+			subtenants: boolean;
+			keyConfigured: boolean;
+			lastStatus?: string;
+			/** Format: date-time */
+			lastAt?: string;
+		};
+		FullBackupOverview: {
+			scope: string;
+			tenant?: {
+				id: string;
+				name: string;
+				slug: string;
+				provider?: boolean;
+				parentName?: string;
+			};
+			key: components['schemas']['FullBackupKey'];
+			schedule?: components['schemas']['FullBackupSchedule'];
+			files: components['schemas']['FullBackupFile'][];
+			imports: components['schemas']['FullBackupImport'][];
+			/** @description Counts of what a file holds now (category.table → number) */
+			contents: {
+				[key: string]: number;
+			};
+			lastTestRestore?: components['schemas']['FullBackupImport'];
+			permissions: {
+				export: boolean;
+				import: boolean;
+			};
+			targets: {
+				id: string;
+				name: string;
+				kind: string;
+			}[];
+			windows: {
+				id: string;
+				name: string;
+			}[];
+			/** @description scope=server – what the server part holds */
+			server?: {
+				[key: string]: unknown;
+			};
+		};
+		FullBackupImportRequest: {
+			uploadId?: string;
+			fileId?: string;
+			repositoryId?: string;
+			snapshotId?: string;
+		};
+		FullBackupPlanSettings: {
+			/** @enum {string} */
+			mode: 'missing' | 'replace' | 'copy';
+			/** @description Mode replace – also delete what exists only here */
+			deleteMissing?: boolean;
+			/** @description Host of the file → host here ("" = leave out) */
+			environments?: {
+				[key: string]: string;
+			};
+			/** @description Section of the file (t0, t1, …) → tenant here */
+			tenants?: {
+				[key: string]: string;
+			};
+			/** @description Backup target of the file → target here (snapshot references) */
+			dataFrom?: {
+				[key: string]: string;
+			};
+			resolutions?: {
+				[key: string]: {
+					/** @enum {string} */
+					choice: 'file' | 'keep' | 'rename' | 'skip' | 'overwrite';
+					value?: string;
+				};
+			};
+			notifyUsers?: {
+				[key: string]: boolean;
+			};
+			restoreData?: boolean;
+			startStacks?: boolean;
+		};
+		FullBackupPlanSummary: {
+			new: number;
+			replace: number;
+			same: number;
+			skip: number;
+			conflicts: number;
+			open: number;
+			delete: number;
+			copy: number;
+			keep: number;
+			total: number;
+			/** Format: int64 */
+			dataBytes: number;
+			audit: number;
+		};
+		FullBackupConflict: {
+			/** @enum {string} */
+			type: 'route_owner' | 'taken' | 'volume_exists';
+			owner?: string;
+			options: string[];
+			choice?: string;
+			value?: string;
+		};
+		FullBackupPlanItem: {
+			id: string;
+			section: string;
+			category: string;
+			table: string;
+			kind: string;
+			label: string;
+			/** @enum {string} */
+			action: 'new' | 'replace' | 'same' | 'skip' | 'conflict' | 'copy' | 'delete' | 'keep';
+			reason?: string;
+			newName?: string;
+			notify?: boolean;
+			/** @description Changed fields, how secrets compare (never their values), compose and .env differences, rights */
+			detail: {
+				[key: string]: unknown;
+			};
+			conflict?: components['schemas']['FullBackupConflict'];
+		};
+		FullBackupPlanVolume: {
+			id: string;
+			envId: string;
+			envName: string;
+			name: string;
+			stack?: string;
+			bind?: boolean;
+			/** @enum {string} */
+			source: 'file' | 'snapshot';
+			snapshotId?: string;
+			repositoryId?: string;
+			repository?: string;
+			/** Format: int64 */
+			size?: number;
+			exists: boolean;
+			action: string;
+			reason?: string;
+			conflict?: components['schemas']['FullBackupConflict'];
+		};
+		FullBackupPlan: {
+			items: components['schemas']['FullBackupPlanItem'][];
+			volumes: components['schemas']['FullBackupPlanVolume'][];
+			onlyHere: components['schemas']['FullBackupPlanItem'][];
+			summary: components['schemas']['FullBackupPlanSummary'];
+			warnings: string[];
+		};
+		/** @description The readable head and end of a file (no names of tenants, stacks or users) */
+		FullBackupHead: {
+			format: number;
+			con10er: string;
+			/** Format: date-time */
+			createdAt: string;
+			kind: string;
+			trigger: string;
+			data: boolean;
+			parts: number;
+			wrapMode: string;
+			keyId?: string;
+			/** @description Encrypted for the backup key of this tenant or server */
+			keyIsOurs?: boolean;
+			hint?: string;
+			sha256: string;
+			/** Format: int64 */
+			size: number;
+			checksumOk: boolean;
+			signatureOk: boolean;
+			signed: boolean;
+			ownSigner: boolean;
+			complete: boolean;
+			problems?: string[];
+			compatible: boolean;
+			/** @description Why the file cannot be imported here (e.g. needs_update) */
+			compatibility?: string;
+		};
+		/** @description What the unlocked file holds */
+		FullBackupContent: {
+			sections: {
+				id: string;
+				tenantId?: string;
+				tenantName: string;
+				tenantSlug: string;
+				counts: {
+					[key: string]: number;
+				};
+			}[];
+			environments: {
+				id: string;
+				name: string;
+				kind?: string;
+				tenantId?: string;
+			}[];
+			snapshots: {
+				repositoryId: string;
+				repositoryName: string;
+				snapshotId: string;
+				/** Format: date-time */
+				time?: string;
+				volumes: string[];
+			}[];
+			volumes: number;
+			server?: {
+				[key: string]: unknown;
+			};
+		};
+		/** @description What the mapping can choose from here */
+		FullBackupImportOptions: {
+			environments: {
+				id: string;
+				name: string;
+				tenantId?: string;
+			}[];
+			repositories: {
+				id: string;
+				name: string;
+			}[];
+			tenants: {
+				id: string;
+				name: string;
+			}[];
+		};
+		FullBackupImport: {
+			id: string;
+			scope: string;
+			/** @enum {string} */
+			kind: 'import' | 'server_import' | 'undo' | 'test';
+			/** @enum {string} */
+			status: 'file' | 'preview' | 'running' | 'done' | 'failed' | 'undone' | 'canceled';
+			fileName: string;
+			fileSha256?: string;
+			mode?: string;
+			head?: components['schemas']['FullBackupHead'];
+			unlocked?: boolean;
+			content?: components['schemas']['FullBackupContent'];
+			settings?: components['schemas']['FullBackupPlanSettings'];
+			plan?: components['schemas']['FullBackupPlan'];
+			options?: components['schemas']['FullBackupImportOptions'];
+			steps: {
+				key: string;
+				status: string;
+				/** Format: int64 */
+				durationMs: number;
+				detail?: {
+					[key: string]: unknown;
+				};
+			}[];
+			/** @description Protocol (secret values never appear) */
+			log: string;
+			report?: {
+				[key: string]: unknown;
+			};
+			checkpointId?: string;
+			/** Format: date-time */
+			undoUntil?: string;
+			/** Format: date-time */
+			undoneAt?: string;
+			undoable?: boolean;
+			error?: string;
+			createdBy: string;
+			/** Format: date-time */
+			createdAt: string;
+			/** Format: date-time */
+			finishedAt?: string;
+		};
 	};
 	responses: {
 		/** @description Error */
@@ -14416,6 +15377,11 @@ export interface components {
 		};
 	};
 	parameters: {
+		/** @description tenant (default, the active tenant) or server (platform administrators) */
+		FullBackupScope: 'tenant' | 'server';
+		FullBackupFileId: string;
+		FullBackupImportId: string;
+		SetupTokenHeader: string;
 		/** @description Number of the request (88) or its ID */
 		SupportRequestNumber: string;
 		UptimeCheckId: string;
@@ -25868,6 +26834,736 @@ export interface operations {
 				};
 				content: {
 					'application/json': components['schemas']['VendorSupport'];
+				};
+			};
+		};
+	};
+	getFullBackupOverview: {
+		parameters: {
+			query?: {
+				/** @description tenant (default, the active tenant) or server (platform administrators) */
+				scope?: components['parameters']['FullBackupScope'];
+			};
+			header?: never;
+			path?: never;
+			cookie?: never;
+		};
+		requestBody?: never;
+		responses: {
+			/** @description Overview */
+			200: {
+				headers: {
+					[name: string]: unknown;
+				};
+				content: {
+					'application/json': components['schemas']['FullBackupOverview'];
+				};
+			};
+		};
+	};
+	createFullBackup: {
+		parameters: {
+			query?: {
+				/** @description tenant (default, the active tenant) or server (platform administrators) */
+				scope?: components['parameters']['FullBackupScope'];
+			};
+			header?: never;
+			path?: never;
+			cookie?: never;
+		};
+		requestBody: {
+			content: {
+				'application/json': components['schemas']['FullBackupCreateRequest'];
+			};
+		};
+		responses: {
+			/** @description Started */
+			202: {
+				headers: {
+					[name: string]: unknown;
+				};
+				content: {
+					'application/json': components['schemas']['FullBackupFile'];
+				};
+			};
+		};
+	};
+	estimateFullBackup: {
+		parameters: {
+			query?: {
+				/** @description tenant (default, the active tenant) or server (platform administrators) */
+				scope?: components['parameters']['FullBackupScope'];
+			};
+			header?: never;
+			path?: never;
+			cookie?: never;
+		};
+		requestBody: {
+			content: {
+				'application/json': components['schemas']['FullBackupCreateRequest'];
+			};
+		};
+		responses: {
+			/** @description Estimate */
+			200: {
+				headers: {
+					[name: string]: unknown;
+				};
+				content: {
+					'application/json': components['schemas']['FullBackupEstimate'];
+				};
+			};
+		};
+	};
+	getFullBackupSelection: {
+		parameters: {
+			query?: {
+				/** @description Selected stack IDs; the answer lists what they pull in */
+				stacks?: string[];
+			};
+			header?: never;
+			path?: never;
+			cookie?: never;
+		};
+		requestBody?: never;
+		responses: {
+			/** @description Selection */
+			200: {
+				headers: {
+					[name: string]: unknown;
+				};
+				content: {
+					'application/json': components['schemas']['FullBackupSelection'];
+				};
+			};
+		};
+	};
+	getFullBackupFile: {
+		parameters: {
+			query?: never;
+			header?: never;
+			path: {
+				fileId: components['parameters']['FullBackupFileId'];
+			};
+			cookie?: never;
+		};
+		requestBody?: never;
+		responses: {
+			/** @description File */
+			200: {
+				headers: {
+					[name: string]: unknown;
+				};
+				content: {
+					'application/json': components['schemas']['FullBackupFile'];
+				};
+			};
+		};
+	};
+	deleteFullBackupFile: {
+		parameters: {
+			query?: never;
+			header?: never;
+			path: {
+				fileId: components['parameters']['FullBackupFileId'];
+			};
+			cookie?: never;
+		};
+		requestBody?: never;
+		responses: {
+			/** @description Deleted */
+			204: {
+				headers: {
+					[name: string]: unknown;
+				};
+				content?: never;
+			};
+		};
+	};
+	checkFullBackupFile: {
+		parameters: {
+			query?: never;
+			header?: never;
+			path: {
+				fileId: components['parameters']['FullBackupFileId'];
+			};
+			cookie?: never;
+		};
+		requestBody?: never;
+		responses: {
+			/** @description Result */
+			200: {
+				headers: {
+					[name: string]: unknown;
+				};
+				content: {
+					'application/json': components['schemas']['FullBackupCheck'];
+				};
+			};
+		};
+	};
+	testRestoreFullBackup: {
+		parameters: {
+			query?: never;
+			header?: never;
+			path: {
+				fileId: components['parameters']['FullBackupFileId'];
+			};
+			cookie?: never;
+		};
+		requestBody: {
+			content: {
+				'application/json': components['schemas']['FullBackupSecretRequest'];
+			};
+		};
+		responses: {
+			/** @description Result */
+			200: {
+				headers: {
+					[name: string]: unknown;
+				};
+				content: {
+					'application/json': components['schemas']['FullBackupTestRestore'];
+				};
+			};
+		};
+	};
+	getFullBackupKey: {
+		parameters: {
+			query?: {
+				/** @description tenant (default, the active tenant) or server (platform administrators) */
+				scope?: components['parameters']['FullBackupScope'];
+			};
+			header?: never;
+			path?: never;
+			cookie?: never;
+		};
+		requestBody?: never;
+		responses: {
+			/** @description Key */
+			200: {
+				headers: {
+					[name: string]: unknown;
+				};
+				content: {
+					'application/json': components['schemas']['FullBackupKey'];
+				};
+			};
+		};
+	};
+	setupFullBackupKey: {
+		parameters: {
+			query?: {
+				/** @description tenant (default, the active tenant) or server (platform administrators) */
+				scope?: components['parameters']['FullBackupScope'];
+			};
+			header?: never;
+			path?: never;
+			cookie?: never;
+		};
+		requestBody: {
+			content: {
+				'application/json': components['schemas']['FullBackupKeySetupRequest'];
+			};
+		};
+		responses: {
+			/** @description Key and recovery code */
+			200: {
+				headers: {
+					[name: string]: unknown;
+				};
+				content: {
+					'application/json': components['schemas']['FullBackupKeySetup'];
+				};
+			};
+		};
+	};
+	changeFullBackupPassphrase: {
+		parameters: {
+			query?: {
+				/** @description tenant (default, the active tenant) or server (platform administrators) */
+				scope?: components['parameters']['FullBackupScope'];
+			};
+			header?: never;
+			path?: never;
+			cookie?: never;
+		};
+		requestBody: {
+			content: {
+				'application/json': components['schemas']['FullBackupPassphraseRequest'];
+			};
+		};
+		responses: {
+			/** @description Key */
+			200: {
+				headers: {
+					[name: string]: unknown;
+				};
+				content: {
+					'application/json': components['schemas']['FullBackupKey'];
+				};
+			};
+		};
+	};
+	renewFullBackupRecoveryCode: {
+		parameters: {
+			query?: {
+				/** @description tenant (default, the active tenant) or server (platform administrators) */
+				scope?: components['parameters']['FullBackupScope'];
+			};
+			header?: never;
+			path?: never;
+			cookie?: never;
+		};
+		requestBody: {
+			content: {
+				'application/json': components['schemas']['FullBackupSecretRequest'];
+			};
+		};
+		responses: {
+			/** @description Key and new recovery code */
+			200: {
+				headers: {
+					[name: string]: unknown;
+				};
+				content: {
+					'application/json': components['schemas']['FullBackupKeySetup'];
+				};
+			};
+		};
+	};
+	getFullBackupSchedule: {
+		parameters: {
+			query?: {
+				/** @description tenant (default, the active tenant) or server (platform administrators) */
+				scope?: components['parameters']['FullBackupScope'];
+			};
+			header?: never;
+			path?: never;
+			cookie?: never;
+		};
+		requestBody?: never;
+		responses: {
+			/** @description Schedule */
+			200: {
+				headers: {
+					[name: string]: unknown;
+				};
+				content: {
+					'application/json': components['schemas']['FullBackupSchedule'];
+				};
+			};
+		};
+	};
+	updateFullBackupSchedule: {
+		parameters: {
+			query?: {
+				/** @description tenant (default, the active tenant) or server (platform administrators) */
+				scope?: components['parameters']['FullBackupScope'];
+			};
+			header?: never;
+			path?: never;
+			cookie?: never;
+		};
+		requestBody: {
+			content: {
+				'application/json': components['schemas']['FullBackupScheduleRequest'];
+			};
+		};
+		responses: {
+			/** @description Schedule */
+			200: {
+				headers: {
+					[name: string]: unknown;
+				};
+				content: {
+					'application/json': components['schemas']['FullBackupSchedule'];
+				};
+			};
+		};
+	};
+	runFullBackupSchedule: {
+		parameters: {
+			query?: {
+				/** @description tenant (default, the active tenant) or server (platform administrators) */
+				scope?: components['parameters']['FullBackupScope'];
+			};
+			header?: never;
+			path?: never;
+			cookie?: never;
+		};
+		requestBody?: never;
+		responses: {
+			/** @description Started */
+			202: {
+				headers: {
+					[name: string]: unknown;
+				};
+				content: {
+					'application/json': components['schemas']['FullBackupFile'];
+				};
+			};
+		};
+	};
+	listFullBackupTenants: {
+		parameters: {
+			query?: never;
+			header?: never;
+			path?: never;
+			cookie?: never;
+		};
+		requestBody?: never;
+		responses: {
+			/** @description Tenants */
+			200: {
+				headers: {
+					[name: string]: unknown;
+				};
+				content: {
+					'application/json': components['schemas']['FullBackupTenantStatus'][];
+				};
+			};
+		};
+	};
+	remindFullBackupTenant: {
+		parameters: {
+			query?: never;
+			header?: never;
+			path: {
+				tenantId: components['parameters']['TenantId'];
+			};
+			cookie?: never;
+		};
+		requestBody?: never;
+		responses: {
+			/** @description Reminded */
+			200: {
+				headers: {
+					[name: string]: unknown;
+				};
+				content: {
+					'application/json': {
+						notified: number;
+					};
+				};
+			};
+		};
+	};
+	listFullBackupImports: {
+		parameters: {
+			query?: {
+				/** @description tenant (default, the active tenant) or server (platform administrators) */
+				scope?: components['parameters']['FullBackupScope'];
+			};
+			header?: never;
+			path?: never;
+			cookie?: never;
+		};
+		requestBody?: never;
+		responses: {
+			/** @description Runs */
+			200: {
+				headers: {
+					[name: string]: unknown;
+				};
+				content: {
+					'application/json': components['schemas']['FullBackupImport'][];
+				};
+			};
+		};
+	};
+	createFullBackupImport: {
+		parameters: {
+			query?: {
+				/** @description tenant (default, the active tenant) or server (platform administrators) */
+				scope?: components['parameters']['FullBackupScope'];
+			};
+			header?: never;
+			path?: never;
+			cookie?: never;
+		};
+		requestBody: {
+			content: {
+				'application/json': components['schemas']['FullBackupImportRequest'];
+			};
+		};
+		responses: {
+			/** @description Opened */
+			201: {
+				headers: {
+					[name: string]: unknown;
+				};
+				content: {
+					'application/json': components['schemas']['FullBackupImport'];
+				};
+			};
+		};
+	};
+	getFullBackupImport: {
+		parameters: {
+			query?: {
+				/** @description tenant (default, the active tenant) or server (platform administrators) */
+				scope?: components['parameters']['FullBackupScope'];
+			};
+			header?: never;
+			path: {
+				importId: components['parameters']['FullBackupImportId'];
+			};
+			cookie?: never;
+		};
+		requestBody?: never;
+		responses: {
+			/** @description Import */
+			200: {
+				headers: {
+					[name: string]: unknown;
+				};
+				content: {
+					'application/json': components['schemas']['FullBackupImport'];
+				};
+			};
+		};
+	};
+	cancelFullBackupImport: {
+		parameters: {
+			query?: {
+				/** @description tenant (default, the active tenant) or server (platform administrators) */
+				scope?: components['parameters']['FullBackupScope'];
+			};
+			header?: never;
+			path: {
+				importId: components['parameters']['FullBackupImportId'];
+			};
+			cookie?: never;
+		};
+		requestBody?: never;
+		responses: {
+			/** @description Canceled */
+			204: {
+				headers: {
+					[name: string]: unknown;
+				};
+				content?: never;
+			};
+		};
+	};
+	unlockFullBackupImport: {
+		parameters: {
+			query?: {
+				/** @description tenant (default, the active tenant) or server (platform administrators) */
+				scope?: components['parameters']['FullBackupScope'];
+			};
+			header?: never;
+			path: {
+				importId: components['parameters']['FullBackupImportId'];
+			};
+			cookie?: never;
+		};
+		requestBody: {
+			content: {
+				'application/json': components['schemas']['FullBackupSecretRequest'];
+			};
+		};
+		responses: {
+			/** @description Preview */
+			200: {
+				headers: {
+					[name: string]: unknown;
+				};
+				content: {
+					'application/json': components['schemas']['FullBackupImport'];
+				};
+			};
+		};
+	};
+	planFullBackupImport: {
+		parameters: {
+			query?: {
+				/** @description tenant (default, the active tenant) or server (platform administrators) */
+				scope?: components['parameters']['FullBackupScope'];
+			};
+			header?: never;
+			path: {
+				importId: components['parameters']['FullBackupImportId'];
+			};
+			cookie?: never;
+		};
+		requestBody: {
+			content: {
+				'application/json': components['schemas']['FullBackupPlanSettings'];
+			};
+		};
+		responses: {
+			/** @description Preview */
+			200: {
+				headers: {
+					[name: string]: unknown;
+				};
+				content: {
+					'application/json': components['schemas']['FullBackupImport'];
+				};
+			};
+		};
+	};
+	applyFullBackupImport: {
+		parameters: {
+			query?: {
+				/** @description tenant (default, the active tenant) or server (platform administrators) */
+				scope?: components['parameters']['FullBackupScope'];
+			};
+			header?: never;
+			path: {
+				importId: components['parameters']['FullBackupImportId'];
+			};
+			cookie?: never;
+		};
+		requestBody?: never;
+		responses: {
+			/** @description Started */
+			202: {
+				headers: {
+					[name: string]: unknown;
+				};
+				content: {
+					'application/json': components['schemas']['FullBackupImport'];
+				};
+			};
+		};
+	};
+	undoFullBackupImport: {
+		parameters: {
+			query?: {
+				/** @description tenant (default, the active tenant) or server (platform administrators) */
+				scope?: components['parameters']['FullBackupScope'];
+			};
+			header?: never;
+			path: {
+				importId: components['parameters']['FullBackupImportId'];
+			};
+			cookie?: never;
+		};
+		requestBody?: never;
+		responses: {
+			/** @description Started */
+			202: {
+				headers: {
+					[name: string]: unknown;
+				};
+				content: {
+					'application/json': components['schemas']['FullBackupImport'];
+				};
+			};
+		};
+	};
+	openSetupRestore: {
+		parameters: {
+			query?: never;
+			header?: {
+				'X-Setup-Token'?: components['parameters']['SetupTokenHeader'];
+			};
+			path?: never;
+			cookie?: never;
+		};
+		requestBody: {
+			content: {
+				'application/json': {
+					uploadId: string;
+				};
+			};
+		};
+		responses: {
+			/** @description Opened */
+			201: {
+				headers: {
+					[name: string]: unknown;
+				};
+				content: {
+					'application/json': components['schemas']['FullBackupImport'];
+				};
+			};
+		};
+	};
+	getSetupRestore: {
+		parameters: {
+			query?: never;
+			header?: {
+				'X-Setup-Token'?: components['parameters']['SetupTokenHeader'];
+			};
+			path: {
+				importId: components['parameters']['FullBackupImportId'];
+			};
+			cookie?: never;
+		};
+		requestBody?: never;
+		responses: {
+			/** @description Restore */
+			200: {
+				headers: {
+					[name: string]: unknown;
+				};
+				content: {
+					'application/json': components['schemas']['FullBackupImport'];
+				};
+			};
+		};
+	};
+	unlockSetupRestore: {
+		parameters: {
+			query?: never;
+			header?: {
+				'X-Setup-Token'?: components['parameters']['SetupTokenHeader'];
+			};
+			path: {
+				importId: components['parameters']['FullBackupImportId'];
+			};
+			cookie?: never;
+		};
+		requestBody: {
+			content: {
+				'application/json': components['schemas']['FullBackupSecretRequest'];
+			};
+		};
+		responses: {
+			/** @description Preview */
+			200: {
+				headers: {
+					[name: string]: unknown;
+				};
+				content: {
+					'application/json': components['schemas']['FullBackupImport'];
+				};
+			};
+		};
+	};
+	applySetupRestore: {
+		parameters: {
+			query?: never;
+			header?: {
+				'X-Setup-Token'?: components['parameters']['SetupTokenHeader'];
+			};
+			path: {
+				importId: components['parameters']['FullBackupImportId'];
+			};
+			cookie?: never;
+		};
+		requestBody: {
+			content: {
+				'application/json': {
+					/** @description Fetch the data of the volumes from the backup targets (default true) */
+					restoreData?: boolean;
+					/** @description Only compute the preview */
+					dryRun?: boolean;
+				};
+			};
+		};
+		responses: {
+			/** @description Started (or preview with dryRun) */
+			202: {
+				headers: {
+					[name: string]: unknown;
+				};
+				content: {
+					'application/json': components['schemas']['FullBackupImport'];
 				};
 			};
 		};
