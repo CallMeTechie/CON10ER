@@ -1,0 +1,67 @@
+id: n8n
+name: n8n
+description:
+  de: Workflows und Automatisierung
+  en: Workflows and automation
+details:
+  de: n8n verbindet Dienste und APIs in visuellen Workflows – mit Hunderten Integrationen, Code-Knoten und KI-Bausteinen. Die Vorlage nutzt das offizielle Image mit SQLite. Beim ersten Aufruf legst du das Besitzerkonto an.
+  en: n8n connects services and APIs in visual workflows – with hundreds of integrations, code nodes and AI building blocks. The template uses the official image with SQLite. On the first visit you create the owner account.
+category: development
+icon: {text: N8N, color: red}
+homepage: https://n8n.io
+license: Sustainable Use License
+keywords: [automation, automatisierung, workflow, zapier, integration]
+version: 1
+appVersion: 3.6.8
+minCon10er: 0.6.1
+stackName: n8n
+parameters:
+  - name: TZ
+    type: string
+    label: {de: "Zeitzone", en: "Time zone"}
+    default: Europe/Berlin
+    required: true
+    pattern: "[A-Za-z_]+(/[A-Za-z0-9_+-]+)*"
+  - name: N8N_ENCRYPTION_KEY
+    type: password
+    label: {de: "Schlüssel für Zugangsdaten", en: "Key for credentials"}
+    description: {de: "verschlüsselt gespeicherte Zugangsdaten; nie ändern", en: "encrypts stored credentials; never change it"}
+    generate: {length: 48}
+  - name: N8N_DATA
+    type: volume
+    label: data
+    description: {de: "Workflows, Zugangsdaten und Datenbank", en: "Workflows, credentials and database"}
+    default: data
+    service: n8n
+  - name: N8N_MEMORY
+    type: string
+    group: resources
+    label: {de: "RAM n8n", en: "RAM n8n"}
+    default: 2g
+    required: true
+    pattern: "[0-9]+[mg]"
+  - name: HTTP_PORT
+    type: hostport
+    label: {de: "Host-Port (optional)", en: "Host port (optional)"}
+    service: n8n
+    port: 5678
+  - name: N8N_DOMAIN
+    type: string
+    from: domain
+  - name: N8N_URL
+    type: string
+    from: url
+domain:
+  routes:
+    - service: n8n
+      port: 5678
+      login: none
+      note: {de: "n8n hat eine eigene Anmeldung; Webhooks brauchen freien Zugang", en: "n8n has its own login; webhooks need open access"}
+backup:
+  volumes: [N8N_DATA]
+  retention: {daily: 14, weekly: 8}
+  schedule: "0 2 * * *"
+resources:
+  memoryMB: 2048
+  cpus: 2
+  diskGB: 5

@@ -7,9 +7,10 @@ details:
   de: Gitea ist ein schlanker Git-Server mit Pull-Requests, Issues, Paketen und Actions. Die Vorlage nutzt das offizielle Image und PostgreSQL.
   en: Gitea is a lightweight Git server with pull requests, issues, packages and actions. The template uses the official image and PostgreSQL.
 category: development
-icon: {text: GT, color: green}
+icon: {svg: logo.svg, text: GT, color: green}
 homepage: https://about.gitea.com
 license: MIT
+keywords: [git, ci, actions, code]
 version: 1
 appVersion: 28.4.0
 minCon10er: 0.4.0

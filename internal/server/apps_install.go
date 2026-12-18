@@ -40,10 +40,18 @@ type appPlan struct {
 
 // templateChoices turns the domain hints into decisions for the domain
 // engine: the first route is the main domain, further ones subdomains
-// (or the path of the hint); internal services stay internal.
-func templateChoices(t *appcatalog.Template, login *bool) []savedChoice {
+// (or the path of the hint); internal services stay internal. Hints for
+// services the rendered compose.yaml does not have (an optional service
+// dropped by an @if block) are left out.
+func templateChoices(t *appcatalog.Template, login *bool, svcs []domains.Service) []savedChoice {
+	present := func(name string) bool {
+		return slices.ContainsFunc(svcs, func(s domains.Service) bool { return s.Name == name })
+	}
 	var out []savedChoice
 	for i, r := range t.Domain.Routes {
+		if !present(r.Service) {
+			continue
+		}
 		c := savedChoice{Service: r.Service, Mode: api.StackDomainChoiceMode(domains.ModeMain), Port: ptr(r.Port)}
 		switch {
 		case r.Path != "" && r.Path != "/":
@@ -59,6 +67,9 @@ func templateChoices(t *appcatalog.Template, login *bool) []savedChoice {
 		out = append(out, c)
 	}
 	for _, s := range t.Domain.Internal {
+		if !present(s) {
+			continue
+		}
 		out = append(out, savedChoice{Service: s, Mode: api.StackDomainChoiceMode(domains.ModeInternal)})
 	}
 	return out
@@ -278,7 +289,7 @@ func (h *handlers) planApp(ctx context.Context, sourceID, appID string, b api.Ap
 		svcs, perr := domains.ParseServices(p.rendered.Compose, p.rendered.Env)
 		if perr == nil {
 			proposal := domains.Propose(svcs, domains.Options{ClientIP: clientAddr(ctx)})
-			cs, cerr := effectiveChoices(proposal, nil, templateChoices(t, b.RouteLogin))
+			cs, cerr := effectiveChoices(proposal, nil, templateChoices(t, b.RouteLogin, svcs))
 			if cerr == nil {
 				for _, sc := range toSavedChoices(cs) {
 					if sc.Mode == api.StackDomainChoiceMode(domains.ModeInternal) {
@@ -290,7 +301,7 @@ func (h *handlers) planApp(ctx context.Context, sourceID, appID string, b api.Ap
 						dom.RouteLogin = ptr(true)
 					}
 				}
-				p.choices = templateChoices(t, b.RouteLogin)
+				p.choices = templateChoices(t, b.RouteLogin, svcs)
 			}
 		}
 		if dom.RouteLogin == nil {

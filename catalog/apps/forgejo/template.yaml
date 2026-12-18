@@ -1,0 +1,82 @@
+id: forgejo
+name: Forgejo
+description:
+  de: Git-Server unter gemeinnütziger Leitung
+  en: Git server under non-profit governance
+details:
+  de: Forgejo ist ein Git-Server mit Pull-Requests, Issues, Paketen und Actions, entwickelt von einer Community unter dem Dach von Codeberg e.V. Die Vorlage nutzt das offizielle Image und PostgreSQL. Ist codeberg.org vom Host aus nicht erreichbar, tausch im Image codeberg.org gegen den offiziellen Spiegel data.forgejo.org.
+  en: Forgejo is a Git server with pull requests, issues, packages and actions, developed by a community under the umbrella of Codeberg e.V. The template uses the official image and PostgreSQL. If codeberg.org cannot be reached from the host, replace codeberg.org in the image with the official mirror data.forgejo.org.
+category: development
+icon: {svg: logo.svg, text: FJ, color: orange}
+homepage: https://forgejo.org
+license: GPL-3.0-or-later
+keywords: [git, codeberg, gitea, ci, actions]
+version: 1
+appVersion: 17.0.4
+minCon10er: 0.6.1
+stackName: forgejo
+parameters:
+  - name: FORGEJO_APP_NAME
+    type: string
+    label: {de: "Name der Instanz", en: "Instance name"}
+    default: Forgejo
+    required: true
+  - name: DISABLE_REGISTRATION
+    type: bool
+    label: {de: "Selbst-Registrierung abschalten", en: "Disable self-registration"}
+    default: "true"
+  - name: POSTGRES_PASSWORD
+    type: password
+    label: {de: "Datenbank-Passwort", en: "Database password"}
+    description: {de: "32 Zeichen", en: "32 characters"}
+    generate: {length: 32}
+  - name: FORGEJO_DATA
+    type: volume
+    label: forgejo
+    description: {de: "Repositories, Einstellungen und Anhänge", en: "Repositories, settings and attachments"}
+    default: forgejo
+    service: server
+  - name: FORGEJO_DB
+    type: volume
+    label: db
+    description: {de: "Datenbank", en: "Database"}
+    default: db
+    service: db
+  - name: HTTP_PORT
+    type: hostport
+    label: {de: "Host-Port Web (optional)", en: "Host port web (optional)"}
+    service: server
+    port: 3000
+  - name: SSH_PORT
+    type: hostport
+    label: {de: "Host-Port SSH (optional)", en: "Host port SSH (optional)"}
+    description: {de: "Für git über SSH, z. B. 2222", en: "For git over SSH, e.g. 2222"}
+    service: server
+    port: 22
+  - name: FORGEJO_DOMAIN
+    type: string
+    from: domain
+  - name: FORGEJO_URL
+    type: string
+    from: url
+domain:
+  routes:
+    - service: server
+      port: 3000
+      login: none
+      note: {de: "Forgejo hat eine eigene Anmeldung; git über HTTPS braucht freien Zugang", en: "Forgejo has its own login; git over HTTPS needs open access"}
+  internal: [db]
+backup:
+  volumes: [FORGEJO_DATA, FORGEJO_DB]
+  hooks:
+    - service: db
+      when: before
+      command: [sh, -c, 'pg_dump -U forgejo forgejo > /var/lib/postgresql/con10er-dump.sql']
+      timeout: 600
+      note: {de: "Datenbank per pg_dump vor dem Backup", en: "Database via pg_dump before the backup"}
+  retention: {daily: 14, weekly: 8}
+  schedule: "0 2 * * *"
+resources:
+  memoryMB: 1024
+  cpus: 1
+  diskGB: 5

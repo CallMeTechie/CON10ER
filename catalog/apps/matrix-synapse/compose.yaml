@@ -1,0 +1,83 @@
+# Synapse mit PostgreSQL: homeserver.yaml erzeugt das offizielle Image beim ersten Start
+# (generate), die Datenbank und die Adresse kommen aus einer zweiten Konfigurationsdatei.
+services:
+  synapse:
+    image: ghcr.io/element-hq/synapse:v1.167.1
+    restart: unless-stopped
+    depends_on:
+      db:
+        condition: service_healthy
+    entrypoint: [sh, -c]
+    command:
+      - >-
+        [ -f /data/homeserver.yaml ] || /start.py generate &&
+        exec /start.py run -c /data/homeserver.yaml -c /con10er/database.yaml
+# @if HTTP_PORT
+    ports:
+      - "${HTTP_PORT}:8008"
+# @endif
+    volumes:
+      - ${SYNAPSE_DATA}:/data
+    configs:
+      - source: synapse-con10er
+        target: /con10er/database.yaml
+    environment:
+      SYNAPSE_SERVER_NAME: ${MATRIX_DOMAIN:-localhost}
+      SYNAPSE_REPORT_STATS: "no"
+    mem_limit: ${SYNAPSE_MEMORY}
+  db:
+    image: postgres:18.7-alpine
+    restart: unless-stopped
+    volumes:
+      - ${SYNAPSE_DB}:/var/lib/postgresql
+    environment:
+      POSTGRES_DB: synapse
+      POSTGRES_USER: synapse
+      POSTGRES_PASSWORD: ${POSTGRES_PASSWORD}
+      POSTGRES_INITDB_ARGS: --encoding=UTF-8 --lc-collate=C --lc-ctype=C
+    healthcheck:
+      test: [CMD-SHELL, "pg_isready -U synapse -d synapse"]
+      interval: 10s
+      timeout: 5s
+      retries: 5
+# @if ELEMENT
+  element:
+    image: vectorim/element-web:v1.12.38
+    restart: unless-stopped
+    depends_on: [synapse]
+    configs:
+      - source: element-config
+        target: /app/config.json
+# @endif
+
+configs:
+  synapse-con10er:
+    content: |
+# @if MATRIX_URL
+      public_baseurl: ${MATRIX_URL}/
+# @endif
+      enable_registration: false
+      database:
+        name: psycopg2
+        args:
+          user: synapse
+          password: ${POSTGRES_PASSWORD}
+          database: synapse
+          host: db
+          cp_min: 5
+          cp_max: 10
+# @if ELEMENT
+  element-config:
+    content: |
+      {
+        "default_server_config": {
+          "m.homeserver": {"base_url": "${MATRIX_URL}", "server_name": "${MATRIX_DOMAIN}"}
+        },
+        "disable_guests": true,
+        "show_labs_settings": false
+      }
+# @endif
+
+volumes:
+  data:
+  db:

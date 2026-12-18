@@ -5656,6 +5656,33 @@
   ]
  },
  {
+  "id": "getAppLogo",
+  "method": "GET",
+  "path": "/apps/{appId}/logo",
+  "summary": "Logo of an app template as SVG (signed in); only logos that passed the check of the catalog",
+  "tags": [
+   "apps"
+  ],
+  "params": [
+   {
+    "name": "appId",
+    "in": "path",
+    "required": true,
+    "schema": {
+     "type": "string"
+    }
+   },
+   {
+    "name": "sourceId",
+    "in": "query",
+    "schema": {
+     "type": "string"
+    },
+    "description": "Catalog of the app (`official`, the default, or the id of a catalog source)"
+   }
+  ]
+ },
+ {
   "id": "getApproval",
   "method": "GET",
   "path": "/approvals/{approvalId}",
@@ -7797,7 +7824,7 @@
     "schema": {
      "type": "string"
     },
-    "description": "Search in name and description"
+    "description": "Search in name, description and keywords"
    },
    {
     "name": "category",

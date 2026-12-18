@@ -170,6 +170,20 @@ func Load(files map[string][]byte, o Options) (*Catalog, error) {
 			c.Problems = append(c.Problems, d+": id passt nicht zum Verzeichnis")
 			continue
 		}
+		// A missing or refused logo leaves the app usable with its text icon.
+		if t.Icon.SVG != "" {
+			logo, ok := files[base+"/"+t.Icon.SVG]
+			switch {
+			case !ok:
+				c.Problems = append(c.Problems, d+": "+t.Icon.SVG+" fehlt")
+			default:
+				if err := CheckSVG(logo); err != nil {
+					c.Problems = append(c.Problems, d+": "+err.Error())
+				} else {
+					t.Logo = logo
+				}
+			}
+		}
 		c.Apps = append(c.Apps, t)
 	}
 	rank := func(id string) int {

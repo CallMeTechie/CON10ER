@@ -1,0 +1,83 @@
+id: woodpecker
+name: Woodpecker CI
+description:
+  de: CI/CD für Gitea, Forgejo und GitHub
+  en: CI/CD for Gitea, Forgejo and GitHub
+details:
+  de: Woodpecker führt Pipelines aus .woodpecker.yaml in Containern aus und meldet das Ergebnis an die Git-Plattform. Die Vorlage installiert Server und einen Agenten mit dem offiziellen Image. Vorher legst du in deiner Git-Plattform eine OAuth-App an (Weiterleitungs-URL https://<Domain>/authorize) und trägst Client-ID und Secret hier ein. Der Agent startet die Pipelines über den Docker-Socket des Hosts und hat damit volle Kontrolle über Docker auf diesem Host.
+  en: Woodpecker runs pipelines from .woodpecker.yaml in containers and reports the result to the Git platform. The template installs the server and one agent with the official image. First create an OAuth app in your Git platform (redirect URL https://<domain>/authorize) and enter its client ID and secret here. The agent starts the pipelines through the host's Docker socket and therefore has full control over Docker on that host.
+category: development
+icon: {svg: logo.svg, text: WP, color: green}
+homepage: https://woodpecker-ci.org
+license: Apache-2.0
+keywords: [ci, cd, pipeline, build, drone]
+version: 1
+appVersion: 3.21.0
+minCon10er: 0.6.1
+stackName: ci
+parameters:
+  - name: FORGE
+    type: select
+    label: {de: "Git-Plattform", en: "Git platform"}
+    options:
+      - {value: FORGEJO, label: Forgejo}
+      - {value: GITEA, label: Gitea}
+      - {value: GITHUB, label: GitHub}
+  - name: FORGE_URL
+    type: string
+    label: {de: "Adresse der Git-Plattform", en: "Address of the Git platform"}
+    description: {de: "z. B. https://git.example.de; bei GitHub leer lassen", en: "e.g. https://git.example.com; leave empty for GitHub"}
+    pattern: "https?://[A-Za-z0-9.:/_-]+"
+  - name: FORGE_CLIENT
+    type: string
+    label: {de: "OAuth Client-ID", en: "OAuth client ID"}
+    description: {de: "aus der OAuth-App der Git-Plattform", en: "from the OAuth app of the Git platform"}
+    pattern: "[A-Za-z0-9_.-]{1,128}"
+  - name: FORGE_SECRET
+    type: password
+    label: {de: "OAuth Client-Secret", en: "OAuth client secret"}
+    description: {de: "aus der OAuth-App eintragen (sonst ein Zufallswert, mit dem die Anmeldung scheitert)", en: "enter it from the OAuth app (otherwise a random value with which the login fails)"}
+    generate: {length: 32}
+  - name: WOODPECKER_ADMIN
+    type: string
+    label: {de: "Admin-Benutzer der Git-Plattform", en: "Admin user of the Git platform"}
+    description: {de: "Benutzername, der in Woodpecker Administrator wird", en: "User name that becomes administrator in Woodpecker"}
+    pattern: "[A-Za-z0-9_.,-]{1,128}"
+  - name: AGENT_SECRET
+    type: password
+    label: {de: "Agenten-Schlüssel", en: "Agent secret"}
+    generate: {length: 48, charset: hex}
+  - name: WOODPECKER_DATA
+    type: volume
+    label: data
+    description: {de: "Datenbank (SQLite) und Einstellungen", en: "Database (SQLite) and settings"}
+    default: data
+    service: server
+  - name: HTTP_PORT
+    type: hostport
+    label: {de: "Host-Port (optional)", en: "Host port (optional)"}
+    service: server
+    port: 8000
+  - name: WOODPECKER_URL
+    type: string
+    from: url
+notes:
+  - level: warning
+    text:
+      de: "Der Agent bekommt den Docker-Socket des Hosts. Wer Pipelines starten darf, kann damit Container mit vollen Rechten auf diesem Host starten – installiere Woodpecker auf einem eigenen Build-Host."
+      en: "The agent gets the host's Docker socket. Anyone allowed to run pipelines can start containers with full rights on this host – install Woodpecker on a build host of its own."
+domain:
+  routes:
+    - service: server
+      port: 8000
+      login: none
+      note: {de: "Anmeldung über die Git-Plattform; Webhooks brauchen freien Zugang", en: "Login through the Git platform; webhooks need open access"}
+  internal: [agent]
+backup:
+  volumes: [WOODPECKER_DATA]
+  retention: {daily: 14, weekly: 8}
+  schedule: "0 2 * * *"
+resources:
+  memoryMB: 1024
+  cpus: 2
+  diskGB: 10

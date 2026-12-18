@@ -1,0 +1,24 @@
+# Homepage nach der Docker-Anleitung des Projekts.
+services:
+  homepage:
+    image: ghcr.io/gethomepage/homepage:v2.10.0
+    restart: unless-stopped
+# @if HTTP_PORT
+    ports:
+      - "${HTTP_PORT}:3000"
+# @endif
+    volumes:
+      - ${HOMEPAGE_CONFIG}:/app/config
+# @if DOCKER_SOCKET
+      - /var/run/docker.sock:/var/run/docker.sock:ro
+# @endif
+    environment:
+# @if HOMEPAGE_DOMAIN
+      HOMEPAGE_ALLOWED_HOSTS: ${HOMEPAGE_DOMAIN},${EXTRA_HOSTS}
+# @endif
+# @if !HOMEPAGE_DOMAIN
+      HOMEPAGE_ALLOWED_HOSTS: ${EXTRA_HOSTS}
+# @endif
+
+volumes:
+  config:

@@ -805,6 +805,7 @@ var excludedOperations = map[string]string{ //nolint:gosec // reasons, not crede
 	"setMyAvatar":               "Profilbild lädt der Mensch selbst hoch",
 	"deleteMyAvatar":            "Profilbild: nur der Mensch selbst",
 	"getUserAvatar":             "Bilddatei für die Oberfläche",
+	"getAppLogo":                "Logo einer App-Vorlage: Bilddatei für die Oberfläche",
 	"forgotPassword":            "Passwort vergessen: nur im Browser eines Menschen",
 	"resetPassword":             "Passwort-Link aus einer E-Mail: nur im Browser eines Menschen",
 	"getSystemEmail":            "E-Mail-Versand richtet ein Admin in der Oberfläche ein (Einstellungen › Server › E-Mail-Versand)",

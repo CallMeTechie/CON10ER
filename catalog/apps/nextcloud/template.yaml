@@ -7,9 +7,10 @@ details:
   de: Nextcloud ist eine eigene Cloud für Dateien, Kalender, Kontakte und Zusammenarbeit. Die Vorlage nutzt das offizielle Image mit Apache, PostgreSQL als Datenbank und Redis für Sperren und Zwischenspeicher.
   en: Nextcloud is your own cloud for files, calendars, contacts and collaboration. The template uses the official image with Apache, PostgreSQL as database and Redis for locking and caching.
 category: productivity
-icon: {text: NC, color: blue}
+icon: {svg: logo.svg, text: NC, color: blue}
 homepage: https://nextcloud.com
 license: AGPL-3.0-or-later
+keywords: [cloud, dateien, files, kalender, calendar, kontakte, webdav]
 version: 1
 appVersion: 35.0.4
 minCon10er: 0.4.0

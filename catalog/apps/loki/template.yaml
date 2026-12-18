@@ -1,0 +1,51 @@
+id: loki
+name: Loki
+description:
+  de: Logs sammeln und durchsuchen
+  en: Collect and search logs
+details:
+  de: Grafana Loki speichert Logs günstig nach Labels und macht sie in Grafana durchsuchbar. Die Vorlage nutzt das offizielle Image mit der mitgelieferten Einzelknoten-Konfiguration (Dateisystem). Loki hat keine Anmeldung; liefere Logs über das Projektnetz oder eine Route mit Routen-Login und lies sie in Grafana.
+  en: Grafana Loki stores logs cheaply by labels and makes them searchable in Grafana. The template uses the official image with the bundled single-node configuration (file system). Loki has no login; ship logs through the project network or a route with route login and read them in Grafana.
+category: operations
+icon: {text: LK, color: orange}
+homepage: https://grafana.com/oss/loki/
+license: AGPL-3.0-only
+keywords: [logs, logging, grafana, observability]
+version: 1
+appVersion: 3.7.11
+minCon10er: 0.6.1
+stackName: loki
+parameters:
+  - name: LOKI_DATA
+    type: volume
+    label: data
+    description: {de: "Logs und Index", en: "Logs and index"}
+    default: data
+    service: loki
+  - name: LOKI_MEMORY
+    type: string
+    group: resources
+    label: {de: "RAM loki", en: "RAM loki"}
+    default: 1g
+    required: true
+    pattern: "[0-9]+[mg]"
+  - name: HTTP_PORT
+    type: hostport
+    label: {de: "Host-Port (optional)", en: "Host port (optional)"}
+    description: {de: "Für Log-Sammler auf anderen Hosts; nur im internen Netz freigeben", en: "For log shippers on other hosts; open it in the internal network only"}
+    service: loki
+    port: 3100
+domain:
+  routes:
+    - service: loki
+      port: 3100
+      login: recommended
+      note: {de: "Loki hat keine Anmeldung", en: "Loki has no login"}
+backup:
+  volumes: [LOKI_DATA]
+  retention: {daily: 7, weekly: 4}
+  schedule: "0 3 * * *"
+resources:
+  memoryMB: 1024
+  cpus: 1
+  diskGB: 20

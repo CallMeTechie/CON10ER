@@ -8590,5 +8590,7 @@
 	"sr06_iv_month": "monatlich",
 	"sr06_iv_year": "jährlich",
 	"sr06_iv_lifetime": "Lifetime",
-	"sr06_view_info_error_one": "1 Fehlermeldung"
+	"sr06_view_info_error_one": "1 Fehlermeldung",
+	"c40_cat_communication": "Kommunikation",
+	"c40_note_handbook": "Mehr im Handbuch"
 }

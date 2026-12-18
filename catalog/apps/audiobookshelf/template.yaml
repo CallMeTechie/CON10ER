@@ -1,0 +1,68 @@
+id: audiobookshelf
+name: Audiobookshelf
+description:
+  de: Hörbücher und Podcasts
+  en: Audiobooks and podcasts
+details:
+  de: Audiobookshelf verwaltet Hörbücher, E-Books und Podcasts, merkt sich den Fortschritt und streamt an die Apps für Android und iOS. Die Bibliotheken liegen auf dem Host. Das erste Konto, das du nach der Installation anlegst, wird Administrator – lege es sofort an.
+  en: Audiobookshelf manages audiobooks, e-books and podcasts, remembers your progress and streams to the apps for Android and iOS. The libraries stay on the host. The first account you create after the installation becomes administrator – create it right away.
+category: media
+icon: {svg: logo.svg, text: AB, color: ocean}
+homepage: https://www.audiobookshelf.org
+license: GPL-3.0-only
+keywords: [hörbuch, audiobook, podcast, ebook]
+version: 1
+appVersion: 2.39.0
+minCon10er: 0.6.1
+stackName: hoerbuecher
+parameters:
+  - name: TZ
+    type: string
+    label: {de: "Zeitzone", en: "Time zone"}
+    default: Europe/Berlin
+    required: true
+    pattern: "[A-Za-z_]+(/[A-Za-z0-9_+-]+)*"
+  - name: ABS_CONFIG
+    type: volume
+    label: config
+    description: {de: "Datenbank und Einstellungen", en: "Database and settings"}
+    default: config
+    service: audiobookshelf
+  - name: ABS_METADATA
+    type: volume
+    label: metadata
+    description: {de: "Cover, Metadaten und Cache", en: "Covers, metadata and cache"}
+    default: metadata
+    service: audiobookshelf
+  - name: ABS_AUDIOBOOKS
+    type: volume
+    label: audiobooks
+    description: {de: "Hörbücher auf dem Host", en: "Audiobooks on the host"}
+    default: /srv/audiobooks
+    service: audiobookshelf
+  - name: ABS_PODCASTS
+    type: volume
+    label: podcasts
+    description: {de: "Podcasts (Downloads landen hier)", en: "Podcasts (downloads go here)"}
+    default: podcasts
+    service: audiobookshelf
+  - name: HTTP_PORT
+    type: hostport
+    label: {de: "Host-Port (optional)", en: "Host port (optional)"}
+    service: audiobookshelf
+    port: 80
+domain:
+  routes:
+    - service: audiobookshelf
+      port: 80
+      login: none
+      note: {de: "Audiobookshelf hat eine eigene Anmeldung; die Apps brauchen freien Zugang", en: "Audiobookshelf has its own login; the apps need open access"}
+backup:
+  volumes: [ABS_CONFIG, ABS_METADATA, ABS_PODCASTS]
+  retention: {daily: 7, weekly: 4}
+  schedule: "0 3 * * *"
+  note: {de: "Die Hörbücher selbst sicherst du getrennt", en: "Back up the audiobooks themselves separately"}
+resources:
+  memoryMB: 512
+  cpus: 1
+  diskGB: 5

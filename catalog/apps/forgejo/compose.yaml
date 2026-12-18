@@ -1,0 +1,59 @@
+# Forgejo mit PostgreSQL nach der Docker-Anleitung von Forgejo.
+services:
+  server:
+    image: codeberg.org/forgejo/forgejo:17.0.4
+    restart: unless-stopped
+    depends_on:
+      db:
+        condition: service_healthy
+# @if HTTP_PORT
+    ports:
+      - "${HTTP_PORT}:3000"
+# @if SSH_PORT
+      - "${SSH_PORT}:22"
+# @endif
+# @endif
+# @if !HTTP_PORT
+# @if SSH_PORT
+    ports:
+      - "${SSH_PORT}:22"
+# @endif
+# @endif
+    volumes:
+      - ${FORGEJO_DATA}:/data
+    environment:
+      USER_UID: "1000"
+      USER_GID: "1000"
+      APP_NAME: ${FORGEJO_APP_NAME}
+      FORGEJO__database__DB_TYPE: postgres
+      FORGEJO__database__HOST: db:5432
+      FORGEJO__database__NAME: forgejo
+      FORGEJO__database__USER: forgejo
+      FORGEJO__database__PASSWD: ${POSTGRES_PASSWORD}
+      FORGEJO__service__DISABLE_REGISTRATION: ${DISABLE_REGISTRATION}
+# @if FORGEJO_DOMAIN
+      FORGEJO__server__DOMAIN: ${FORGEJO_DOMAIN}
+      FORGEJO__server__SSH_DOMAIN: ${FORGEJO_DOMAIN}
+      FORGEJO__server__ROOT_URL: ${FORGEJO_URL}/
+# @endif
+# @if SSH_PORT
+      FORGEJO__server__SSH_PORT: ${SSH_PORT}
+# @endif
+  db:
+    image: postgres:18.7-alpine
+    restart: unless-stopped
+    volumes:
+      - ${FORGEJO_DB}:/var/lib/postgresql
+    environment:
+      POSTGRES_DB: forgejo
+      POSTGRES_USER: forgejo
+      POSTGRES_PASSWORD: ${POSTGRES_PASSWORD}
+    healthcheck:
+      test: [CMD-SHELL, "pg_isready -U forgejo -d forgejo"]
+      interval: 10s
+      timeout: 5s
+      retries: 5
+
+volumes:
+  forgejo:
+  db:

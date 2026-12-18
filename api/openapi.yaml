@@ -6776,7 +6776,7 @@ paths:
             type: string
         - name: q
           in: query
-          description: Search in name and description
+          description: Search in name, description and keywords
           schema:
             type: string
         - name: category
@@ -8747,6 +8747,27 @@ paths:
             application/json:
               schema:
                 $ref: "#/components/schemas/VendorSupport"
+  /apps/{appId}/logo:
+    parameters:
+      - $ref: "#/components/parameters/AppId"
+      - $ref: "#/components/parameters/AppSourceId"
+    get:
+      operationId: getAppLogo
+      tags: [apps]
+      summary: Logo of an app template as SVG (signed in); only logos that passed the check of the catalog
+      description: The logo is part of the (signed) catalog and checked against an allowlist when the catalog is read. The web interface shows it as an image only.
+      responses:
+        "200":
+          description: Logo
+          headers:
+            Cache-Control:
+              schema:
+                type: string
+          content:
+            image/svg+xml:
+              schema:
+                type: string
+                format: binary
 components:
   securitySchemes:
     sessionCookie:
@@ -18288,7 +18309,7 @@ components:
           type: string
     AppCategory:
       type: string
-      enum: [productivity, development, databases, media, smarthome, web, security, operations]
+      enum: [productivity, communication, development, databases, media, smarthome, web, security, operations]
     AppIcon:
       type: object
       required: [text, color]
@@ -18298,6 +18319,9 @@ components:
         color:
           type: string
           description: Name of a colour of the palette (blue, green, royal, forest, indigo, cyan, steel, red, slate, sky, purple, ocean, orange, gray)
+        logoUrl:
+          type: string
+          description: Same-origin URL of the checked SVG logo (show it as an image; text and colour are the fallback). Absent without logo.
     AppSummary:
       type: object
       required: [id, sourceId, sourceName, name, description, category, icon, appVersion, templateVersion, installed, signed]
@@ -18331,6 +18355,11 @@ components:
         signed:
           type: boolean
           description: The catalog is signed with a trusted key
+        keywords:
+          type: array
+          description: Extra search terms of the template
+          items:
+            type: string
     AppList:
       type: object
       required: [apps, categories]
@@ -18394,6 +18423,10 @@ components:
         port:
           type: integer
           description: Container port of a host port parameter
+        protocol:
+          type: string
+          enum: [tcp, udp, tcp+udp]
+          description: Protocol of a host port parameter (type hostport); marks the host ports the port check looks at
     AppDomainRoute:
       type: object
       required: [service, port, login]
@@ -18455,6 +18488,11 @@ components:
           properties:
             details:
               $ref: "#/components/schemas/AppText"
+            notes:
+              type: array
+              description: Special requirements of the app (ports, devices, host network), shown above the install form
+              items:
+                $ref: "#/components/schemas/AppNote"
             stackName:
               type: string
               description: Proposed stack name
@@ -21881,3 +21919,15 @@ components:
           description: Tenants the vendor named, as far as they exist here
           items:
             type: string
+    AppNote:
+      type: object
+      required: [level, text]
+      properties:
+        level:
+          type: string
+          enum: [info, warning]
+        text:
+          $ref: "#/components/schemas/AppText"
+        handbook:
+          type: string
+          description: Handbook article that explains it (chapter/article#anchor)

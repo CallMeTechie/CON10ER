@@ -5,6 +5,7 @@
 	import CopyButton from '#lib/components/CopyButton.svelte';
 	import Modal from '#lib/components/Modal.svelte';
 	import Notice from '#lib/components/Notice.svelte';
+	import { handbookHref } from '#lib/handbook.ts';
 	import Spinner from '#lib/components/Spinner.svelte';
 	import Toggle from '#lib/components/Toggle.svelte';
 	import LiveHelp from '#lib/components/tenants/LiveHelp.svelte';
@@ -254,7 +255,7 @@
 {:else}
 	<div class="flex flex-col gap-5">
 		<div class="flex items-center gap-3.5">
-			<AppIcon text={app.icon.text} color={app.icon.color} size="lg" />
+			<AppIcon text={app.icon.text} color={app.icon.color} logo={app.icon.logoUrl} size="xl" />
 			<div class="min-w-0">
 				<h1 class="font-display text-[28px] leading-tight font-bold">
 					{m.app_install_title({ name: app.name })}
@@ -275,6 +276,19 @@
 		{#if hosts.length === 0}
 			<Notice kind="warning">{m.app_no_hosts()}</Notice>
 		{/if}
+		{#each app.notes ?? [] as n, i (i)}
+			<Notice kind={n.level === 'warning' ? 'warning' : 'info'}>
+				{appText(n.text)}
+				{#if n.handbook}
+					<a
+						href={handbookHref(n.handbook)}
+						class="ml-1 font-semibold text-brand-blue hover:underline"
+					>
+						{m.c40_note_handbook()}
+					</a>
+				{/if}
+			</Notice>
+		{/each}
 
 		<div class="grid items-start gap-4 xl:grid-cols-[minmax(0,1fr)_340px]">
 			<form
@@ -325,7 +339,16 @@
 							{#each valueParams as p (p.name)}
 								{@const err = problemFor(p.name)}
 								<div class="flex flex-col gap-1.5">
-									<label for="{id}-{p.name}" class="text-xs font-semibold">{paramLabel(p)}</label>
+									<label for="{id}-{p.name}" class="text-xs font-semibold">
+										{paramLabel(p)}
+										{#if p.type === 'hostport' && p.protocol}
+											<span
+												class="ml-1 rounded bg-[#EEF2FF] px-1.5 py-px font-mono text-[10.5px] font-bold text-[#3730A3]"
+											>
+												{p.protocol.toUpperCase()}{p.port ? ` → ${p.port}` : ''}
+											</span>
+										{/if}
+									</label>
 									{#if p.type === 'bool'}
 										<span id="{id}-{p.name}" class="flex h-10 items-center">
 											<Toggle
@@ -437,7 +460,16 @@
 							{#each resourceParams as p (p.name)}
 								{@const err = problemFor(p.name)}
 								<div class="flex flex-col gap-1.5">
-									<label for="{id}-{p.name}" class="text-xs font-semibold">{paramLabel(p)}</label>
+									<label for="{id}-{p.name}" class="text-xs font-semibold">
+										{paramLabel(p)}
+										{#if p.type === 'hostport' && p.protocol}
+											<span
+												class="ml-1 rounded bg-[#EEF2FF] px-1.5 py-px font-mono text-[10.5px] font-bold text-[#3730A3]"
+											>
+												{p.protocol.toUpperCase()}{p.port ? ` → ${p.port}` : ''}
+											</span>
+										{/if}
+									</label>
 									<input
 										id="{id}-{p.name}"
 										class="input"

@@ -1,0 +1,77 @@
+id: wg-easy
+name: WireGuard (wg-easy)
+description:
+  de: WireGuard-VPN mit Weboberfläche
+  en: WireGuard VPN with a web interface
+details:
+  de: wg-easy betreibt einen WireGuard-VPN-Server und verwaltet die Geräte in einer Weboberfläche – mit QR-Codes für Handys, Statistiken und Zwei-Faktor-Anmeldung. Die Vorlage nutzt das offizielle Image. Mit öffentlichem Host richtet sie den Administrator beim ersten Start ein; ohne führt dich ein Assistent durch die Einrichtung.
+  en: wg-easy runs a WireGuard VPN server and manages the devices in a web interface – with QR codes for phones, statistics and two-factor login. The template uses the official image. With a public host it sets up the administrator on the first start; without, a wizard guides you through the setup.
+category: security
+icon: {text: WG, color: red}
+homepage: https://wg-easy.github.io/wg-easy/
+license: AGPL-3.0-only
+keywords: [vpn, wireguard, tunnel, remote]
+version: 1
+appVersion: 15.5.0
+minCon10er: 0.6.1
+stackName: vpn
+parameters:
+  - name: WG_HOST
+    type: string
+    label: {de: "Öffentlicher Host", en: "Public host"}
+    description: {de: "IP oder DNS-Name, unter dem die Geräte den Server erreichen, z. B. vpn.example.de", en: "IP or DNS name the devices reach the server at, e.g. vpn.example.com"}
+    pattern: "[A-Za-z0-9.:-]{1,253}"
+  - name: WG_PORT
+    type: hostport
+    label: {de: "Host-Port WireGuard", en: "Host port WireGuard"}
+    description: {de: "UDP; muss in Firewall und Router offen sein", en: "UDP; must be open in firewall and router"}
+    default: "51820"
+    service: wg-easy
+    port: 51820
+    protocol: udp
+  - name: WG_ADMIN
+    type: string
+    label: {de: "Admin-Benutzer", en: "Admin user"}
+    default: admin
+    required: true
+    pattern: "[A-Za-z0-9_.@-]{3,64}"
+  - name: WG_ADMIN_PASSWORD
+    type: password
+    label: {de: "Admin-Passwort", en: "Admin password"}
+    description: {de: "wird nach der Installation einmal angezeigt", en: "shown once after the installation"}
+    generate: {length: 24}
+    showOnce: true
+  - name: WG_DATA
+    type: volume
+    label: etc-wireguard
+    description: {de: "Schlüssel, Geräte und Einstellungen", en: "Keys, devices and settings"}
+    default: etc-wireguard
+    service: wg-easy
+  - name: HTTP_PORT
+    type: hostport
+    label: {de: "Host-Port Web (optional)", en: "Host port web (optional)"}
+    service: wg-easy
+    port: 51821
+  - name: WG_URL
+    type: string
+    from: url
+notes:
+  - level: warning
+    text:
+      de: "WireGuard braucht einen UDP-Port direkt auf dem Host (Standard 51820), die Fähigkeiten NET_ADMIN und SYS_MODULE sowie IP-Weiterleitung. UDP läuft nicht über CON10ER Edge – öffne den Port in Firewall und Router."
+      en: "WireGuard needs a UDP port directly on the host (default 51820), the capabilities NET_ADMIN and SYS_MODULE and IP forwarding. UDP does not go through CON10ER Edge – open the port in firewall and router."
+    handbook: app-vorlagen/besondere-anforderungen#wireguard
+domain:
+  routes:
+    - service: wg-easy
+      port: 51821
+      login: none
+      note: {de: "wg-easy hat eine eigene Anmeldung; der VPN-Verkehr läuft über den UDP-Port", en: "wg-easy has its own login; VPN traffic uses the UDP port"}
+backup:
+  volumes: [WG_DATA]
+  retention: {daily: 7, weekly: 4}
+  schedule: "0 3 * * *"
+resources:
+  memoryMB: 128
+  cpus: 1
+  diskGB: 1

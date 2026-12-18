@@ -1,0 +1,70 @@
+id: freshrss
+name: FreshRSS
+description:
+  de: Feed-Reader für RSS und Atom
+  en: Feed reader for RSS and Atom
+details:
+  de: FreshRSS sammelt Nachrichten aus RSS- und Atom-Feeds an einem Ort, mit Filtern, Kategorien und einer API für Apps wie NetNewsWire oder Readrops. Die Vorlage nutzt das offizielle Image mit SQLite und richtet den Administrator beim ersten Start ein.
+  en: FreshRSS collects news from RSS and Atom feeds in one place, with filters, categories and an API for apps such as NetNewsWire or Readrops. The template uses the official image with SQLite and sets up the administrator on the first start.
+category: productivity
+icon: {svg: logo.svg, text: FR, color: sky}
+homepage: https://freshrss.org
+license: AGPL-3.0-only
+keywords: [rss, atom, feeds, news, nachrichten]
+version: 1
+appVersion: 1.31.0
+minCon10er: 0.6.1
+stackName: feeds
+parameters:
+  - name: FRESHRSS_ADMIN
+    type: string
+    label: {de: "Admin-Benutzer", en: "Admin user"}
+    default: admin
+    required: true
+    pattern: "[A-Za-z0-9_]{1,38}"
+  - name: FRESHRSS_ADMIN_PASSWORD
+    type: password
+    label: {de: "Admin-Passwort", en: "Admin password"}
+    description: {de: "auch für die API der Apps; wird nach der Installation einmal angezeigt", en: "also for the apps' API; shown once after the installation"}
+    generate: {length: 24}
+    showOnce: true
+  - name: TZ
+    type: string
+    label: {de: "Zeitzone", en: "Time zone"}
+    default: Europe/Berlin
+    required: true
+    pattern: "[A-Za-z_]+(/[A-Za-z0-9_+-]+)*"
+  - name: FRESHRSS_DATA
+    type: volume
+    label: data
+    description: {de: "Feeds, Artikel und Einstellungen", en: "Feeds, articles and settings"}
+    default: data
+    service: freshrss
+  - name: FRESHRSS_EXTENSIONS
+    type: volume
+    label: extensions
+    description: {de: "Erweiterungen", en: "Extensions"}
+    default: extensions
+    service: freshrss
+  - name: HTTP_PORT
+    type: hostport
+    label: {de: "Host-Port (optional)", en: "Host port (optional)"}
+    service: freshrss
+    port: 80
+  - name: FRESHRSS_URL
+    type: string
+    from: url
+domain:
+  routes:
+    - service: freshrss
+      port: 80
+      login: none
+      note: {de: "FreshRSS hat eine eigene Anmeldung; die API der Apps braucht freien Zugang", en: "FreshRSS has its own login; the apps' API needs open access"}
+backup:
+  volumes: [FRESHRSS_DATA, FRESHRSS_EXTENSIONS]
+  retention: {daily: 7, weekly: 4}
+  schedule: "0 2 * * *"
+resources:
+  memoryMB: 256
+  cpus: 1
+  diskGB: 2

@@ -86,7 +86,7 @@ func (h *handlers) GetStackApp(ctx context.Context, req api.GetStackAppRequestOb
 		return api.GetStackApp200JSONResponse(out), nil //nolint:nilerr // the template left its catalog: no update
 	}
 	out.SourceName, out.AppName, out.Available = c.name, t.Name, ptr(true)
-	out.Icon = api.AppIcon{Text: t.Icon.Text, Color: t.Icon.Color}
+	out.Icon = appIcon(c.id, t)
 	if t.Version > inst.TemplateVersion {
 		u, err := h.renderUpdate(ctx, s, inst, t)
 		if err != nil {

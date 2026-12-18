@@ -1,0 +1,63 @@
+id: mealie
+name: Mealie
+description:
+  de: Rezepte, Wochenplan und Einkaufsliste
+  en: Recipes, meal plans and shopping lists
+details:
+  de: Mealie sammelt Rezepte (auch per Import von Webseiten), plant die Woche und schreibt Einkaufslisten für den ganzen Haushalt. Die Vorlage nutzt das offizielle Image mit SQLite. Erste Anmeldung changeme@example.com mit dem Passwort „MyPassword“ – ändere beides sofort.
+  en: Mealie collects recipes (also imported from web pages), plans the week and writes shopping lists for the whole household. The template uses the official image with SQLite. First login changeme@example.com with the password “MyPassword” – change both right away.
+category: productivity
+icon: {svg: logo.svg, text: ME, color: orange}
+homepage: https://mealie.io
+license: AGPL-3.0-only
+keywords: [rezepte, recipes, kochen, cooking, einkaufsliste]
+version: 1
+appVersion: 3.33.0
+minCon10er: 0.6.1
+stackName: rezepte
+parameters:
+  - name: ALLOW_SIGNUP
+    type: bool
+    label: {de: "Selbst-Registrierung erlauben", en: "Allow self-registration"}
+    default: "false"
+  - name: TZ
+    type: string
+    label: {de: "Zeitzone", en: "Time zone"}
+    default: Europe/Berlin
+    required: true
+    pattern: "[A-Za-z_]+(/[A-Za-z0-9_+-]+)*"
+  - name: MEALIE_DATA
+    type: volume
+    label: data
+    description: {de: "Rezepte, Bilder und Datenbank", en: "Recipes, images and database"}
+    default: data
+    service: mealie
+  - name: MEALIE_MEMORY
+    type: string
+    group: resources
+    label: {de: "RAM mealie", en: "RAM mealie"}
+    default: 1g
+    required: true
+    pattern: "[0-9]+[mg]"
+  - name: HTTP_PORT
+    type: hostport
+    label: {de: "Host-Port (optional)", en: "Host port (optional)"}
+    service: mealie
+    port: 9000
+  - name: MEALIE_URL
+    type: string
+    from: url
+domain:
+  routes:
+    - service: mealie
+      port: 9000
+      login: none
+      note: {de: "Mealie hat eine eigene Anmeldung", en: "Mealie has its own login"}
+backup:
+  volumes: [MEALIE_DATA]
+  retention: {daily: 14, weekly: 8}
+  schedule: "0 2 * * *"
+resources:
+  memoryMB: 1024
+  cpus: 1
+  diskGB: 2

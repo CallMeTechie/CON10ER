@@ -1,0 +1,27 @@
+# Grafana OSS nach der Docker-Anleitung von Grafana.
+services:
+  grafana:
+    image: grafana/grafana:13.3.3
+    restart: unless-stopped
+# @if HTTP_PORT
+    ports:
+      - "${HTTP_PORT}:3000"
+# @endif
+    volumes:
+      - ${GRAFANA_DATA}:/var/lib/grafana
+    environment:
+      GF_SECURITY_ADMIN_USER: ${GF_ADMIN_USER}
+      GF_SECURITY_ADMIN_PASSWORD: ${GF_ADMIN_PASSWORD}
+      GF_USERS_ALLOW_SIGN_UP: "false"
+      GF_ANALYTICS_REPORTING_ENABLED: "false"
+# @if GRAFANA_URL
+      GF_SERVER_ROOT_URL: ${GRAFANA_URL}
+# @endif
+    healthcheck:
+      test: [CMD-SHELL, "wget -qO- http://localhost:3000/api/health || exit 1"]
+      interval: 30s
+      timeout: 5s
+      retries: 5
+
+volumes:
+  data:

@@ -7,9 +7,10 @@ details:
   de: Paperless-ngx macht aus Papier ein durchsuchbares Archiv mit Texterkennung (OCR), Tags und Korrespondenten. Der Scanner legt Dateien im Eingangsordner ab, Paperless verarbeitet sie selbst.
   en: Paperless-ngx turns paper into a searchable archive with text recognition (OCR), tags and correspondents. The scanner drops files into the consume folder and Paperless processes them.
 category: productivity
-icon: {text: PL, color: forest}
+icon: {svg: logo.svg, text: PL, color: forest}
 homepage: https://docs.paperless-ngx.com
 license: GPL-3.0-only
+keywords: [dokumente, documents, ocr, scan, archiv]
 version: 1
 appVersion: 3.6.2
 minCon10er: 0.4.0

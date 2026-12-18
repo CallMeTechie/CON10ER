@@ -2,6 +2,7 @@
 //
 //	signtool keygen <private-key-file>   new key pair (the private key never belongs into the repository)
 //	signtool sign -key <file> [-dir catalog]
+//	signtool manifest [-dir catalog]      rewrite MANIFEST only (no key; the old MANIFEST.sig no longer fits)
 //	signtool verify [-dir catalog] [-pub ed25519:…]
 //	signtool bundle [-dir catalog] -out <file>   JSON bundle for CON10ER_APP_CATALOG_URL
 //
@@ -36,6 +37,8 @@ func main() {
 		err = keygen(os.Args[2:])
 	case "sign":
 		err = sign(os.Args[2:])
+	case "manifest":
+		err = manifest(os.Args[2:])
 	case "verify":
 		err = verify(os.Args[2:])
 	case "bundle":
@@ -50,7 +53,7 @@ func main() {
 }
 
 func usage() {
-	fmt.Fprintln(os.Stderr, "usage: sign-catalog keygen <file> | sign -key <file> [-dir catalog] | verify [-dir catalog] [-pub key] | bundle -out <file>")
+	fmt.Fprintln(os.Stderr, "usage: sign-catalog keygen <file> | sign -key <file> [-dir catalog] | manifest [-dir catalog] | verify [-dir catalog] [-pub key] | bundle -out <file>")
 	os.Exit(2)
 }
 
@@ -161,6 +164,36 @@ func sign(args []string) error {
 		return err
 	}
 	fmt.Printf("%d Dateien signiert mit Schlüssel %s\n", len(files), appcatalog.KeyID(pub))
+	return nil
+}
+
+// manifest rewrites MANIFEST without signing, for changes prepared by
+// someone without the key: the hashes can be reviewed, the maintainer signs
+// later with sign (which writes MANIFEST again).
+func manifest(args []string) error {
+	fs := flag.NewFlagSet("manifest", flag.ExitOnError)
+	dir := fs.String("dir", "catalog", "catalog directory")
+	_ = fs.Parse(args)
+	files, err := appcatalog.ReadFS(os.DirFS(*dir), ".")
+	if err != nil {
+		return err
+	}
+	delete(files, appcatalog.ManifestFile)
+	delete(files, appcatalog.SignatureFile)
+	c, err := appcatalog.Load(files, appcatalog.Options{})
+	if err != nil {
+		return err
+	}
+	for _, p := range c.Problems {
+		fmt.Println("Problem:", p)
+	}
+	if len(c.Problems) > 0 {
+		return errors.New("der Katalog hat Probleme")
+	}
+	if err := os.WriteFile(filepath.Join(*dir, appcatalog.ManifestFile), appcatalog.BuildManifest(files), 0o644); err != nil { //nolint:gosec // public file
+		return err
+	}
+	fmt.Printf("MANIFEST mit %d Dateien geschrieben; MANIFEST.sig passt erst nach scripts/sign-catalog sign wieder\n", len(files))
 	return nil
 }
 

@@ -1,0 +1,23 @@
+# Navidrome nach der Docker-Anleitung des Projekts.
+services:
+  navidrome:
+    image: deluan/navidrome:0.65.0
+    restart: unless-stopped
+# @if HTTP_PORT
+    ports:
+      - "${HTTP_PORT}:4533"
+# @endif
+    volumes:
+      - ${ND_DATA}:/data
+      - ${ND_MUSIC}:/music:ro
+    environment:
+      ND_LOGLEVEL: info
+      ND_ENABLEINSIGHTSCOLLECTOR: "false"
+    healthcheck:
+      test: [CMD-SHELL, "wget -qO- http://localhost:4533/ping || exit 1"]
+      interval: 30s
+      timeout: 5s
+      retries: 3
+
+volumes:
+  data:

@@ -1,0 +1,26 @@
+# MariaDB (LTS) mit dem offiziellen Image.
+services:
+  db:
+    image: mariadb:12.3.4
+    restart: unless-stopped
+# @if DB_PORT
+    ports:
+      - "127.0.0.1:${DB_PORT}:3306"
+# @endif
+    volumes:
+      - ${MARIADB_DATA}:/var/lib/mysql
+    environment:
+      MARIADB_USER: ${MARIADB_USER}
+      MARIADB_DATABASE: ${MARIADB_DATABASE}
+      MARIADB_PASSWORD: ${MARIADB_PASSWORD}
+      MARIADB_ROOT_PASSWORD: ${MARIADB_ROOT_PASSWORD}
+    healthcheck:
+      test: [CMD, healthcheck.sh, --connect, --innodb_initialized]
+      interval: 10s
+      timeout: 5s
+      retries: 5
+      start_period: 20s
+    mem_limit: ${DB_MEMORY}
+
+volumes:
+  data:

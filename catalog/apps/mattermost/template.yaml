@@ -1,0 +1,88 @@
+id: mattermost
+name: Mattermost
+description:
+  de: Team-Chat mit Kanälen und Threads
+  en: Team chat with channels and threads
+details:
+  de: Mattermost ist Team-Chat mit Kanälen, Threads, Direktnachrichten, Dateien und Integrationen, dazu Apps für Desktop und Handy. Die Vorlage nutzt die offizielle Team Edition mit PostgreSQL. Der erste Benutzer, der sich registriert, wird Systemadministrator – registriere dich deshalb direkt nach der Installation.
+  en: Mattermost is team chat with channels, threads, direct messages, files and integrations, plus apps for desktop and phone. The template uses the official Team Edition with PostgreSQL. The first user to sign up becomes system administrator – so sign up right after the installation.
+category: communication
+icon: {text: MM, color: royal}
+homepage: https://mattermost.com
+license: AGPL-3.0-only
+keywords: [chat, team, slack, messenger]
+version: 1
+appVersion: 12.1.2
+minCon10er: 0.6.1
+stackName: chat
+parameters:
+  - name: TZ
+    type: string
+    label: {de: "Zeitzone", en: "Time zone"}
+    default: Europe/Berlin
+    required: true
+    pattern: "[A-Za-z_]+(/[A-Za-z0-9_+-]+)*"
+  - name: POSTGRES_PASSWORD
+    type: password
+    label: {de: "Datenbank-Passwort", en: "Database password"}
+    generate: {length: 32}
+  - name: MM_CONFIG
+    type: volume
+    label: config
+    description: {de: "Einstellungen", en: "Settings"}
+    default: config
+    service: mattermost
+  - name: MM_DATA
+    type: volume
+    label: data
+    description: {de: "Dateien und Anhänge", en: "Files and attachments"}
+    default: data
+    service: mattermost
+  - name: MM_PLUGINS
+    type: volume
+    label: plugins
+    description: {de: "Plugins", en: "Plugins"}
+    default: plugins
+    service: mattermost
+  - name: MM_DB
+    type: volume
+    label: db
+    description: {de: "Datenbank", en: "Database"}
+    default: db
+    service: db
+  - name: MM_MEMORY
+    type: string
+    group: resources
+    label: {de: "RAM mattermost", en: "RAM mattermost"}
+    default: 2g
+    required: true
+    pattern: "[0-9]+[mg]"
+  - name: HTTP_PORT
+    type: hostport
+    label: {de: "Host-Port (optional)", en: "Host port (optional)"}
+    service: mattermost
+    port: 8065
+  - name: MM_URL
+    type: string
+    from: url
+domain:
+  routes:
+    - service: mattermost
+      port: 8065
+      login: none
+      note: {de: "Mattermost hat eine eigene Anmeldung; die Apps brauchen freien Zugang", en: "Mattermost has its own login; the apps need open access"}
+  internal: [db]
+backup:
+  volumes: [MM_CONFIG, MM_DATA, MM_PLUGINS, MM_DB]
+  hooks:
+    - service: db
+      when: before
+      command: [sh, -c, 'pg_dump -U mattermost mattermost > /var/lib/postgresql/con10er-dump.sql']
+      timeout: 1800
+      note: {de: "Datenbank per pg_dump vor dem Backup", en: "Database via pg_dump before the backup"}
+  retention: {daily: 14, weekly: 8}
+  schedule: "0 2 * * *"
+resources:
+  memoryMB: 3072
+  cpus: 2
+  diskGB: 10

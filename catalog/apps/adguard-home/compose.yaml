@@ -1,0 +1,26 @@
+# AdGuard Home nach der Docker-Anleitung von AdGuard; DNS (53) und Weboberfläche (3000) als Host-Ports.
+services:
+  adguardhome:
+    image: adguard/adguardhome:v1.0.2
+    restart: unless-stopped
+# @if DNS_PORT
+    ports:
+      - "${DNS_PORT}:53/tcp"
+      - "${DNS_PORT}:53/udp"
+# @if HTTP_PORT
+      - "${HTTP_PORT}:3000/tcp"
+# @endif
+# @endif
+# @if !DNS_PORT
+# @if HTTP_PORT
+    ports:
+      - "${HTTP_PORT}:3000/tcp"
+# @endif
+# @endif
+    volumes:
+      - ${ADGUARD_WORK}:/opt/adguardhome/work
+      - ${ADGUARD_CONF}:/opt/adguardhome/conf
+
+volumes:
+  work:
+  conf:

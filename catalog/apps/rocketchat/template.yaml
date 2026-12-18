@@ -1,0 +1,78 @@
+id: rocketchat
+name: Rocket.Chat
+description:
+  de: Chat für Teams und Communitys
+  en: Chat for teams and communities
+details:
+  de: Rocket.Chat bietet Kanäle, Threads, Direktnachrichten, Videoanrufe und Omnichannel-Kundenkontakt, dazu Apps für Desktop und Handy. Die Vorlage nutzt das offizielle Image mit MongoDB als Replica Set und legt den Administrator beim ersten Start an. Rocket.Chat ist hungrig – plane mindestens 2 GB RAM ein.
+  en: Rocket.Chat offers channels, threads, direct messages, video calls and omnichannel customer contact, plus apps for desktop and phone. The template uses the official image with MongoDB as a replica set and creates the administrator on the first start. Rocket.Chat is hungry – plan at least 2 GB of RAM.
+category: communication
+icon: {svg: logo.svg, text: RC, color: red}
+homepage: https://www.rocket.chat
+license: MIT
+keywords: [chat, team, messenger, omnichannel]
+version: 1
+appVersion: 9.1.0
+minCon10er: 0.6.1
+stackName: rocketchat
+parameters:
+  - name: ADMIN_USERNAME
+    type: string
+    label: {de: "Admin-Benutzer", en: "Admin user"}
+    default: admin
+    required: true
+    pattern: "[A-Za-z0-9_.-]{3,32}"
+  - name: ADMIN_EMAIL
+    type: string
+    label: {de: "Admin-E-Mail", en: "Admin e-mail"}
+    default: admin@example.com
+    required: true
+    pattern: "[^@ ]+@[^@ ]+"
+  - name: ADMIN_PASS
+    type: password
+    label: {de: "Admin-Passwort", en: "Admin password"}
+    description: {de: "wird nach der Installation einmal angezeigt", en: "shown once after the installation"}
+    generate: {length: 24}
+    showOnce: true
+  - name: RC_MONGO
+    type: volume
+    label: mongodb
+    description: {de: "Datenbank mit Nachrichten und Dateien", en: "Database with messages and files"}
+    default: mongodb
+    service: mongodb
+  - name: RC_MEMORY
+    type: string
+    group: resources
+    label: {de: "RAM rocketchat", en: "RAM rocketchat"}
+    default: 2g
+    required: true
+    pattern: "[0-9]+[mg]"
+  - name: HTTP_PORT
+    type: hostport
+    label: {de: "Host-Port (optional)", en: "Host port (optional)"}
+    service: rocketchat
+    port: 3000
+  - name: RC_URL
+    type: string
+    from: url
+domain:
+  routes:
+    - service: rocketchat
+      port: 3000
+      login: none
+      note: {de: "Rocket.Chat hat eine eigene Anmeldung; die Apps brauchen freien Zugang", en: "Rocket.Chat has its own login; the apps need open access"}
+  internal: [mongodb]
+backup:
+  volumes: [RC_MONGO]
+  hooks:
+    - service: mongodb
+      when: before
+      command: [sh, -c, 'mongodump --quiet --archive=/data/db/con10er-dump.archive --db rocketchat']
+      timeout: 1800
+      note: {de: "Datenbank per mongodump vor dem Backup", en: "Database via mongodump before the backup"}
+  retention: {daily: 14, weekly: 8}
+  schedule: "0 2 * * *"
+resources:
+  memoryMB: 3072
+  cpus: 2
+  diskGB: 10

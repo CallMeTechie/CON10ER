@@ -1,0 +1,50 @@
+id: navidrome
+name: Navidrome
+description:
+  de: Musik-Streaming-Server
+  en: Music streaming server
+details:
+  de: Navidrome streamt deine Musiksammlung in den Browser und an Subsonic-kompatible Apps auf Handy und Desktop. Die Musik liegt auf dem Host und wird nur gelesen. Das erste Konto, das du nach der Installation anlegst, wird Administrator – lege es sofort an.
+  en: Navidrome streams your music collection to the browser and to Subsonic-compatible apps on phone and desktop. The music stays on the host and is mounted read-only. The first account you create after the installation becomes administrator – create it right away.
+category: media
+icon: {text: ND, color: indigo}
+homepage: https://www.navidrome.org
+license: GPL-3.0-only
+keywords: [musik, music, subsonic, streaming, audio]
+version: 1
+appVersion: 0.65.0
+minCon10er: 0.6.1
+stackName: musik
+parameters:
+  - name: ND_DATA
+    type: volume
+    label: data
+    description: {de: "Datenbank, Cache und Einstellungen", en: "Database, cache and settings"}
+    default: data
+    service: navidrome
+  - name: ND_MUSIC
+    type: volume
+    label: music
+    description: {de: "Musiksammlung auf dem Host, nur lesend", en: "Music collection on the host, read-only"}
+    default: /srv/music
+    service: navidrome
+  - name: HTTP_PORT
+    type: hostport
+    label: {de: "Host-Port (optional)", en: "Host port (optional)"}
+    service: navidrome
+    port: 4533
+domain:
+  routes:
+    - service: navidrome
+      port: 4533
+      login: none
+      note: {de: "Navidrome hat eine eigene Anmeldung; die Apps brauchen freien Zugang", en: "Navidrome has its own login; the apps need open access"}
+backup:
+  volumes: [ND_DATA]
+  retention: {daily: 7, weekly: 4}
+  schedule: "0 3 * * *"
+  note: {de: "Die Musiksammlung selbst sicherst du getrennt", en: "Back up the music collection itself separately"}
+resources:
+  memoryMB: 512
+  cpus: 1
+  diskGB: 2

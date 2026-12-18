@@ -7,7 +7,7 @@ related: [app-vorlagen/installieren, app-vorlagen/eigene-kataloge, vorlagen-schr
 open_in: /apps
 open_in_label: Apps
 keywords: [apps, app catalog, template, nextcloud, gitea, vaultwarden, paperless, immich, wordpress, signed, catalog]
-updated: 0.4.0
+updated: 0.6.1
 questions: Which apps can I install with one click? | What does “signed” mean for a catalog?
 ---
 
@@ -15,11 +15,11 @@ Under **Apps** you find ready-made stacks: templates that CON10ER turns into a n
 
 ## The apps use official images {#images}
 
-CON10ER does not ship third-party software. Every template uses the **official image** of its maker, always with a fixed tag (never `latest`). Only when you install does the host pull the image from the maker's registry. You decide deliberately which software runs.
+CON10ER does not ship third-party software. Every template uses the **official image** of its maker, always with a fixed tag (never `latest`). The only exception is BookStack: the project offers no image of its own and its documentation points to the LinuxServer.io image, which the template uses. Only when you install does the host pull the image from the maker's registry. You decide deliberately which software runs.
 
 ## The official catalog {#offiziell}
 
-The official catalog is part of CON10ER. It contains twelve apps:
+The official catalog is part of CON10ER. It contains 40 apps:
 
 | App | Category | For |
 |---|---|---|
@@ -35,8 +35,36 @@ The official catalog is part of CON10ER. It contains twelve apps:
 | Home Assistant | Smart home | Home automation |
 | Jellyfin | Media | Media server |
 | WordPress | Web | Website and blog (with MariaDB) |
+| Stirling-PDF | Productivity | Edit, convert and merge PDFs |
+| BookStack | Productivity | Wiki in books (with MariaDB; LinuxServer.io image, see below) |
+| Vikunja | Productivity | Tasks and kanban (with PostgreSQL) |
+| Joplin Server | Productivity | Sync for Joplin notes (with PostgreSQL) |
+| Mealie | Productivity | Recipes, meal plans, shopping lists |
+| FreshRSS | Productivity | Feed reader for RSS and Atom |
+| Matrix Synapse | Communication | Matrix server (with PostgreSQL, optionally Element Web) |
+| Mattermost | Communication | Team chat (with PostgreSQL) |
+| Rocket.Chat | Communication | Chat for teams and communities (with MongoDB) |
+| Forgejo | Development | Git server (with PostgreSQL) |
+| Woodpecker CI | Development | CI/CD for Gitea, Forgejo and GitHub |
+| Docker Registry | Development | Your own registry with login |
+| n8n | Development | Workflows and automation |
+| Grafana | Operations | Dashboards and alerts |
+| Prometheus | Operations | Collect and query metrics |
+| Loki | Operations | Collect and search logs |
+| Dozzle | Operations | Live container logs in the browser |
+| Homepage | Operations | Start page for your services |
+| Navidrome | Media | Music streaming |
+| Audiobookshelf | Media | Audiobooks and podcasts |
+| AdGuard Home | Security | DNS ad blocker (port 53, see [special requirements](hb:app-vorlagen/besondere-anforderungen#port-53)) |
+| Pi-hole | Security | DNS ad blocker (port 53) |
+| WireGuard (wg-easy) | Security | VPN with a web interface (UDP port, see [WireGuard](hb:app-vorlagen/besondere-anforderungen#wireguard)) |
+| authentik | Security | Single sign-on (with PostgreSQL) |
+| Node-RED | Smart home | Flows for smart home and IoT |
+| Zigbee2MQTT | Smart home | Zigbee devices over MQTT (USB adapter, see [USB devices](hb:app-vorlagen/besondere-anforderungen#usb)) |
+| Ghost | Web | Blog and newsletter (with MySQL) |
+| MariaDB | Databases | MySQL-compatible database |
 
-The tile shows the version of the app and how often it is installed in your tenant.
+The tile shows the logo of the app (otherwise its abbreviation), its version and how often it is installed in your tenant. The logos are part of the signed catalog and come from the official sources of the projects. Apps with special requirements – UDP ports, port 53, USB devices, host network – show a hint on the install page; more under [Apps with special requirements](hb:app-vorlagen/besondere-anforderungen).
 
 ## Signed {#signiert}
 
@@ -46,4 +74,4 @@ Newer versions of the official catalog come with every update of CON10ER. To upd
 
 ## Search and filter {#filter}
 
-At the top you search by name and description, below you filter by category. **Catalog** limits the list to the official or one of your own catalogs. Catalogs from Git are described under [Your own catalogs](hb:app-vorlagen/eigene-kataloge).
+At the top you search by name, description and keywords (e.g. “vpn”, “ad blocker”), below you filter by category. **Catalog** limits the list to the official or one of your own catalogs. Catalogs from Git are described under [Your own catalogs](hb:app-vorlagen/eigene-kataloge).

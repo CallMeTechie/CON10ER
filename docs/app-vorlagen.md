@@ -13,6 +13,8 @@ Code: `internal/appcatalog` (Format, Prüfung, Rendering, Signatur), `catalog/` 
 catalog.yaml          Name, Version ("2026.12"), Beschreibung, optional order: [app-ids]
 apps/<id>/template.yaml
 apps/<id>/compose.yaml
+apps/<id>/logo.svg    optional, Logo der App (siehe icon.svg)
+LOGOS.md              Herkunft und Lizenz der Logos (gehört nicht zum signierten Katalog)
 MANIFEST              SHA-256 jeder Datei (erzeugt)
 MANIFEST.sig          ed25519-Signatur von MANIFEST (erzeugt)
 ```
@@ -28,8 +30,10 @@ versteckte Dateien). Grenzen: 1000 Dateien, 4 MiB gesamt, 200 Vorlagen, 64 KiB j
 | `name` | ja | Anzeigename (max. 60 Zeichen) |
 | `description` | ja | kurzer Text der Kachel, `{de, en}` |
 | `details` | | längerer Text |
-| `category` | ja | `productivity`, `development`, `databases`, `media`, `smarthome`, `web`, `security`, `operations` |
-| `icon` | ja | `{text: 1–3 Großbuchstaben, color: blue, green, royal, forest, indigo, cyan, steel, red, slate, sky, purple, ocean, orange, gray}` |
+| `category` | ja | `productivity`, `communication`, `development`, `databases`, `media`, `smarthome`, `web`, `security`, `operations` |
+| `icon` | ja | `{svg: logo.svg, text: 1–3 Großbuchstaben, color: blue, green, royal, forest, indigo, cyan, steel, red, slate, sky, purple, ocean, orange, gray}`; `svg` optional (Datei im App-Verzeichnis, siehe „Logos“), `text`/`color` sind der Ersatz |
+| `keywords` | | bis 20 zusätzliche Suchbegriffe |
+| `notes` | | Hinweise über dem Formular: `[{level: info\|warning, text: {de, en}, handbook: kapitel/artikel#anker}]`; Links prüft `TestAppCatalogNotes` |
 | `homepage` | | https-URL der App |
 | `license` | | Lizenz der App (SPDX) |
 | `version` | ja | Version der **Vorlage**, ganze Zahl ≥ 1; bei jeder Änderung erhöhen (Update-Hinweis) |
@@ -65,7 +69,7 @@ Fehler (ein Komma in einer ungequoteten Flow-Map würde einen Text sonst abschne
 | `bool` | `true`/`false` |
 | `select` | `options: [{value, label}]` |
 | `volume` | Default ist der Name eines Volumes aus `volumes:` der compose.yaml oder ein absoluter Host-Pfad. Andere Werte: nur ein absoluter Pfad ohne `..` und nicht unter `/`, `/etc`, `/proc`, `/sys`, `/dev`, `/boot`, `/root`, `/run`, `/var/run`, `/var/lib/docker`, `/usr`, `/bin`, `/sbin`, `/lib`, keine Sockets |
-| `hostport` | leer = nicht veröffentlicht, sonst 1–65535; `port` = Port im Container, `service` = Dienst |
+| `hostport` | leer = nicht veröffentlicht, sonst 1–65535; `port` = Port im Container, `service` = Dienst, `protocol` = `tcp` (Standard), `udp` oder `tcp+udp`. `type: hostport` + `protocol` sind die Markierung, an der die Portprüfung bei der Installation die Host-Ports einer Vorlage findet (API: `AppParameter.protocol`) |
 
 Berechnete Parameter (`type: string`, nicht im Formular): `from: domain` (gewählte Domain), `from: url`
 (`https://<domain>`), `from: stack` (Stack-Name).
@@ -131,6 +135,17 @@ backup:
 
 Die Richtlinie sichert den ganzen Stack; Hooks laufen per `exec` im Container `<stack>-<service>-1`.
 
+## Logos
+
+`icon.svg` verweist auf eine SVG-Datei im Verzeichnis der App (`[a-z0-9_-]+\.svg`, höchstens 32 KiB). `appcatalog.CheckSVG`
+prüft sie beim Lesen des Katalogs gegen eine Positivliste (Elemente `svg g defs symbol use title desc path rect circle
+ellipse line polyline polygon linearGradient radialGradient stop clipPath mask`, nur Geometrie- und Darstellungsattribute,
+`href` nur `#id`, `url(#id)`, keine `style`/`class`, keine DOCTYPE/Entities, keine Texte). Ein abgelehntes oder fehlendes
+Logo ist ein Problem des Katalogs; die App bleibt mit `text`/`color` nutzbar. Die API liefert `icon.logoUrl`
+(`GET /apps/{appId}/logo?v=<hash>`, `image/svg+xml`, `Cache-Control: private, max-age=86400`, API-CSP `default-src 'none'`);
+die Oberfläche zeigt Logos nur als `<img>`. Herkunft und Lizenz jedes Logos stehen in `catalog/LOGOS.md`. Logos
+optimieren: svgo (`convertStyleToAttrs`, `inlineStyles`), danach `style`, `class`, `font-*`, `aria-*`, `xml:space` entfernen.
+
 ## Signatur
 
 - `MANIFEST`: erste Zeile `con10er-app-catalog 1`, dann je Datei `sha256:<hex>  <pfad>`, nach Pfad sortiert,
@@ -154,8 +169,13 @@ scripts/sign-catalog bundle -out catalog.json                 # Bündel für CON
 ```
 
 `keygen` weigert sich, den privaten Schlüssel im Git-Arbeitsverzeichnis abzulegen. Statt `-key` kann
-`CON10ER_CATALOG_KEY` den PEM-Text enthalten (CI-Secret). `go test ./internal/appcatalog` schlägt fehl,
-solange der Katalog nicht neu signiert ist.
+`CON10ER_CATALOG_KEY` den PEM-Text enthalten (CI-Secret).
+
+Wer Vorlagen ohne Schlüssel vorbereitet, schreibt nur `MANIFEST` neu: `scripts/sign-catalog manifest`. Dann prüfen
+`TestOfficialCatalog` (Vorlagen, Logos, MANIFEST passt zu den Dateien) und die Server-Tests (signieren den Katalog für
+den Test mit dem Testschlüssel) alles außer der Signatur; nur `TestOfficialCatalogSignature` schlägt fehl, bis ein
+Betreuer mit `scripts/sign-catalog sign -key …` signiert. Ein nicht passend signierter offizieller Katalog wird vom
+Server nicht benutzt – vor einem Release also immer signieren.
 
 **Schlüsselwechsel:** neuen öffentlichen Schlüssel zu `OfficialKeys` hinzufügen, mit dem neuen Schlüssel
 signieren, alten Schlüssel entfernen, sobald kein unterstütztes Release ihn mehr braucht.

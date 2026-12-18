@@ -10,9 +10,11 @@ import (
 	"testing"
 	"time"
 
+	"github.com/callmetechie/con10er/catalog"
 	"github.com/callmetechie/con10er/internal/api"
 	"github.com/callmetechie/con10er/internal/appcatalog"
 	"github.com/callmetechie/con10er/internal/auth"
+	"github.com/callmetechie/con10er/internal/domains"
 	"github.com/callmetechie/con10er/internal/license"
 	"github.com/callmetechie/con10er/internal/store"
 )
@@ -124,20 +126,59 @@ func newAppsEnv(t *testing.T, files map[string][]byte, mod func(*Options)) *env 
 	})
 }
 
-// TestAppsOfficialCatalog: the embedded catalog lists the 12 apps, a
-// preview renders and refuses values that try to change the file.
+// officialFiles is the embedded catalog signed again with the test key:
+// the official signature is checked in internal/appcatalog
+// (TestOfficialCatalogSignature), these tests check the server.
+func officialFiles(t *testing.T) map[string][]byte {
+	t.Helper()
+	files, err := appcatalog.ReadFS(catalog.Files, ".")
+	if err != nil {
+		t.Fatal(err)
+	}
+	delete(files, appcatalog.ManifestFile)
+	delete(files, appcatalog.SignatureFile)
+	m := appcatalog.BuildManifest(files)
+	files[appcatalog.ManifestFile] = m
+	files[appcatalog.SignatureFile] = appcatalog.Sign(testCatalogKey(t), m)
+	return files
+}
+
+// TestAppsOfficialCatalog: the embedded catalog lists its 40 apps with
+// logos, a preview renders and refuses values that try to change the file.
 func TestAppsOfficialCatalog(t *testing.T) {
-	e := newEnvWith(t, func(o *Options) { o.Apps.Interval = -1 })
+	e := newAppsEnv(t, officialFiles(t), nil)
 	admin := e.admin()
 	var list api.AppList
-	if code := admin.do("GET", "/apps", nil, &list); code != 200 || len(list.Apps) != 12 || list.Apps[0].Id != "nextcloud" || !list.Apps[0].Signed {
+	if code := admin.do("GET", "/apps", nil, &list); code != 200 || len(list.Apps) != 40 || list.Apps[0].Id != "nextcloud" || !list.Apps[0].Signed {
 		t.Fatalf("apps: %d %+v", code, list)
 	}
-	if code := admin.do("GET", "/apps?category=databases", nil, &list); code != 200 || len(list.Apps) != 2 {
+	if !slices.Contains(list.Categories, "communication") {
+		t.Fatalf("categories: %v", list.Categories)
+	}
+	logo := list.Apps[0].Icon.LogoUrl
+	if logo == nil || !strings.HasPrefix(*logo, "/api/v1/apps/nextcloud/logo?v=") {
+		t.Fatalf("logo url: %v", logo)
+	}
+	code, hdr, body := admin.raw("GET", strings.TrimPrefix(*logo, "/api/v1"), "", nil, nil)
+	if code != 200 || hdr.Get("Content-Type") != "image/svg+xml" || !strings.Contains(hdr.Get("Cache-Control"), "max-age") ||
+		!strings.Contains(hdr.Get("Content-Security-Policy"), "default-src 'none'") || appcatalog.CheckSVG(body) != nil {
+		t.Fatalf("logo: %d %v %.80s", code, hdr, body)
+	}
+	if code, _, _ := e.client().raw("GET", strings.TrimPrefix(*logo, "/api/v1"), "", nil, nil); code != 401 {
+		t.Fatalf("logo without login: %d", code)
+	}
+	if code := admin.do("GET", "/apps/nope/logo", nil, nil); code != 404 {
+		t.Fatalf("logo of unknown app: %d", code)
+	}
+	if code := admin.do("GET", "/apps?category=databases", nil, &list); code != 200 || len(list.Apps) != 3 {
 		t.Fatalf("databases: %+v", list.Apps)
 	}
 	if code := admin.do("GET", "/apps?q=Fotos", nil, &list); code != 200 || len(list.Apps) != 1 || list.Apps[0].Id != "immich" {
 		t.Fatalf("search: %+v", list.Apps)
+	}
+	// Keywords are searched as well.
+	if code := admin.do("GET", "/apps?q=werbeblocker", nil, &list); code != 200 || len(list.Apps) != 2 {
+		t.Fatalf("keyword search: %+v", list.Apps)
 	}
 	var d api.AppDetail
 	if code := admin.do("GET", "/apps/paperless-ngx", nil, &d); code != 200 || d.StackName != "paperless" || len(d.BackupHooks) != 1 {
@@ -150,7 +191,7 @@ func TestAppsOfficialCatalog(t *testing.T) {
 	}
 	var srcs api.AppCatalogSourceList
 	if code := admin.do("GET", "/app-catalogs", nil, &srcs); code != 200 || len(srcs.Sources) != 1 ||
-		srcs.Sources[0].Signature != api.AppCatalogSourceSignatureSigned || srcs.Sources[0].AppCount != 12 {
+		srcs.Sources[0].Signature != api.AppCatalogSourceSignatureSigned || srcs.Sources[0].AppCount != 40 {
 		t.Fatalf("sources: %d %+v", code, srcs)
 	}
 	if testCompose(t) == nil {
@@ -441,5 +482,40 @@ func TestAppCatalogSourcesLicence(t *testing.T) {
 	viewer := e.userWithRole(admin, "v", auth.RoleViewer)
 	if code := viewer.do("POST", "/app-catalogs/official/refresh", nil, nil); code != 403 {
 		t.Fatalf("viewer refreshes: %d", code)
+	}
+}
+
+// TestTemplateChoicesOptionalService: a route to a service that an @if
+// block dropped (Element of the Matrix template) is left out.
+func TestTemplateChoicesOptionalService(t *testing.T) {
+	files, err := appcatalog.ReadFS(catalog.Files, ".")
+	if err != nil {
+		t.Fatal(err)
+	}
+	c, err := appcatalog.Load(files, appcatalog.Options{})
+	if err != nil {
+		t.Fatal(err)
+	}
+	tpl, ok := c.App("matrix-synapse")
+	if !ok {
+		t.Fatal("matrix-synapse missing")
+	}
+	for _, element := range []string{"true", "false"} {
+		out, err := tpl.Render(appcatalog.Input{Stack: "matrix", Domain: "matrix.example.de", Values: map[string]string{"ELEMENT": element}})
+		if err != nil {
+			t.Fatal(err)
+		}
+		svcs, err := domains.ParseServices(out.Compose, out.Env)
+		if err != nil {
+			t.Fatal(err)
+		}
+		cs := templateChoices(tpl, nil, svcs)
+		has := slices.ContainsFunc(cs, func(c savedChoice) bool { return c.Service == "element" })
+		if has != (element == "true") {
+			t.Errorf("ELEMENT=%s: choices %+v", element, cs)
+		}
+		if _, err := effectiveChoices(domains.Propose(svcs, domains.Options{}), nil, cs); err != nil {
+			t.Errorf("ELEMENT=%s: %v", element, err)
+		}
 	}
 }

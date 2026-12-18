@@ -7124,6 +7124,31 @@ export interface paths {
 		patch?: never;
 		trace?: never;
 	};
+	'/apps/{appId}/logo': {
+		parameters: {
+			query?: {
+				/** @description Catalog of the app (`official`, the default, or the id of a catalog source) */
+				sourceId?: components['parameters']['AppSourceId'];
+			};
+			header?: never;
+			path: {
+				appId: components['parameters']['AppId'];
+			};
+			cookie?: never;
+		};
+		/**
+		 * Logo of an app template as SVG (signed in); only logos that passed the check of the catalog
+		 * @description The logo is part of the (signed) catalog and checked against an allowlist when the catalog is read. The web interface shows it as an image only.
+		 */
+		get: operations['getAppLogo'];
+		put?: never;
+		post?: never;
+		delete?: never;
+		options?: never;
+		head?: never;
+		patch?: never;
+		trace?: never;
+	};
 }
 export type webhooks = Record<string, never>;
 export interface components {
@@ -12455,6 +12480,7 @@ export interface components {
 		/** @enum {string} */
 		AppCategory:
 			| 'productivity'
+			| 'communication'
 			| 'development'
 			| 'databases'
 			| 'media'
@@ -12466,6 +12492,8 @@ export interface components {
 			text: string;
 			/** @description Name of a colour of the palette (blue, green, royal, forest, indigo, cyan, steel, red, slate, sky, purple, ocean, orange, gray) */
 			color: string;
+			/** @description Same-origin URL of the checked SVG logo (show it as an image; text and colour are the fallback). Absent without logo. */
+			logoUrl?: string;
 		};
 		AppSummary: {
 			id: string;
@@ -12484,6 +12512,8 @@ export interface components {
 			installed: number;
 			/** @description The catalog is signed with a trusted key */
 			signed: boolean;
+			/** @description Extra search terms of the template */
+			keywords?: string[];
 		};
 		AppList: {
 			apps: components['schemas']['AppSummary'][];
@@ -12516,6 +12546,11 @@ export interface components {
 			service?: string;
 			/** @description Container port of a host port parameter */
 			port?: number;
+			/**
+			 * @description Protocol of a host port parameter (type hostport); marks the host ports the port check looks at
+			 * @enum {string}
+			 */
+			protocol?: 'tcp' | 'udp' | 'tcp+udp';
 		};
 		AppDomainRoute: {
 			service: string;
@@ -12545,6 +12580,8 @@ export interface components {
 		};
 		AppDetail: components['schemas']['AppSummary'] & {
 			details?: components['schemas']['AppText'];
+			/** @description Special requirements of the app (ports, devices, host network), shown above the install form */
+			notes?: components['schemas']['AppNote'][];
 			/** @description Proposed stack name */
 			stackName: string;
 			parameters: components['schemas']['AppParameter'][];
@@ -14402,6 +14439,13 @@ export interface components {
 			minutes: number;
 			/** @description Tenants the vendor named, as far as they exist here */
 			tenantIds: string[];
+		};
+		AppNote: {
+			/** @enum {string} */
+			level: 'info' | 'warning';
+			text: components['schemas']['AppText'];
+			/** @description Handbook article that explains it (chapter/article#anchor) */
+			handbook?: string;
 		};
 	};
 	responses: {
@@ -23274,7 +23318,7 @@ export interface operations {
 			query?: {
 				/** @description Only this catalog (`official` or the id of a catalog source) */
 				sourceId?: string;
-				/** @description Search in name and description */
+				/** @description Search in name, description and keywords */
 				q?: string;
 				category?: string;
 			};
@@ -25868,6 +25912,32 @@ export interface operations {
 				};
 				content: {
 					'application/json': components['schemas']['VendorSupport'];
+				};
+			};
+		};
+	};
+	getAppLogo: {
+		parameters: {
+			query?: {
+				/** @description Catalog of the app (`official`, the default, or the id of a catalog source) */
+				sourceId?: components['parameters']['AppSourceId'];
+			};
+			header?: never;
+			path: {
+				appId: components['parameters']['AppId'];
+			};
+			cookie?: never;
+		};
+		requestBody?: never;
+		responses: {
+			/** @description Logo */
+			200: {
+				headers: {
+					'Cache-Control'?: string;
+					[name: string]: unknown;
+				};
+				content: {
+					'image/svg+xml': string;
 				};
 			};
 		};

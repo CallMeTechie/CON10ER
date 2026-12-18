@@ -1,0 +1,60 @@
+id: zigbee2mqtt
+name: Zigbee2MQTT
+description:
+  de: Zigbee-Geräte per MQTT einbinden
+  en: Bring Zigbee devices to MQTT
+details:
+  de: Zigbee2MQTT spricht mit einem Zigbee-Adapter und macht Lampen, Sensoren und Schalter vieler Hersteller per MQTT nutzbar – etwa für Home Assistant oder Node-RED. Die Vorlage nutzt das offizielle Image. Beim ersten Aufruf richtest du im Assistenten den MQTT-Broker (z. B. Mosquitto) und den Adapter ein.
+  en: Zigbee2MQTT talks to a Zigbee adapter and makes lights, sensors and switches of many makers usable over MQTT – e.g. for Home Assistant or Node-RED. The template uses the official image. On the first visit you set up the MQTT broker (e.g. Mosquitto) and the adapter in the wizard.
+category: smarthome
+icon: {text: Z2M, color: orange}
+homepage: https://www.zigbee2mqtt.io
+license: GPL-3.0-only
+keywords: [zigbee, mqtt, iot, sensoren, sensors]
+version: 1
+appVersion: 2.14.4
+minCon10er: 0.6.1
+stackName: zigbee
+parameters:
+  - name: ZIGBEE_DEVICE
+    type: string
+    label: {de: "USB-Gerät auf dem Host (optional)", en: "USB device on the host (optional)"}
+    description: {de: "z. B. /dev/serial/by-id/usb-…; erscheint im Container als /dev/ttyACM0. Leer bei Netzwerk-Adaptern.", en: "e.g. /dev/serial/by-id/usb-…; shows up in the container as /dev/ttyACM0. Empty for network adapters."}
+    pattern: "/dev/[A-Za-z0-9/_.:+-]{1,200}"
+  - name: TZ
+    type: string
+    label: {de: "Zeitzone", en: "Time zone"}
+    default: Europe/Berlin
+    required: true
+    pattern: "[A-Za-z_]+(/[A-Za-z0-9_+-]+)*"
+  - name: Z2M_DATA
+    type: volume
+    label: data
+    description: {de: "Konfiguration und Gerätedatenbank", en: "Configuration and device database"}
+    default: data
+    service: zigbee2mqtt
+  - name: HTTP_PORT
+    type: hostport
+    label: {de: "Host-Port (optional)", en: "Host port (optional)"}
+    service: zigbee2mqtt
+    port: 8080
+notes:
+  - level: warning
+    text:
+      de: "Zigbee2MQTT braucht einen Zigbee-Adapter. Ein USB-Stick muss an genau dem Host stecken, auf dem du installierst; trag seinen Pfad unter /dev/serial/by-id/ ein."
+      en: "Zigbee2MQTT needs a Zigbee adapter. A USB stick must be plugged into exactly the host you install on; enter its path under /dev/serial/by-id/."
+    handbook: app-vorlagen/besondere-anforderungen#usb
+domain:
+  routes:
+    - service: zigbee2mqtt
+      port: 8080
+      login: recommended
+      note: {de: "Die Oberfläche hat ohne eigenes Token keine Anmeldung", en: "Without a token of its own the interface has no login"}
+backup:
+  volumes: [Z2M_DATA]
+  retention: {daily: 14, weekly: 8}
+  schedule: "0 2 * * *"
+resources:
+  memoryMB: 256
+  cpus: 1
+  diskGB: 1

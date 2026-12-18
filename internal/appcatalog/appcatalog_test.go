@@ -1,12 +1,14 @@
 package appcatalog
 
 import (
+	"bytes"
 	"crypto/ed25519"
 	"crypto/rand"
 	"crypto/x509"
 	"encoding/pem"
 	"errors"
 	"os"
+	"slices"
 	"strings"
 	"testing"
 
@@ -292,6 +294,7 @@ func TestParseErrors(t *testing.T) {
 		"bad category":     {strings.Replace(demoTemplate, "category: web", "category: games", 1), demoCompose},
 		"unknown service":  {strings.Replace(demoTemplate, "service: web", "service: api", 1), demoCompose},
 		"no services":      {demoTemplate, "volumes: {}\n"},
+		"bad keyword":      {demoTemplate + "keywords: [\"<b>\"]\n", demoCompose},
 	}
 	for name, c := range cases {
 		if _, err := ParseTemplate([]byte(c[0]), []byte(c[1])); err == nil {
@@ -311,24 +314,41 @@ func TestCompareVersions(t *testing.T) {
 	}
 }
 
-// TestOfficialCatalog: the embedded catalog is signed with an official
-// key and every template reads.
+// officialApps is the number of apps of the official catalog.
+const officialApps = 40
+
+// TestOfficialCatalog: every template of the embedded catalog reads, its
+// logo passes CheckSVG, images have fixed tags and MANIFEST lists exactly
+// the files (scripts/sign-catalog manifest). The signature itself is
+// TestOfficialCatalogSignature.
 func TestOfficialCatalog(t *testing.T) {
 	files, err := ReadFS(catalog.Files, ".")
 	if err != nil {
 		t.Fatal(err)
 	}
-	c, err := Load(files, Options{Keys: Official(), RequireSignature: true})
+	c, err := Load(files, Options{})
 	if err != nil {
-		t.Fatalf("official catalog: %v (after changes: scripts/sign-catalog sign)", err)
+		t.Fatal(err)
 	}
 	if len(c.Problems) > 0 {
 		t.Fatalf("problems: %v", c.Problems)
 	}
-	if len(c.Apps) != 12 {
+	if len(c.Apps) != officialApps {
 		t.Fatalf("%d apps", len(c.Apps))
 	}
+	if len(c.Order) != officialApps {
+		t.Errorf("catalog.yaml: order lists %d apps", len(c.Order))
+	}
+	if !bytes.Equal(BuildManifest(files), files[ManifestFile]) {
+		t.Error("MANIFEST does not match the files: scripts/sign-catalog manifest (or sign)")
+	}
 	for _, a := range c.Apps {
+		if !slices.Contains(c.Order, a.ID) {
+			t.Errorf("%s: missing in order of catalog.yaml", a.ID)
+		}
+		if a.Description.EN == a.Description.DE && a.Details.DE == a.Details.EN {
+			t.Errorf("%s: texts only in one language", a.ID)
+		}
 		for _, line := range strings.Split(a.Compose, "\n") {
 			if img, ok := strings.CutPrefix(strings.TrimSpace(line), "image: "); ok {
 				if strings.HasSuffix(img, ":latest") || !strings.Contains(img[strings.LastIndex(img, "/")+1:], ":") {
@@ -338,6 +358,95 @@ func TestOfficialCatalog(t *testing.T) {
 		}
 		if _, err := a.Render(Input{Stack: a.StackName, Domain: a.ID + ".example.de"}); err != nil {
 			t.Errorf("%s: %v", a.ID, err)
+		}
+	}
+}
+
+// TestOfficialCatalogSignature: the embedded catalog is signed with an
+// official key. It fails after every change to catalog/ until a maintainer
+// signs again (scripts/sign-catalog sign -key …); the key is not in the
+// repository.
+func TestOfficialCatalogSignature(t *testing.T) {
+	files, err := ReadFS(catalog.Files, ".")
+	if err != nil {
+		t.Fatal(err)
+	}
+	if _, err := Load(files, Options{Keys: Official(), RequireSignature: true}); err != nil {
+		t.Fatalf("official catalog: %v (catalog changed, signature pending: scripts/sign-catalog sign -key <catalog key>)", err)
+	}
+}
+
+const testLogo = `<?xml version="1.0" encoding="UTF-8"?>
+<!-- logo -->
+<svg xmlns="http://www.w3.org/2000/svg" xmlns:xlink="http://www.w3.org/1999/xlink" viewBox="0 0 24 24">
+  <title>Demo</title>
+  <defs><linearGradient id="a" x1="0" x2="1"><stop offset="0" stop-color="#0082c9"/><stop offset="1" stop-color="rgb(0,0,0)"/></linearGradient>
+  <path id="p" d="M0 0h24v24H0z"/></defs>
+  <g fill="url(#a)" transform="translate(1 2) scale(.5)"><use xlink:href="#p"/><circle cx="12" cy="12" r="4e-1" fill-rule="evenodd"/></g>
+</svg>`
+
+func TestCheckSVG(t *testing.T) {
+	if err := CheckSVG([]byte(testLogo)); err != nil {
+		t.Fatalf("valid logo refused: %v", err)
+	}
+	bad := map[string]string{
+		"script":        `<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 1 1"><script>alert(1)</script></svg>`,
+		"onload":        `<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 1 1" onload="alert(1)"/>`,
+		"style element": `<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 1 1"><style>*{fill:red}</style></svg>`,
+		"style attr":    `<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 1 1"><path style="fill:red" d="M0 0"/></svg>`,
+		"class":         `<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 1 1"><path class="a" d="M0 0"/></svg>`,
+		"external href": `<svg xmlns="http://www.w3.org/2000/svg" xmlns:xlink="http://www.w3.org/1999/xlink" viewBox="0 0 1 1"><use xlink:href="https://x.example/a.svg#a"/></svg>`,
+		"js href":       `<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 1 1"><use href="javascript:alert(1)"/></svg>`,
+		"image":         `<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 1 1"><image href="#a"/></svg>`,
+		"foreignObject": `<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 1 1"><foreignObject/></svg>`,
+		"anchor":        `<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 1 1"><a href="#x"><path d="M0 0"/></a></svg>`,
+		"animate":       `<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 1 1"><set attributeName="fill" to="red"/></svg>`,
+		"external url":  `<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 1 1"><path fill="url(https://x.example/#a)" d="M0 0"/></svg>`,
+		"doctype":       `<!DOCTYPE svg [<!ENTITY x "y">]><svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 1 1"/>`,
+		"no viewBox":    `<svg xmlns="http://www.w3.org/2000/svg"/>`,
+		"html root":     `<html xmlns="http://www.w3.org/1999/xhtml"><svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 1 1"/></html>`,
+		"no namespace":  `<svg viewBox="0 0 1 1"/>`,
+		"foreign ns":    `<svg xmlns="http://www.w3.org/2000/svg" xmlns:i="http://www.inkscape.org/namespaces/inkscape" viewBox="0 0 1 1"/>`,
+		"text":          `<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 1 1">hello</svg>`,
+		"two roots":     `<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 1 1"/><svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 1 1"/>`,
+		"css function":  `<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 1 1"><path fill="expression(alert(1))" d="M0 0"/></svg>`,
+		"pi":            `<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 1 1"><?xml-stylesheet href="x.css"?></svg>`,
+		"broken":        `<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 1 1"><path>`,
+		"empty":         ``,
+		"too large":     `<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 1 1"><!--` + strings.Repeat("x", MaxLogo) + `--></svg>`,
+	}
+	for name, src := range bad {
+		if err := CheckSVG([]byte(src)); err == nil {
+			t.Errorf("%s: accepted", name)
+		}
+	}
+}
+
+// TestLoadLogo: a template's logo is loaded and checked; a missing or
+// refused logo is a problem but leaves the app with its text icon.
+func TestLoadLogo(t *testing.T) {
+	withLogo := strings.Replace(demoTemplate, "icon: {text: DE, color: blue}", "icon: {svg: logo.svg, text: DE, color: blue}", 1)
+	files := demoFiles()
+	files["apps/demo/template.yaml"] = []byte(withLogo)
+	files["apps/demo/logo.svg"] = []byte(testLogo)
+	c, err := Load(files, Options{})
+	if err != nil || len(c.Problems) > 0 || len(c.Apps) != 1 || string(c.Apps[0].Logo) != testLogo {
+		t.Fatalf("logo: %v %v", err, c)
+	}
+	files["apps/demo/logo.svg"] = []byte(`<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 1 1" onload="alert(1)"/>`)
+	c, err = Load(files, Options{})
+	if err != nil || len(c.Problems) != 1 || len(c.Apps) != 1 || c.Apps[0].Logo != nil {
+		t.Fatalf("bad logo: %v %+v", err, c)
+	}
+	delete(files, "apps/demo/logo.svg")
+	c, err = Load(files, Options{})
+	if err != nil || len(c.Problems) != 1 || len(c.Apps) != 1 || c.Apps[0].Logo != nil {
+		t.Fatalf("missing logo: %v %+v", err, c)
+	}
+	for _, name := range []string{"../x.svg", "logo.png", "a/logo.svg", "Logo.svg"} {
+		tpl := strings.Replace(demoTemplate, "icon: {text: DE, color: blue}", "icon: {svg: "+name+", text: DE, color: blue}", 1)
+		if _, err := ParseTemplate([]byte(tpl), []byte(demoCompose)); err == nil {
+			t.Errorf("logo name %s accepted", name)
 		}
 	}
 }

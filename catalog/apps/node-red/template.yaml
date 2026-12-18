@@ -1,0 +1,49 @@
+id: node-red
+name: Node-RED
+description:
+  de: Abläufe für Smart Home und IoT verdrahten
+  en: Wire up flows for smart home and IoT
+details:
+  de: Node-RED verbindet Geräte, APIs und Dienste in einem grafischen Editor aus Knoten und Drähten – beliebt mit MQTT und Home Assistant. Die Vorlage nutzt das offizielle Image. Der Editor hat hier keine Anmeldung; schütze die Domain mit dem Routen-Login oder richte adminAuth in settings.js ein.
+  en: Node-RED connects devices, APIs and services in a graphical editor of nodes and wires – popular with MQTT and Home Assistant. The template uses the official image. The editor has no login here; protect the domain with the route login or set up adminAuth in settings.js.
+category: smarthome
+icon: {svg: logo.svg, text: NR, color: red}
+homepage: https://nodered.org
+license: Apache-2.0
+keywords: [iot, mqtt, automation, flows, low-code]
+version: 1
+appVersion: 5.0.12
+minCon10er: 0.6.1
+stackName: nodered
+parameters:
+  - name: TZ
+    type: string
+    label: {de: "Zeitzone", en: "Time zone"}
+    default: Europe/Berlin
+    required: true
+    pattern: "[A-Za-z_]+(/[A-Za-z0-9_+-]+)*"
+  - name: NODERED_DATA
+    type: volume
+    label: data
+    description: {de: "Flows, Zugangsdaten und Zusatzknoten", en: "Flows, credentials and extra nodes"}
+    default: data
+    service: node-red
+  - name: HTTP_PORT
+    type: hostport
+    label: {de: "Host-Port (optional)", en: "Host port (optional)"}
+    service: node-red
+    port: 1880
+domain:
+  routes:
+    - service: node-red
+      port: 1880
+      login: recommended
+      note: {de: "Der Editor hat keine Anmeldung", en: "The editor has no login"}
+backup:
+  volumes: [NODERED_DATA]
+  retention: {daily: 14, weekly: 8}
+  schedule: "0 2 * * *"
+resources:
+  memoryMB: 256
+  cpus: 1
+  diskGB: 1

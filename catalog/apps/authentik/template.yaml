@@ -1,0 +1,83 @@
+id: authentik
+name: authentik
+description:
+  de: Single Sign-on und Identitäten
+  en: Single sign-on and identities
+details:
+  de: authentik ist ein Identity-Provider für Single Sign-on per OIDC, SAML, LDAP und Proxy-Anmeldung, mit Zwei-Faktor, Passkeys und Abläufen für Registrierung und Wiederherstellung. Die Vorlage nutzt das offizielle Image (Server und Worker) mit PostgreSQL und legt den Administrator akadmin an. Outposts, die authentik selbst als Container startet, brauchen den Docker-Socket und sind hier aus.
+  en: authentik is an identity provider for single sign-on via OIDC, SAML, LDAP and proxy login, with two-factor, passkeys and flows for enrolment and recovery. The template uses the official image (server and worker) with PostgreSQL and creates the administrator akadmin. Outposts that authentik starts as containers itself need the Docker socket and are off here.
+category: security
+icon: {text: AK, color: orange}
+homepage: https://goauthentik.io
+license: MIT
+keywords: [sso, oidc, saml, ldap, identity, login, keycloak]
+version: 1
+appVersion: 2026.11.1
+minCon10er: 0.6.1
+stackName: auth
+parameters:
+  - name: BOOTSTRAP_EMAIL
+    type: string
+    label: {de: "E-Mail von akadmin", en: "E-mail of akadmin"}
+    default: admin@example.com
+    required: true
+    pattern: "[^@ ]+@[^@ ]+"
+  - name: BOOTSTRAP_PASSWORD
+    type: password
+    label: {de: "Passwort von akadmin", en: "Password of akadmin"}
+    description: {de: "wird nach der Installation einmal angezeigt", en: "shown once after the installation"}
+    generate: {length: 24}
+    showOnce: true
+  - name: SECRET_KEY
+    type: password
+    label: {de: "Geheimer Schlüssel", en: "Secret key"}
+    description: {de: "signiert Sitzungen und Tokens; nie ändern", en: "signs sessions and tokens; never change it"}
+    generate: {length: 60}
+  - name: POSTGRES_PASSWORD
+    type: password
+    label: {de: "Datenbank-Passwort", en: "Database password"}
+    generate: {length: 32}
+  - name: AUTHENTIK_DATA
+    type: volume
+    label: data
+    description: {de: "Medien und Dateien", en: "Media and files"}
+    default: data
+    service: server
+  - name: AUTHENTIK_TEMPLATES
+    type: volume
+    label: custom-templates
+    description: {de: "Eigene Vorlagen", en: "Custom templates"}
+    default: custom-templates
+    service: server
+  - name: AUTHENTIK_DB
+    type: volume
+    label: database
+    description: {de: "Datenbank", en: "Database"}
+    default: database
+    service: postgresql
+  - name: HTTP_PORT
+    type: hostport
+    label: {de: "Host-Port (optional)", en: "Host port (optional)"}
+    service: server
+    port: 9000
+domain:
+  routes:
+    - service: server
+      port: 9000
+      login: none
+      note: {de: "authentik ist selbst die Anmeldung; OIDC und SAML brauchen freien Zugang", en: "authentik is the login itself; OIDC and SAML need open access"}
+  internal: [worker, postgresql]
+backup:
+  volumes: [AUTHENTIK_DATA, AUTHENTIK_TEMPLATES, AUTHENTIK_DB]
+  hooks:
+    - service: postgresql
+      when: before
+      command: [sh, -c, 'pg_dump -U authentik authentik > /var/lib/postgresql/data/con10er-dump.sql']
+      timeout: 900
+      note: {de: "Datenbank per pg_dump vor dem Backup", en: "Database via pg_dump before the backup"}
+  retention: {daily: 14, weekly: 8}
+  schedule: "0 2 * * *"
+resources:
+  memoryMB: 2048
+  cpus: 2
+  diskGB: 5

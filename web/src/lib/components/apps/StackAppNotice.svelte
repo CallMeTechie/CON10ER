@@ -76,7 +76,7 @@
 		role="status"
 	>
 		<span class="flex items-center gap-3">
-			<AppIcon text={info.icon.text} color={info.icon.color} size="sm" />
+			<AppIcon text={info.icon.text} color={info.icon.color} logo={info.icon.logoUrl} size="sm" />
 			<span>
 				<b>{m.app_upd_title({ app: info.appName })}</b>
 				{info.appVersion} → {u.toVersion} · {m.app_upd_source({ source: info.sourceName })}

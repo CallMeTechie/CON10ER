@@ -1,0 +1,46 @@
+# Ghost mit MySQL 8 nach der Anleitung des offiziellen Images.
+services:
+  ghost:
+    image: ghost:6.84.2-alpine
+    restart: unless-stopped
+    depends_on:
+      db:
+        condition: service_healthy
+# @if HTTP_PORT
+    ports:
+      - "${HTTP_PORT}:2368"
+# @endif
+    volumes:
+      - ${GHOST_CONTENT}:/var/lib/ghost/content
+    environment:
+# @if GHOST_URL
+      url: ${GHOST_URL}
+# @endif
+# @if !GHOST_URL
+      url: http://localhost:2368
+# @endif
+      database__client: mysql
+      database__connection__host: db
+      database__connection__user: ghost
+      database__connection__password: ${DB_PASSWORD}
+      database__connection__database: ghost
+  db:
+    image: mysql:8.4.13
+    restart: unless-stopped
+    volumes:
+      - ${GHOST_DB}:/var/lib/mysql
+    environment:
+      MYSQL_DATABASE: ghost
+      MYSQL_USER: ghost
+      MYSQL_PASSWORD: ${DB_PASSWORD}
+      MYSQL_ROOT_PASSWORD: ${DB_ROOT_PASSWORD}
+    healthcheck:
+      test: [CMD-SHELL, "mysqladmin ping -h 127.0.0.1 -u root -p\"$$MYSQL_ROOT_PASSWORD\" --silent"]
+      interval: 10s
+      timeout: 5s
+      retries: 10
+      start_period: 30s
+
+volumes:
+  content:
+  db:

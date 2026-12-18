@@ -1,0 +1,41 @@
+# Prometheus nach der Installationsanleitung (Docker); die Konfiguration kommt aus configs.
+services:
+  prometheus:
+    image: prom/prometheus:v3.17.0
+    restart: unless-stopped
+    command:
+      - --config.file=/etc/prometheus/prometheus.yml
+      - --storage.tsdb.path=/prometheus
+      - --storage.tsdb.retention.time=${RETENTION}
+# @if PROM_URL
+      - --web.external-url=${PROM_URL}
+# @endif
+# @if HTTP_PORT
+    ports:
+      - "${HTTP_PORT}:9090"
+# @endif
+    volumes:
+      - ${PROM_DATA}:/prometheus
+    configs:
+      - source: prometheus-yml
+        target: /etc/prometheus/prometheus.yml
+    healthcheck:
+      test: [CMD-SHELL, "wget -qO- http://localhost:9090/-/healthy || exit 1"]
+      interval: 30s
+      timeout: 5s
+      retries: 5
+    mem_limit: ${PROM_MEMORY}
+
+configs:
+  prometheus-yml:
+    content: |
+      global:
+        scrape_interval: 30s
+        evaluation_interval: 30s
+      scrape_configs:
+        - job_name: prometheus
+          static_configs:
+            - targets: ["localhost:9090"]
+
+volumes:
+  data:

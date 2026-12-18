@@ -184,19 +184,22 @@ func (e AppCatalogSourceSignature) Valid() bool {
 
 // Defines values for AppCategory.
 const (
-	AppCategoryDatabases    AppCategory = "databases"
-	AppCategoryDevelopment  AppCategory = "development"
-	AppCategoryMedia        AppCategory = "media"
-	AppCategoryOperations   AppCategory = "operations"
-	AppCategoryProductivity AppCategory = "productivity"
-	AppCategorySecurity     AppCategory = "security"
-	AppCategorySmarthome    AppCategory = "smarthome"
-	AppCategoryWeb          AppCategory = "web"
+	AppCategoryCommunication AppCategory = "communication"
+	AppCategoryDatabases     AppCategory = "databases"
+	AppCategoryDevelopment   AppCategory = "development"
+	AppCategoryMedia         AppCategory = "media"
+	AppCategoryOperations    AppCategory = "operations"
+	AppCategoryProductivity  AppCategory = "productivity"
+	AppCategorySecurity      AppCategory = "security"
+	AppCategorySmarthome     AppCategory = "smarthome"
+	AppCategoryWeb           AppCategory = "web"
 )
 
 // Valid indicates whether the value is a known member of the AppCategory enum.
 func (e AppCategory) Valid() bool {
 	switch e {
+	case AppCategoryCommunication:
+		return true
 	case AppCategoryDatabases:
 		return true
 	case AppCategoryDevelopment:
@@ -257,6 +260,24 @@ func (e AppHookWhen) Valid() bool {
 	}
 }
 
+// Defines values for AppNoteLevel.
+const (
+	AppNoteLevelInfo    AppNoteLevel = "info"
+	AppNoteLevelWarning AppNoteLevel = "warning"
+)
+
+// Valid indicates whether the value is a known member of the AppNoteLevel enum.
+func (e AppNoteLevel) Valid() bool {
+	switch e {
+	case AppNoteLevelInfo:
+		return true
+	case AppNoteLevelWarning:
+		return true
+	default:
+		return false
+	}
+}
+
 // Defines values for AppParameterGroup.
 const (
 	AppParameterGroupResources AppParameterGroup = "resources"
@@ -269,6 +290,27 @@ func (e AppParameterGroup) Valid() bool {
 	case AppParameterGroupResources:
 		return true
 	case AppParameterGroupValues:
+		return true
+	default:
+		return false
+	}
+}
+
+// Defines values for AppParameterProtocol.
+const (
+	AppParameterProtocolTcp    AppParameterProtocol = "tcp"
+	AppParameterProtocolTcpUdp AppParameterProtocol = "tcp+udp"
+	AppParameterProtocolUdp    AppParameterProtocol = "udp"
+)
+
+// Valid indicates whether the value is a known member of the AppParameterProtocol enum.
+func (e AppParameterProtocol) Valid() bool {
+	switch e {
+	case AppParameterProtocolTcp:
+		return true
+	case AppParameterProtocolTcpUdp:
+		return true
+	case AppParameterProtocolUdp:
 		return true
 	default:
 		return false
@@ -7189,14 +7231,20 @@ type AppDetail struct {
 	Id           string           `json:"id"`
 
 	// Installed Stacks of the active tenant installed from this app
-	Installed        int            `json:"installed"`
-	InternalServices []string       `json:"internalServices"`
-	License          *string        `json:"license,omitempty"`
-	MinCon10er       *string        `json:"minCon10er,omitempty"`
-	Name             string         `json:"name"`
-	Parameters       []AppParameter `json:"parameters"`
-	Resources        AppResources   `json:"resources"`
-	Services         []string       `json:"services"`
+	Installed        int      `json:"installed"`
+	InternalServices []string `json:"internalServices"`
+
+	// Keywords Extra search terms of the template
+	Keywords   *[]string `json:"keywords,omitempty"`
+	License    *string   `json:"license,omitempty"`
+	MinCon10er *string   `json:"minCon10er,omitempty"`
+	Name       string    `json:"name"`
+
+	// Notes Special requirements of the app (ports, devices, host network), shown above the install form
+	Notes      *[]AppNote     `json:"notes,omitempty"`
+	Parameters []AppParameter `json:"parameters"`
+	Resources  AppResources   `json:"resources"`
+	Services   []string       `json:"services"`
 
 	// Signed The catalog is signed with a trusted key
 	Signed bool `json:"signed"`
@@ -7238,7 +7286,10 @@ type AppHookWhen string
 type AppIcon struct {
 	// Color Name of a colour of the palette (blue, green, royal, forest, indigo, cyan, steel, red, slate, sky, purple, ocean, orange, gray)
 	Color string `json:"color"`
-	Text  string `json:"text"`
+
+	// LogoUrl Same-origin URL of the checked SVG logo (show it as an image; text and colour are the fallback). Absent without logo.
+	LogoUrl *string `json:"logoUrl,omitempty"`
+	Text    string  `json:"text"`
 }
 
 // AppInstallInput defines model for AppInstallInput.
@@ -7313,6 +7364,17 @@ type AppList struct {
 	Categories []string `json:"categories"`
 }
 
+// AppNote defines model for AppNote.
+type AppNote struct {
+	// Handbook Handbook article that explains it (chapter/article#anchor)
+	Handbook *string      `json:"handbook,omitempty"`
+	Level    AppNoteLevel `json:"level"`
+	Text     AppText      `json:"text"`
+}
+
+// AppNoteLevel defines model for AppNote.Level.
+type AppNoteLevel string
+
 // AppOption defines model for AppOption.
 type AppOption struct {
 	Label AppText `json:"label"`
@@ -7337,9 +7399,12 @@ type AppParameter struct {
 	Pattern *string      `json:"pattern,omitempty"`
 
 	// Port Container port of a host port parameter
-	Port     *int    `json:"port,omitempty"`
-	Required bool    `json:"required"`
-	Service  *string `json:"service,omitempty"`
+	Port *int `json:"port,omitempty"`
+
+	// Protocol Protocol of a host port parameter (type hostport); marks the host ports the port check looks at
+	Protocol *AppParameterProtocol `json:"protocol,omitempty"`
+	Required bool                  `json:"required"`
+	Service  *string               `json:"service,omitempty"`
 
 	// ShowOnce The generated password is shown once after the installation
 	ShowOnce bool             `json:"showOnce"`
@@ -7348,6 +7413,9 @@ type AppParameter struct {
 
 // AppParameterGroup defines model for AppParameter.Group.
 type AppParameterGroup string
+
+// AppParameterProtocol Protocol of a host port parameter (type hostport); marks the host ports the port check looks at
+type AppParameterProtocol string
 
 // AppParameterType defines model for AppParameter.Type.
 type AppParameterType string
@@ -7451,9 +7519,12 @@ type AppSummary struct {
 	Id          string      `json:"id"`
 
 	// Installed Stacks of the active tenant installed from this app
-	Installed int     `json:"installed"`
-	License   *string `json:"license,omitempty"`
-	Name      string  `json:"name"`
+	Installed int `json:"installed"`
+
+	// Keywords Extra search terms of the template
+	Keywords *[]string `json:"keywords,omitempty"`
+	License  *string   `json:"license,omitempty"`
+	Name     string    `json:"name"`
 
 	// Signed The catalog is signed with a trusted key
 	Signed bool `json:"signed"`
@@ -16344,7 +16415,7 @@ type ListAppsParams struct {
 	// SourceId Only this catalog (`official` or the id of a catalog source)
 	SourceId *string `form:"sourceId,omitempty" json:"sourceId,omitempty"`
 
-	// Q Search in name and description
+	// Q Search in name, description and keywords
 	Q        *string `form:"q,omitempty" json:"q,omitempty"`
 	Category *string `form:"category,omitempty" json:"category,omitempty"`
 }
@@ -16357,6 +16428,12 @@ type GetAppParams struct {
 
 // InstallAppParams defines parameters for InstallApp.
 type InstallAppParams struct {
+	// SourceId Catalog of the app (`official`, the default, or the id of a catalog source)
+	SourceId *AppSourceId `form:"sourceId,omitempty" json:"sourceId,omitempty"`
+}
+
+// GetAppLogoParams defines parameters for GetAppLogo.
+type GetAppLogoParams struct {
 	// SourceId Catalog of the app (`official`, the default, or the id of a catalog source)
 	SourceId *AppSourceId `form:"sourceId,omitempty" json:"sourceId,omitempty"`
 }
@@ -17577,6 +17654,9 @@ type ServerInterface interface {
 	// InstallApp Install an app as a normal stack (needs `stack:write`, for the deploy `stack:deploy`), audited
 	// (POST /apps/{appId}/install)
 	InstallApp(w http.ResponseWriter, r *http.Request, appId AppId, params InstallAppParams)
+	// GetAppLogo Logo of an app template as SVG (signed in); only logos that passed the check of the catalog
+	// (GET /apps/{appId}/logo)
+	GetAppLogo(w http.ResponseWriter, r *http.Request, appId AppId, params GetAppLogoParams)
 	// PreviewAppInstall Preview an installation without changing anything (needs `stack:read` on the host)
 	// (POST /apps/{appId}/preview)
 	PreviewAppInstall(w http.ResponseWriter, r *http.Request, appId AppId, params PreviewAppInstallParams)
@@ -19112,6 +19192,12 @@ func (_ Unimplemented) GetApp(w http.ResponseWriter, r *http.Request, appId AppI
 // InstallApp Install an app as a normal stack (needs `stack:write`, for the deploy `stack:deploy`), audited
 // (POST /apps/{appId}/install)
 func (_ Unimplemented) InstallApp(w http.ResponseWriter, r *http.Request, appId AppId, params InstallAppParams) {
+	w.WriteHeader(http.StatusNotImplemented)
+}
+
+// GetAppLogo Logo of an app template as SVG (signed in); only logos that passed the check of the catalog
+// (GET /apps/{appId}/logo)
+func (_ Unimplemented) GetAppLogo(w http.ResponseWriter, r *http.Request, appId AppId, params GetAppLogoParams) {
 	w.WriteHeader(http.StatusNotImplemented)
 }
 
@@ -22512,6 +22598,48 @@ func (siw *ServerInterfaceWrapper) InstallApp(w http.ResponseWriter, r *http.Req
 
 	handler := http.Handler(http.HandlerFunc(func(w http.ResponseWriter, r *http.Request) {
 		siw.Handler.InstallApp(w, r, appId, params)
+	}))
+
+	for _, middleware := range siw.HandlerMiddlewares {
+		handler = middleware(handler)
+	}
+
+	handler.ServeHTTP(w, r)
+}
+
+// GetAppLogo operation middleware
+func (siw *ServerInterfaceWrapper) GetAppLogo(w http.ResponseWriter, r *http.Request) {
+
+	var err error
+	_ = err
+
+	// ------------- Path parameter "appId" -------------
+	var appId AppId
+
+	err = runtime.BindStyledParameterWithOptions("simple", "appId", chi.URLParam(r, "appId"), &appId, runtime.BindStyledParameterOptions{ParamLocation: runtime.ParamLocationPath, Explode: false, Required: true, Type: "string", Format: "", ValueIsUnescaped: r.URL.RawPath == ""})
+	if err != nil {
+		siw.ErrorHandlerFunc(w, r, &InvalidParamFormatError{ParamName: "appId", Err: err})
+		return
+	}
+
+	// Parameter object where we will unmarshal all parameters from the context
+	var params GetAppLogoParams
+
+	// ------------- Optional query parameter "sourceId" -------------
+
+	err = runtime.BindQueryParameterWithOptions("form", true, false, "sourceId", r.URL.Query(), &params.SourceId, runtime.BindQueryParameterOptions{Type: "string", Format: ""})
+	if err != nil {
+		var requiredError *runtime.RequiredParameterError
+		if errors.As(err, &requiredError) {
+			siw.ErrorHandlerFunc(w, r, &RequiredParamError{ParamName: "sourceId"})
+		} else {
+			siw.ErrorHandlerFunc(w, r, &InvalidParamFormatError{ParamName: "sourceId", Err: err})
+		}
+		return
+	}
+
+	handler := http.Handler(http.HandlerFunc(func(w http.ResponseWriter, r *http.Request) {
+		siw.Handler.GetAppLogo(w, r, appId, params)
 	}))
 
 	for _, middleware := range siw.HandlerMiddlewares {
@@ -36228,6 +36356,9 @@ func HandlerWithOptions(si ServerInterface, options ChiServerOptions) http.Handl
 	r.Group(func(r chi.Router) {
 		r.Get(options.BaseURL+"/support/vendor", wrapper.GetVendorSupport)
 	})
+	r.Group(func(r chi.Router) {
+		r.Get(options.BaseURL+"/apps/{appId}/logo", wrapper.GetAppLogo)
+	})
 
 	return r
 }
@@ -36708,6 +36839,49 @@ func (response InstallApp201JSONResponse) VisitInstallAppResponse(w http.Respons
 	w.Header().Set("Content-Type", "application/json")
 	w.WriteHeader(201)
 	_, err := buf.WriteTo(w)
+	return err
+}
+
+type GetAppLogoRequestObject struct {
+	AppId  AppId `json:"appId"`
+	Params GetAppLogoParams
+}
+
+type GetAppLogoResponseObject interface {
+	VisitGetAppLogoResponse(w http.ResponseWriter) error
+}
+
+type GetAppLogo200ResponseHeaders struct {
+	CacheControl *string
+}
+
+type GetAppLogo200ImagesvgXmlResponse struct {
+	Body          io.Reader
+	Headers       GetAppLogo200ResponseHeaders
+	ContentLength int64
+}
+
+func (response GetAppLogo200ImagesvgXmlResponse) VisitGetAppLogoResponse(w http.ResponseWriter) error {
+
+	w.Header().Set("Content-Type", "image/svg+xml")
+	if response.ContentLength != 0 {
+		w.Header().Set("Content-Length", fmt.Sprint(response.ContentLength))
+	}
+	if response.Headers.CacheControl != nil {
+		{
+			v, err := runtime.StyleParamWithOptions("simple", false, "Cache-Control", *response.Headers.CacheControl, runtime.StyleParamOptions{ParamLocation: runtime.ParamLocationHeader, Type: "string", Format: ""})
+			if err != nil {
+				return fmt.Errorf("error styling response header Cache-Control: %w", err)
+			}
+			w.Header().Set("Cache-Control", v)
+		}
+	}
+	w.WriteHeader(200)
+
+	if closer, ok := response.Body.(io.ReadCloser); ok {
+		defer closer.Close()
+	}
+	_, err := io.Copy(w, response.Body)
 	return err
 }
 
@@ -46882,6 +47056,9 @@ type StrictServerInterface interface {
 	// InstallApp Install an app as a normal stack (needs `stack:write`, for the deploy `stack:deploy`), audited
 	// (POST /apps/{appId}/install)
 	InstallApp(ctx context.Context, request InstallAppRequestObject) (InstallAppResponseObject, error)
+	// GetAppLogo Logo of an app template as SVG (signed in); only logos that passed the check of the catalog
+	// (GET /apps/{appId}/logo)
+	GetAppLogo(ctx context.Context, request GetAppLogoRequestObject) (GetAppLogoResponseObject, error)
 	// PreviewAppInstall Preview an installation without changing anything (needs `stack:read` on the host)
 	// (POST /apps/{appId}/preview)
 	PreviewAppInstall(ctx context.Context, request PreviewAppInstallRequestObject) (PreviewAppInstallResponseObject, error)
@@ -48953,6 +49130,33 @@ func (sh *strictHandler) InstallApp(w http.ResponseWriter, r *http.Request, appI
 		sh.options.ResponseErrorHandlerFunc(w, r, err)
 	} else if validResponse, ok := response.(InstallAppResponseObject); ok {
 		if err := validResponse.VisitInstallAppResponse(w); err != nil {
+			sh.options.ResponseErrorHandlerFunc(w, r, err)
+		}
+	} else if response != nil {
+		sh.options.ResponseErrorHandlerFunc(w, r, fmt.Errorf("unexpected response type: %T", response))
+	}
+}
+
+// GetAppLogo operation middleware
+func (sh *strictHandler) GetAppLogo(w http.ResponseWriter, r *http.Request, appId AppId, params GetAppLogoParams) {
+	var request GetAppLogoRequestObject
+
+	request.AppId = appId
+	request.Params = params
+
+	handler := func(ctx context.Context, w http.ResponseWriter, r *http.Request, request any) (any, error) {
+		return sh.ssi.GetAppLogo(ctx, request.(GetAppLogoRequestObject))
+	}
+	for _, middleware := range sh.middlewares {
+		handler = middleware(handler, "GetAppLogo")
+	}
+
+	response, err := handler(r.Context(), w, r, request)
+
+	if err != nil {
+		sh.options.ResponseErrorHandlerFunc(w, r, err)
+	} else if validResponse, ok := response.(GetAppLogoResponseObject); ok {
+		if err := validResponse.VisitGetAppLogoResponse(w); err != nil {
 			sh.options.ResponseErrorHandlerFunc(w, r, err)
 		}
 	} else if response != nil {

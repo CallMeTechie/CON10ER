@@ -1,0 +1,64 @@
+# authentik (Server und Worker) mit PostgreSQL nach der Docker-Compose-Anleitung des Projekts.
+services:
+  postgresql:
+    image: postgres:16.16-alpine
+    restart: unless-stopped
+    volumes:
+      - ${AUTHENTIK_DB}:/var/lib/postgresql/data
+    environment:
+      POSTGRES_DB: authentik
+      POSTGRES_USER: authentik
+      POSTGRES_PASSWORD: ${POSTGRES_PASSWORD}
+    healthcheck:
+      test: [CMD-SHELL, "pg_isready -d authentik -U authentik"]
+      interval: 30s
+      timeout: 5s
+      retries: 5
+      start_period: 20s
+  server:
+    image: ghcr.io/goauthentik/server:2026.11.1
+    restart: unless-stopped
+    command: server
+    shm_size: 512mb
+    depends_on:
+      postgresql:
+        condition: service_healthy
+# @if HTTP_PORT
+    ports:
+      - "${HTTP_PORT}:9000"
+# @endif
+    volumes:
+      - ${AUTHENTIK_DATA}:/data
+      - ${AUTHENTIK_TEMPLATES}:/templates
+    environment:
+      AUTHENTIK_SECRET_KEY: ${SECRET_KEY}
+      AUTHENTIK_POSTGRESQL__HOST: postgresql
+      AUTHENTIK_POSTGRESQL__NAME: authentik
+      AUTHENTIK_POSTGRESQL__USER: authentik
+      AUTHENTIK_POSTGRESQL__PASSWORD: ${POSTGRES_PASSWORD}
+      AUTHENTIK_BOOTSTRAP_EMAIL: ${BOOTSTRAP_EMAIL}
+      AUTHENTIK_BOOTSTRAP_PASSWORD: ${BOOTSTRAP_PASSWORD}
+  worker:
+    image: ghcr.io/goauthentik/server:2026.11.1
+    restart: unless-stopped
+    command: worker
+    shm_size: 512mb
+    depends_on:
+      postgresql:
+        condition: service_healthy
+    volumes:
+      - ${AUTHENTIK_DATA}:/data
+      - ${AUTHENTIK_TEMPLATES}:/templates
+    environment:
+      AUTHENTIK_SECRET_KEY: ${SECRET_KEY}
+      AUTHENTIK_POSTGRESQL__HOST: postgresql
+      AUTHENTIK_POSTGRESQL__NAME: authentik
+      AUTHENTIK_POSTGRESQL__USER: authentik
+      AUTHENTIK_POSTGRESQL__PASSWORD: ${POSTGRES_PASSWORD}
+      AUTHENTIK_BOOTSTRAP_EMAIL: ${BOOTSTRAP_EMAIL}
+      AUTHENTIK_BOOTSTRAP_PASSWORD: ${BOOTSTRAP_PASSWORD}
+
+volumes:
+  data:
+  custom-templates:
+  database:

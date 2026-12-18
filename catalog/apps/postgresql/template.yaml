@@ -7,9 +7,10 @@ details:
   de: Eine eigene PostgreSQL-Datenbank für andere Anwendungen. Ohne Host-Port ist sie nur im Projektnetz erreichbar; mit Host-Port lauscht sie nur auf 127.0.0.1 des Hosts.
   en: A PostgreSQL database of its own for other applications. Without a host port it is only reachable in the project network; with a host port it listens on 127.0.0.1 of the host only.
 category: databases
-icon: {text: PG, color: steel}
+icon: {svg: logo.svg, text: PG, color: steel}
 homepage: https://www.postgresql.org
 license: PostgreSQL
+keywords: [postgres, sql, datenbank, database]
 version: 1
 appVersion: "18.7"
 minCon10er: 0.4.0

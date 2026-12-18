@@ -3,6 +3,7 @@
 #
 #   scripts/sign-catalog keygen ~/.config/con10er/catalog.key   # once: new key pair
 #   scripts/sign-catalog sign -key ~/.config/con10er/catalog.key
+#   scripts/sign-catalog manifest                                # MANIFEST only, without the key (signature then pending)
 #   scripts/sign-catalog verify                                  # checks against the official keys
 #   scripts/sign-catalog bundle -out catalog.json                # for CON10ER_APP_CATALOG_URL
 #

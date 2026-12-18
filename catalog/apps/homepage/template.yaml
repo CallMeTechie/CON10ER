@@ -1,0 +1,58 @@
+id: homepage
+name: Homepage
+description:
+  de: Startseite für deine Dienste
+  en: Start page for your services
+details:
+  de: Homepage ist eine schnelle Startseite mit Links, Widgets und Statusanzeigen für deine Dienste, konfiguriert über YAML-Dateien. Die Vorlage nutzt das offizielle Image; auf Wunsch liest Homepage den Docker-Socket, um Container automatisch anzuzeigen. Homepage hat keine Anmeldung; schütze die Domain mit dem Routen-Login.
+  en: Homepage is a fast start page with links, widgets and status indicators for your services, configured through YAML files. The template uses the official image; if you like, Homepage reads the Docker socket to show containers automatically. Homepage has no login; protect the domain with the route login.
+category: operations
+icon: {text: HP, color: steel}
+homepage: https://gethomepage.dev
+license: GPL-3.0-only
+keywords: [dashboard, startseite, start page, links]
+version: 1
+appVersion: 2.10.0
+minCon10er: 0.6.1
+stackName: homepage
+parameters:
+  - name: DOCKER_SOCKET
+    type: bool
+    label: {de: "Container über den Docker-Socket anzeigen", en: "Show containers through the Docker socket"}
+    description: {de: "nur lesend; zeigt alle Container dieses Hosts", en: "read-only; shows every container of this host"}
+    default: "false"
+  - name: EXTRA_HOSTS
+    type: string
+    label: {de: "Weitere erlaubte Adressen", en: "Further allowed addresses"}
+    description: {de: "z. B. 192.168.1.10:3000, wenn du Homepage ohne Domain aufrufst", en: "e.g. 192.168.1.10:3000 when you open Homepage without a domain"}
+    default: localhost:3000
+    required: true
+    pattern: "[A-Za-z0-9.:,_-]{1,256}"
+  - name: HOMEPAGE_CONFIG
+    type: volume
+    label: config
+    description: {de: "YAML-Konfiguration", en: "YAML configuration"}
+    default: config
+    service: homepage
+  - name: HTTP_PORT
+    type: hostport
+    label: {de: "Host-Port (optional)", en: "Host port (optional)"}
+    service: homepage
+    port: 3000
+  - name: HOMEPAGE_DOMAIN
+    type: string
+    from: domain
+domain:
+  routes:
+    - service: homepage
+      port: 3000
+      login: recommended
+      note: {de: "Homepage hat keine Anmeldung", en: "Homepage has no login"}
+backup:
+  volumes: [HOMEPAGE_CONFIG]
+  retention: {daily: 7, weekly: 4}
+  schedule: "0 2 * * *"
+resources:
+  memoryMB: 256
+  cpus: 1
+  diskGB: 1

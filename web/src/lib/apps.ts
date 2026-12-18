@@ -32,6 +32,7 @@ export function appText(t: AppText | undefined): string {
 export function categoryLabel(c: string): string {
 	const labels: Record<string, () => string> = {
 		productivity: m.app_cat_productivity,
+		communication: m.c40_cat_communication,
 		development: m.app_cat_development,
 		databases: m.app_cat_databases,
 		media: m.app_cat_media,

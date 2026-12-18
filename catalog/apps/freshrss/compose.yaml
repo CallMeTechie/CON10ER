@@ -1,0 +1,26 @@
+# FreshRSS mit SQLite; Einrichtung und Administrator über die Umgebungsvariablen des offiziellen Images.
+services:
+  freshrss:
+    image: freshrss/freshrss:1.31.0
+    restart: unless-stopped
+# @if HTTP_PORT
+    ports:
+      - "${HTTP_PORT}:80"
+# @endif
+    volumes:
+      - ${FRESHRSS_DATA}:/var/www/FreshRSS/data
+      - ${FRESHRSS_EXTENSIONS}:/var/www/FreshRSS/extensions
+    environment:
+      TZ: ${TZ}
+      CRON_MIN: "3,33"
+# @if FRESHRSS_URL
+      FRESHRSS_INSTALL: "--api-enabled --base-url ${FRESHRSS_URL} --db-type sqlite --default-user ${FRESHRSS_ADMIN} --language de"
+# @endif
+# @if !FRESHRSS_URL
+      FRESHRSS_INSTALL: "--api-enabled --base-url http://localhost --db-type sqlite --default-user ${FRESHRSS_ADMIN} --language de"
+# @endif
+      FRESHRSS_USER: "--api-password ${FRESHRSS_ADMIN_PASSWORD} --language de --password ${FRESHRSS_ADMIN_PASSWORD} --user ${FRESHRSS_ADMIN}"
+
+volumes:
+  data:
+  extensions:

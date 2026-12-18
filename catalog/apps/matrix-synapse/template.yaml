@@ -1,0 +1,87 @@
+id: matrix-synapse
+name: Matrix Synapse
+description:
+  de: Matrix-Server für Chat und Videoanrufe
+  en: Matrix server for chat and video calls
+details:
+  de: Synapse ist der Referenz-Server von Matrix, dem offenen und föderierten Chat-Netz. Die Vorlage nutzt das offizielle Image mit PostgreSQL und auf Wunsch Element Web als Oberfläche im Browser (eigene Subdomain). Der Servername ist die Domain der Installation und lässt sich später nicht mehr ändern. Die Registrierung ist aus; den ersten Benutzer legst du im Container an – register_new_matrix_user -c /data/homeserver.yaml http://localhost:8008.
+  en: Synapse is the reference server of Matrix, the open and federated chat network. The template uses the official image with PostgreSQL and, if you like, Element Web as the interface in the browser (own subdomain). The server name is the domain of the installation and cannot be changed later. Registration is off; create the first user in the container – register_new_matrix_user -c /data/homeserver.yaml http://localhost:8008.
+category: communication
+icon: {svg: logo.svg, text: MX, color: gray}
+homepage: https://element-hq.github.io/synapse/
+license: AGPL-3.0-only
+keywords: [matrix, chat, element, messenger, föderation, federation]
+version: 1
+appVersion: 1.167.1
+minCon10er: 0.6.1
+stackName: matrix
+parameters:
+  - name: ELEMENT
+    type: bool
+    label: {de: "Element Web dazu installieren", en: "Install Element Web as well"}
+    description: {de: "Chat im Browser unter element.<Domain>", en: "Chat in the browser at element.<domain>"}
+    default: "true"
+  - name: POSTGRES_PASSWORD
+    type: password
+    label: {de: "Datenbank-Passwort", en: "Database password"}
+    generate: {length: 32}
+  - name: SYNAPSE_DATA
+    type: volume
+    label: data
+    description: {de: "Konfiguration, Signaturschlüssel und Medien", en: "Configuration, signing key and media"}
+    default: data
+    service: synapse
+  - name: SYNAPSE_DB
+    type: volume
+    label: db
+    description: {de: "Datenbank", en: "Database"}
+    default: db
+    service: db
+  - name: SYNAPSE_MEMORY
+    type: string
+    group: resources
+    label: {de: "RAM synapse", en: "RAM synapse"}
+    default: 1g
+    required: true
+    pattern: "[0-9]+[mg]"
+  - name: HTTP_PORT
+    type: hostport
+    label: {de: "Host-Port (optional)", en: "Host port (optional)"}
+    service: synapse
+    port: 8008
+  - name: MATRIX_DOMAIN
+    type: string
+    from: domain
+  - name: MATRIX_URL
+    type: string
+    from: url
+notes:
+  - level: info
+    text:
+      de: "Synapse braucht eine Domain: Sie wird zum Servernamen (@name:domain) und lässt sich nicht mehr ändern. Für Föderation mit anderen Servern muss die Domain über HTTPS (Port 443) erreichbar sein."
+      en: "Synapse needs a domain: it becomes the server name (@name:domain) and cannot be changed later. For federation with other servers the domain must be reachable over HTTPS (port 443)."
+domain:
+  routes:
+    - service: synapse
+      port: 8008
+      login: none
+      note: {de: "Matrix-Apps und andere Server brauchen freien Zugang", en: "Matrix apps and other servers need open access"}
+    - service: element
+      port: 80
+      login: none
+      note: {de: "Element Web (nur wenn ausgewählt)", en: "Element Web (only when selected)"}
+  internal: [db]
+backup:
+  volumes: [SYNAPSE_DATA, SYNAPSE_DB]
+  hooks:
+    - service: db
+      when: before
+      command: [sh, -c, 'pg_dump -U synapse synapse > /var/lib/postgresql/con10er-dump.sql']
+      timeout: 1800
+      note: {de: "Datenbank per pg_dump vor dem Backup", en: "Database via pg_dump before the backup"}
+  retention: {daily: 14, weekly: 8}
+  schedule: "0 2 * * *"
+resources:
+  memoryMB: 1536
+  cpus: 2
+  diskGB: 10

@@ -1,0 +1,25 @@
+# Stirling-PDF nach der Docker-Anleitung des Projekts (ohne Anmeldung).
+services:
+  stirling-pdf:
+    image: stirlingtools/stirling-pdf:3.6.2
+    restart: unless-stopped
+# @if HTTP_PORT
+    ports:
+      - "${HTTP_PORT}:8080"
+# @endif
+    volumes:
+      - ${SPDF_CONFIGS}:/configs
+    environment:
+      SECURITY_ENABLELOGIN: "false"
+      LANGS: ${LANGS}
+      SYSTEM_DEFAULTLOCALE: ${LANGS}
+    healthcheck:
+      test: [CMD-SHELL, "curl -fs http://localhost:8080/api/v1/info/status || exit 1"]
+      interval: 30s
+      timeout: 10s
+      retries: 5
+      start_period: 60s
+    mem_limit: ${SPDF_MEMORY}
+
+volumes:
+  configs:
