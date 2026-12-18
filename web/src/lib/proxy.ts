@@ -39,6 +39,10 @@ function date(value: string | undefined): string {
 	}).format(new Date(value));
 }
 
+export function longDate(value: string | undefined): string {
+	return date(value);
+}
+
 export function shortDate(value: string | undefined): string {
 	return date(value);
 }
@@ -59,9 +63,69 @@ const tcpProtocols: Record<number, string> = {
 	25565: 'Minecraft'
 };
 
-/** Certificate column of a route: dot, label and a second line ("GateControl · bis …"). */
-export function certView(r: ProxyRoute): { tone: DotTone; label: string; detail: string } | null {
-	const c = r.certificate;
+export type RouteCertificate = components['schemas']['ProxyRouteCertificate'];
+export type IngressHostState = components['schemas']['IngressHost']['state'];
+
+/** "19.12. 06:25" (local time): when the next attempt is due. */
+export function shortDateTime(value: string | undefined): string {
+	if (!value) return '–';
+	const { day, time } = dayAndTime(value);
+	return `${day} ${time}`;
+}
+
+/** "19.12." and "06:25" (local time) for texts like "am {day} um {time}". */
+export function dayAndTime(value: string): { day: string; time: string } {
+	const d = new Date(value);
+	const loc = getLocale() === 'en' ? 'en-GB' : 'de-DE';
+	const day = new Intl.DateTimeFormat(loc, { day: '2-digit', month: '2-digit' }).format(d);
+	return {
+		day,
+		time: new Intl.DateTimeFormat(loc, { hour: '2-digit', minute: '2-digit' }).format(d)
+	};
+}
+
+/** Whether the CA's rate limit still holds for a certificate (retry is pointless until then). */
+export function rateLimitHolds(c: RouteCertificate): boolean {
+	return !!c.rateLimited && !!c.nextAttempt && new Date(c.nextAttempt).getTime() > Date.now();
+}
+
+/** The CA is Let's Encrypt (its errors say so). */
+export function fromLetsEncrypt(c: RouteCertificate): boolean {
+	return /let.?s.?encrypt/i.test(`${c.error ?? ''} ${c.detail ?? ''}`);
+}
+
+/**
+ * Certificate column: dot, label and a second line ("CON10ER Edge · bis …"); `warning` is a
+ * failed renewal while the certificate is still served, `raw` the CA's own error (tooltip).
+ */
+export type CertView = {
+	tone: DotTone;
+	label: string;
+	detail: string;
+	warning?: string;
+	raw?: string;
+};
+
+/** Why the last order failed and when the next one is due, in plain words. */
+function failureText(c: RouteCertificate): string {
+	const reason = c.rateLimited
+		? fromLetsEncrypt(c)
+			? m.v06c_cert_limit_le()
+			: m.v06c_cert_limit_ca()
+		: (c.error ?? '');
+	if (!c.nextAttempt) return reason;
+	const next = m.v06c_cert_next_attempt({ time: shortDateTime(c.nextAttempt) });
+	return reason ? `${reason} – ${next}` : next;
+}
+
+/** Certificate column of a route (its own hostname). */
+export function certView(r: ProxyRoute): CertView | null {
+	return certViewOf(r.certificate);
+}
+
+/** Certificate column of one certificate (a route's or an alias'). */
+export function certViewOf(c: RouteCertificate): CertView | null {
+	const raw = c.detail && c.detail !== c.error ? c.detail : undefined;
 	switch (c.status) {
 		case 'none':
 			return null;
@@ -69,23 +133,40 @@ export function certView(r: ProxyRoute): { tone: DotTone; label: string; detail:
 			return {
 				tone: 'ok',
 				label: m.px_cert_valid(),
-				detail: itext('gc_cert_until', { date: date(c.notAfter) })
+				detail: itext('gc_cert_until', { date: date(c.notAfter) }),
+				warning: c.error ? m.v06c_cert_renew_failed({ text: failureText(c) }) : undefined,
+				raw
 			};
 		case 'expiring':
 			return {
 				tone: 'warn',
 				label: m.px_cert_expiring({ days: daysLeft(c.notAfter) }),
-				detail: c.error
-					? m.px_cert_renew_failed()
-					: itext('gc_cert_until', { date: date(c.notAfter) })
+				detail: itext('gc_cert_until', { date: date(c.notAfter) }),
+				warning: c.error ? m.v06c_cert_renew_failed({ text: failureText(c) }) : undefined,
+				raw
 			};
 		case 'failed':
-			return { tone: 'error', label: m.px_cert_failed(), detail: c.error ?? '' };
+			return { tone: 'error', label: m.px_cert_failed(), detail: failureText(c), raw };
 		case 'paused':
-			return { tone: 'warn', label: m.gc_cert_paused(), detail: c.error ?? '' };
+			return { tone: 'warn', label: m.gc_cert_paused(), detail: c.error ?? '', raw };
 		default:
 			return { tone: 'info', label: m.gc_cert_pending(), detail: itext('gc_cert_pending_detail') };
 	}
+}
+
+/** Whether a certificate is usable (served and not expired). */
+export function certServed(c: RouteCertificate): boolean {
+	return c.status === 'valid' || c.status === 'expiring';
+}
+
+/** The entrance reaches the host of a route (CON10ER Edge: directly, via agent or cluster). */
+export function edgeReaches(state: IngressHostState | undefined): boolean {
+	return (
+		state === 'edge_direct' ||
+		state === 'edge_agent' ||
+		state === 'edge_agent_manager' ||
+		state === 'edge_kubernetes'
+	);
 }
 
 /** Text instead of a certificate: "kein TLS (SSH)" for TCP, "kein TLS" for HTTP without. */
@@ -103,17 +184,25 @@ export function routeConflict(r: ProxyRoute): boolean {
 	return r.sync.status === 'conflict';
 }
 
+/**
+ * How CON10ER Edge reaches the host of a route (`edge` set only while Edge is the entrance):
+ * the gateway columns and hints of GateControl do not apply then.
+ */
+export type EdgeHostInfo = { state: IngressHostState; message?: string };
+
 /** Whether a route needs attention (shown under "Warnungen"). */
-export function routeWarning(r: ProxyRoute): boolean {
+export function routeWarning(r: ProxyRoute, edge?: EdgeHostInfo): boolean {
+	const gatewayDown = edge
+		? !edgeReaches(edge.state)
+		: r.gateway?.state === 'offline' || r.gateway?.state === 'error';
+	const certs = [r.certificate, ...(r.aliasCertificates ?? [])];
 	return (
 		!!r.problem ||
 		routeConflict(r) ||
 		r.sync.status === 'error' ||
-		r.gateway?.state === 'offline' ||
-		r.gateway?.state === 'error' ||
+		gatewayDown ||
 		r.reachable === false ||
-		r.certificate.status === 'expiring' ||
-		r.certificate.status === 'failed' ||
+		certs.some((c) => c.status === 'expiring' || c.status === 'failed' || !!c.error) ||
 		r.dns?.status === 'mismatch'
 	);
 }
@@ -125,7 +214,8 @@ export function routeWarning(r: ProxyRoute): boolean {
  */
 export function routeHint(
 	r: ProxyRoute,
-	since?: string
+	since?: string,
+	edge?: EdgeHostInfo
 ): { managed: boolean; lead?: string; text: string } {
 	if (routeConflict(r))
 		return {
@@ -138,14 +228,16 @@ export function routeHint(
 		};
 	if (r.problem) return { managed: false, text: r.problem };
 	if (r.sync.status === 'error' && r.sync.message) return { managed: false, text: r.sync.message };
-	if (r.gateway?.state === 'offline')
+	if (edge && !edgeReaches(edge.state))
+		return { managed: false, text: edge.message || itext('gc_hint_no_gateway') };
+	if (!edge && r.gateway?.state === 'offline')
 		return {
 			managed: false,
 			text: since
 				? itext('gc_hint_offline_since', { since: sinceText(since) })
 				: itext('gc_hint_offline')
 		};
-	if (r.gateway && !r.gateway.configured)
+	if (!edge && r.gateway && !r.gateway.configured)
 		return { managed: false, text: itext('gc_hint_no_gateway') };
 	if (r.certificate.status === 'failed' && r.certificate.error)
 		return { managed: true, text: r.certificate.error };

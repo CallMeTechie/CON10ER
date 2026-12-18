@@ -30,6 +30,7 @@ import (
 	"github.com/callmetechie/con10er/internal/routes"
 	"github.com/callmetechie/con10er/internal/runtimes"
 	"github.com/callmetechie/con10er/internal/store"
+	"github.com/callmetechie/con10er/internal/tlsserve"
 )
 
 // CON10ER Edge (M30): the entrance built into the server. This file wires
@@ -446,6 +447,9 @@ func (h *handlers) edgeRound(ctx context.Context) {
 	if first {
 		h.clearProxyCertificates(uctx)
 	}
+	// Names the server's own HTTPS obtains a certificate for (shared ports)
+	// get none from Edge as well: one owner per name.
+	st.certs.SetExternal(uctx, h.serverTLSNames(uctx))
 	// Wildcards before the hosts: their certificates decide which hosts
 	// need one of their own.
 	st.certs.SetWildcards(uctx, h.edgeWildcards(uctx))
@@ -461,6 +465,23 @@ func (h *handlers) edgeRound(ctx context.Context) {
 	h.gc.mu.Unlock()
 	h.edgeRouteSync(uctx, problems)
 	h.pruneEdgeLog(uctx, s)
+}
+
+// serverTLSNames are the names of the server's own Let's Encrypt
+// certificate while it shares the ports with Edge.
+func (h *handlers) serverTLSNames(ctx context.Context) []string {
+	m := h.opts.TLS
+	if m == nil {
+		return nil
+	}
+	if _, shared := m.Sharing(); !shared {
+		return nil
+	}
+	s, err := m.LoadSettings(ctx)
+	if err != nil || s.Mode != tlsserve.ModeACME {
+		return nil
+	}
+	return s.ACMEDomains
 }
 
 // markRoutes sets the sync state of all routes (no entrance).

@@ -10,12 +10,16 @@ import (
 	"crypto/tls"
 	"crypto/x509"
 	"encoding/hex"
+	"encoding/json"
 	"encoding/pem"
 	"errors"
 	"fmt"
 	"log/slog"
+	"maps"
 	"net/http"
+	"regexp"
 	"slices"
+	"strconv"
 	"strings"
 	"sync"
 	"time"
@@ -29,8 +33,32 @@ const (
 	LetsEncryptStaging = "https://acme-staging-v02.api.letsencrypt.org/directory"
 )
 
-// RenewBefore says when certificates are renewed: when they have less than this left.
+// RenewBefore says when certificates are renewed: when they have less than
+// this left (at most a third of their lifetime, so that short-lived
+// certificates are not renewed over and over).
 const RenewBefore = 30 * 24 * time.Hour
+
+// renewAt is when a certificate is due for renewal.
+func renewAt(leaf *x509.Certificate) time.Time {
+	before := RenewBefore
+	if life := leaf.NotAfter.Sub(leaf.NotBefore); life > 0 && life/3 < before {
+		before = life / 3
+	}
+	return leaf.NotAfter.Add(-before)
+}
+
+// RateLimitWait is how long the manager waits after a rate limit of the CA
+// that names no time of its own.
+const RateLimitWait = 3 * time.Hour
+
+// Reasons of an issuance (log line and metrics).
+const (
+	ReasonFirst   = "first"   // no certificate stored for the name
+	ReasonRenew   = "renew"   // the stored one is in its renewal window
+	ReasonExpired = "expired" // the stored one has expired
+	ReasonNames   = "names"   // the stored one does not cover the name
+	ReasonRetry   = "retry"   // someone asked for a new attempt
+)
 
 // Certificate states.
 const (
@@ -165,12 +193,38 @@ type ACMEConfig struct {
 
 // CertStatus is the state of the certificate of one hostname.
 type CertStatus struct {
-	Name        string
-	Status      string
-	Issuer      string
-	NotAfter    *time.Time
+	Name   string
+	Status string
+	Issuer string
+	// NotAfter is the end of the certificate that is served (nil without one).
+	NotAfter *time.Time
+	// Error is the last failure (friendly text); with Status valid it is a
+	// renewal that failed while the stored certificate is still served.
 	Error       string
 	LastAttempt *time.Time
+	// NextAttempt is when the manager tries again after a failure.
+	NextAttempt *time.Time
+	// RateLimited says that the CA refused because of a rate limit.
+	RateLimited bool
+	// Detail is the raw error of the CA (for a details view).
+	Detail string
+}
+
+// CertCounters count the orders of one name since the start.
+type CertCounters struct {
+	Issued int
+	Failed int
+}
+
+// backoffState is persisted per name so that a restart does not ask the CA
+// again before the time it named (rate limits).
+type backoffState struct {
+	Until       time.Time `json:"until"`
+	Failures    int       `json:"failures"`
+	Error       string    `json:"error,omitempty"`
+	Detail      string    `json:"detail,omitempty"`
+	RateLimited bool      `json:"rateLimited,omitempty"`
+	At          time.Time `json:"at"`
 }
 
 // CertManager obtains and renews one certificate per hostname.
@@ -180,15 +234,22 @@ type CertManager struct {
 	now     func() time.Time
 	solvers []Solver
 
+	// issueFn obtains a certificate (m.issue; tests replace it).
+	issueFn func(ctx context.Context, host string) (*tls.Certificate, error)
+
 	mu       sync.Mutex
 	cfg      ACMEConfig
 	certs    map[string]*tls.Certificate
 	status   map[string]CertStatus
 	want     map[string]bool
 	hosts    []string            // hostnames of the routes (SetHosts)
+	external map[string]bool     // names another component obtains (SetExternal)
 	wild     map[string]Wildcard // by WildcardName (SetWildcards)
 	backoff  map[string]time.Time
 	failures map[string]int
+	loaded   map[string]bool // names whose stored state was read
+	retry    map[string]bool // names a person asked to try again
+	counters map[string]CertCounters
 	kick     chan struct{}
 	// OnStatus is called after a state changed (outside the lock).
 	OnStatus func(CertStatus)
@@ -203,9 +264,12 @@ func NewCertManager(store CertStore, log *slog.Logger, solvers ...Solver) *CertM
 	if log == nil {
 		log = slog.Default()
 	}
-	return &CertManager{store: store, log: log, now: time.Now, solvers: solvers, certs: map[string]*tls.Certificate{},
+	m := &CertManager{store: store, log: log, now: time.Now, solvers: solvers, certs: map[string]*tls.Certificate{},
 		status: map[string]CertStatus{}, want: map[string]bool{}, wild: map[string]Wildcard{}, backoff: map[string]time.Time{},
-		failures: map[string]int{}, kick: make(chan struct{}, 1)}
+		failures: map[string]int{}, loaded: map[string]bool{}, retry: map[string]bool{}, counters: map[string]CertCounters{},
+		external: map[string]bool{}, kick: make(chan struct{}, 1)}
+	m.issueFn = m.issue
+	return m
 }
 
 // Configure sets the ACME server; a new directory loads its certificates
@@ -215,10 +279,13 @@ func (m *CertManager) Configure(ctx context.Context, cfg ACMEConfig) {
 		cfg.DirectoryURL = LetsEncrypt
 	}
 	m.mu.Lock()
-	changed := m.cfg.DirectoryURL != cfg.DirectoryURL || m.cfg.Email != cfg.Email
+	// Only another CA means other certificates; a new e-mail address keeps
+	// the certificates in use (dropping them would break TLS until reloaded).
+	changed := m.cfg.DirectoryURL != cfg.DirectoryURL
 	m.cfg = cfg
 	if changed {
 		m.certs, m.status, m.backoff, m.failures = map[string]*tls.Certificate{}, map[string]CertStatus{}, map[string]time.Time{}, map[string]int{}
+		m.loaded = map[string]bool{}
 	}
 	m.mu.Unlock()
 	if changed {
@@ -239,6 +306,30 @@ func (m *CertManager) SetHosts(ctx context.Context, hosts []string) {
 	m.hosts = slices.Clone(hosts)
 	m.mu.Unlock()
 	m.apply(ctx)
+}
+
+// SetExternal names hostnames whose certificate another component obtains
+// (the server's own HTTPS on the shared ports): Edge neither orders nor
+// renews one for them, so a name never has two owners.
+func (m *CertManager) SetExternal(ctx context.Context, names []string) {
+	ext := map[string]bool{}
+	for _, n := range names {
+		ext[strings.ToLower(strings.TrimSuffix(n, "."))] = true
+	}
+	m.mu.Lock()
+	same := maps.Equal(ext, m.external)
+	m.external = ext
+	m.mu.Unlock()
+	if !same {
+		m.apply(ctx)
+	}
+}
+
+// External reports whether another component obtains the certificate of name.
+func (m *CertManager) External(name string) bool {
+	m.mu.Lock()
+	defer m.mu.Unlock()
+	return m.external[strings.ToLower(name)]
 }
 
 // SetWildcards sets the wildcard certificates (DNS-01, M36).
@@ -268,19 +359,21 @@ func (m *CertManager) coveringLocked(host string) *tls.Certificate {
 }
 
 // apply computes the wanted names, forgets the others and loads stored
-// certificates of new ones.
+// certificates of new ones. A name is published as wanted only after its
+// stored certificate (and waiting time) was read: the issue loop must never
+// see a wanted name whose stored certificate is still being loaded.
 func (m *CertManager) apply(ctx context.Context) {
 	// Stored wildcard certificates first: they decide which hostnames
 	// need no certificate of their own.
 	m.mu.Lock()
 	var load []string
 	for name := range m.wild {
-		if m.certs[name] == nil {
+		if !m.loaded[name] {
 			load = append(load, name)
 		}
 	}
 	m.mu.Unlock()
-	loaded := m.loadCerts(ctx, load)
+	loaded := m.loadState(ctx, load)
 
 	m.mu.Lock()
 	want := map[string]bool{}
@@ -288,10 +381,20 @@ func (m *CertManager) apply(ctx context.Context) {
 		want[name] = true
 	}
 	for _, h := range m.hosts {
-		if h = strings.ToLower(h); m.coveringLocked(h) == nil {
+		if h = strings.ToLower(h); !m.external[h] && m.coveringLocked(h) == nil {
 			want[h] = true
 		}
 	}
+	load = load[:0]
+	for name := range want {
+		if !m.loaded[name] && m.wild[name].Domain == "" {
+			load = append(load, name)
+		}
+	}
+	m.mu.Unlock()
+	loaded = append(loaded, m.loadState(ctx, load)...)
+
+	m.mu.Lock()
 	var removed []string
 	for name := range m.want {
 		if !want[name] {
@@ -309,29 +412,23 @@ func (m *CertManager) apply(ctx context.Context) {
 			delete(m.status, name)
 		}
 	}
+	for name := range m.loaded {
+		if !want[name] {
+			delete(m.loaded, name)
+		}
+	}
 	for name := range m.backoff {
 		if !want[name] {
 			delete(m.backoff, name)
 			delete(m.failures, name)
 		}
 	}
-	load = load[:0]
-	for name := range want {
-		if m.certs[name] == nil && m.wild[name].Domain == "" {
-			load = append(load, name)
-		}
-	}
 	fn := m.OnRemove
 	m.mu.Unlock()
-	loaded = append(loaded, m.loadCerts(ctx, load)...)
 
+	slices.Sort(loaded)
 	for _, name := range loaded {
-		m.mu.Lock()
-		c := m.certs[name]
-		m.mu.Unlock()
-		if c != nil {
-			m.setStatus(statusOf(name, c, nil))
-		}
+		m.setStatus(m.currentStatus(name, nil))
 	}
 	m.mu.Lock()
 	var pending []string
@@ -343,7 +440,7 @@ func (m *CertManager) apply(ctx context.Context) {
 	m.mu.Unlock()
 	slices.Sort(pending)
 	for _, name := range pending {
-		m.setStatus(CertStatus{Name: name, Status: CertPending})
+		m.setStatus(m.currentStatus(name, nil))
 	}
 	if fn != nil {
 		slices.Sort(removed)
@@ -354,29 +451,81 @@ func (m *CertManager) apply(ctx context.Context) {
 	m.Kick()
 }
 
-// loadCerts loads the stored certificates of names (those found are returned).
-func (m *CertManager) loadCerts(ctx context.Context, names []string) []string {
+func (m *CertManager) certKey(prefix, name string) string    { return prefix + "cert/" + name }
+func (m *CertManager) backoffKey(prefix, name string) string { return prefix + "backoff/" + name }
+
+// loadState reads the stored certificates and waiting times of names that
+// were not read yet; the names read now are returned.
+func (m *CertManager) loadState(ctx context.Context, names []string) []string {
 	m.mu.Lock()
 	prefix := m.prefix()
 	m.mu.Unlock()
 	var out []string
 	for _, h := range names {
-		data, err := m.store.Get(ctx, prefix+"cert/"+h)
-		if err != nil {
-			continue
+		var cert *tls.Certificate
+		if data, err := m.store.Get(ctx, m.certKey(prefix, h)); err == nil {
+			if c, err := tls.X509KeyPair(data, data); err == nil && c.Leaf != nil {
+				cert = &c
+			} else {
+				m.log.Warn("edge certificate: stored certificate unreadable", "host", h)
+			}
 		}
-		c, err := tls.X509KeyPair(data, data)
-		if err != nil || c.Leaf == nil {
-			continue
+		var bo backoffState
+		if data, err := m.store.Get(ctx, m.backoffKey(prefix, h)); err == nil {
+			_ = json.Unmarshal(data, &bo)
 		}
 		m.mu.Lock()
-		if m.certs[h] == nil {
-			m.certs[h] = &c
+		if m.prefix() == prefix && !m.loaded[h] {
+			m.loaded[h] = true
 			out = append(out, h)
+			if cert != nil && m.certs[h] == nil {
+				m.certs[h] = cert
+			}
+			if bo.Until.After(m.now()) {
+				m.backoff[h] = bo.Until
+				m.failures[h] = bo.Failures
+				st := m.status[h]
+				if st.Name == "" {
+					at := bo.At
+					m.status[h] = CertStatus{Name: h, Status: CertPending, Error: bo.Error, Detail: bo.Detail, RateLimited: bo.RateLimited,
+						LastAttempt: &at}
+				}
+			}
 		}
 		m.mu.Unlock()
 	}
 	return out
+}
+
+// currentStatus is the state of name from the certificate in use and the
+// waiting time; attempt is the time of an attempt that just ended.
+func (m *CertManager) currentStatus(name string, attempt *time.Time) CertStatus {
+	m.mu.Lock()
+	defer m.mu.Unlock()
+	c := m.certs[name]
+	prev := m.status[name]
+	st := statusOf(name, c, attempt)
+	if attempt == nil {
+		st.LastAttempt = prev.LastAttempt
+	}
+	now := m.now()
+	if until, ok := m.backoff[name]; ok && until.After(now) {
+		u := until
+		st.NextAttempt = &u
+		st.Error, st.Detail, st.RateLimited = prev.Error, prev.Detail, prev.RateLimited
+	}
+	if c == nil || c.Leaf == nil {
+		st.Status = CertPending
+		if st.Error != "" && st.NextAttempt != nil {
+			st.Status = CertError
+		}
+	} else if !now.Before(c.Leaf.NotAfter) {
+		st.Status = CertError
+		if st.Error == "" {
+			st.Error = "Zertifikat abgelaufen"
+		}
+	}
+	return st
 }
 
 func statusOf(name string, c *tls.Certificate, attempt *time.Time) CertStatus {
@@ -437,12 +586,40 @@ func (m *CertManager) Status() []CertStatus {
 }
 
 // Retry clears the waiting time of a hostname and runs the loop.
+//
+// A rate limit of the CA is not cleared: asking again before the time it
+// named only fails again (and may extend the limit). RateLimitedUntil says
+// until when.
 func (m *CertManager) Retry(host string) {
+	host = strings.ToLower(host)
+	if _, limited := m.RateLimitedUntil(host); limited {
+		return
+	}
 	m.mu.Lock()
 	delete(m.backoff, host)
 	delete(m.failures, host)
+	m.retry[host] = true
 	m.mu.Unlock()
 	m.Kick()
+}
+
+// RateLimitedUntil returns when the rate limit of the CA for host ends.
+func (m *CertManager) RateLimitedUntil(host string) (time.Time, bool) {
+	host = strings.ToLower(host)
+	m.mu.Lock()
+	defer m.mu.Unlock()
+	until, ok := m.backoff[host]
+	if !ok || !m.status[host].RateLimited || !m.now().Before(until) {
+		return time.Time{}, false
+	}
+	return until, true
+}
+
+// Counters returns the orders per name since the start.
+func (m *CertManager) Counters() map[string]CertCounters {
+	m.mu.Lock()
+	defer m.mu.Unlock()
+	return maps.Clone(m.counters)
 }
 
 // Kick runs the issue loop now.
@@ -468,6 +645,41 @@ func (m *CertManager) Run(ctx context.Context) {
 	}
 }
 
+// dueReasonLocked says why name needs a (new) certificate now ("" if not).
+// It must be called with m.mu held.
+func (m *CertManager) dueReasonLocked(h string, now time.Time) string {
+	if !m.want[h] || !m.loaded[h] {
+		return "" // not wanted, or its stored state is not read yet
+	}
+	if until, ok := m.backoff[h]; ok && now.Before(until) {
+		return ""
+	}
+	if w, ok := m.wild[h]; ok && w.NoRenew {
+		return ""
+	}
+	c := m.certs[h]
+	switch {
+	case c == nil || c.Leaf == nil:
+		return ReasonFirst
+	case !now.Before(c.Leaf.NotAfter):
+		return ReasonExpired
+	case !now.Before(renewAt(c.Leaf)):
+		return ReasonRenew
+	case !coversName(c.Leaf, h):
+		return ReasonNames
+	}
+	return ""
+}
+
+// coversName reports whether leaf is valid for name (a wildcard name needs
+// itself and its apex).
+func coversName(leaf *x509.Certificate, name string) bool {
+	if d, ok := strings.CutPrefix(name, "*."); ok {
+		return slices.Contains(leaf.DNSNames, name) && slices.Contains(leaf.DNSNames, d)
+	}
+	return leaf.VerifyHostname(name) == nil
+}
+
 // due returns the hostnames that need a (new) certificate now.
 func (m *CertManager) due() []string {
 	m.mu.Lock()
@@ -475,14 +687,7 @@ func (m *CertManager) due() []string {
 	now := m.now()
 	var out []string
 	for h := range m.want {
-		if until, ok := m.backoff[h]; ok && now.Before(until) {
-			continue
-		}
-		if w, ok := m.wild[h]; ok && w.NoRenew {
-			continue
-		}
-		c := m.certs[h]
-		if c == nil || c.Leaf == nil || c.Leaf.NotAfter.Sub(now) < RenewBefore {
+		if m.dueReasonLocked(h, now) != "" {
 			out = append(out, h)
 		}
 	}
@@ -501,10 +706,25 @@ func (m *CertManager) round(ctx context.Context) {
 
 func (m *CertManager) obtain(ctx context.Context, host string) {
 	now := m.now()
+	// Decide again under the lock right before ordering: the name may have
+	// been removed, or its stored certificate loaded, since due().
 	m.mu.Lock()
+	reason := m.dueReasonLocked(host, now)
+	if reason != "" && m.retry[host] {
+		reason = ReasonRetry
+	}
+	delete(m.retry, host)
 	old := m.certs[host]
 	m.mu.Unlock()
-	c, err := m.issue(ctx, host)
+	if reason == "" {
+		return
+	}
+	attrs := []any{"host", host, "reason", reason}
+	if old != nil && old.Leaf != nil {
+		attrs = append(attrs, "notAfter", old.Leaf.NotAfter.UTC().Format(time.RFC3339))
+	}
+	m.log.Info("edge certificate: ordering", attrs...)
+	c, err := m.issueFn(ctx, host)
 	var nr *NotReadyError
 	if errors.As(err, &nr) {
 		m.mu.Lock()
@@ -519,31 +739,106 @@ func (m *CertManager) obtain(ctx context.Context, host string) {
 		return
 	}
 	if err != nil {
-		m.mu.Lock()
-		m.failures[host]++
-		wait := min(time.Duration(1<<min(m.failures[host]-1, 6))*10*time.Minute, 12*time.Hour)
-		m.backoff[host] = now.Add(wait)
-		m.mu.Unlock()
-		st := statusOf(host, old, &now)
-		st.Status, st.Error = CertError, FriendlyACMEError(err)
-		if old != nil && old.Leaf != nil && old.Leaf.NotAfter.After(now) {
-			st.Status = CertValid // the old certificate still serves; the error is shown
-		}
-		m.setStatus(st)
-		m.log.Warn("edge certificate", "host", host, "error", err)
+		m.failed(ctx, host, old, now, err)
 		return
 	}
 	m.mu.Lock()
 	m.certs[host] = c
 	delete(m.backoff, host)
 	delete(m.failures, host)
+	cn := m.counters[host]
+	cn.Issued++
+	m.counters[host] = cn
 	_, isWild := m.wild[host]
+	prefix := m.prefix()
 	m.mu.Unlock()
+	if m.store != nil {
+		_ = m.store.Put(context.WithoutCancel(ctx), m.backoffKey(prefix, host), []byte("{}"))
+	}
 	m.setStatus(statusOf(host, c, &now))
-	m.log.Info("edge certificate obtained", "host", host)
+	m.log.Info("edge certificate issued", "host", host, "reason", reason, "notAfter", c.Leaf.NotAfter.UTC().Format(time.RFC3339),
+		"serial", c.Leaf.SerialNumber.Text(16))
 	if isWild {
 		m.apply(ctx) // the hostnames below use it from now on
 	}
+}
+
+// failed records a failed order: the waiting time (persisted, so that a
+// restart does not ask again too early) and the state. A certificate that
+// is still valid stays in use.
+func (m *CertManager) failed(ctx context.Context, host string, old *tls.Certificate, now time.Time, err error) {
+	until, limited := RetryAfter(err, now)
+	m.mu.Lock()
+	m.failures[host]++
+	if !limited {
+		wait := min(time.Duration(1<<min(m.failures[host]-1, 6))*10*time.Minute, 12*time.Hour)
+		until = now.Add(wait)
+	}
+	m.backoff[host] = until
+	cn := m.counters[host]
+	cn.Failed++
+	m.counters[host] = cn
+	bo := backoffState{Until: until, Failures: m.failures[host], Error: FriendlyACMEError(err), Detail: cut(err.Error(), 1000),
+		RateLimited: limited, At: now}
+	prefix := m.prefix()
+	m.mu.Unlock()
+	if data, jerr := json.Marshal(bo); jerr == nil && m.store != nil {
+		if perr := m.store.Put(context.WithoutCancel(ctx), m.backoffKey(prefix, host), data); perr != nil {
+			m.log.Warn("edge certificate: storing the waiting time failed", "host", host, "error", perr)
+		}
+	}
+	st := statusOf(host, old, &now)
+	st.Status, st.Error, st.Detail, st.RateLimited = CertError, bo.Error, bo.Detail, limited
+	u := until
+	st.NextAttempt = &u
+	valid := old != nil && old.Leaf != nil && old.Leaf.NotAfter.After(now)
+	if valid {
+		st.Status = CertValid // the old certificate still serves; the error is shown
+	}
+	m.setStatus(st)
+	m.log.Warn("edge certificate: order failed", "host", host, "rateLimited", limited, "nextAttempt", until.UTC().Format(time.RFC3339),
+		"keepsValidCertificate", valid, "error", err)
+}
+
+var retryAfterText = regexp.MustCompile(`(?i)retry after (\d{4}-\d{2}-\d{2}[ T]\d{2}:\d{2}:\d{2})(?:\.\d+)?\s*(UTC|Z)?`)
+
+// RetryAfter says whether err is a rate limit of the CA and until when it
+// holds: the Retry-After header, else the time in the text of Let's Encrypt
+// ("retry after 2026-12-19 05:25:00 UTC"), else RateLimitWait.
+func RetryAfter(err error, now time.Time) (time.Time, bool) {
+	var ae *acme.Error
+	if !errors.As(err, &ae) {
+		return time.Time{}, false
+	}
+	if ae.StatusCode != http.StatusTooManyRequests && !strings.HasSuffix(ae.ProblemType, ":rateLimited") {
+		return time.Time{}, false
+	}
+	if ae.Header != nil {
+		if v := strings.TrimSpace(ae.Header.Get("Retry-After")); v != "" {
+			if n, err := strconv.Atoi(v); err == nil && n > 0 {
+				return now.Add(time.Duration(n) * time.Second), true
+			}
+			if t, err := http.ParseTime(v); err == nil && t.After(now) {
+				return t, true
+			}
+		}
+	}
+	if mm := retryAfterText.FindStringSubmatch(ae.Detail); mm != nil {
+		if t, err := time.Parse("2006-01-02 15:04:05", strings.Replace(mm[1], "T", " ", 1)); err == nil && t.After(now) {
+			return t, true
+		}
+	}
+	return now.Add(RateLimitWait), true
+}
+
+// acmeBackoff is the retry policy of the ACME client: a rate limit (429) is
+// not retried within the order (the manager waits until the time the CA
+// names, across restarts); other temporary errors a few times.
+func acmeBackoff(n int, _ *http.Request, res *http.Response) time.Duration {
+	if res != nil && res.StatusCode == http.StatusTooManyRequests || n > 6 {
+		return 0
+	}
+	return min(time.Duration(1<<n)*time.Second, 10*time.Second)
 }
 
 // NotReadyError says that a challenge cannot work yet (Preparer.Ready).
@@ -577,7 +872,8 @@ func (m *CertManager) client(ctx context.Context) (*acme.Client, error) {
 		}
 		key = k
 	}
-	c := &acme.Client{Key: key, DirectoryURL: cfg.DirectoryURL, HTTPClient: cfg.HTTPClient, UserAgent: "con10er-edge"}
+	c := &acme.Client{Key: key, DirectoryURL: cfg.DirectoryURL, HTTPClient: cfg.HTTPClient, UserAgent: "con10er-edge",
+		RetryBackoff: acmeBackoff}
 	acct := &acme.Account{}
 	if cfg.Email != "" {
 		acct.Contact = []string{"mailto:" + cfg.Email}
@@ -702,7 +998,7 @@ func (m *CertManager) issue(ctx context.Context, host string) (*tls.Certificate,
 	m.mu.Lock()
 	prefix := m.prefix()
 	m.mu.Unlock()
-	if err := m.store.Put(context.WithoutCancel(ctx), prefix+"cert/"+host, data); err != nil {
+	if err := m.store.Put(context.WithoutCancel(ctx), m.certKey(prefix, host), data); err != nil {
 		return nil, err
 	}
 	return &cert, nil
@@ -728,8 +1024,12 @@ func FriendlyACMEError(err error) string {
 		return "Port 80 nicht erreichbar (" + cut(s, 160) + ")"
 	case strings.Contains(low, "nxdomain"), strings.Contains(low, "no valid a records"), strings.Contains(low, "dns problem"):
 		return "DNS zeigt nicht auf diesen Server (" + cut(s, 160) + ")"
-	case strings.Contains(low, "ratelimit"), strings.Contains(low, "rate limit"):
-		return "Ratenlimit der CA erreicht (" + cut(s, 160) + ")"
+	case strings.Contains(low, "ratelimit"), strings.Contains(low, "rate limit"), strings.Contains(low, "too many"):
+		ca := "der Zertifizierungsstelle"
+		if strings.Contains(low, "letsencrypt") || strings.Contains(strings.ToLower(err.Error()), "letsencrypt") {
+			ca = "von Let’s Encrypt"
+		}
+		return "Limit " + ca + " erreicht"
 	}
 	return cut(s, 200)
 }
