@@ -113,6 +113,21 @@
 					(rs.connected ? m.rs06_status_connected() : m.rs06_status_not_connected()),
 				tone: rs.reachable === 'ok' ? 'ok' : rs.reachable === 'error' ? 'warn' : 'unknown'
 			});
+		const vs = s.vendorSupport;
+		if (vs?.configured)
+			out.push({
+				label: m.sr06_status_label({ host: vs.host }),
+				value:
+					(vs.reachable === 'ok'
+						? m.rs06_status_reachable()
+						: vs.reachable === 'error'
+							? m.ia06_status_unreachable()
+							: m.ia06_status_not_checked()) +
+					(vs.openEscalations > 0
+						? ' · ' + m.sr06_status_open_count({ count: vs.openEscalations })
+						: ''),
+				tone: vs.reachable === 'ok' ? 'ok' : vs.reachable === 'error' ? 'warn' : 'unknown'
+			});
 		if (s.disk) {
 			const p = Math.round(s.disk.usedPercent);
 			out.push({

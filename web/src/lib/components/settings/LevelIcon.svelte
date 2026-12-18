@@ -6,8 +6,9 @@
 	let {
 		level,
 		size = 'md',
-		round = false
-	}: { level: Level; size?: 'sm' | 'md' | 'lg'; round?: boolean } = $props();
+		round = false,
+		muted = false
+	}: { level: Level; size?: 'sm' | 'md' | 'lg'; round?: boolean; muted?: boolean } = $props();
 
 	const Icon = $derived(
 		{
@@ -28,7 +29,7 @@
 <span
 	class="grid shrink-0 place-items-center text-white {box} {round || size === 'sm'
 		? 'rounded-full'
-		: ''} {LEVELS[level].fill}"
+		: ''} {muted ? 'bg-line-strong' : LEVELS[level].fill}"
 	aria-hidden="true"
 >
 	<Icon class={icon} strokeWidth={2.2} />

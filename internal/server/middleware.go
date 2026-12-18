@@ -65,6 +65,9 @@ func limitRequestBodies(next http.Handler) http.Handler {
 		case r.Method == http.MethodPost && strings.HasSuffix(r.URL.Path, "/files/upload"):
 		case r.Method == http.MethodPut && strings.HasSuffix(r.URL.Path, "/files/content"):
 			r.Body = http.MaxBytesReader(w, r.Body, maxWriteBody)
+		case r.Method == http.MethodPost && strings.HasPrefix(r.URL.Path, "/api/v1/support/requests/") && strings.HasSuffix(r.URL.Path, "/files"):
+			// Attachments of support requests (0.6.0): up to 10 MB.
+			r.Body = http.MaxBytesReader(w, r.Body, ticketMaxFile+64<<10)
 		default:
 			r.Body = http.MaxBytesReader(w, r.Body, maxAPIBody)
 		}

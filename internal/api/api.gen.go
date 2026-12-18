@@ -4613,6 +4613,489 @@ func (e SubjectType) Valid() bool {
 	}
 }
 
+// Defines values for SupportEscalationStatePriority.
+const (
+	SupportEscalationStatePriorityHigh   SupportEscalationStatePriority = "high"
+	SupportEscalationStatePriorityLow    SupportEscalationStatePriority = "low"
+	SupportEscalationStatePriorityNormal SupportEscalationStatePriority = "normal"
+)
+
+// Valid indicates whether the value is a known member of the SupportEscalationStatePriority enum.
+func (e SupportEscalationStatePriority) Valid() bool {
+	switch e {
+	case SupportEscalationStatePriorityHigh:
+		return true
+	case SupportEscalationStatePriorityLow:
+		return true
+	case SupportEscalationStatePriorityNormal:
+		return true
+	default:
+		return false
+	}
+}
+
+// Defines values for SupportEscalationStateState.
+const (
+	SupportEscalationStateStateFailed  SupportEscalationStateState = "failed"
+	SupportEscalationStateStatePending SupportEscalationStateState = "pending"
+	SupportEscalationStateStateSent    SupportEscalationStateState = "sent"
+)
+
+// Valid indicates whether the value is a known member of the SupportEscalationStateState enum.
+func (e SupportEscalationStateState) Valid() bool {
+	switch e {
+	case SupportEscalationStateStateFailed:
+		return true
+	case SupportEscalationStateStatePending:
+		return true
+	case SupportEscalationStateStateSent:
+		return true
+	default:
+		return false
+	}
+}
+
+// Defines values for SupportEscalationStateVendorStatus.
+const (
+	SupportEscalationStateVendorStatusClosed  SupportEscalationStateVendorStatus = "closed"
+	SupportEscalationStateVendorStatusNew     SupportEscalationStateVendorStatus = "new"
+	SupportEscalationStateVendorStatusOpen    SupportEscalationStateVendorStatus = "open"
+	SupportEscalationStateVendorStatusWaiting SupportEscalationStateVendorStatus = "waiting"
+)
+
+// Valid indicates whether the value is a known member of the SupportEscalationStateVendorStatus enum.
+func (e SupportEscalationStateVendorStatus) Valid() bool {
+	switch e {
+	case SupportEscalationStateVendorStatusClosed:
+		return true
+	case SupportEscalationStateVendorStatusNew:
+		return true
+	case SupportEscalationStateVendorStatusOpen:
+		return true
+	case SupportEscalationStateVendorStatusWaiting:
+		return true
+	default:
+		return false
+	}
+}
+
+// Defines values for SupportRemoteRequestMode.
+const (
+	SupportRemoteRequestModeRead  SupportRemoteRequestMode = "read"
+	SupportRemoteRequestModeWrite SupportRemoteRequestMode = "write"
+)
+
+// Valid indicates whether the value is a known member of the SupportRemoteRequestMode enum.
+func (e SupportRemoteRequestMode) Valid() bool {
+	switch e {
+	case SupportRemoteRequestModeRead:
+		return true
+	case SupportRemoteRequestModeWrite:
+		return true
+	default:
+		return false
+	}
+}
+
+// Defines values for SupportRequestTopic.
+const (
+	SupportRequestTopicAccess     SupportRequestTopic = "access"
+	SupportRequestTopicBackups    SupportRequestTopic = "backups"
+	SupportRequestTopicContainers SupportRequestTopic = "containers"
+	SupportRequestTopicOther      SupportRequestTopic = "other"
+)
+
+// Valid indicates whether the value is a known member of the SupportRequestTopic enum.
+func (e SupportRequestTopic) Valid() bool {
+	switch e {
+	case SupportRequestTopicAccess:
+		return true
+	case SupportRequestTopicBackups:
+		return true
+	case SupportRequestTopicContainers:
+		return true
+	case SupportRequestTopicOther:
+		return true
+	default:
+		return false
+	}
+}
+
+// Defines values for SupportRequestUrgency.
+const (
+	SupportRequestUrgencyHigh   SupportRequestUrgency = "high"
+	SupportRequestUrgencyLow    SupportRequestUrgency = "low"
+	SupportRequestUrgencyNormal SupportRequestUrgency = "normal"
+)
+
+// Valid indicates whether the value is a known member of the SupportRequestUrgency enum.
+func (e SupportRequestUrgency) Valid() bool {
+	switch e {
+	case SupportRequestUrgencyHigh:
+		return true
+	case SupportRequestUrgencyLow:
+		return true
+	case SupportRequestUrgencyNormal:
+		return true
+	default:
+		return false
+	}
+}
+
+// Defines values for SupportRequestEscalationPriority.
+const (
+	SupportRequestEscalationPriorityHigh   SupportRequestEscalationPriority = "high"
+	SupportRequestEscalationPriorityNormal SupportRequestEscalationPriority = "normal"
+)
+
+// Valid indicates whether the value is a known member of the SupportRequestEscalationPriority enum.
+func (e SupportRequestEscalationPriority) Valid() bool {
+	switch e {
+	case SupportRequestEscalationPriorityHigh:
+		return true
+	case SupportRequestEscalationPriorityNormal:
+		return true
+	default:
+		return false
+	}
+}
+
+// Defines values for SupportRequestFileKind.
+const (
+	SupportRequestFileKindBundle SupportRequestFileKind = "bundle"
+	SupportRequestFileKindUpload SupportRequestFileKind = "upload"
+)
+
+// Valid indicates whether the value is a known member of the SupportRequestFileKind enum.
+func (e SupportRequestFileKind) Valid() bool {
+	switch e {
+	case SupportRequestFileKindBundle:
+		return true
+	case SupportRequestFileKindUpload:
+		return true
+	default:
+		return false
+	}
+}
+
+// Defines values for SupportRequestForwardDirection.
+const (
+	SupportRequestForwardDirectionDown SupportRequestForwardDirection = "down"
+	SupportRequestForwardDirectionUp   SupportRequestForwardDirection = "up"
+)
+
+// Valid indicates whether the value is a known member of the SupportRequestForwardDirection enum.
+func (e SupportRequestForwardDirection) Valid() bool {
+	switch e {
+	case SupportRequestForwardDirectionDown:
+		return true
+	case SupportRequestForwardDirectionUp:
+		return true
+	default:
+		return false
+	}
+}
+
+// Defines values for SupportRequestInputTopic.
+const (
+	SupportRequestInputTopicAccess     SupportRequestInputTopic = "access"
+	SupportRequestInputTopicBackups    SupportRequestInputTopic = "backups"
+	SupportRequestInputTopicContainers SupportRequestInputTopic = "containers"
+	SupportRequestInputTopicOther      SupportRequestInputTopic = "other"
+)
+
+// Valid indicates whether the value is a known member of the SupportRequestInputTopic enum.
+func (e SupportRequestInputTopic) Valid() bool {
+	switch e {
+	case SupportRequestInputTopicAccess:
+		return true
+	case SupportRequestInputTopicBackups:
+		return true
+	case SupportRequestInputTopicContainers:
+		return true
+	case SupportRequestInputTopicOther:
+		return true
+	default:
+		return false
+	}
+}
+
+// Defines values for SupportRequestInputUrgency.
+const (
+	SupportRequestInputUrgencyHigh   SupportRequestInputUrgency = "high"
+	SupportRequestInputUrgencyLow    SupportRequestInputUrgency = "low"
+	SupportRequestInputUrgencyNormal SupportRequestInputUrgency = "normal"
+)
+
+// Valid indicates whether the value is a known member of the SupportRequestInputUrgency enum.
+func (e SupportRequestInputUrgency) Valid() bool {
+	switch e {
+	case SupportRequestInputUrgencyHigh:
+		return true
+	case SupportRequestInputUrgencyLow:
+		return true
+	case SupportRequestInputUrgencyNormal:
+		return true
+	default:
+		return false
+	}
+}
+
+// Defines values for SupportRequestLevel.
+const (
+	SupportRequestLevelProvider SupportRequestLevel = "provider"
+	SupportRequestLevelServer   SupportRequestLevel = "server"
+	SupportRequestLevelTenant   SupportRequestLevel = "tenant"
+	SupportRequestLevelUser     SupportRequestLevel = "user"
+	SupportRequestLevelVendor   SupportRequestLevel = "vendor"
+)
+
+// Valid indicates whether the value is a known member of the SupportRequestLevel enum.
+func (e SupportRequestLevel) Valid() bool {
+	switch e {
+	case SupportRequestLevelProvider:
+		return true
+	case SupportRequestLevelServer:
+		return true
+	case SupportRequestLevelTenant:
+		return true
+	case SupportRequestLevelUser:
+		return true
+	case SupportRequestLevelVendor:
+		return true
+	default:
+		return false
+	}
+}
+
+// Defines values for SupportRequestMessageAudience.
+const (
+	SupportRequestMessageAudienceAll   SupportRequestMessageAudience = "all"
+	SupportRequestMessageAudienceLevel SupportRequestMessageAudience = "level"
+	SupportRequestMessageAudienceUp    SupportRequestMessageAudience = "up"
+)
+
+// Valid indicates whether the value is a known member of the SupportRequestMessageAudience enum.
+func (e SupportRequestMessageAudience) Valid() bool {
+	switch e {
+	case SupportRequestMessageAudienceAll:
+		return true
+	case SupportRequestMessageAudienceLevel:
+		return true
+	case SupportRequestMessageAudienceUp:
+		return true
+	default:
+		return false
+	}
+}
+
+// Defines values for SupportRequestMessageEvent.
+const (
+	SupportRequestMessageEventClosed         SupportRequestMessageEvent = "closed"
+	SupportRequestMessageEventEscalated      SupportRequestMessageEvent = "escalated"
+	SupportRequestMessageEventForwarded      SupportRequestMessageEvent = "forwarded"
+	SupportRequestMessageEventReopened       SupportRequestMessageEvent = "reopened"
+	SupportRequestMessageEventReturned       SupportRequestMessageEvent = "returned"
+	SupportRequestMessageEventVendorClosed   SupportRequestMessageEvent = "vendor_closed"
+	SupportRequestMessageEventVendorFailed   SupportRequestMessageEvent = "vendor_failed"
+	SupportRequestMessageEventVendorReopened SupportRequestMessageEvent = "vendor_reopened"
+)
+
+// Valid indicates whether the value is a known member of the SupportRequestMessageEvent enum.
+func (e SupportRequestMessageEvent) Valid() bool {
+	switch e {
+	case SupportRequestMessageEventClosed:
+		return true
+	case SupportRequestMessageEventEscalated:
+		return true
+	case SupportRequestMessageEventForwarded:
+		return true
+	case SupportRequestMessageEventReopened:
+		return true
+	case SupportRequestMessageEventReturned:
+		return true
+	case SupportRequestMessageEventVendorClosed:
+		return true
+	case SupportRequestMessageEventVendorFailed:
+		return true
+	case SupportRequestMessageEventVendorReopened:
+		return true
+	default:
+		return false
+	}
+}
+
+// Defines values for SupportRequestMessageKind.
+const (
+	SupportRequestMessageKindEvent         SupportRequestMessageKind = "event"
+	SupportRequestMessageKindMessage       SupportRequestMessageKind = "message"
+	SupportRequestMessageKindNote          SupportRequestMessageKind = "note"
+	SupportRequestMessageKindRemoteRequest SupportRequestMessageKind = "remote_request"
+	SupportRequestMessageKindToVendor      SupportRequestMessageKind = "to_vendor"
+	SupportRequestMessageKindVendor        SupportRequestMessageKind = "vendor"
+)
+
+// Valid indicates whether the value is a known member of the SupportRequestMessageKind enum.
+func (e SupportRequestMessageKind) Valid() bool {
+	switch e {
+	case SupportRequestMessageKindEvent:
+		return true
+	case SupportRequestMessageKindMessage:
+		return true
+	case SupportRequestMessageKindNote:
+		return true
+	case SupportRequestMessageKindRemoteRequest:
+		return true
+	case SupportRequestMessageKindToVendor:
+		return true
+	case SupportRequestMessageKindVendor:
+		return true
+	default:
+		return false
+	}
+}
+
+// Defines values for SupportRequestMessageInputKind.
+const (
+	SupportRequestMessageInputKindNote   SupportRequestMessageInputKind = "note"
+	SupportRequestMessageInputKindReply  SupportRequestMessageInputKind = "reply"
+	SupportRequestMessageInputKindVendor SupportRequestMessageInputKind = "vendor"
+)
+
+// Valid indicates whether the value is a known member of the SupportRequestMessageInputKind enum.
+func (e SupportRequestMessageInputKind) Valid() bool {
+	switch e {
+	case SupportRequestMessageInputKindNote:
+		return true
+	case SupportRequestMessageInputKindReply:
+		return true
+	case SupportRequestMessageInputKindVendor:
+		return true
+	default:
+		return false
+	}
+}
+
+// Defines values for SupportRequestRefType.
+const (
+	SupportRequestRefTypeBackupJob SupportRequestRefType = "backup_job"
+	SupportRequestRefTypeContainer SupportRequestRefType = "container"
+	SupportRequestRefTypeDomain    SupportRequestRefType = "domain"
+	SupportRequestRefTypeHost      SupportRequestRefType = "host"
+	SupportRequestRefTypeOther     SupportRequestRefType = "other"
+	SupportRequestRefTypeStack     SupportRequestRefType = "stack"
+)
+
+// Valid indicates whether the value is a known member of the SupportRequestRefType enum.
+func (e SupportRequestRefType) Valid() bool {
+	switch e {
+	case SupportRequestRefTypeBackupJob:
+		return true
+	case SupportRequestRefTypeContainer:
+		return true
+	case SupportRequestRefTypeDomain:
+		return true
+	case SupportRequestRefTypeHost:
+		return true
+	case SupportRequestRefTypeOther:
+		return true
+	case SupportRequestRefTypeStack:
+		return true
+	default:
+		return false
+	}
+}
+
+// Defines values for SupportRequestStatus.
+const (
+	SupportRequestStatusDone    SupportRequestStatus = "done"
+	SupportRequestStatusNew     SupportRequestStatus = "new"
+	SupportRequestStatusOpen    SupportRequestStatus = "open"
+	SupportRequestStatusVendor  SupportRequestStatus = "vendor"
+	SupportRequestStatusWaiting SupportRequestStatus = "waiting"
+)
+
+// Valid indicates whether the value is a known member of the SupportRequestStatus enum.
+func (e SupportRequestStatus) Valid() bool {
+	switch e {
+	case SupportRequestStatusDone:
+		return true
+	case SupportRequestStatusNew:
+		return true
+	case SupportRequestStatusOpen:
+		return true
+	case SupportRequestStatusVendor:
+		return true
+	case SupportRequestStatusWaiting:
+		return true
+	default:
+		return false
+	}
+}
+
+// Defines values for SupportRequestStatusInputStatus.
+const (
+	SupportRequestStatusInputStatusDone SupportRequestStatusInputStatus = "done"
+	SupportRequestStatusInputStatusOpen SupportRequestStatusInputStatus = "open"
+)
+
+// Valid indicates whether the value is a known member of the SupportRequestStatusInputStatus enum.
+func (e SupportRequestStatusInputStatus) Valid() bool {
+	switch e {
+	case SupportRequestStatusInputStatusDone:
+		return true
+	case SupportRequestStatusInputStatusOpen:
+		return true
+	default:
+		return false
+	}
+}
+
+// Defines values for SupportRequestSummaryTopic.
+const (
+	SupportRequestSummaryTopicAccess     SupportRequestSummaryTopic = "access"
+	SupportRequestSummaryTopicBackups    SupportRequestSummaryTopic = "backups"
+	SupportRequestSummaryTopicContainers SupportRequestSummaryTopic = "containers"
+	SupportRequestSummaryTopicOther      SupportRequestSummaryTopic = "other"
+)
+
+// Valid indicates whether the value is a known member of the SupportRequestSummaryTopic enum.
+func (e SupportRequestSummaryTopic) Valid() bool {
+	switch e {
+	case SupportRequestSummaryTopicAccess:
+		return true
+	case SupportRequestSummaryTopicBackups:
+		return true
+	case SupportRequestSummaryTopicContainers:
+		return true
+	case SupportRequestSummaryTopicOther:
+		return true
+	default:
+		return false
+	}
+}
+
+// Defines values for SupportRequestSummaryUrgency.
+const (
+	SupportRequestSummaryUrgencyHigh   SupportRequestSummaryUrgency = "high"
+	SupportRequestSummaryUrgencyLow    SupportRequestSummaryUrgency = "low"
+	SupportRequestSummaryUrgencyNormal SupportRequestSummaryUrgency = "normal"
+)
+
+// Valid indicates whether the value is a known member of the SupportRequestSummaryUrgency enum.
+func (e SupportRequestSummaryUrgency) Valid() bool {
+	switch e {
+	case SupportRequestSummaryUrgencyHigh:
+		return true
+	case SupportRequestSummaryUrgencyLow:
+		return true
+	case SupportRequestSummaryUrgencyNormal:
+		return true
+	default:
+		return false
+	}
+}
+
 // Defines values for SupportStatusLicenseReachable.
 const (
 	SupportStatusLicenseReachableError   SupportStatusLicenseReachable = "error"
@@ -4670,6 +5153,27 @@ func (e SupportStatusUpdatesReachable) Valid() bool {
 	case SupportStatusUpdatesReachableOk:
 		return true
 	case SupportStatusUpdatesReachableUnknown:
+		return true
+	default:
+		return false
+	}
+}
+
+// Defines values for SupportStatusVendorSupportReachable.
+const (
+	SupportStatusVendorSupportReachableError   SupportStatusVendorSupportReachable = "error"
+	SupportStatusVendorSupportReachableOk      SupportStatusVendorSupportReachable = "ok"
+	SupportStatusVendorSupportReachableUnknown SupportStatusVendorSupportReachable = "unknown"
+)
+
+// Valid indicates whether the value is a known member of the SupportStatusVendorSupportReachable enum.
+func (e SupportStatusVendorSupportReachable) Valid() bool {
+	switch e {
+	case SupportStatusVendorSupportReachableError:
+		return true
+	case SupportStatusVendorSupportReachableOk:
+		return true
+	case SupportStatusVendorSupportReachableUnknown:
 		return true
 	default:
 		return false
@@ -5455,14 +5959,17 @@ func (e UserKind) Valid() bool {
 
 // Defines values for UserNoticeKind.
 const (
-	UserNoticeKindRemoteSupport UserNoticeKind = "remote_support"
-	UserNoticeKindViewas        UserNoticeKind = "viewas"
+	UserNoticeKindRemoteSupport  UserNoticeKind = "remote_support"
+	UserNoticeKindSupportRequest UserNoticeKind = "support_request"
+	UserNoticeKindViewas         UserNoticeKind = "viewas"
 )
 
 // Valid indicates whether the value is a known member of the UserNoticeKind enum.
 func (e UserNoticeKind) Valid() bool {
 	switch e {
 	case UserNoticeKindRemoteSupport:
+		return true
+	case UserNoticeKindSupportRequest:
 		return true
 	case UserNoticeKindViewas:
 		return true
@@ -5738,6 +6245,54 @@ func (e VaultUsageLineOutcome) Valid() bool {
 	case VaultUsageLineOutcomeFailed:
 		return true
 	case VaultUsageLineOutcomeOk:
+		return true
+	default:
+		return false
+	}
+}
+
+// Defines values for VendorSupportReachable.
+const (
+	VendorSupportReachableError   VendorSupportReachable = "error"
+	VendorSupportReachableOk      VendorSupportReachable = "ok"
+	VendorSupportReachableUnknown VendorSupportReachable = "unknown"
+)
+
+// Valid indicates whether the value is a known member of the VendorSupportReachable enum.
+func (e VendorSupportReachable) Valid() bool {
+	switch e {
+	case VendorSupportReachableError:
+		return true
+	case VendorSupportReachableOk:
+		return true
+	case VendorSupportReachableUnknown:
+		return true
+	default:
+		return false
+	}
+}
+
+// Defines values for VendorSupportReason.
+const (
+	VendorSupportReasonCommunity VendorSupportReason = "community"
+	VendorSupportReasonInactive  VendorSupportReason = "inactive"
+	VendorSupportReasonNoLicense VendorSupportReason = "no_license"
+	VendorSupportReasonOffline   VendorSupportReason = "offline"
+	VendorSupportReasonRefused   VendorSupportReason = "refused"
+)
+
+// Valid indicates whether the value is a known member of the VendorSupportReason enum.
+func (e VendorSupportReason) Valid() bool {
+	switch e {
+	case VendorSupportReasonCommunity:
+		return true
+	case VendorSupportReasonInactive:
+		return true
+	case VendorSupportReasonNoLicense:
+		return true
+	case VendorSupportReasonOffline:
+		return true
+	case VendorSupportReasonRefused:
 		return true
 	default:
 		return false
@@ -6356,6 +6911,24 @@ func (e UpdateScheduleParamsLang) Valid() bool {
 	case UpdateScheduleParamsLangDe:
 		return true
 	case UpdateScheduleParamsLangEn:
+		return true
+	default:
+		return false
+	}
+}
+
+// Defines values for ListSupportRequestsParamsScope.
+const (
+	ListSupportRequestsParamsScopeInbox ListSupportRequestsParamsScope = "inbox"
+	ListSupportRequestsParamsScopeMine  ListSupportRequestsParamsScope = "mine"
+)
+
+// Valid indicates whether the value is a known member of the ListSupportRequestsParamsScope enum.
+func (e ListSupportRequestsParamsScope) Valid() bool {
+	switch e {
+	case ListSupportRequestsParamsScopeInbox:
+		return true
+	case ListSupportRequestsParamsScopeMine:
 		return true
 	default:
 		return false
@@ -11297,6 +11870,9 @@ type NotificationPrefs struct {
 
 	// OwnRequests Outcome of my own requests
 	OwnRequests bool `json:"ownRequests"`
+
+	// SupportRequests Support requests (answers to my own, new requests at my level); missing means on
+	SupportRequests *bool `json:"supportRequests,omitempty"`
 }
 
 // NotificationRule defines model for NotificationRule.
@@ -13519,6 +14095,322 @@ type SupportBundleRequest struct {
 	Status bool `json:"status"`
 }
 
+// SupportEscalationState defines model for SupportEscalationState.
+type SupportEscalationState struct {
+	Error         *string                             `json:"error,omitempty"`
+	ErrorCode     *string                             `json:"errorCode,omitempty"`
+	EscalatedAt   time.Time                           `json:"escalatedAt"`
+	EscalatedBy   string                              `json:"escalatedBy"`
+	LastPollAt    *time.Time                          `json:"lastPollAt,omitempty"`
+	Priority      SupportEscalationStatePriority      `json:"priority"`
+	ResponseDueAt *time.Time                          `json:"responseDueAt,omitempty"`
+	State         SupportEscalationStateState         `json:"state"`
+	VendorNumber  *string                             `json:"vendorNumber,omitempty"`
+	VendorStatus  *SupportEscalationStateVendorStatus `json:"vendorStatus,omitempty"`
+}
+
+// SupportEscalationStatePriority defines model for SupportEscalationState.Priority.
+type SupportEscalationStatePriority string
+
+// SupportEscalationStateState defines model for SupportEscalationState.State.
+type SupportEscalationStateState string
+
+// SupportEscalationStateVendorStatus defines model for SupportEscalationState.VendorStatus.
+type SupportEscalationStateVendorStatus string
+
+// SupportPathStep defines model for SupportPathStep.
+type SupportPathStep struct {
+	Current *bool `json:"current,omitempty"`
+
+	// Level Level of a request: the person who asked, Mandanten-Admin, Provider, Betreiber (server), Hersteller (vendor)
+	Level  SupportRequestLevel `json:"level"`
+	Name   string              `json:"name"`
+	Passed *bool               `json:"passed,omitempty"`
+	People []string            `json:"people"`
+	You    *bool               `json:"you,omitempty"`
+}
+
+// SupportRemoteRequest What the vendor suggests for remote support (remote_request); the operator decides and grants
+type SupportRemoteRequest struct {
+	Minutes int                      `json:"minutes"`
+	Mode    SupportRemoteRequestMode `json:"mode"`
+
+	// TenantIds Tenants the vendor named, as far as they exist here
+	TenantIds []string `json:"tenantIds"`
+}
+
+// SupportRemoteRequestMode defines model for SupportRemoteRequest.Mode.
+type SupportRemoteRequestMode string
+
+// SupportRequest defines model for SupportRequest.
+type SupportRequest struct {
+	Actions  SupportRequestActions `json:"actions"`
+	ClosedAt *time.Time            `json:"closedAt,omitempty"`
+
+	// Context What the person saw when asking ("Was ich gerade sehe"), without passwords
+	Context   *SupportRequestContext `json:"context,omitempty"`
+	CreatedAt time.Time              `json:"createdAt"`
+
+	// EscalatedBy Organisation that handed the request to the vendor (for lower levels)
+	EscalatedBy *string                 `json:"escalatedBy,omitempty"`
+	Escalation  *SupportEscalationState `json:"escalation,omitempty"`
+	Id          string                  `json:"id"`
+
+	// Level Level of a request: the person who asked, Mandanten-Admin, Provider, Betreiber (server), Hersteller (vendor)
+	Level         SupportRequestLevel     `json:"level"`
+	Messages      []SupportRequestMessage `json:"messages"`
+	Mine          bool                    `json:"mine"`
+	Number        int64                   `json:"number"`
+	Path          []SupportPathStep       `json:"path"`
+	ProviderName  *string                 `json:"providerName,omitempty"`
+	Refs          []SupportRequestRef     `json:"refs"`
+	RequesterName string                  `json:"requesterName"`
+
+	// Status Neu, Offen, Wartet auf Rückmeldung, Beim Hersteller, Erledigt
+	Status     SupportRequestStatus  `json:"status"`
+	Subject    string                `json:"subject"`
+	TenantId   string                `json:"tenantId"`
+	TenantName string                `json:"tenantName"`
+	Topic      SupportRequestTopic   `json:"topic"`
+	UpdatedAt  time.Time             `json:"updatedAt"`
+	Urgency    SupportRequestUrgency `json:"urgency"`
+
+	// ViewerLevel Level of a request: the person who asked, Mandanten-Admin, Provider, Betreiber (server), Hersteller (vendor)
+	ViewerLevel  SupportRequestLevel   `json:"viewerLevel"`
+	ViewerLevels []SupportRequestLevel `json:"viewerLevels"`
+}
+
+// SupportRequestTopic defines model for SupportRequest.Topic.
+type SupportRequestTopic string
+
+// SupportRequestUrgency defines model for SupportRequest.Urgency.
+type SupportRequestUrgency string
+
+// SupportRequestActions defines model for SupportRequestActions.
+type SupportRequestActions struct {
+	Close bool `json:"close"`
+
+	// Escalate The caller may hand the request to the vendor (see GET /support/vendor for the licence)
+	Escalate bool `json:"escalate"`
+
+	// FollowUp The request is with the vendor and the caller may send a follow-up
+	FollowUp  *bool            `json:"followUp,omitempty"`
+	ForwardTo *SupportPathStep `json:"forwardTo,omitempty"`
+	Note      bool             `json:"note"`
+	Reopen    bool             `json:"reopen"`
+	Reply     bool             `json:"reply"`
+	ReturnTo  *SupportPathStep `json:"returnTo,omitempty"`
+
+	// TakeOver "Ansicht übernehmen" of the person who asked
+	TakeOver *SupportTakeOver `json:"takeOver,omitempty"`
+}
+
+// SupportRequestContext What the person saw when asking ("Was ich gerade sehe"), without passwords
+type SupportRequestContext struct {
+	Errors    *[]string `json:"errors,omitempty"`
+	Page      *string   `json:"page,omitempty"`
+	PageTitle *string   `json:"pageTitle,omitempty"`
+	Version   *string   `json:"version,omitempty"`
+}
+
+// SupportRequestEscalation defines model for SupportRequestEscalation.
+type SupportRequestEscalation struct {
+	// Bundle Send a support bundle (passwords, tokens and Tresor values removed)
+	Bundle  *bool     `json:"bundle,omitempty"`
+	FileIds *[]string `json:"fileIds,omitempty"`
+
+	// MessageIds Earlier messages that go along (internal notes only when chosen here)
+	MessageIds *[]string `json:"messageIds,omitempty"`
+
+	// Names Send the names of the people; otherwise they are replaced ("Benutzerin von Mandant A")
+	Names *bool `json:"names,omitempty"`
+
+	// Notify Tell the levels below that the vendor was called in
+	Notify   *bool                             `json:"notify,omitempty"`
+	Priority *SupportRequestEscalationPriority `json:"priority,omitempty"`
+
+	// Text The caller's message to the vendor
+	Text string `json:"text"`
+}
+
+// SupportRequestEscalationPriority defines model for SupportRequestEscalation.Priority.
+type SupportRequestEscalationPriority string
+
+// SupportRequestFile defines model for SupportRequestFile.
+type SupportRequestFile struct {
+	ContentType *string                `json:"contentType,omitempty"`
+	CreatedAt   time.Time              `json:"createdAt"`
+	Id          string                 `json:"id"`
+	Kind        SupportRequestFileKind `json:"kind"`
+	MessageId   *string                `json:"messageId,omitempty"`
+	Name        string                 `json:"name"`
+
+	// Purged The content was deleted (attachments after 90 days, bundles after 30 days)
+	Purged bool  `json:"purged"`
+	Size   int64 `json:"size"`
+}
+
+// SupportRequestFileKind defines model for SupportRequestFile.Kind.
+type SupportRequestFileKind string
+
+// SupportRequestForward defines model for SupportRequestForward.
+type SupportRequestForward struct {
+	Direction SupportRequestForwardDirection `json:"direction"`
+
+	// NoteIds Internal notes of the caller's level that go along
+	NoteIds *[]string `json:"noteIds,omitempty"`
+
+	// Notify Tell the person who asked that the request was handed on
+	Notify *bool  `json:"notify,omitempty"`
+	Text   string `json:"text"`
+}
+
+// SupportRequestForwardDirection defines model for SupportRequestForward.Direction.
+type SupportRequestForwardDirection string
+
+// SupportRequestInput defines model for SupportRequestInput.
+type SupportRequestInput struct {
+	// Context What the person saw when asking ("Was ich gerade sehe"), without passwords
+	Context *SupportRequestContext      `json:"context,omitempty"`
+	Refs    *[]SupportRequestRef        `json:"refs,omitempty"`
+	Subject string                      `json:"subject"`
+	Text    string                      `json:"text"`
+	Topic   *SupportRequestInputTopic   `json:"topic,omitempty"`
+	Urgency *SupportRequestInputUrgency `json:"urgency,omitempty"`
+}
+
+// SupportRequestInputTopic defines model for SupportRequestInput.Topic.
+type SupportRequestInputTopic string
+
+// SupportRequestInputUrgency defines model for SupportRequestInput.Urgency.
+type SupportRequestInputUrgency string
+
+// SupportRequestLevel Level of a request: the person who asked, Mandanten-Admin, Provider, Betreiber (server), Hersteller (vendor)
+type SupportRequestLevel string
+
+// SupportRequestMessage defines model for SupportRequestMessage.
+type SupportRequestMessage struct {
+	Audience   SupportRequestMessageAudience `json:"audience"`
+	AuthorName string                        `json:"authorName"`
+
+	// AuthorRole Role and organisation of the author, e.g. "Admin · Kanzlei Weber"
+	AuthorRole *string                     `json:"authorRole,omitempty"`
+	CreatedAt  time.Time                   `json:"createdAt"`
+	Event      *SupportRequestMessageEvent `json:"event,omitempty"`
+	Files      []SupportRequestFile        `json:"files"`
+	Id         string                      `json:"id"`
+	Kind       SupportRequestMessageKind   `json:"kind"`
+
+	// Level Level of a request: the person who asked, Mandanten-Admin, Provider, Betreiber (server), Hersteller (vendor)
+	Level SupportRequestLevel `json:"level"`
+	Mine  *bool               `json:"mine,omitempty"`
+
+	// Remote What the vendor suggests for remote support (remote_request); the operator decides and grants
+	Remote *SupportRemoteRequest `json:"remote,omitempty"`
+
+	// Target Who got the request (events)
+	Target *string `json:"target,omitempty"`
+
+	// TargetLevel Level of a request: the person who asked, Mandanten-Admin, Provider, Betreiber (server), Hersteller (vendor)
+	TargetLevel *SupportRequestLevel `json:"targetLevel,omitempty"`
+	Text        string               `json:"text"`
+	VendorFiles *[]SupportVendorFile `json:"vendorFiles,omitempty"`
+	WithBundle  *bool                `json:"withBundle,omitempty"`
+
+	// WithMessages Number of earlier messages that went along (escalations)
+	WithMessages *int `json:"withMessages,omitempty"`
+}
+
+// SupportRequestMessageAudience defines model for SupportRequestMessage.Audience.
+type SupportRequestMessageAudience string
+
+// SupportRequestMessageEvent defines model for SupportRequestMessage.Event.
+type SupportRequestMessageEvent string
+
+// SupportRequestMessageKind defines model for SupportRequestMessage.Kind.
+type SupportRequestMessageKind string
+
+// SupportRequestMessageInput defines model for SupportRequestMessageInput.
+type SupportRequestMessageInput struct {
+	// Kind reply: answer to the person (and the levels below); note: internal note of the caller's level; vendor: follow-up to the vendor
+	Kind SupportRequestMessageInputKind `json:"kind"`
+	Text string                         `json:"text"`
+}
+
+// SupportRequestMessageInputKind reply: answer to the person (and the levels below); note: internal note of the caller's level; vendor: follow-up to the vendor
+type SupportRequestMessageInputKind string
+
+// SupportRequestRef defines model for SupportRequestRef.
+type SupportRequestRef struct {
+	Id   *string               `json:"id,omitempty"`
+	Name string                `json:"name"`
+	Type SupportRequestRefType `json:"type"`
+}
+
+// SupportRequestRefType defines model for SupportRequestRef.Type.
+type SupportRequestRefType string
+
+// SupportRequestStatus Neu, Offen, Wartet auf Rückmeldung, Beim Hersteller, Erledigt
+type SupportRequestStatus string
+
+// SupportRequestStatusInput defines model for SupportRequestStatusInput.
+type SupportRequestStatusInput struct {
+	Status SupportRequestStatusInputStatus `json:"status"`
+}
+
+// SupportRequestStatusInputStatus defines model for SupportRequestStatusInput.Status.
+type SupportRequestStatusInputStatus string
+
+// SupportRequestSummary defines model for SupportRequestSummary.
+type SupportRequestSummary struct {
+	ClosedAt    *time.Time `json:"closedAt,omitempty"`
+	CreatedAt   time.Time  `json:"createdAt"`
+	ForwardedAt *time.Time `json:"forwardedAt,omitempty"`
+
+	// ForwardedBy Who handed the request to its current level
+	ForwardedBy *string `json:"forwardedBy,omitempty"`
+	Id          string  `json:"id"`
+
+	// LastAnswerBy Who answered last (visible to the caller)
+	LastAnswerBy *string `json:"lastAnswerBy,omitempty"`
+
+	// Level Level of a request: the person who asked, Mandanten-Admin, Provider, Betreiber (server), Hersteller (vendor)
+	Level SupportRequestLevel `json:"level"`
+
+	// Mine The caller asked
+	Mine          bool    `json:"mine"`
+	Number        int64   `json:"number"`
+	ProviderName  *string `json:"providerName,omitempty"`
+	RequesterName string  `json:"requesterName"`
+
+	// Status Neu, Offen, Wartet auf Rückmeldung, Beim Hersteller, Erledigt
+	Status     SupportRequestStatus         `json:"status"`
+	Subject    string                       `json:"subject"`
+	TenantId   string                       `json:"tenantId"`
+	TenantName string                       `json:"tenantName"`
+	Topic      SupportRequestSummaryTopic   `json:"topic"`
+	UpdatedAt  time.Time                    `json:"updatedAt"`
+	Urgency    SupportRequestSummaryUrgency `json:"urgency"`
+
+	// VendorNumber Number of the request at the vendor (operator levels only)
+	VendorNumber *string `json:"vendorNumber,omitempty"`
+
+	// ViewerLevel Level of a request: the person who asked, Mandanten-Admin, Provider, Betreiber (server), Hersteller (vendor)
+	ViewerLevel SupportRequestLevel `json:"viewerLevel"`
+}
+
+// SupportRequestSummaryTopic defines model for SupportRequestSummary.Topic.
+type SupportRequestSummaryTopic string
+
+// SupportRequestSummaryUrgency defines model for SupportRequestSummary.Urgency.
+type SupportRequestSummaryUrgency string
+
+// SupportRoute defines model for SupportRoute.
+type SupportRoute struct {
+	Levels     []SupportPathStep `json:"levels"`
+	TenantName string            `json:"tenantName"`
+}
+
 // SupportStatus defines model for SupportStatus.
 type SupportStatus struct {
 	BuildDate *string   `json:"buildDate,omitempty"`
@@ -13565,6 +14457,14 @@ type SupportStatus struct {
 		Reachable       SupportStatusUpdatesReachable `json:"reachable"`
 		UpdateAvailable bool                          `json:"updateAvailable"`
 	} `json:"updates"`
+
+	// VendorSupport "Hersteller-Support erreichbar": the vendor's support API for hand-overs (operators with a paid licence)
+	VendorSupport *struct {
+		Configured      bool                                `json:"configured"`
+		Host            string                              `json:"host"`
+		OpenEscalations int                                 `json:"openEscalations"`
+		Reachable       SupportStatusVendorSupportReachable `json:"reachable"`
+	} `json:"vendorSupport,omitempty"`
 	Version string `json:"version"`
 }
 
@@ -13576,6 +14476,25 @@ type SupportStatusRemoteSupportReachable string
 
 // SupportStatusUpdatesReachable defines model for SupportStatus.Updates.Reachable.
 type SupportStatusUpdatesReachable string
+
+// SupportStatusVendorSupportReachable defines model for SupportStatus.VendorSupport.Reachable.
+type SupportStatusVendorSupportReachable string
+
+// SupportTakeOver "Ansicht übernehmen" of the person who asked
+type SupportTakeOver struct {
+	TenantId   string `json:"tenantId"`
+	TenantName string `json:"tenantName"`
+	UserId     string `json:"userId"`
+	UserName   string `json:"userName"`
+}
+
+// SupportVendorFile defines model for SupportVendorFile.
+type SupportVendorFile struct {
+	ContentType *string `json:"contentType,omitempty"`
+	Id          int64   `json:"id"`
+	Name        string  `json:"name"`
+	Size        int64   `json:"size"`
+}
 
 // SwarmInfo defines model for SwarmInfo.
 type SwarmInfo struct {
@@ -15049,6 +15968,38 @@ type VendorNote struct {
 	Text string `json:"text"`
 }
 
+// VendorSupport defines model for VendorSupport.
+type VendorSupport struct {
+	// Available The caller is an operator and may hand requests to the vendor at all
+	Available bool   `json:"available"`
+	Edition   string `json:"edition"`
+
+	// Eligible The licence allows hand-overs (paid edition, online, active)
+	Eligible     bool    `json:"eligible"`
+	Host         string  `json:"host"`
+	KeyMasked    *string `json:"keyMasked,omitempty"`
+	LicenseState *string `json:"licenseState,omitempty"`
+
+	// Message Message of the shop after a refusal
+	Message         *string                `json:"message,omitempty"`
+	Offline         bool                   `json:"offline"`
+	OpenEscalations int                    `json:"openEscalations"`
+	Plan            *string                `json:"plan,omitempty"`
+	Reachable       VendorSupportReachable `json:"reachable"`
+	Reason          *VendorSupportReason   `json:"reason,omitempty"`
+
+	// ResponseHours Usual answer time in business hours (Provider and Betreiber 4, Pro 8)
+	ResponseHours *int   `json:"responseHours,omitempty"`
+	SupportEmail  string `json:"supportEmail"`
+	SupportUrl    string `json:"supportUrl"`
+}
+
+// VendorSupportReachable defines model for VendorSupport.Reachable.
+type VendorSupportReachable string
+
+// VendorSupportReason defines model for VendorSupport.Reason.
+type VendorSupportReason string
+
 // ViewEvent defines model for ViewEvent.
 type ViewEvent struct {
 	Kind  ViewEventKind `json:"kind"`
@@ -15347,6 +16298,9 @@ type StackId = string
 
 // StatusPageId defines model for StatusPageId.
 type StatusPageId = string
+
+// SupportRequestNumber defines model for SupportRequestNumber.
+type SupportRequestNumber = string
 
 // SwarmObjectId defines model for SwarmObjectId.
 type SwarmObjectId = string
@@ -15923,6 +16877,22 @@ type GetStackGitWritebackParams struct {
 	Provider *GitProvider `form:"provider,omitempty" json:"provider,omitempty"`
 }
 
+// ListSupportRequestsParams defines parameters for ListSupportRequests.
+type ListSupportRequestsParams struct {
+	Scope *ListSupportRequestsParamsScope `form:"scope,omitempty" json:"scope,omitempty"`
+}
+
+// ListSupportRequestsParamsScope defines parameters for ListSupportRequests.
+type ListSupportRequestsParamsScope string
+
+// UploadSupportRequestFileParams defines parameters for UploadSupportRequestFile.
+type UploadSupportRequestFileParams struct {
+	Name string `form:"name" json:"name"`
+
+	// MessageId Message of the caller the file belongs to
+	MessageId *string `form:"messageId,omitempty" json:"messageId,omitempty"`
+}
+
 // CheckServerTLSPortJSONBody defines body for CheckServerTLSPort for application/json ContentType.
 type CheckServerTLSPortJSONBody struct {
 	Domains []string `json:"domains"`
@@ -16466,6 +17436,21 @@ type CreateSupportBundleJSONRequestBody = SupportBundleRequest
 
 // PreviewSupportBundleJSONRequestBody defines body for PreviewSupportBundle for application/json ContentType.
 type PreviewSupportBundleJSONRequestBody = SupportBundleRequest
+
+// CreateSupportRequestJSONRequestBody defines body for CreateSupportRequest for application/json ContentType.
+type CreateSupportRequestJSONRequestBody = SupportRequestInput
+
+// EscalateSupportRequestJSONRequestBody defines body for EscalateSupportRequest for application/json ContentType.
+type EscalateSupportRequestJSONRequestBody = SupportRequestEscalation
+
+// ForwardSupportRequestJSONRequestBody defines body for ForwardSupportRequest for application/json ContentType.
+type ForwardSupportRequestJSONRequestBody = SupportRequestForward
+
+// AddSupportRequestMessageJSONRequestBody defines body for AddSupportRequestMessage for application/json ContentType.
+type AddSupportRequestMessageJSONRequestBody = SupportRequestMessageInput
+
+// SetSupportRequestStatusJSONRequestBody defines body for SetSupportRequestStatus for application/json ContentType.
+type SetSupportRequestStatusJSONRequestBody = SupportRequestStatusInput
 
 // UpdateServerTLSJSONRequestBody defines body for UpdateServerTLS for application/json ContentType.
 type UpdateServerTLSJSONRequestBody = ServerTlsInput
@@ -17786,9 +18771,48 @@ type ServerInterface interface {
 	// PreviewSupportBundle Contents of the support bundle as it would be downloaded, to look at before sending it
 	// (POST /support/bundle/preview)
 	PreviewSupportBundle(w http.ResponseWriter, r *http.Request)
+	// ListSupportRequests Support requests - the caller's own ("mine") or those waiting at the levels the caller administers ("inbox")
+	// (GET /support/requests)
+	ListSupportRequests(w http.ResponseWriter, r *http.Request, params ListSupportRequestsParams)
+	// CreateSupportRequest Ask for help; the request goes to the first level above the caller (Mandanten-Admin, Provider or Betreiber), audited
+	// (POST /support/requests)
+	CreateSupportRequest(w http.ResponseWriter, r *http.Request)
+	// GetSupportRoute Who helps the caller ("Wer hilft dir?") - the levels a new request travels through
+	// (GET /support/requests/route)
+	GetSupportRoute(w http.ResponseWriter, r *http.Request)
+	// GetSupportRequest One request with the messages the caller may read (internal notes only on their own level)
+	// (GET /support/requests/{number})
+	GetSupportRequest(w http.ResponseWriter, r *http.Request, number SupportRequestNumber)
+	// EscalateSupportRequest Hand the request to the vendor's support (operator with a paid licence only), audited
+	// (POST /support/requests/{number}/escalate)
+	EscalateSupportRequest(w http.ResponseWriter, r *http.Request, number SupportRequestNumber)
+	// UploadSupportRequestFile Attach a file (at most 10 MB, stored encrypted, deleted after 90 days), audited
+	// (POST /support/requests/{number}/files)
+	UploadSupportRequestFile(w http.ResponseWriter, r *http.Request, number SupportRequestNumber, params UploadSupportRequestFileParams)
+	// DownloadSupportRequestFile Download an attachment or a support bundle of the request, audited
+	// (GET /support/requests/{number}/files/{fileId})
+	DownloadSupportRequestFile(w http.ResponseWriter, r *http.Request, number SupportRequestNumber, fileId string)
+	// ForwardSupportRequest Hand the request to the next level up ("weitergeben") or back down ("zurück an"), audited
+	// (POST /support/requests/{number}/forward)
+	ForwardSupportRequest(w http.ResponseWriter, r *http.Request, number SupportRequestNumber)
+	// AddSupportRequestMessage Answer, write an internal note or send a follow-up to the vendor, audited
+	// (POST /support/requests/{number}/messages)
+	AddSupportRequestMessage(w http.ResponseWriter, r *http.Request, number SupportRequestNumber)
+	// ReleaseSupportRequestMessage Pass an answer of the vendor on to the levels below and the person who asked, audited
+	// (POST /support/requests/{number}/messages/{messageId}/release)
+	ReleaseSupportRequestMessage(w http.ResponseWriter, r *http.Request, number SupportRequestNumber, messageId string)
+	// SetSupportRequestStatus Close a request ("Erledigt", "Hat sich erledigt") or open it again, audited
+	// (POST /support/requests/{number}/status)
+	SetSupportRequestStatus(w http.ResponseWriter, r *http.Request, number SupportRequestNumber)
+	// DownloadSupportVendorFile Download an attachment of a vendor answer (fetched from the shop on demand), audited
+	// (GET /support/requests/{number}/vendor-files/{attachmentId})
+	DownloadSupportVendorFile(w http.ResponseWriter, r *http.Request, number SupportRequestNumber, attachmentId int64)
 	// GetSupportStatus Status and diagnosis of the server for Hilfe & Support (versions, database, licence and update server, disk)
 	// (GET /support/status)
 	GetSupportStatus(w http.ResponseWriter, r *http.Request)
+	// GetVendorSupport Whether this installation may hand requests to the vendor (licence, offline) and how the shop is reached
+	// (GET /support/vendor)
+	GetVendorSupport(w http.ResponseWriter, r *http.Request)
 	// GetSystemHealth Health of the server and its dependencies
 	// (GET /system/health)
 	GetSystemHealth(w http.ResponseWriter, r *http.Request)
@@ -20479,9 +21503,87 @@ func (_ Unimplemented) PreviewSupportBundle(w http.ResponseWriter, r *http.Reque
 	w.WriteHeader(http.StatusNotImplemented)
 }
 
+// ListSupportRequests Support requests - the caller's own ("mine") or those waiting at the levels the caller administers ("inbox")
+// (GET /support/requests)
+func (_ Unimplemented) ListSupportRequests(w http.ResponseWriter, r *http.Request, params ListSupportRequestsParams) {
+	w.WriteHeader(http.StatusNotImplemented)
+}
+
+// CreateSupportRequest Ask for help; the request goes to the first level above the caller (Mandanten-Admin, Provider or Betreiber), audited
+// (POST /support/requests)
+func (_ Unimplemented) CreateSupportRequest(w http.ResponseWriter, r *http.Request) {
+	w.WriteHeader(http.StatusNotImplemented)
+}
+
+// GetSupportRoute Who helps the caller ("Wer hilft dir?") - the levels a new request travels through
+// (GET /support/requests/route)
+func (_ Unimplemented) GetSupportRoute(w http.ResponseWriter, r *http.Request) {
+	w.WriteHeader(http.StatusNotImplemented)
+}
+
+// GetSupportRequest One request with the messages the caller may read (internal notes only on their own level)
+// (GET /support/requests/{number})
+func (_ Unimplemented) GetSupportRequest(w http.ResponseWriter, r *http.Request, number SupportRequestNumber) {
+	w.WriteHeader(http.StatusNotImplemented)
+}
+
+// EscalateSupportRequest Hand the request to the vendor's support (operator with a paid licence only), audited
+// (POST /support/requests/{number}/escalate)
+func (_ Unimplemented) EscalateSupportRequest(w http.ResponseWriter, r *http.Request, number SupportRequestNumber) {
+	w.WriteHeader(http.StatusNotImplemented)
+}
+
+// UploadSupportRequestFile Attach a file (at most 10 MB, stored encrypted, deleted after 90 days), audited
+// (POST /support/requests/{number}/files)
+func (_ Unimplemented) UploadSupportRequestFile(w http.ResponseWriter, r *http.Request, number SupportRequestNumber, params UploadSupportRequestFileParams) {
+	w.WriteHeader(http.StatusNotImplemented)
+}
+
+// DownloadSupportRequestFile Download an attachment or a support bundle of the request, audited
+// (GET /support/requests/{number}/files/{fileId})
+func (_ Unimplemented) DownloadSupportRequestFile(w http.ResponseWriter, r *http.Request, number SupportRequestNumber, fileId string) {
+	w.WriteHeader(http.StatusNotImplemented)
+}
+
+// ForwardSupportRequest Hand the request to the next level up ("weitergeben") or back down ("zurück an"), audited
+// (POST /support/requests/{number}/forward)
+func (_ Unimplemented) ForwardSupportRequest(w http.ResponseWriter, r *http.Request, number SupportRequestNumber) {
+	w.WriteHeader(http.StatusNotImplemented)
+}
+
+// AddSupportRequestMessage Answer, write an internal note or send a follow-up to the vendor, audited
+// (POST /support/requests/{number}/messages)
+func (_ Unimplemented) AddSupportRequestMessage(w http.ResponseWriter, r *http.Request, number SupportRequestNumber) {
+	w.WriteHeader(http.StatusNotImplemented)
+}
+
+// ReleaseSupportRequestMessage Pass an answer of the vendor on to the levels below and the person who asked, audited
+// (POST /support/requests/{number}/messages/{messageId}/release)
+func (_ Unimplemented) ReleaseSupportRequestMessage(w http.ResponseWriter, r *http.Request, number SupportRequestNumber, messageId string) {
+	w.WriteHeader(http.StatusNotImplemented)
+}
+
+// SetSupportRequestStatus Close a request ("Erledigt", "Hat sich erledigt") or open it again, audited
+// (POST /support/requests/{number}/status)
+func (_ Unimplemented) SetSupportRequestStatus(w http.ResponseWriter, r *http.Request, number SupportRequestNumber) {
+	w.WriteHeader(http.StatusNotImplemented)
+}
+
+// DownloadSupportVendorFile Download an attachment of a vendor answer (fetched from the shop on demand), audited
+// (GET /support/requests/{number}/vendor-files/{attachmentId})
+func (_ Unimplemented) DownloadSupportVendorFile(w http.ResponseWriter, r *http.Request, number SupportRequestNumber, attachmentId int64) {
+	w.WriteHeader(http.StatusNotImplemented)
+}
+
 // GetSupportStatus Status and diagnosis of the server for Hilfe & Support (versions, database, licence and update server, disk)
 // (GET /support/status)
 func (_ Unimplemented) GetSupportStatus(w http.ResponseWriter, r *http.Request) {
+	w.WriteHeader(http.StatusNotImplemented)
+}
+
+// GetVendorSupport Whether this installation may hand requests to the vendor (licence, offline) and how the shop is reached
+// (GET /support/vendor)
+func (_ Unimplemented) GetVendorSupport(w http.ResponseWriter, r *http.Request) {
 	w.WriteHeader(http.StatusNotImplemented)
 }
 
@@ -31989,11 +33091,376 @@ func (siw *ServerInterfaceWrapper) PreviewSupportBundle(w http.ResponseWriter, r
 	handler.ServeHTTP(w, r)
 }
 
+// ListSupportRequests operation middleware
+func (siw *ServerInterfaceWrapper) ListSupportRequests(w http.ResponseWriter, r *http.Request) {
+
+	var err error
+	_ = err
+
+	// Parameter object where we will unmarshal all parameters from the context
+	var params ListSupportRequestsParams
+
+	// ------------- Optional query parameter "scope" -------------
+
+	err = runtime.BindQueryParameterWithOptions("form", true, false, "scope", r.URL.Query(), &params.Scope, runtime.BindQueryParameterOptions{Type: "string", Format: ""})
+	if err != nil {
+		var requiredError *runtime.RequiredParameterError
+		if errors.As(err, &requiredError) {
+			siw.ErrorHandlerFunc(w, r, &RequiredParamError{ParamName: "scope"})
+		} else {
+			siw.ErrorHandlerFunc(w, r, &InvalidParamFormatError{ParamName: "scope", Err: err})
+		}
+		return
+	}
+
+	handler := http.Handler(http.HandlerFunc(func(w http.ResponseWriter, r *http.Request) {
+		siw.Handler.ListSupportRequests(w, r, params)
+	}))
+
+	for _, middleware := range siw.HandlerMiddlewares {
+		handler = middleware(handler)
+	}
+
+	handler.ServeHTTP(w, r)
+}
+
+// CreateSupportRequest operation middleware
+func (siw *ServerInterfaceWrapper) CreateSupportRequest(w http.ResponseWriter, r *http.Request) {
+
+	handler := http.Handler(http.HandlerFunc(func(w http.ResponseWriter, r *http.Request) {
+		siw.Handler.CreateSupportRequest(w, r)
+	}))
+
+	for _, middleware := range siw.HandlerMiddlewares {
+		handler = middleware(handler)
+	}
+
+	handler.ServeHTTP(w, r)
+}
+
+// GetSupportRoute operation middleware
+func (siw *ServerInterfaceWrapper) GetSupportRoute(w http.ResponseWriter, r *http.Request) {
+
+	handler := http.Handler(http.HandlerFunc(func(w http.ResponseWriter, r *http.Request) {
+		siw.Handler.GetSupportRoute(w, r)
+	}))
+
+	for _, middleware := range siw.HandlerMiddlewares {
+		handler = middleware(handler)
+	}
+
+	handler.ServeHTTP(w, r)
+}
+
+// GetSupportRequest operation middleware
+func (siw *ServerInterfaceWrapper) GetSupportRequest(w http.ResponseWriter, r *http.Request) {
+
+	var err error
+	_ = err
+
+	// ------------- Path parameter "number" -------------
+	var number SupportRequestNumber
+
+	err = runtime.BindStyledParameterWithOptions("simple", "number", chi.URLParam(r, "number"), &number, runtime.BindStyledParameterOptions{ParamLocation: runtime.ParamLocationPath, Explode: false, Required: true, Type: "string", Format: "", ValueIsUnescaped: r.URL.RawPath == ""})
+	if err != nil {
+		siw.ErrorHandlerFunc(w, r, &InvalidParamFormatError{ParamName: "number", Err: err})
+		return
+	}
+
+	handler := http.Handler(http.HandlerFunc(func(w http.ResponseWriter, r *http.Request) {
+		siw.Handler.GetSupportRequest(w, r, number)
+	}))
+
+	for _, middleware := range siw.HandlerMiddlewares {
+		handler = middleware(handler)
+	}
+
+	handler.ServeHTTP(w, r)
+}
+
+// EscalateSupportRequest operation middleware
+func (siw *ServerInterfaceWrapper) EscalateSupportRequest(w http.ResponseWriter, r *http.Request) {
+
+	var err error
+	_ = err
+
+	// ------------- Path parameter "number" -------------
+	var number SupportRequestNumber
+
+	err = runtime.BindStyledParameterWithOptions("simple", "number", chi.URLParam(r, "number"), &number, runtime.BindStyledParameterOptions{ParamLocation: runtime.ParamLocationPath, Explode: false, Required: true, Type: "string", Format: "", ValueIsUnescaped: r.URL.RawPath == ""})
+	if err != nil {
+		siw.ErrorHandlerFunc(w, r, &InvalidParamFormatError{ParamName: "number", Err: err})
+		return
+	}
+
+	handler := http.Handler(http.HandlerFunc(func(w http.ResponseWriter, r *http.Request) {
+		siw.Handler.EscalateSupportRequest(w, r, number)
+	}))
+
+	for _, middleware := range siw.HandlerMiddlewares {
+		handler = middleware(handler)
+	}
+
+	handler.ServeHTTP(w, r)
+}
+
+// UploadSupportRequestFile operation middleware
+func (siw *ServerInterfaceWrapper) UploadSupportRequestFile(w http.ResponseWriter, r *http.Request) {
+
+	var err error
+	_ = err
+
+	// ------------- Path parameter "number" -------------
+	var number SupportRequestNumber
+
+	err = runtime.BindStyledParameterWithOptions("simple", "number", chi.URLParam(r, "number"), &number, runtime.BindStyledParameterOptions{ParamLocation: runtime.ParamLocationPath, Explode: false, Required: true, Type: "string", Format: "", ValueIsUnescaped: r.URL.RawPath == ""})
+	if err != nil {
+		siw.ErrorHandlerFunc(w, r, &InvalidParamFormatError{ParamName: "number", Err: err})
+		return
+	}
+
+	// Parameter object where we will unmarshal all parameters from the context
+	var params UploadSupportRequestFileParams
+
+	// ------------- Required query parameter "name" -------------
+
+	err = runtime.BindQueryParameterWithOptions("form", true, true, "name", r.URL.Query(), &params.Name, runtime.BindQueryParameterOptions{Type: "string", Format: ""})
+	if err != nil {
+		var requiredError *runtime.RequiredParameterError
+		if errors.As(err, &requiredError) {
+			siw.ErrorHandlerFunc(w, r, &RequiredParamError{ParamName: "name"})
+		} else {
+			siw.ErrorHandlerFunc(w, r, &InvalidParamFormatError{ParamName: "name", Err: err})
+		}
+		return
+	}
+
+	// ------------- Optional query parameter "messageId" -------------
+
+	err = runtime.BindQueryParameterWithOptions("form", true, false, "messageId", r.URL.Query(), &params.MessageId, runtime.BindQueryParameterOptions{Type: "string", Format: ""})
+	if err != nil {
+		var requiredError *runtime.RequiredParameterError
+		if errors.As(err, &requiredError) {
+			siw.ErrorHandlerFunc(w, r, &RequiredParamError{ParamName: "messageId"})
+		} else {
+			siw.ErrorHandlerFunc(w, r, &InvalidParamFormatError{ParamName: "messageId", Err: err})
+		}
+		return
+	}
+
+	handler := http.Handler(http.HandlerFunc(func(w http.ResponseWriter, r *http.Request) {
+		siw.Handler.UploadSupportRequestFile(w, r, number, params)
+	}))
+
+	for _, middleware := range siw.HandlerMiddlewares {
+		handler = middleware(handler)
+	}
+
+	handler.ServeHTTP(w, r)
+}
+
+// DownloadSupportRequestFile operation middleware
+func (siw *ServerInterfaceWrapper) DownloadSupportRequestFile(w http.ResponseWriter, r *http.Request) {
+
+	var err error
+	_ = err
+
+	// ------------- Path parameter "number" -------------
+	var number SupportRequestNumber
+
+	err = runtime.BindStyledParameterWithOptions("simple", "number", chi.URLParam(r, "number"), &number, runtime.BindStyledParameterOptions{ParamLocation: runtime.ParamLocationPath, Explode: false, Required: true, Type: "string", Format: "", ValueIsUnescaped: r.URL.RawPath == ""})
+	if err != nil {
+		siw.ErrorHandlerFunc(w, r, &InvalidParamFormatError{ParamName: "number", Err: err})
+		return
+	}
+
+	// ------------- Path parameter "fileId" -------------
+	var fileId string
+
+	err = runtime.BindStyledParameterWithOptions("simple", "fileId", chi.URLParam(r, "fileId"), &fileId, runtime.BindStyledParameterOptions{ParamLocation: runtime.ParamLocationPath, Explode: false, Required: true, Type: "string", Format: "", ValueIsUnescaped: r.URL.RawPath == ""})
+	if err != nil {
+		siw.ErrorHandlerFunc(w, r, &InvalidParamFormatError{ParamName: "fileId", Err: err})
+		return
+	}
+
+	handler := http.Handler(http.HandlerFunc(func(w http.ResponseWriter, r *http.Request) {
+		siw.Handler.DownloadSupportRequestFile(w, r, number, fileId)
+	}))
+
+	for _, middleware := range siw.HandlerMiddlewares {
+		handler = middleware(handler)
+	}
+
+	handler.ServeHTTP(w, r)
+}
+
+// ForwardSupportRequest operation middleware
+func (siw *ServerInterfaceWrapper) ForwardSupportRequest(w http.ResponseWriter, r *http.Request) {
+
+	var err error
+	_ = err
+
+	// ------------- Path parameter "number" -------------
+	var number SupportRequestNumber
+
+	err = runtime.BindStyledParameterWithOptions("simple", "number", chi.URLParam(r, "number"), &number, runtime.BindStyledParameterOptions{ParamLocation: runtime.ParamLocationPath, Explode: false, Required: true, Type: "string", Format: "", ValueIsUnescaped: r.URL.RawPath == ""})
+	if err != nil {
+		siw.ErrorHandlerFunc(w, r, &InvalidParamFormatError{ParamName: "number", Err: err})
+		return
+	}
+
+	handler := http.Handler(http.HandlerFunc(func(w http.ResponseWriter, r *http.Request) {
+		siw.Handler.ForwardSupportRequest(w, r, number)
+	}))
+
+	for _, middleware := range siw.HandlerMiddlewares {
+		handler = middleware(handler)
+	}
+
+	handler.ServeHTTP(w, r)
+}
+
+// AddSupportRequestMessage operation middleware
+func (siw *ServerInterfaceWrapper) AddSupportRequestMessage(w http.ResponseWriter, r *http.Request) {
+
+	var err error
+	_ = err
+
+	// ------------- Path parameter "number" -------------
+	var number SupportRequestNumber
+
+	err = runtime.BindStyledParameterWithOptions("simple", "number", chi.URLParam(r, "number"), &number, runtime.BindStyledParameterOptions{ParamLocation: runtime.ParamLocationPath, Explode: false, Required: true, Type: "string", Format: "", ValueIsUnescaped: r.URL.RawPath == ""})
+	if err != nil {
+		siw.ErrorHandlerFunc(w, r, &InvalidParamFormatError{ParamName: "number", Err: err})
+		return
+	}
+
+	handler := http.Handler(http.HandlerFunc(func(w http.ResponseWriter, r *http.Request) {
+		siw.Handler.AddSupportRequestMessage(w, r, number)
+	}))
+
+	for _, middleware := range siw.HandlerMiddlewares {
+		handler = middleware(handler)
+	}
+
+	handler.ServeHTTP(w, r)
+}
+
+// ReleaseSupportRequestMessage operation middleware
+func (siw *ServerInterfaceWrapper) ReleaseSupportRequestMessage(w http.ResponseWriter, r *http.Request) {
+
+	var err error
+	_ = err
+
+	// ------------- Path parameter "number" -------------
+	var number SupportRequestNumber
+
+	err = runtime.BindStyledParameterWithOptions("simple", "number", chi.URLParam(r, "number"), &number, runtime.BindStyledParameterOptions{ParamLocation: runtime.ParamLocationPath, Explode: false, Required: true, Type: "string", Format: "", ValueIsUnescaped: r.URL.RawPath == ""})
+	if err != nil {
+		siw.ErrorHandlerFunc(w, r, &InvalidParamFormatError{ParamName: "number", Err: err})
+		return
+	}
+
+	// ------------- Path parameter "messageId" -------------
+	var messageId string
+
+	err = runtime.BindStyledParameterWithOptions("simple", "messageId", chi.URLParam(r, "messageId"), &messageId, runtime.BindStyledParameterOptions{ParamLocation: runtime.ParamLocationPath, Explode: false, Required: true, Type: "string", Format: "", ValueIsUnescaped: r.URL.RawPath == ""})
+	if err != nil {
+		siw.ErrorHandlerFunc(w, r, &InvalidParamFormatError{ParamName: "messageId", Err: err})
+		return
+	}
+
+	handler := http.Handler(http.HandlerFunc(func(w http.ResponseWriter, r *http.Request) {
+		siw.Handler.ReleaseSupportRequestMessage(w, r, number, messageId)
+	}))
+
+	for _, middleware := range siw.HandlerMiddlewares {
+		handler = middleware(handler)
+	}
+
+	handler.ServeHTTP(w, r)
+}
+
+// SetSupportRequestStatus operation middleware
+func (siw *ServerInterfaceWrapper) SetSupportRequestStatus(w http.ResponseWriter, r *http.Request) {
+
+	var err error
+	_ = err
+
+	// ------------- Path parameter "number" -------------
+	var number SupportRequestNumber
+
+	err = runtime.BindStyledParameterWithOptions("simple", "number", chi.URLParam(r, "number"), &number, runtime.BindStyledParameterOptions{ParamLocation: runtime.ParamLocationPath, Explode: false, Required: true, Type: "string", Format: "", ValueIsUnescaped: r.URL.RawPath == ""})
+	if err != nil {
+		siw.ErrorHandlerFunc(w, r, &InvalidParamFormatError{ParamName: "number", Err: err})
+		return
+	}
+
+	handler := http.Handler(http.HandlerFunc(func(w http.ResponseWriter, r *http.Request) {
+		siw.Handler.SetSupportRequestStatus(w, r, number)
+	}))
+
+	for _, middleware := range siw.HandlerMiddlewares {
+		handler = middleware(handler)
+	}
+
+	handler.ServeHTTP(w, r)
+}
+
+// DownloadSupportVendorFile operation middleware
+func (siw *ServerInterfaceWrapper) DownloadSupportVendorFile(w http.ResponseWriter, r *http.Request) {
+
+	var err error
+	_ = err
+
+	// ------------- Path parameter "number" -------------
+	var number SupportRequestNumber
+
+	err = runtime.BindStyledParameterWithOptions("simple", "number", chi.URLParam(r, "number"), &number, runtime.BindStyledParameterOptions{ParamLocation: runtime.ParamLocationPath, Explode: false, Required: true, Type: "string", Format: "", ValueIsUnescaped: r.URL.RawPath == ""})
+	if err != nil {
+		siw.ErrorHandlerFunc(w, r, &InvalidParamFormatError{ParamName: "number", Err: err})
+		return
+	}
+
+	// ------------- Path parameter "attachmentId" -------------
+	var attachmentId int64
+
+	err = runtime.BindStyledParameterWithOptions("simple", "attachmentId", chi.URLParam(r, "attachmentId"), &attachmentId, runtime.BindStyledParameterOptions{ParamLocation: runtime.ParamLocationPath, Explode: false, Required: true, Type: "integer", Format: "int64", ValueIsUnescaped: r.URL.RawPath == ""})
+	if err != nil {
+		siw.ErrorHandlerFunc(w, r, &InvalidParamFormatError{ParamName: "attachmentId", Err: err})
+		return
+	}
+
+	handler := http.Handler(http.HandlerFunc(func(w http.ResponseWriter, r *http.Request) {
+		siw.Handler.DownloadSupportVendorFile(w, r, number, attachmentId)
+	}))
+
+	for _, middleware := range siw.HandlerMiddlewares {
+		handler = middleware(handler)
+	}
+
+	handler.ServeHTTP(w, r)
+}
+
 // GetSupportStatus operation middleware
 func (siw *ServerInterfaceWrapper) GetSupportStatus(w http.ResponseWriter, r *http.Request) {
 
 	handler := http.Handler(http.HandlerFunc(func(w http.ResponseWriter, r *http.Request) {
 		siw.Handler.GetSupportStatus(w, r)
+	}))
+
+	for _, middleware := range siw.HandlerMiddlewares {
+		handler = middleware(handler)
+	}
+
+	handler.ServeHTTP(w, r)
+}
+
+// GetVendorSupport operation middleware
+func (siw *ServerInterfaceWrapper) GetVendorSupport(w http.ResponseWriter, r *http.Request) {
+
+	handler := http.Handler(http.HandlerFunc(func(w http.ResponseWriter, r *http.Request) {
+		siw.Handler.GetVendorSupport(w, r)
 	}))
 
 	for _, middleware := range siw.HandlerMiddlewares {
@@ -34721,6 +36188,45 @@ func HandlerWithOptions(si ServerInterface, options ChiServerOptions) http.Handl
 	})
 	r.Group(func(r chi.Router) {
 		r.Post(options.BaseURL+"/view-sessions/current/note", wrapper.SendVendorNote)
+	})
+	r.Group(func(r chi.Router) {
+		r.Get(options.BaseURL+"/support/requests", wrapper.ListSupportRequests)
+	})
+	r.Group(func(r chi.Router) {
+		r.Post(options.BaseURL+"/support/requests", wrapper.CreateSupportRequest)
+	})
+	r.Group(func(r chi.Router) {
+		r.Get(options.BaseURL+"/support/requests/route", wrapper.GetSupportRoute)
+	})
+	r.Group(func(r chi.Router) {
+		r.Get(options.BaseURL+"/support/requests/{number}", wrapper.GetSupportRequest)
+	})
+	r.Group(func(r chi.Router) {
+		r.Post(options.BaseURL+"/support/requests/{number}/messages", wrapper.AddSupportRequestMessage)
+	})
+	r.Group(func(r chi.Router) {
+		r.Post(options.BaseURL+"/support/requests/{number}/files", wrapper.UploadSupportRequestFile)
+	})
+	r.Group(func(r chi.Router) {
+		r.Get(options.BaseURL+"/support/requests/{number}/files/{fileId}", wrapper.DownloadSupportRequestFile)
+	})
+	r.Group(func(r chi.Router) {
+		r.Post(options.BaseURL+"/support/requests/{number}/forward", wrapper.ForwardSupportRequest)
+	})
+	r.Group(func(r chi.Router) {
+		r.Post(options.BaseURL+"/support/requests/{number}/escalate", wrapper.EscalateSupportRequest)
+	})
+	r.Group(func(r chi.Router) {
+		r.Post(options.BaseURL+"/support/requests/{number}/status", wrapper.SetSupportRequestStatus)
+	})
+	r.Group(func(r chi.Router) {
+		r.Post(options.BaseURL+"/support/requests/{number}/messages/{messageId}/release", wrapper.ReleaseSupportRequestMessage)
+	})
+	r.Group(func(r chi.Router) {
+		r.Get(options.BaseURL+"/support/requests/{number}/vendor-files/{attachmentId}", wrapper.DownloadSupportVendorFile)
+	})
+	r.Group(func(r chi.Router) {
+		r.Get(options.BaseURL+"/support/vendor", wrapper.GetVendorSupport)
 	})
 
 	return r
@@ -43759,6 +45265,318 @@ func (response PreviewSupportBundle200JSONResponse) VisitPreviewSupportBundleRes
 	return err
 }
 
+type ListSupportRequestsRequestObject struct {
+	Params ListSupportRequestsParams
+}
+
+type ListSupportRequestsResponseObject interface {
+	VisitListSupportRequestsResponse(w http.ResponseWriter) error
+}
+
+type ListSupportRequests200JSONResponse []SupportRequestSummary
+
+func (response ListSupportRequests200JSONResponse) VisitListSupportRequestsResponse(w http.ResponseWriter) error {
+
+	var buf bytes.Buffer
+	if err := runtime.JSONMarshalWrite(&buf, response); err != nil {
+		return err
+	}
+	w.Header().Set("Content-Type", "application/json")
+	w.WriteHeader(200)
+	_, err := buf.WriteTo(w)
+	return err
+}
+
+type CreateSupportRequestRequestObject struct {
+	Body *CreateSupportRequestJSONRequestBody
+}
+
+type CreateSupportRequestResponseObject interface {
+	VisitCreateSupportRequestResponse(w http.ResponseWriter) error
+}
+
+type CreateSupportRequest201JSONResponse SupportRequest
+
+func (response CreateSupportRequest201JSONResponse) VisitCreateSupportRequestResponse(w http.ResponseWriter) error {
+
+	var buf bytes.Buffer
+	if err := runtime.JSONMarshalWrite(&buf, response); err != nil {
+		return err
+	}
+	w.Header().Set("Content-Type", "application/json")
+	w.WriteHeader(201)
+	_, err := buf.WriteTo(w)
+	return err
+}
+
+type GetSupportRouteRequestObject struct {
+}
+
+type GetSupportRouteResponseObject interface {
+	VisitGetSupportRouteResponse(w http.ResponseWriter) error
+}
+
+type GetSupportRoute200JSONResponse SupportRoute
+
+func (response GetSupportRoute200JSONResponse) VisitGetSupportRouteResponse(w http.ResponseWriter) error {
+
+	var buf bytes.Buffer
+	if err := runtime.JSONMarshalWrite(&buf, response); err != nil {
+		return err
+	}
+	w.Header().Set("Content-Type", "application/json")
+	w.WriteHeader(200)
+	_, err := buf.WriteTo(w)
+	return err
+}
+
+type GetSupportRequestRequestObject struct {
+	Number SupportRequestNumber `json:"number"`
+}
+
+type GetSupportRequestResponseObject interface {
+	VisitGetSupportRequestResponse(w http.ResponseWriter) error
+}
+
+type GetSupportRequest200JSONResponse SupportRequest
+
+func (response GetSupportRequest200JSONResponse) VisitGetSupportRequestResponse(w http.ResponseWriter) error {
+
+	var buf bytes.Buffer
+	if err := runtime.JSONMarshalWrite(&buf, response); err != nil {
+		return err
+	}
+	w.Header().Set("Content-Type", "application/json")
+	w.WriteHeader(200)
+	_, err := buf.WriteTo(w)
+	return err
+}
+
+type EscalateSupportRequestRequestObject struct {
+	Number SupportRequestNumber `json:"number"`
+	Body   *EscalateSupportRequestJSONRequestBody
+}
+
+type EscalateSupportRequestResponseObject interface {
+	VisitEscalateSupportRequestResponse(w http.ResponseWriter) error
+}
+
+type EscalateSupportRequest200JSONResponse SupportRequest
+
+func (response EscalateSupportRequest200JSONResponse) VisitEscalateSupportRequestResponse(w http.ResponseWriter) error {
+
+	var buf bytes.Buffer
+	if err := runtime.JSONMarshalWrite(&buf, response); err != nil {
+		return err
+	}
+	w.Header().Set("Content-Type", "application/json")
+	w.WriteHeader(200)
+	_, err := buf.WriteTo(w)
+	return err
+}
+
+type UploadSupportRequestFileRequestObject struct {
+	Number SupportRequestNumber `json:"number"`
+	Params UploadSupportRequestFileParams
+	Body   io.Reader
+}
+
+type UploadSupportRequestFileResponseObject interface {
+	VisitUploadSupportRequestFileResponse(w http.ResponseWriter) error
+}
+
+type UploadSupportRequestFile201JSONResponse SupportRequestFile
+
+func (response UploadSupportRequestFile201JSONResponse) VisitUploadSupportRequestFileResponse(w http.ResponseWriter) error {
+
+	var buf bytes.Buffer
+	if err := runtime.JSONMarshalWrite(&buf, response); err != nil {
+		return err
+	}
+	w.Header().Set("Content-Type", "application/json")
+	w.WriteHeader(201)
+	_, err := buf.WriteTo(w)
+	return err
+}
+
+type DownloadSupportRequestFileRequestObject struct {
+	Number SupportRequestNumber `json:"number"`
+	FileId string               `json:"fileId"`
+}
+
+type DownloadSupportRequestFileResponseObject interface {
+	VisitDownloadSupportRequestFileResponse(w http.ResponseWriter) error
+}
+
+type DownloadSupportRequestFile200ResponseHeaders struct {
+	ContentDisposition *string
+}
+
+type DownloadSupportRequestFile200ApplicationoctetStreamResponse struct {
+	Body          io.Reader
+	Headers       DownloadSupportRequestFile200ResponseHeaders
+	ContentLength int64
+}
+
+func (response DownloadSupportRequestFile200ApplicationoctetStreamResponse) VisitDownloadSupportRequestFileResponse(w http.ResponseWriter) error {
+
+	w.Header().Set("Content-Type", "application/octet-stream")
+	if response.ContentLength != 0 {
+		w.Header().Set("Content-Length", fmt.Sprint(response.ContentLength))
+	}
+	if response.Headers.ContentDisposition != nil {
+		{
+			v, err := runtime.StyleParamWithOptions("simple", false, "Content-Disposition", *response.Headers.ContentDisposition, runtime.StyleParamOptions{ParamLocation: runtime.ParamLocationHeader, Type: "string", Format: ""})
+			if err != nil {
+				return fmt.Errorf("error styling response header Content-Disposition: %w", err)
+			}
+			w.Header().Set("Content-Disposition", v)
+		}
+	}
+	w.WriteHeader(200)
+
+	if closer, ok := response.Body.(io.ReadCloser); ok {
+		defer closer.Close()
+	}
+	_, err := io.Copy(w, response.Body)
+	return err
+}
+
+type ForwardSupportRequestRequestObject struct {
+	Number SupportRequestNumber `json:"number"`
+	Body   *ForwardSupportRequestJSONRequestBody
+}
+
+type ForwardSupportRequestResponseObject interface {
+	VisitForwardSupportRequestResponse(w http.ResponseWriter) error
+}
+
+type ForwardSupportRequest200JSONResponse SupportRequest
+
+func (response ForwardSupportRequest200JSONResponse) VisitForwardSupportRequestResponse(w http.ResponseWriter) error {
+
+	var buf bytes.Buffer
+	if err := runtime.JSONMarshalWrite(&buf, response); err != nil {
+		return err
+	}
+	w.Header().Set("Content-Type", "application/json")
+	w.WriteHeader(200)
+	_, err := buf.WriteTo(w)
+	return err
+}
+
+type AddSupportRequestMessageRequestObject struct {
+	Number SupportRequestNumber `json:"number"`
+	Body   *AddSupportRequestMessageJSONRequestBody
+}
+
+type AddSupportRequestMessageResponseObject interface {
+	VisitAddSupportRequestMessageResponse(w http.ResponseWriter) error
+}
+
+type AddSupportRequestMessage200JSONResponse SupportRequest
+
+func (response AddSupportRequestMessage200JSONResponse) VisitAddSupportRequestMessageResponse(w http.ResponseWriter) error {
+
+	var buf bytes.Buffer
+	if err := runtime.JSONMarshalWrite(&buf, response); err != nil {
+		return err
+	}
+	w.Header().Set("Content-Type", "application/json")
+	w.WriteHeader(200)
+	_, err := buf.WriteTo(w)
+	return err
+}
+
+type ReleaseSupportRequestMessageRequestObject struct {
+	Number    SupportRequestNumber `json:"number"`
+	MessageId string               `json:"messageId"`
+}
+
+type ReleaseSupportRequestMessageResponseObject interface {
+	VisitReleaseSupportRequestMessageResponse(w http.ResponseWriter) error
+}
+
+type ReleaseSupportRequestMessage200JSONResponse SupportRequest
+
+func (response ReleaseSupportRequestMessage200JSONResponse) VisitReleaseSupportRequestMessageResponse(w http.ResponseWriter) error {
+
+	var buf bytes.Buffer
+	if err := runtime.JSONMarshalWrite(&buf, response); err != nil {
+		return err
+	}
+	w.Header().Set("Content-Type", "application/json")
+	w.WriteHeader(200)
+	_, err := buf.WriteTo(w)
+	return err
+}
+
+type SetSupportRequestStatusRequestObject struct {
+	Number SupportRequestNumber `json:"number"`
+	Body   *SetSupportRequestStatusJSONRequestBody
+}
+
+type SetSupportRequestStatusResponseObject interface {
+	VisitSetSupportRequestStatusResponse(w http.ResponseWriter) error
+}
+
+type SetSupportRequestStatus200JSONResponse SupportRequestSummary
+
+func (response SetSupportRequestStatus200JSONResponse) VisitSetSupportRequestStatusResponse(w http.ResponseWriter) error {
+
+	var buf bytes.Buffer
+	if err := runtime.JSONMarshalWrite(&buf, response); err != nil {
+		return err
+	}
+	w.Header().Set("Content-Type", "application/json")
+	w.WriteHeader(200)
+	_, err := buf.WriteTo(w)
+	return err
+}
+
+type DownloadSupportVendorFileRequestObject struct {
+	Number       SupportRequestNumber `json:"number"`
+	AttachmentId int64                `json:"attachmentId"`
+}
+
+type DownloadSupportVendorFileResponseObject interface {
+	VisitDownloadSupportVendorFileResponse(w http.ResponseWriter) error
+}
+
+type DownloadSupportVendorFile200ResponseHeaders struct {
+	ContentDisposition *string
+}
+
+type DownloadSupportVendorFile200ApplicationoctetStreamResponse struct {
+	Body          io.Reader
+	Headers       DownloadSupportVendorFile200ResponseHeaders
+	ContentLength int64
+}
+
+func (response DownloadSupportVendorFile200ApplicationoctetStreamResponse) VisitDownloadSupportVendorFileResponse(w http.ResponseWriter) error {
+
+	w.Header().Set("Content-Type", "application/octet-stream")
+	if response.ContentLength != 0 {
+		w.Header().Set("Content-Length", fmt.Sprint(response.ContentLength))
+	}
+	if response.Headers.ContentDisposition != nil {
+		{
+			v, err := runtime.StyleParamWithOptions("simple", false, "Content-Disposition", *response.Headers.ContentDisposition, runtime.StyleParamOptions{ParamLocation: runtime.ParamLocationHeader, Type: "string", Format: ""})
+			if err != nil {
+				return fmt.Errorf("error styling response header Content-Disposition: %w", err)
+			}
+			w.Header().Set("Content-Disposition", v)
+		}
+	}
+	w.WriteHeader(200)
+
+	if closer, ok := response.Body.(io.ReadCloser); ok {
+		defer closer.Close()
+	}
+	_, err := io.Copy(w, response.Body)
+	return err
+}
+
 type GetSupportStatusRequestObject struct {
 }
 
@@ -43769,6 +45587,27 @@ type GetSupportStatusResponseObject interface {
 type GetSupportStatus200JSONResponse SupportStatus
 
 func (response GetSupportStatus200JSONResponse) VisitGetSupportStatusResponse(w http.ResponseWriter) error {
+
+	var buf bytes.Buffer
+	if err := runtime.JSONMarshalWrite(&buf, response); err != nil {
+		return err
+	}
+	w.Header().Set("Content-Type", "application/json")
+	w.WriteHeader(200)
+	_, err := buf.WriteTo(w)
+	return err
+}
+
+type GetVendorSupportRequestObject struct {
+}
+
+type GetVendorSupportResponseObject interface {
+	VisitGetVendorSupportResponse(w http.ResponseWriter) error
+}
+
+type GetVendorSupport200JSONResponse VendorSupport
+
+func (response GetVendorSupport200JSONResponse) VisitGetVendorSupportResponse(w http.ResponseWriter) error {
 
 	var buf bytes.Buffer
 	if err := runtime.JSONMarshalWrite(&buf, response); err != nil {
@@ -46237,9 +48076,48 @@ type StrictServerInterface interface {
 	// PreviewSupportBundle Contents of the support bundle as it would be downloaded, to look at before sending it
 	// (POST /support/bundle/preview)
 	PreviewSupportBundle(ctx context.Context, request PreviewSupportBundleRequestObject) (PreviewSupportBundleResponseObject, error)
+	// ListSupportRequests Support requests - the caller's own ("mine") or those waiting at the levels the caller administers ("inbox")
+	// (GET /support/requests)
+	ListSupportRequests(ctx context.Context, request ListSupportRequestsRequestObject) (ListSupportRequestsResponseObject, error)
+	// CreateSupportRequest Ask for help; the request goes to the first level above the caller (Mandanten-Admin, Provider or Betreiber), audited
+	// (POST /support/requests)
+	CreateSupportRequest(ctx context.Context, request CreateSupportRequestRequestObject) (CreateSupportRequestResponseObject, error)
+	// GetSupportRoute Who helps the caller ("Wer hilft dir?") - the levels a new request travels through
+	// (GET /support/requests/route)
+	GetSupportRoute(ctx context.Context, request GetSupportRouteRequestObject) (GetSupportRouteResponseObject, error)
+	// GetSupportRequest One request with the messages the caller may read (internal notes only on their own level)
+	// (GET /support/requests/{number})
+	GetSupportRequest(ctx context.Context, request GetSupportRequestRequestObject) (GetSupportRequestResponseObject, error)
+	// EscalateSupportRequest Hand the request to the vendor's support (operator with a paid licence only), audited
+	// (POST /support/requests/{number}/escalate)
+	EscalateSupportRequest(ctx context.Context, request EscalateSupportRequestRequestObject) (EscalateSupportRequestResponseObject, error)
+	// UploadSupportRequestFile Attach a file (at most 10 MB, stored encrypted, deleted after 90 days), audited
+	// (POST /support/requests/{number}/files)
+	UploadSupportRequestFile(ctx context.Context, request UploadSupportRequestFileRequestObject) (UploadSupportRequestFileResponseObject, error)
+	// DownloadSupportRequestFile Download an attachment or a support bundle of the request, audited
+	// (GET /support/requests/{number}/files/{fileId})
+	DownloadSupportRequestFile(ctx context.Context, request DownloadSupportRequestFileRequestObject) (DownloadSupportRequestFileResponseObject, error)
+	// ForwardSupportRequest Hand the request to the next level up ("weitergeben") or back down ("zurück an"), audited
+	// (POST /support/requests/{number}/forward)
+	ForwardSupportRequest(ctx context.Context, request ForwardSupportRequestRequestObject) (ForwardSupportRequestResponseObject, error)
+	// AddSupportRequestMessage Answer, write an internal note or send a follow-up to the vendor, audited
+	// (POST /support/requests/{number}/messages)
+	AddSupportRequestMessage(ctx context.Context, request AddSupportRequestMessageRequestObject) (AddSupportRequestMessageResponseObject, error)
+	// ReleaseSupportRequestMessage Pass an answer of the vendor on to the levels below and the person who asked, audited
+	// (POST /support/requests/{number}/messages/{messageId}/release)
+	ReleaseSupportRequestMessage(ctx context.Context, request ReleaseSupportRequestMessageRequestObject) (ReleaseSupportRequestMessageResponseObject, error)
+	// SetSupportRequestStatus Close a request ("Erledigt", "Hat sich erledigt") or open it again, audited
+	// (POST /support/requests/{number}/status)
+	SetSupportRequestStatus(ctx context.Context, request SetSupportRequestStatusRequestObject) (SetSupportRequestStatusResponseObject, error)
+	// DownloadSupportVendorFile Download an attachment of a vendor answer (fetched from the shop on demand), audited
+	// (GET /support/requests/{number}/vendor-files/{attachmentId})
+	DownloadSupportVendorFile(ctx context.Context, request DownloadSupportVendorFileRequestObject) (DownloadSupportVendorFileResponseObject, error)
 	// GetSupportStatus Status and diagnosis of the server for Hilfe & Support (versions, database, licence and update server, disk)
 	// (GET /support/status)
 	GetSupportStatus(ctx context.Context, request GetSupportStatusRequestObject) (GetSupportStatusResponseObject, error)
+	// GetVendorSupport Whether this installation may hand requests to the vendor (licence, offline) and how the shop is reached
+	// (GET /support/vendor)
+	GetVendorSupport(ctx context.Context, request GetVendorSupportRequestObject) (GetVendorSupportResponseObject, error)
 	// GetSystemHealth Health of the server and its dependencies
 	// (GET /system/health)
 	GetSystemHealth(ctx context.Context, request GetSystemHealthRequestObject) (GetSystemHealthResponseObject, error)
@@ -58385,6 +60263,355 @@ func (sh *strictHandler) PreviewSupportBundle(w http.ResponseWriter, r *http.Req
 	}
 }
 
+// ListSupportRequests operation middleware
+func (sh *strictHandler) ListSupportRequests(w http.ResponseWriter, r *http.Request, params ListSupportRequestsParams) {
+	var request ListSupportRequestsRequestObject
+
+	request.Params = params
+
+	handler := func(ctx context.Context, w http.ResponseWriter, r *http.Request, request any) (any, error) {
+		return sh.ssi.ListSupportRequests(ctx, request.(ListSupportRequestsRequestObject))
+	}
+	for _, middleware := range sh.middlewares {
+		handler = middleware(handler, "ListSupportRequests")
+	}
+
+	response, err := handler(r.Context(), w, r, request)
+
+	if err != nil {
+		sh.options.ResponseErrorHandlerFunc(w, r, err)
+	} else if validResponse, ok := response.(ListSupportRequestsResponseObject); ok {
+		if err := validResponse.VisitListSupportRequestsResponse(w); err != nil {
+			sh.options.ResponseErrorHandlerFunc(w, r, err)
+		}
+	} else if response != nil {
+		sh.options.ResponseErrorHandlerFunc(w, r, fmt.Errorf("unexpected response type: %T", response))
+	}
+}
+
+// CreateSupportRequest operation middleware
+func (sh *strictHandler) CreateSupportRequest(w http.ResponseWriter, r *http.Request) {
+	var request CreateSupportRequestRequestObject
+
+	var body CreateSupportRequestJSONRequestBody
+	if err := runtime.BindJSONBody(r, &body); err != nil {
+		sh.options.RequestErrorHandlerFunc(w, r, fmt.Errorf("can't decode JSON body: %w", err))
+		return
+	}
+	request.Body = &body
+
+	handler := func(ctx context.Context, w http.ResponseWriter, r *http.Request, request any) (any, error) {
+		return sh.ssi.CreateSupportRequest(ctx, request.(CreateSupportRequestRequestObject))
+	}
+	for _, middleware := range sh.middlewares {
+		handler = middleware(handler, "CreateSupportRequest")
+	}
+
+	response, err := handler(r.Context(), w, r, request)
+
+	if err != nil {
+		sh.options.ResponseErrorHandlerFunc(w, r, err)
+	} else if validResponse, ok := response.(CreateSupportRequestResponseObject); ok {
+		if err := validResponse.VisitCreateSupportRequestResponse(w); err != nil {
+			sh.options.ResponseErrorHandlerFunc(w, r, err)
+		}
+	} else if response != nil {
+		sh.options.ResponseErrorHandlerFunc(w, r, fmt.Errorf("unexpected response type: %T", response))
+	}
+}
+
+// GetSupportRoute operation middleware
+func (sh *strictHandler) GetSupportRoute(w http.ResponseWriter, r *http.Request) {
+	var request GetSupportRouteRequestObject
+
+	handler := func(ctx context.Context, w http.ResponseWriter, r *http.Request, request any) (any, error) {
+		return sh.ssi.GetSupportRoute(ctx, request.(GetSupportRouteRequestObject))
+	}
+	for _, middleware := range sh.middlewares {
+		handler = middleware(handler, "GetSupportRoute")
+	}
+
+	response, err := handler(r.Context(), w, r, request)
+
+	if err != nil {
+		sh.options.ResponseErrorHandlerFunc(w, r, err)
+	} else if validResponse, ok := response.(GetSupportRouteResponseObject); ok {
+		if err := validResponse.VisitGetSupportRouteResponse(w); err != nil {
+			sh.options.ResponseErrorHandlerFunc(w, r, err)
+		}
+	} else if response != nil {
+		sh.options.ResponseErrorHandlerFunc(w, r, fmt.Errorf("unexpected response type: %T", response))
+	}
+}
+
+// GetSupportRequest operation middleware
+func (sh *strictHandler) GetSupportRequest(w http.ResponseWriter, r *http.Request, number SupportRequestNumber) {
+	var request GetSupportRequestRequestObject
+
+	request.Number = number
+
+	handler := func(ctx context.Context, w http.ResponseWriter, r *http.Request, request any) (any, error) {
+		return sh.ssi.GetSupportRequest(ctx, request.(GetSupportRequestRequestObject))
+	}
+	for _, middleware := range sh.middlewares {
+		handler = middleware(handler, "GetSupportRequest")
+	}
+
+	response, err := handler(r.Context(), w, r, request)
+
+	if err != nil {
+		sh.options.ResponseErrorHandlerFunc(w, r, err)
+	} else if validResponse, ok := response.(GetSupportRequestResponseObject); ok {
+		if err := validResponse.VisitGetSupportRequestResponse(w); err != nil {
+			sh.options.ResponseErrorHandlerFunc(w, r, err)
+		}
+	} else if response != nil {
+		sh.options.ResponseErrorHandlerFunc(w, r, fmt.Errorf("unexpected response type: %T", response))
+	}
+}
+
+// EscalateSupportRequest operation middleware
+func (sh *strictHandler) EscalateSupportRequest(w http.ResponseWriter, r *http.Request, number SupportRequestNumber) {
+	var request EscalateSupportRequestRequestObject
+
+	request.Number = number
+
+	var body EscalateSupportRequestJSONRequestBody
+	if err := runtime.BindJSONBody(r, &body); err != nil {
+		sh.options.RequestErrorHandlerFunc(w, r, fmt.Errorf("can't decode JSON body: %w", err))
+		return
+	}
+	request.Body = &body
+
+	handler := func(ctx context.Context, w http.ResponseWriter, r *http.Request, request any) (any, error) {
+		return sh.ssi.EscalateSupportRequest(ctx, request.(EscalateSupportRequestRequestObject))
+	}
+	for _, middleware := range sh.middlewares {
+		handler = middleware(handler, "EscalateSupportRequest")
+	}
+
+	response, err := handler(r.Context(), w, r, request)
+
+	if err != nil {
+		sh.options.ResponseErrorHandlerFunc(w, r, err)
+	} else if validResponse, ok := response.(EscalateSupportRequestResponseObject); ok {
+		if err := validResponse.VisitEscalateSupportRequestResponse(w); err != nil {
+			sh.options.ResponseErrorHandlerFunc(w, r, err)
+		}
+	} else if response != nil {
+		sh.options.ResponseErrorHandlerFunc(w, r, fmt.Errorf("unexpected response type: %T", response))
+	}
+}
+
+// UploadSupportRequestFile operation middleware
+func (sh *strictHandler) UploadSupportRequestFile(w http.ResponseWriter, r *http.Request, number SupportRequestNumber, params UploadSupportRequestFileParams) {
+	var request UploadSupportRequestFileRequestObject
+
+	request.Number = number
+	request.Params = params
+
+	request.Body = r.Body
+
+	handler := func(ctx context.Context, w http.ResponseWriter, r *http.Request, request any) (any, error) {
+		return sh.ssi.UploadSupportRequestFile(ctx, request.(UploadSupportRequestFileRequestObject))
+	}
+	for _, middleware := range sh.middlewares {
+		handler = middleware(handler, "UploadSupportRequestFile")
+	}
+
+	response, err := handler(r.Context(), w, r, request)
+
+	if err != nil {
+		sh.options.ResponseErrorHandlerFunc(w, r, err)
+	} else if validResponse, ok := response.(UploadSupportRequestFileResponseObject); ok {
+		if err := validResponse.VisitUploadSupportRequestFileResponse(w); err != nil {
+			sh.options.ResponseErrorHandlerFunc(w, r, err)
+		}
+	} else if response != nil {
+		sh.options.ResponseErrorHandlerFunc(w, r, fmt.Errorf("unexpected response type: %T", response))
+	}
+}
+
+// DownloadSupportRequestFile operation middleware
+func (sh *strictHandler) DownloadSupportRequestFile(w http.ResponseWriter, r *http.Request, number SupportRequestNumber, fileId string) {
+	var request DownloadSupportRequestFileRequestObject
+
+	request.Number = number
+	request.FileId = fileId
+
+	handler := func(ctx context.Context, w http.ResponseWriter, r *http.Request, request any) (any, error) {
+		return sh.ssi.DownloadSupportRequestFile(ctx, request.(DownloadSupportRequestFileRequestObject))
+	}
+	for _, middleware := range sh.middlewares {
+		handler = middleware(handler, "DownloadSupportRequestFile")
+	}
+
+	response, err := handler(r.Context(), w, r, request)
+
+	if err != nil {
+		sh.options.ResponseErrorHandlerFunc(w, r, err)
+	} else if validResponse, ok := response.(DownloadSupportRequestFileResponseObject); ok {
+		if err := validResponse.VisitDownloadSupportRequestFileResponse(w); err != nil {
+			sh.options.ResponseErrorHandlerFunc(w, r, err)
+		}
+	} else if response != nil {
+		sh.options.ResponseErrorHandlerFunc(w, r, fmt.Errorf("unexpected response type: %T", response))
+	}
+}
+
+// ForwardSupportRequest operation middleware
+func (sh *strictHandler) ForwardSupportRequest(w http.ResponseWriter, r *http.Request, number SupportRequestNumber) {
+	var request ForwardSupportRequestRequestObject
+
+	request.Number = number
+
+	var body ForwardSupportRequestJSONRequestBody
+	if err := runtime.BindJSONBody(r, &body); err != nil {
+		sh.options.RequestErrorHandlerFunc(w, r, fmt.Errorf("can't decode JSON body: %w", err))
+		return
+	}
+	request.Body = &body
+
+	handler := func(ctx context.Context, w http.ResponseWriter, r *http.Request, request any) (any, error) {
+		return sh.ssi.ForwardSupportRequest(ctx, request.(ForwardSupportRequestRequestObject))
+	}
+	for _, middleware := range sh.middlewares {
+		handler = middleware(handler, "ForwardSupportRequest")
+	}
+
+	response, err := handler(r.Context(), w, r, request)
+
+	if err != nil {
+		sh.options.ResponseErrorHandlerFunc(w, r, err)
+	} else if validResponse, ok := response.(ForwardSupportRequestResponseObject); ok {
+		if err := validResponse.VisitForwardSupportRequestResponse(w); err != nil {
+			sh.options.ResponseErrorHandlerFunc(w, r, err)
+		}
+	} else if response != nil {
+		sh.options.ResponseErrorHandlerFunc(w, r, fmt.Errorf("unexpected response type: %T", response))
+	}
+}
+
+// AddSupportRequestMessage operation middleware
+func (sh *strictHandler) AddSupportRequestMessage(w http.ResponseWriter, r *http.Request, number SupportRequestNumber) {
+	var request AddSupportRequestMessageRequestObject
+
+	request.Number = number
+
+	var body AddSupportRequestMessageJSONRequestBody
+	if err := runtime.BindJSONBody(r, &body); err != nil {
+		sh.options.RequestErrorHandlerFunc(w, r, fmt.Errorf("can't decode JSON body: %w", err))
+		return
+	}
+	request.Body = &body
+
+	handler := func(ctx context.Context, w http.ResponseWriter, r *http.Request, request any) (any, error) {
+		return sh.ssi.AddSupportRequestMessage(ctx, request.(AddSupportRequestMessageRequestObject))
+	}
+	for _, middleware := range sh.middlewares {
+		handler = middleware(handler, "AddSupportRequestMessage")
+	}
+
+	response, err := handler(r.Context(), w, r, request)
+
+	if err != nil {
+		sh.options.ResponseErrorHandlerFunc(w, r, err)
+	} else if validResponse, ok := response.(AddSupportRequestMessageResponseObject); ok {
+		if err := validResponse.VisitAddSupportRequestMessageResponse(w); err != nil {
+			sh.options.ResponseErrorHandlerFunc(w, r, err)
+		}
+	} else if response != nil {
+		sh.options.ResponseErrorHandlerFunc(w, r, fmt.Errorf("unexpected response type: %T", response))
+	}
+}
+
+// ReleaseSupportRequestMessage operation middleware
+func (sh *strictHandler) ReleaseSupportRequestMessage(w http.ResponseWriter, r *http.Request, number SupportRequestNumber, messageId string) {
+	var request ReleaseSupportRequestMessageRequestObject
+
+	request.Number = number
+	request.MessageId = messageId
+
+	handler := func(ctx context.Context, w http.ResponseWriter, r *http.Request, request any) (any, error) {
+		return sh.ssi.ReleaseSupportRequestMessage(ctx, request.(ReleaseSupportRequestMessageRequestObject))
+	}
+	for _, middleware := range sh.middlewares {
+		handler = middleware(handler, "ReleaseSupportRequestMessage")
+	}
+
+	response, err := handler(r.Context(), w, r, request)
+
+	if err != nil {
+		sh.options.ResponseErrorHandlerFunc(w, r, err)
+	} else if validResponse, ok := response.(ReleaseSupportRequestMessageResponseObject); ok {
+		if err := validResponse.VisitReleaseSupportRequestMessageResponse(w); err != nil {
+			sh.options.ResponseErrorHandlerFunc(w, r, err)
+		}
+	} else if response != nil {
+		sh.options.ResponseErrorHandlerFunc(w, r, fmt.Errorf("unexpected response type: %T", response))
+	}
+}
+
+// SetSupportRequestStatus operation middleware
+func (sh *strictHandler) SetSupportRequestStatus(w http.ResponseWriter, r *http.Request, number SupportRequestNumber) {
+	var request SetSupportRequestStatusRequestObject
+
+	request.Number = number
+
+	var body SetSupportRequestStatusJSONRequestBody
+	if err := runtime.BindJSONBody(r, &body); err != nil {
+		sh.options.RequestErrorHandlerFunc(w, r, fmt.Errorf("can't decode JSON body: %w", err))
+		return
+	}
+	request.Body = &body
+
+	handler := func(ctx context.Context, w http.ResponseWriter, r *http.Request, request any) (any, error) {
+		return sh.ssi.SetSupportRequestStatus(ctx, request.(SetSupportRequestStatusRequestObject))
+	}
+	for _, middleware := range sh.middlewares {
+		handler = middleware(handler, "SetSupportRequestStatus")
+	}
+
+	response, err := handler(r.Context(), w, r, request)
+
+	if err != nil {
+		sh.options.ResponseErrorHandlerFunc(w, r, err)
+	} else if validResponse, ok := response.(SetSupportRequestStatusResponseObject); ok {
+		if err := validResponse.VisitSetSupportRequestStatusResponse(w); err != nil {
+			sh.options.ResponseErrorHandlerFunc(w, r, err)
+		}
+	} else if response != nil {
+		sh.options.ResponseErrorHandlerFunc(w, r, fmt.Errorf("unexpected response type: %T", response))
+	}
+}
+
+// DownloadSupportVendorFile operation middleware
+func (sh *strictHandler) DownloadSupportVendorFile(w http.ResponseWriter, r *http.Request, number SupportRequestNumber, attachmentId int64) {
+	var request DownloadSupportVendorFileRequestObject
+
+	request.Number = number
+	request.AttachmentId = attachmentId
+
+	handler := func(ctx context.Context, w http.ResponseWriter, r *http.Request, request any) (any, error) {
+		return sh.ssi.DownloadSupportVendorFile(ctx, request.(DownloadSupportVendorFileRequestObject))
+	}
+	for _, middleware := range sh.middlewares {
+		handler = middleware(handler, "DownloadSupportVendorFile")
+	}
+
+	response, err := handler(r.Context(), w, r, request)
+
+	if err != nil {
+		sh.options.ResponseErrorHandlerFunc(w, r, err)
+	} else if validResponse, ok := response.(DownloadSupportVendorFileResponseObject); ok {
+		if err := validResponse.VisitDownloadSupportVendorFileResponse(w); err != nil {
+			sh.options.ResponseErrorHandlerFunc(w, r, err)
+		}
+	} else if response != nil {
+		sh.options.ResponseErrorHandlerFunc(w, r, fmt.Errorf("unexpected response type: %T", response))
+	}
+}
+
 // GetSupportStatus operation middleware
 func (sh *strictHandler) GetSupportStatus(w http.ResponseWriter, r *http.Request) {
 	var request GetSupportStatusRequestObject
@@ -58402,6 +60629,30 @@ func (sh *strictHandler) GetSupportStatus(w http.ResponseWriter, r *http.Request
 		sh.options.ResponseErrorHandlerFunc(w, r, err)
 	} else if validResponse, ok := response.(GetSupportStatusResponseObject); ok {
 		if err := validResponse.VisitGetSupportStatusResponse(w); err != nil {
+			sh.options.ResponseErrorHandlerFunc(w, r, err)
+		}
+	} else if response != nil {
+		sh.options.ResponseErrorHandlerFunc(w, r, fmt.Errorf("unexpected response type: %T", response))
+	}
+}
+
+// GetVendorSupport operation middleware
+func (sh *strictHandler) GetVendorSupport(w http.ResponseWriter, r *http.Request) {
+	var request GetVendorSupportRequestObject
+
+	handler := func(ctx context.Context, w http.ResponseWriter, r *http.Request, request any) (any, error) {
+		return sh.ssi.GetVendorSupport(ctx, request.(GetVendorSupportRequestObject))
+	}
+	for _, middleware := range sh.middlewares {
+		handler = middleware(handler, "GetVendorSupport")
+	}
+
+	response, err := handler(r.Context(), w, r, request)
+
+	if err != nil {
+		sh.options.ResponseErrorHandlerFunc(w, r, err)
+	} else if validResponse, ok := response.(GetVendorSupportResponseObject); ok {
+		if err := validResponse.VisitGetVendorSupportResponse(w); err != nil {
 			sh.options.ResponseErrorHandlerFunc(w, r, err)
 		}
 	} else if response != nil {

@@ -553,7 +553,20 @@ also genau die der API.
 | `updateSupportAccess` | `PUT /support-access` | – | ausgeschlossen | – | Support-Zugänge sind Sache des Betreibers, nicht des Assistenten |
 | `previewSupportBundle` | `POST /support/bundle/preview` | – | ausgeschlossen | – | Support-Paket sieht sich ein Betreiber im Browser an, bevor er es verschickt |
 | `createSupportBundle` | `POST /support/bundle` | – | ausgeschlossen | – | Support-Paket lädt ein Betreiber im Browser herunter (Hilfe & Support › Support-Paket) |
+| `getSupportRoute` | `GET /support/requests/route` | – | ausgeschlossen | – | Support-Anfragen stellt und beantwortet ein Mensch unter Hilfe & Support, nie ein Assistent |
+| `escalateSupportRequest` | `POST /support/requests/{number}/escalate` | – | ausgeschlossen | – | An den Hersteller gibt nur der Betreiber selbst weiter, nie ein Assistent |
+| `downloadSupportRequestFile` | `GET /support/requests/{number}/files/{fileId}` | – | ausgeschlossen | – | Anhänge und Support-Pakete lädt ein Mensch im Browser herunter |
+| `uploadSupportRequestFile` | `POST /support/requests/{number}/files` | – | ausgeschlossen | – | Anhänge lädt ein Mensch im Browser hoch |
+| `forwardSupportRequest` | `POST /support/requests/{number}/forward` | – | ausgeschlossen | – | Weitergeben entscheidet ein Mensch: was mitgeht, bestimmt die Ebene, die weitergibt |
+| `releaseSupportRequestMessage` | `POST /support/requests/{number}/messages/{messageId}/release` | – | ausgeschlossen | – | Was vom Hersteller nach unten geht, entscheidet der Betreiber selbst |
+| `addSupportRequestMessage` | `POST /support/requests/{number}/messages` | – | ausgeschlossen | – | Support-Anfragen stellt und beantwortet ein Mensch unter Hilfe & Support, nie ein Assistent |
+| `setSupportRequestStatus` | `POST /support/requests/{number}/status` | – | ausgeschlossen | – | Support-Anfragen stellt und beantwortet ein Mensch unter Hilfe & Support, nie ein Assistent |
+| `downloadSupportVendorFile` | `GET /support/requests/{number}/vendor-files/{attachmentId}` | – | ausgeschlossen | – | Anhänge des Herstellers lädt ein Mensch im Browser herunter |
+| `getSupportRequest` | `GET /support/requests/{number}` | – | ausgeschlossen | – | Support-Anfragen stellt und beantwortet ein Mensch unter Hilfe & Support, nie ein Assistent |
+| `listSupportRequests` | `GET /support/requests` | – | ausgeschlossen | – | Support-Anfragen stellt und beantwortet ein Mensch unter Hilfe & Support, nie ein Assistent |
+| `createSupportRequest` | `POST /support/requests` | – | ausgeschlossen | – | Support-Anfragen stellt und beantwortet ein Mensch unter Hilfe & Support, nie ein Assistent |
 | `getSupportStatus` | `GET /support/status` | `get_support_status` | lesen (automatisch) | – | Status und Diagnose des Servers (Datenbank, Lizenz- und Update-Server, Speicher) |
+| `getVendorSupport` | `GET /support/vendor` | – | ausgeschlossen | – | Weitergaben an den Hersteller sind Sache des Betreibers, nicht des Assistenten |
 | `recordViewEvent` | `POST /view-sessions/current/events` | – | ausgeschlossen | – | Protokoll der übernommenen Ansicht eines Menschen |
 | `explainViewPermissions` | `GET /view-sessions/current/explain` | – | ausgeschlossen | – | Support-Werkzeug der übernommenen Ansicht eines Menschen |
 | `extendCurrentViewSession` | `POST /view-sessions/current/extend` | – | ausgeschlossen | – | Gehört zur übernommenen Ansicht eines Menschen |
@@ -698,4 +711,4 @@ also genau die der API.
 
 ## Summe
 
-476 Operationen: 302 mit Werkzeug, 174 ausgeschlossen. 330 Werkzeuge.
+489 Operationen: 302 mit Werkzeug, 187 ausgeschlossen. 330 Werkzeuge.

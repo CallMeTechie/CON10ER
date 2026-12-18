@@ -81,6 +81,9 @@ func (h *handlers) supportStatus(ctx context.Context) api.SupportStatus {
 	}
 
 	out.RemoteSupport = h.remoteStatus(ctx)
+	if h.opts.Store != nil {
+		out.VendorSupport = h.vendorStatus(ctx)
+	}
 
 	if h.opts.DataDir != "" {
 		var st syscall.Statfs_t

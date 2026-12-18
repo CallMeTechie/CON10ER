@@ -19,8 +19,16 @@
 		open = $bindable(false),
 		tenantId,
 		tenantName,
-		userId = ''
-	}: { open?: boolean; tenantId: string; tenantName: string; userId?: string } = $props();
+		userId = '',
+		reason: initialReason = ''
+	}: {
+		open?: boolean;
+		tenantId: string;
+		tenantName: string;
+		userId?: string;
+		/** Prefilled reason, e.g. "Anfrage #88" from a support request (0.6.0). */
+		reason?: string;
+	} = $props();
 
 	type Kind = 'user' | 'tenant' | 'provider';
 	let targets = $state<ViewTargets | undefined>();
@@ -38,7 +46,8 @@
 		if (!open) return;
 		targets = undefined;
 		failure = '';
-		reason = password = '';
+		password = '';
+		reason = initialReason;
 		mode = 'read';
 		kind = userId ? 'user' : 'tenant';
 		user = userId;

@@ -302,6 +302,18 @@ func (m *Manager) storeKeyLocked(ctx context.Context, key string) error {
 	return nil
 }
 
+// Key returns the stored licence key. The vendor's support API checks the
+// licence with it (hand-overs of support requests, 0.6.0); it only travels
+// over HTTPS to the shop.
+func (m *Manager) Key(ctx context.Context) (string, error) {
+	m.mu.Lock()
+	defer m.mu.Unlock()
+	if err := m.loadLocked(ctx); err != nil {
+		return "", err
+	}
+	return m.keyLocked(ctx)
+}
+
 // Status describes the licence at a moment.
 type Status struct {
 	State string

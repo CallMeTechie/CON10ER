@@ -26,6 +26,25 @@ type mailContent struct {
 	Lang      string
 	Footer    string
 	Signature string
+	// Quote is a message shown in a grey box after the paragraphs (support requests).
+	Quote string
+	// Brand replaces the CON10ER head with the name of the provider or
+	// operator the mail comes from (support requests, 0.6.0).
+	Brand string
+	// FooterText replaces the standard footer.
+	FooterText string
+}
+
+// brandInitials returns up to two initials of a name ("NetHost GmbH" → "NG").
+func brandInitials(name string) string {
+	var out []rune
+	for _, w := range strings.Fields(name) {
+		r := []rune(w)
+		if len(r) > 0 && len(out) < 2 {
+			out = append(out, []rune(strings.ToUpper(string(r[0])))...)
+		}
+	}
+	return string(out)
 }
 
 // mailLang returns "en" for users who chose English, "de" otherwise.
@@ -64,10 +83,11 @@ var mailHTML = template.Must(template.New("mail").Parse(`<!DOCTYPE html>
 <body style="margin:0;padding:0;background:#f3f5f9;font-family:Inter,Segoe UI,Helvetica,Arial,sans-serif;color:#1b2333">
 <table role="presentation" width="100%" cellpadding="0" cellspacing="0" style="background:#f3f5f9;padding:32px 12px"><tr><td align="center">
 <table role="presentation" width="560" cellpadding="0" cellspacing="0" style="max-width:560px;width:100%;background:#ffffff;border:1px solid #e1e6ef;border-radius:12px">
-<tr><td style="padding:22px 32px;border-bottom:1px solid #e1e6ef;font-family:Montserrat,Segoe UI,Helvetica,Arial,sans-serif;font-weight:700;font-size:18px;letter-spacing:.5px;color:#0b1f4d">CON<span style="color:#1f4b99">10</span>ER</td></tr>
+{{if .Brand}}<tr><td style="padding:20px 32px;border-bottom:1px solid #e1e6ef;font-family:Montserrat,Segoe UI,Helvetica,Arial,sans-serif;font-weight:700;font-size:16px;color:#0b1f4d"><span style="display:inline-block;width:26px;height:26px;line-height:26px;text-align:center;border-radius:6px;background:#9333ea;color:#ffffff;font-size:11px;margin-right:8px;vertical-align:middle">{{.BrandInitials}}</span><span style="vertical-align:middle">{{.Brand}}</span></td></tr>{{else}}<tr><td style="padding:22px 32px;border-bottom:1px solid #e1e6ef;font-family:Montserrat,Segoe UI,Helvetica,Arial,sans-serif;font-weight:700;font-size:18px;letter-spacing:.5px;color:#0b1f4d">CON<span style="color:#1f4b99">10</span>ER</td></tr>{{end}}
 <tr><td style="padding:28px 32px 8px">
 <h1 style="margin:0 0 16px;font-family:Montserrat,Segoe UI,Helvetica,Arial,sans-serif;font-size:20px;line-height:1.3;color:#0b1f4d">{{.Heading}}</h1>
 {{range .Paras}}<p style="margin:0 0 14px;font-size:14px;line-height:1.6">{{.}}</p>{{end}}
+{{if .Quote}}<div style="margin:0 0 18px;padding:12px 14px;background:#f3f5f9;border:1px solid #e1e6ef;border-radius:8px;font-size:13px;line-height:1.6;white-space:pre-wrap">{{.Quote}}</div>{{end}}
 {{if .Facts}}<table role="presentation" cellpadding="0" cellspacing="0" style="margin:4px 0 18px;font-size:13px;line-height:1.6">{{range .Facts}}<tr><td style="padding:2px 16px 2px 0;color:#5b6577;white-space:nowrap">{{index . 0}}</td><td style="padding:2px 0">{{index . 1}}</td></tr>{{end}}</table>{{end}}
 {{if .Link}}<p style="margin:8px 0 18px"><a href="{{.Link}}" style="display:inline-block;background:#1f4b99;color:#ffffff;text-decoration:none;font-weight:600;font-size:14px;padding:11px 20px;border-radius:8px">{{.Button}}</a></p>
 <p style="margin:0 0 14px;font-size:12px;line-height:1.5;color:#5b6577;word-break:break-all">{{.Link}}</p>{{end}}
@@ -81,10 +101,19 @@ var mailHTML = template.Must(template.New("mail").Parse(`<!DOCTYPE html>
 func (c mailContent) render(to string) notify.Mail {
 	c.Footer = tr(c.Lang, "Diese Nachricht hat CON10ER automatisch gesendet. Antworten erreichen niemanden.",
 		"This message was sent automatically by CON10ER. Replies do not reach anyone.")
+	if c.FooterText != "" {
+		c.Footer = c.FooterText
+	}
 	var t strings.Builder
+	if c.Brand != "" {
+		t.WriteString(c.Brand + "\n\n")
+	}
 	t.WriteString(c.Heading + "\n\n")
 	for _, p := range c.Paras {
 		t.WriteString(p + "\n\n")
+	}
+	if c.Quote != "" {
+		t.WriteString("> " + strings.ReplaceAll(c.Quote, "\n", "\n> ") + "\n\n")
 	}
 	for _, f := range c.Facts {
 		t.WriteString(f[0] + ": " + f[1] + "\n")
@@ -100,7 +129,11 @@ func (c mailContent) render(to string) notify.Mail {
 	}
 	t.WriteString("-- \n" + c.Footer + "\n")
 	var h bytes.Buffer
-	if err := mailHTML.Execute(&h, c); err != nil {
+	view := struct {
+		mailContent
+		BrandInitials string
+	}{c, brandInitials(c.Brand)}
+	if err := mailHTML.Execute(&h, view); err != nil {
 		h.Reset()
 	}
 	return notify.Mail{To: to, Subject: c.Subject, Text: t.String(), HTML: h.String(), Event: c.Event}
