@@ -6,6 +6,10 @@ Alle nennenswerten Änderungen an CON10ER stehen in dieser Datei. Das Format fol
 
 ## [Unreleased]
 
+### Hinzugefügt
+
+- **Portprüfung beim Installieren und Deployen:** Die Installationsseite einer App prüft jeden Host-Port je Protokoll (TCP, UDP, TCP+UDP) live neben dem Feld und beim Installieren noch einmal auf dem Server; „Prüfen & deployen“ im Stack zeigt dasselbe für alle `ports:` (auch `/udp`, Bereiche und feste Adressen). Belegt durch einen anderen Container (mit Link, wenn du ihn sehen darfst), durch CON10ER selbst (Oberfläche, Edge, DNS-Server, TCP-Routen) oder durch ein Programm außerhalb von Docker – das findet ein kurzer Prüf-Container über die Docker-API, auf diesem Server wie auf Agent- und TCP-Hosts (`CON10ER_PORT_PROBE=off` schaltet ihn ab, solche Ports gelten dann als „unbekannt“). Nur sicher belegte Ports sperren die Installation; „Nächsten freien Port vorschlagen“ hilft. Hinweise zu Port 53, Ports unter 1024, UDP und Firewall verlinken das Handbuch. Neuer Endpunkt `POST /environments/{envId}/ports/check` und Assistenten-Werkzeug `host_ports_check`.
+
 ## [0.6.1] – 2026-12-18
 
 ### Behoben

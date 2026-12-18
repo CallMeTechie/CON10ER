@@ -106,6 +106,10 @@ type Server struct {
 	// FilesHelperImage is the image of the short-lived helper containers that
 	// open volumes (CON10ER_FILES_HELPER_IMAGE, default busybox:1.37).
 	FilesHelperImage string
+	// PortProbeDisabled switches the probe container of the port check off
+	// (CON10ER_PORT_PROBE=off, default on): ports no container holds are
+	// then reported as unknown.
+	PortProbeDisabled bool
 	// Jobs enables the job runner and scheduler (CON10ER_JOBS, default true).
 	Jobs bool
 	// JobWorkers is the number of jobs run at the same time
@@ -341,6 +345,13 @@ func loadServer(getenv func(string) string) (Server, error) {
 	}
 	if c.FilesReadOnly, err = strconv.ParseBool(get("CON10ER_FILES_READ_ONLY", "false")); err != nil {
 		errs = append(errs, fmt.Errorf("CON10ER_FILES_READ_ONLY: %w", err))
+	}
+	switch v := strings.ToLower(get("CON10ER_PORT_PROBE", "on")); v {
+	case "on", "true":
+	case "off", "false":
+		c.PortProbeDisabled = true
+	default:
+		errs = append(errs, fmt.Errorf("CON10ER_PORT_PROBE: must be on or off, got %q", v))
 	}
 	if c.FilesMaxUpload, err = ParseBytes(get("CON10ER_FILES_MAX_UPLOAD", "512MiB")); err != nil || c.FilesMaxUpload <= 0 {
 		errs = append(errs, fmt.Errorf("CON10ER_FILES_MAX_UPLOAD: must be a positive size such as 512MiB"))

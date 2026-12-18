@@ -36,6 +36,8 @@ type appPlan struct {
 	choices   []savedChoice
 	repo      *store.BackupRepository
 	preview   api.AppInstallPreview
+	// portProblem is the first busy host port ("" when none).
+	portProblem string
 }
 
 // templateChoices turns the domain hints into decisions for the domain
@@ -269,11 +271,29 @@ func (h *handlers) planApp(ctx context.Context, sourceID, appID string, b api.Ap
 					problem("", msg)
 				}
 				for _, is := range v.Issues {
-					if is.Severity == "warning" {
+					// tcp and udp of one port give the same warning twice.
+					if is.Severity == "warning" && !slices.Contains(warnings, is.Message) {
 						warnings = append(warnings, is.Message)
 					}
 				}
 			}
+		}
+		// Port check: busy host ports block the installation, the rest
+		// are hints.
+		bs := h.composeBindings(ctx, compose.Project{Name: safeProject(p.stackName), Compose: p.rendered.Compose,
+			Env: p.rendered.Env, Secrets: placeholderSecrets(t)})
+		tagParams(bs, t, p.rendered.Values)
+		pc := h.checkPorts(ctx, env, bs, "", true)
+		pv.Ports = &pc
+		for _, e := range pc.Ports {
+			if e.State != api.PortCheckEntryStateBusy {
+				continue
+			}
+			msg := portProblem(e, env.Name)
+			if p.portProblem == "" {
+				p.portProblem = msg
+			}
+			problem(deref(e.Param), msg)
 		}
 	}
 
@@ -431,6 +451,9 @@ func (h *handlers) InstallApp(ctx context.Context, req api.InstallAppRequestObje
 	}
 	if err := h.sourceUsable(p.cat); err != nil {
 		return nil, err
+	}
+	if p.portProblem != "" {
+		return nil, errStatus(http.StatusConflict, "port_in_use", p.portProblem)
 	}
 	if !p.preview.Valid {
 		pb := p.preview.Problems[0]

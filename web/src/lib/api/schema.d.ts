@@ -552,6 +552,32 @@ export interface paths {
 		patch?: never;
 		trace?: never;
 	};
+	'/environments/{envId}/ports/check': {
+		parameters: {
+			query?: never;
+			header?: never;
+			path?: never;
+			cookie?: never;
+		};
+		get?: never;
+		put?: never;
+		/**
+		 * Check whether host ports are free on a host (needs `stack:read` on the host), read-only
+		 * @description Per port and protocol: held by a running container of the host (named with a link when the caller may see
+		 *     containers there), by CON10ER itself (web interface, Edge, DNS server, TCP routes on this server's machine),
+		 *     by a program outside Docker, or free. Ports no container holds are probed with a short-lived container that
+		 *     publishes exactly these ports through the Docker API of the host (this server, agent and TCP hosts alike);
+		 *     Docker binds them like the deploy does. Without probe (`CON10ER_PORT_PROBE=off`, runtimes other than Docker
+		 *     and Podman, host offline) such ports stay `unknown`. Hints name special cases (port 53, ports below 1024,
+		 *     UDP, ports of CON10ER Edge). With `suggest` busy ports get the next free port.
+		 */
+		post: operations['checkHostPorts'];
+		delete?: never;
+		options?: never;
+		head?: never;
+		patch?: never;
+		trace?: never;
+	};
 	'/terminal-sessions': {
 		parameters: {
 			query?: never;
@@ -7665,6 +7691,7 @@ export interface components {
 			draftEnv?: string;
 			/** @description What the deploy does per service (from the dry run and the normalized configurations) */
 			services?: components['schemas']['StackPlanService'][];
+			ports?: components['schemas']['PortCheck'];
 		};
 		StackPlanService: {
 			name: string;
@@ -12694,6 +12721,83 @@ export interface components {
 			domain?: components['schemas']['AppPreviewDomain'];
 			backup?: components['schemas']['AppPreviewBackup'];
 			validation?: components['schemas']['ValidationResult'];
+			ports?: components['schemas']['PortCheck'];
+		};
+		PortCheckPort: {
+			port: number;
+			/** @enum {string} */
+			protocol: 'tcp' | 'udp' | 'tcp+udp';
+			/** @description Publish on this address only (empty = all addresses) */
+			hostIp?: string;
+		};
+		PortCheckRequest: {
+			ports: components['schemas']['PortCheckPort'][];
+			/** @description Containers of this stack do not count as conflicts (a redeploy replaces them) */
+			stackId?: string;
+			/**
+			 * @description Propose the next free port for busy ports
+			 * @default true
+			 */
+			suggest: boolean;
+		};
+		PortHolder: {
+			/**
+			 * @description container: another container on the host; con10er: CON10ER itself; process: a program outside Docker;
+			 *     denied: the host does not allow the port (e.g. rootless engine below 1024); file: another entry of the
+			 *     same Compose file
+			 * @enum {string}
+			 */
+			kind: 'container' | 'con10er' | 'process' | 'denied' | 'file';
+			/** @description Part of CON10ER (server, tls, edge, dns, route) or the service of the other entry (file) */
+			what?: string;
+			/** @description Only when the caller may see the containers of the host */
+			containerId?: string;
+			/** @description Only when the caller may see the containers of the host */
+			containerName?: string;
+			/** @description Stack of the container, when the caller may see it */
+			stackId?: string;
+			stackName?: string;
+		};
+		PortCheckEntry: {
+			/** @description Template parameter of the port (installation only) */
+			param?: string;
+			service?: string;
+			/** @description Address the port is published on (empty = all addresses) */
+			hostIp?: string;
+			port: number;
+			/** @description End of a host range Docker picks one port of */
+			portEnd?: number;
+			/** @description Port in the container */
+			target?: number;
+			/** @enum {string} */
+			protocol: 'tcp' | 'udp';
+			/**
+			 * @description free: nothing holds it; busy: definitely taken (blocks the installation); unknown: could not be checked;
+			 *     own: a container of the same stack holds it (a redeploy replaces it)
+			 * @enum {string}
+			 */
+			state: 'free' | 'busy' | 'unknown' | 'own';
+			holder?: components['schemas']['PortHolder'];
+			/** @description Special cases with an article in the handbook (app-vorlagen/besondere-anforderungen) */
+			hints: ('port53' | 'privileged' | 'udp' | 'edge' | 'con10er_dns' | 'con10er' | 'range')[];
+			/** @description Next free port (busy ports with suggest) */
+			suggestion?: number;
+			/** @description Message of the engine for busy or unknown ports */
+			detail?: string;
+		};
+		PortCheck: {
+			/** @description The containers of the host were read */
+			checked: boolean;
+			/** @description At least one port is definitely taken */
+			blocking: boolean;
+			/**
+			 * @description How ports without container were checked for programs outside Docker
+			 * @enum {string}
+			 */
+			probe: 'done' | 'off' | 'unsupported' | 'failed' | 'none';
+			/** @description Why the host could not be checked */
+			error?: string;
+			ports: components['schemas']['PortCheckEntry'][];
 		};
 		AppShownSecret: {
 			name: string;
@@ -15372,6 +15476,32 @@ export interface operations {
 				};
 				content: {
 					'application/json': components['schemas']['HostStats'];
+				};
+			};
+		};
+	};
+	checkHostPorts: {
+		parameters: {
+			query?: never;
+			header?: never;
+			path: {
+				envId: components['parameters']['EnvId'];
+			};
+			cookie?: never;
+		};
+		requestBody: {
+			content: {
+				'application/json': components['schemas']['PortCheckRequest'];
+			};
+		};
+		responses: {
+			/** @description Result per port and protocol */
+			200: {
+				headers: {
+					[name: string]: unknown;
+				};
+				content: {
+					'application/json': components['schemas']['PortCheck'];
 				};
 			};
 		};

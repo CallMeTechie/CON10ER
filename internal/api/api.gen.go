@@ -3329,6 +3329,156 @@ func (e PlanStepHumanKind) Valid() bool {
 	}
 }
 
+// Defines values for PortCheckProbe.
+const (
+	PortCheckProbeDone        PortCheckProbe = "done"
+	PortCheckProbeFailed      PortCheckProbe = "failed"
+	PortCheckProbeNone        PortCheckProbe = "none"
+	PortCheckProbeOff         PortCheckProbe = "off"
+	PortCheckProbeUnsupported PortCheckProbe = "unsupported"
+)
+
+// Valid indicates whether the value is a known member of the PortCheckProbe enum.
+func (e PortCheckProbe) Valid() bool {
+	switch e {
+	case PortCheckProbeDone:
+		return true
+	case PortCheckProbeFailed:
+		return true
+	case PortCheckProbeNone:
+		return true
+	case PortCheckProbeOff:
+		return true
+	case PortCheckProbeUnsupported:
+		return true
+	default:
+		return false
+	}
+}
+
+// Defines values for PortCheckEntryHints.
+const (
+	PortCheckEntryHintsCon10er    PortCheckEntryHints = "con10er"
+	PortCheckEntryHintsCon10erDns PortCheckEntryHints = "con10er_dns"
+	PortCheckEntryHintsEdge       PortCheckEntryHints = "edge"
+	PortCheckEntryHintsPort53     PortCheckEntryHints = "port53"
+	PortCheckEntryHintsPrivileged PortCheckEntryHints = "privileged"
+	PortCheckEntryHintsRange      PortCheckEntryHints = "range"
+	PortCheckEntryHintsUdp        PortCheckEntryHints = "udp"
+)
+
+// Valid indicates whether the value is a known member of the PortCheckEntryHints enum.
+func (e PortCheckEntryHints) Valid() bool {
+	switch e {
+	case PortCheckEntryHintsCon10er:
+		return true
+	case PortCheckEntryHintsCon10erDns:
+		return true
+	case PortCheckEntryHintsEdge:
+		return true
+	case PortCheckEntryHintsPort53:
+		return true
+	case PortCheckEntryHintsPrivileged:
+		return true
+	case PortCheckEntryHintsRange:
+		return true
+	case PortCheckEntryHintsUdp:
+		return true
+	default:
+		return false
+	}
+}
+
+// Defines values for PortCheckEntryProtocol.
+const (
+	PortCheckEntryProtocolTcp PortCheckEntryProtocol = "tcp"
+	PortCheckEntryProtocolUdp PortCheckEntryProtocol = "udp"
+)
+
+// Valid indicates whether the value is a known member of the PortCheckEntryProtocol enum.
+func (e PortCheckEntryProtocol) Valid() bool {
+	switch e {
+	case PortCheckEntryProtocolTcp:
+		return true
+	case PortCheckEntryProtocolUdp:
+		return true
+	default:
+		return false
+	}
+}
+
+// Defines values for PortCheckEntryState.
+const (
+	PortCheckEntryStateBusy    PortCheckEntryState = "busy"
+	PortCheckEntryStateFree    PortCheckEntryState = "free"
+	PortCheckEntryStateOwn     PortCheckEntryState = "own"
+	PortCheckEntryStateUnknown PortCheckEntryState = "unknown"
+)
+
+// Valid indicates whether the value is a known member of the PortCheckEntryState enum.
+func (e PortCheckEntryState) Valid() bool {
+	switch e {
+	case PortCheckEntryStateBusy:
+		return true
+	case PortCheckEntryStateFree:
+		return true
+	case PortCheckEntryStateOwn:
+		return true
+	case PortCheckEntryStateUnknown:
+		return true
+	default:
+		return false
+	}
+}
+
+// Defines values for PortCheckPortProtocol.
+const (
+	PortCheckPortProtocolTcp    PortCheckPortProtocol = "tcp"
+	PortCheckPortProtocolTcpUdp PortCheckPortProtocol = "tcp+udp"
+	PortCheckPortProtocolUdp    PortCheckPortProtocol = "udp"
+)
+
+// Valid indicates whether the value is a known member of the PortCheckPortProtocol enum.
+func (e PortCheckPortProtocol) Valid() bool {
+	switch e {
+	case PortCheckPortProtocolTcp:
+		return true
+	case PortCheckPortProtocolTcpUdp:
+		return true
+	case PortCheckPortProtocolUdp:
+		return true
+	default:
+		return false
+	}
+}
+
+// Defines values for PortHolderKind.
+const (
+	PortHolderKindCon10er   PortHolderKind = "con10er"
+	PortHolderKindContainer PortHolderKind = "container"
+	PortHolderKindDenied    PortHolderKind = "denied"
+	PortHolderKindFile      PortHolderKind = "file"
+	PortHolderKindProcess   PortHolderKind = "process"
+)
+
+// Valid indicates whether the value is a known member of the PortHolderKind enum.
+func (e PortHolderKind) Valid() bool {
+	switch e {
+	case PortHolderKindCon10er:
+		return true
+	case PortHolderKindContainer:
+		return true
+	case PortHolderKindDenied:
+		return true
+	case PortHolderKindFile:
+		return true
+	case PortHolderKindProcess:
+		return true
+	default:
+		return false
+	}
+}
+
 // Defines values for ProxyCertificateStatus.
 const (
 	ProxyCertificateStatusExpiring ProxyCertificateStatus = "expiring"
@@ -7321,6 +7471,7 @@ type AppInstallPreview struct {
 	Env             string            `json:"env"`
 	EnvironmentId   string            `json:"environmentId"`
 	EnvironmentName string            `json:"environmentName"`
+	Ports           *PortCheck        `json:"ports,omitempty"`
 	Problems        []AppProblem      `json:"problems"`
 
 	// Routes Routes the domain creates
@@ -12221,6 +12372,115 @@ type PlanStepVault struct {
 	Write  bool   `json:"write"`
 }
 
+// PortCheck defines model for PortCheck.
+type PortCheck struct {
+	// Blocking At least one port is definitely taken
+	Blocking bool `json:"blocking"`
+
+	// Checked The containers of the host were read
+	Checked bool `json:"checked"`
+
+	// Error Why the host could not be checked
+	Error *string          `json:"error,omitempty"`
+	Ports []PortCheckEntry `json:"ports"`
+
+	// Probe How ports without container were checked for programs outside Docker
+	Probe PortCheckProbe `json:"probe"`
+}
+
+// PortCheckProbe How ports without container were checked for programs outside Docker
+type PortCheckProbe string
+
+// PortCheckEntry defines model for PortCheckEntry.
+type PortCheckEntry struct {
+	// Detail Message of the engine for busy or unknown ports
+	Detail *string `json:"detail,omitempty"`
+
+	// Hints Special cases with an article in the handbook (app-vorlagen/besondere-anforderungen)
+	Hints  []PortCheckEntryHints `json:"hints"`
+	Holder *PortHolder           `json:"holder,omitempty"`
+
+	// HostIp Address the port is published on (empty = all addresses)
+	HostIp *string `json:"hostIp,omitempty"`
+
+	// Param Template parameter of the port (installation only)
+	Param *string `json:"param,omitempty"`
+	Port  int     `json:"port"`
+
+	// PortEnd End of a host range Docker picks one port of
+	PortEnd  *int                   `json:"portEnd,omitempty"`
+	Protocol PortCheckEntryProtocol `json:"protocol"`
+	Service  *string                `json:"service,omitempty"`
+
+	// State free: nothing holds it; busy: definitely taken (blocks the installation); unknown: could not be checked;
+	// own: a container of the same stack holds it (a redeploy replaces it)
+	State PortCheckEntryState `json:"state"`
+
+	// Suggestion Next free port (busy ports with suggest)
+	Suggestion *int `json:"suggestion,omitempty"`
+
+	// Target Port in the container
+	Target *int `json:"target,omitempty"`
+}
+
+// PortCheckEntryHints defines model for PortCheckEntry.Hints.
+type PortCheckEntryHints string
+
+// PortCheckEntryProtocol defines model for PortCheckEntry.Protocol.
+type PortCheckEntryProtocol string
+
+// PortCheckEntryState free: nothing holds it; busy: definitely taken (blocks the installation); unknown: could not be checked;
+// own: a container of the same stack holds it (a redeploy replaces it)
+type PortCheckEntryState string
+
+// PortCheckPort defines model for PortCheckPort.
+type PortCheckPort struct {
+	// HostIp Publish on this address only (empty = all addresses)
+	HostIp   *string               `json:"hostIp,omitempty"`
+	Port     int                   `json:"port"`
+	Protocol PortCheckPortProtocol `json:"protocol"`
+}
+
+// PortCheckPortProtocol defines model for PortCheckPort.Protocol.
+type PortCheckPortProtocol string
+
+// PortCheckRequest defines model for PortCheckRequest.
+type PortCheckRequest struct {
+	Ports []PortCheckPort `json:"ports"`
+
+	// StackId Containers of this stack do not count as conflicts (a redeploy replaces them)
+	StackId *string `json:"stackId,omitempty"`
+
+	// Suggest Propose the next free port for busy ports
+	Suggest *bool `json:"suggest,omitempty"`
+}
+
+// PortHolder defines model for PortHolder.
+type PortHolder struct {
+	// ContainerId Only when the caller may see the containers of the host
+	ContainerId *string `json:"containerId,omitempty"`
+
+	// ContainerName Only when the caller may see the containers of the host
+	ContainerName *string `json:"containerName,omitempty"`
+
+	// Kind container: another container on the host; con10er: CON10ER itself; process: a program outside Docker;
+	// denied: the host does not allow the port (e.g. rootless engine below 1024); file: another entry of the
+	// same Compose file
+	Kind PortHolderKind `json:"kind"`
+
+	// StackId Stack of the container, when the caller may see it
+	StackId   *string `json:"stackId,omitempty"`
+	StackName *string `json:"stackName,omitempty"`
+
+	// What Part of CON10ER (server, tls, edge, dns, route) or the service of the other entry (file)
+	What *string `json:"what,omitempty"`
+}
+
+// PortHolderKind container: another container on the host; con10er: CON10ER itself; process: a program outside Docker;
+// denied: the host does not allow the port (e.g. rootless engine below 1024); file: another entry of the
+// same Compose file
+type PortHolderKind string
+
 // PortMapping defines model for PortMapping.
 type PortMapping struct {
 	Ip          *string `json:"ip,omitempty"`
@@ -13928,7 +14188,8 @@ type StackPlan struct {
 	DraftEnv      *string `json:"draftEnv,omitempty"`
 
 	// Output Output of "docker compose up --dry-run"
-	Output string `json:"output"`
+	Output string     `json:"output"`
+	Ports  *PortCheck `json:"ports,omitempty"`
 
 	// Services What the deploy does per service (from the dry run and the normalized configurations)
 	Services *[]StackPlanService `json:"services,omitempty"`
@@ -17241,6 +17502,9 @@ type PreviewKubernetesManifestJSONRequestBody = KubernetesManifestRequest
 // ScaleKubernetesWorkloadJSONRequestBody defines body for ScaleKubernetesWorkload for application/json ContentType.
 type ScaleKubernetesWorkloadJSONRequestBody ScaleKubernetesWorkloadJSONBody
 
+// CheckHostPortsJSONRequestBody defines body for CheckHostPorts for application/json ContentType.
+type CheckHostPortsJSONRequestBody = PortCheckRequest
+
 // PruneResourcesJSONRequestBody defines body for PruneResources for application/json ContentType.
 type PruneResourcesJSONRequestBody = PruneRequest
 
@@ -18170,6 +18434,9 @@ type ServerInterface interface {
 	// RemoveNetwork Remove a network
 	// (DELETE /environments/{envId}/networks/{networkId})
 	RemoveNetwork(w http.ResponseWriter, r *http.Request, envId EnvId, networkId string)
+	// CheckHostPorts Check whether host ports are free on a host (needs `stack:read` on the host), read-only
+	// (POST /environments/{envId}/ports/check)
+	CheckHostPorts(w http.ResponseWriter, r *http.Request, envId EnvId)
 	// PruneResources Remove unused images, networks or volumes
 	// (POST /environments/{envId}/prune)
 	PruneResources(w http.ResponseWriter, r *http.Request, envId EnvId)
@@ -20224,6 +20491,12 @@ func (_ Unimplemented) ListNetworks(w http.ResponseWriter, r *http.Request, envI
 // RemoveNetwork Remove a network
 // (DELETE /environments/{envId}/networks/{networkId})
 func (_ Unimplemented) RemoveNetwork(w http.ResponseWriter, r *http.Request, envId EnvId, networkId string) {
+	w.WriteHeader(http.StatusNotImplemented)
+}
+
+// CheckHostPorts Check whether host ports are free on a host (needs `stack:read` on the host), read-only
+// (POST /environments/{envId}/ports/check)
+func (_ Unimplemented) CheckHostPorts(w http.ResponseWriter, r *http.Request, envId EnvId) {
 	w.WriteHeader(http.StatusNotImplemented)
 }
 
@@ -27216,6 +27489,32 @@ func (siw *ServerInterfaceWrapper) RemoveNetwork(w http.ResponseWriter, r *http.
 
 	handler := http.Handler(http.HandlerFunc(func(w http.ResponseWriter, r *http.Request) {
 		siw.Handler.RemoveNetwork(w, r, envId, networkId)
+	}))
+
+	for _, middleware := range siw.HandlerMiddlewares {
+		handler = middleware(handler)
+	}
+
+	handler.ServeHTTP(w, r)
+}
+
+// CheckHostPorts operation middleware
+func (siw *ServerInterfaceWrapper) CheckHostPorts(w http.ResponseWriter, r *http.Request) {
+
+	var err error
+	_ = err
+
+	// ------------- Path parameter "envId" -------------
+	var envId EnvId
+
+	err = runtime.BindStyledParameterWithOptions("simple", "envId", chi.URLParam(r, "envId"), &envId, runtime.BindStyledParameterOptions{ParamLocation: runtime.ParamLocationPath, Explode: false, Required: true, Type: "string", Format: "", ValueIsUnescaped: r.URL.RawPath == ""})
+	if err != nil {
+		siw.ErrorHandlerFunc(w, r, &InvalidParamFormatError{ParamName: "envId", Err: err})
+		return
+	}
+
+	handler := http.Handler(http.HandlerFunc(func(w http.ResponseWriter, r *http.Request) {
+		siw.Handler.CheckHostPorts(w, r, envId)
 	}))
 
 	for _, middleware := range siw.HandlerMiddlewares {
@@ -35004,6 +35303,9 @@ func HandlerWithOptions(si ServerInterface, options ChiServerOptions) http.Handl
 		r.Get(options.BaseURL+"/environments/{envId}/stats", wrapper.GetHostStats)
 	})
 	r.Group(func(r chi.Router) {
+		r.Post(options.BaseURL+"/environments/{envId}/ports/check", wrapper.CheckHostPorts)
+	})
+	r.Group(func(r chi.Router) {
 		r.Get(options.BaseURL+"/terminal-sessions", wrapper.ListTerminalSessions)
 	})
 	r.Group(func(r chi.Router) {
@@ -40561,6 +40863,29 @@ type RemoveNetwork204Response struct {
 func (response RemoveNetwork204Response) VisitRemoveNetworkResponse(w http.ResponseWriter) error {
 	w.WriteHeader(204)
 	return nil
+}
+
+type CheckHostPortsRequestObject struct {
+	EnvId EnvId `json:"envId"`
+	Body  *CheckHostPortsJSONRequestBody
+}
+
+type CheckHostPortsResponseObject interface {
+	VisitCheckHostPortsResponse(w http.ResponseWriter) error
+}
+
+type CheckHostPorts200JSONResponse PortCheck
+
+func (response CheckHostPorts200JSONResponse) VisitCheckHostPortsResponse(w http.ResponseWriter) error {
+
+	var buf bytes.Buffer
+	if err := runtime.JSONMarshalWrite(&buf, response); err != nil {
+		return err
+	}
+	w.Header().Set("Content-Type", "application/json")
+	w.WriteHeader(200)
+	_, err := buf.WriteTo(w)
+	return err
 }
 
 type PruneResourcesRequestObject struct {
@@ -47572,6 +47897,9 @@ type StrictServerInterface interface {
 	// RemoveNetwork Remove a network
 	// (DELETE /environments/{envId}/networks/{networkId})
 	RemoveNetwork(ctx context.Context, request RemoveNetworkRequestObject) (RemoveNetworkResponseObject, error)
+	// CheckHostPorts Check whether host ports are free on a host (needs `stack:read` on the host), read-only
+	// (POST /environments/{envId}/ports/check)
+	CheckHostPorts(ctx context.Context, request CheckHostPortsRequestObject) (CheckHostPortsResponseObject, error)
 	// PruneResources Remove unused images, networks or volumes
 	// (POST /environments/{envId}/prune)
 	PruneResources(ctx context.Context, request PruneResourcesRequestObject) (PruneResourcesResponseObject, error)
@@ -54002,6 +54330,39 @@ func (sh *strictHandler) RemoveNetwork(w http.ResponseWriter, r *http.Request, e
 		sh.options.ResponseErrorHandlerFunc(w, r, err)
 	} else if validResponse, ok := response.(RemoveNetworkResponseObject); ok {
 		if err := validResponse.VisitRemoveNetworkResponse(w); err != nil {
+			sh.options.ResponseErrorHandlerFunc(w, r, err)
+		}
+	} else if response != nil {
+		sh.options.ResponseErrorHandlerFunc(w, r, fmt.Errorf("unexpected response type: %T", response))
+	}
+}
+
+// CheckHostPorts operation middleware
+func (sh *strictHandler) CheckHostPorts(w http.ResponseWriter, r *http.Request, envId EnvId) {
+	var request CheckHostPortsRequestObject
+
+	request.EnvId = envId
+
+	var body CheckHostPortsJSONRequestBody
+	if err := runtime.BindJSONBody(r, &body); err != nil {
+		sh.options.RequestErrorHandlerFunc(w, r, fmt.Errorf("can't decode JSON body: %w", err))
+		return
+	}
+	request.Body = &body
+
+	handler := func(ctx context.Context, w http.ResponseWriter, r *http.Request, request any) (any, error) {
+		return sh.ssi.CheckHostPorts(ctx, request.(CheckHostPortsRequestObject))
+	}
+	for _, middleware := range sh.middlewares {
+		handler = middleware(handler, "CheckHostPorts")
+	}
+
+	response, err := handler(r.Context(), w, r, request)
+
+	if err != nil {
+		sh.options.ResponseErrorHandlerFunc(w, r, err)
+	} else if validResponse, ok := response.(CheckHostPortsResponseObject); ok {
+		if err := validResponse.VisitCheckHostPortsResponse(w); err != nil {
 			sh.options.ResponseErrorHandlerFunc(w, r, err)
 		}
 	} else if response != nil {

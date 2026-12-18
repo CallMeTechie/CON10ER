@@ -254,6 +254,7 @@ also genau die der API.
 | `getHostLoadHistory` | `GET /dashboard/host-load` | `get_dashboard_load` | lesen (automatisch) | – | CPU- und Speicherverlauf |
 | `testEnvironmentConnection` | `POST /environment-connection-tests` | `test_environment_connection` | lesen (automatisch) | – | Verbindung testen |
 | `createEnrollment` | `POST /environments/{envId}/enrollment` | – | ausgeschlossen | – | Das Einmal-Token des Agenten ist ein Secret: den Befehl holt ein Mensch (Schritt nach environment_create) |
+| `checkHostPorts` | `POST /environments/{envId}/ports/check` | `host_ports_check` | lesen (automatisch) | – | Host-Ports prüfen |
 | `getHostStats` | `GET /environments/{envId}/stats` | `get_host_stats` | lesen (automatisch) | – | Host-Statistik |
 | `deleteEnvironment` | `DELETE /environments/{envId}` | `environment_delete` | Freigabe (kritisch) | kritisch | Umgebung entfernen |
 | `getEnvironment` | `GET /environments/{envId}` | `get_environment` | lesen (automatisch) | – | Umgebung |
@@ -712,4 +713,4 @@ also genau die der API.
 
 ## Summe
 
-490 Operationen: 302 mit Werkzeug, 188 ausgeschlossen. 330 Werkzeuge.
+491 Operationen: 303 mit Werkzeug, 188 ausgeschlossen. 331 Werkzeuge.

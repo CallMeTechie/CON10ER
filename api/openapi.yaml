@@ -732,6 +732,34 @@ paths:
             application/json:
               schema:
                 $ref: "#/components/schemas/HostStats"
+  /environments/{envId}/ports/check:
+    post:
+      operationId: checkHostPorts
+      tags: [environments]
+      summary: Check whether host ports are free on a host (needs `stack:read` on the host), read-only
+      description: |
+        Per port and protocol: held by a running container of the host (named with a link when the caller may see
+        containers there), by CON10ER itself (web interface, Edge, DNS server, TCP routes on this server's machine),
+        by a program outside Docker, or free. Ports no container holds are probed with a short-lived container that
+        publishes exactly these ports through the Docker API of the host (this server, agent and TCP hosts alike);
+        Docker binds them like the deploy does. Without probe (`CON10ER_PORT_PROBE=off`, runtimes other than Docker
+        and Podman, host offline) such ports stay `unknown`. Hints name special cases (port 53, ports below 1024,
+        UDP, ports of CON10ER Edge). With `suggest` busy ports get the next free port.
+      parameters:
+        - $ref: "#/components/parameters/EnvId"
+      requestBody:
+        required: true
+        content:
+          application/json:
+            schema:
+              $ref: "#/components/schemas/PortCheckRequest"
+      responses:
+        "200":
+          description: Result per port and protocol
+          content:
+            application/json:
+              schema:
+                $ref: "#/components/schemas/PortCheck"
   /terminal-sessions:
     get:
       operationId: listTerminalSessions
@@ -9906,6 +9934,8 @@ components:
           description: What the deploy does per service (from the dry run and the normalized configurations)
           items:
             $ref: "#/components/schemas/StackPlanService"
+        ports:
+          $ref: "#/components/schemas/PortCheck"
     StackPlanService:
       type: object
       required: [name, action, changes]
@@ -18732,6 +18762,127 @@ components:
           $ref: "#/components/schemas/AppPreviewBackup"
         validation:
           $ref: "#/components/schemas/ValidationResult"
+        ports:
+          $ref: "#/components/schemas/PortCheck"
+    PortCheckPort:
+      type: object
+      required: [port, protocol]
+      properties:
+        port:
+          type: integer
+          minimum: 1
+          maximum: 65535
+        protocol:
+          type: string
+          enum: [tcp, udp, tcp+udp]
+        hostIp:
+          type: string
+          description: Publish on this address only (empty = all addresses)
+    PortCheckRequest:
+      type: object
+      required: [ports]
+      properties:
+        ports:
+          type: array
+          maxItems: 256
+          items:
+            $ref: "#/components/schemas/PortCheckPort"
+        stackId:
+          type: string
+          description: Containers of this stack do not count as conflicts (a redeploy replaces them)
+        suggest:
+          type: boolean
+          default: true
+          description: Propose the next free port for busy ports
+    PortHolder:
+      type: object
+      required: [kind]
+      properties:
+        kind:
+          type: string
+          enum: [container, con10er, process, denied, file]
+          description: |
+            container: another container on the host; con10er: CON10ER itself; process: a program outside Docker;
+            denied: the host does not allow the port (e.g. rootless engine below 1024); file: another entry of the
+            same Compose file
+        what:
+          type: string
+          description: Part of CON10ER (server, tls, edge, dns, route) or the service of the other entry (file)
+        containerId:
+          type: string
+          description: Only when the caller may see the containers of the host
+        containerName:
+          type: string
+          description: Only when the caller may see the containers of the host
+        stackId:
+          type: string
+          description: Stack of the container, when the caller may see it
+        stackName:
+          type: string
+    PortCheckEntry:
+      type: object
+      required: [port, protocol, state, hints]
+      properties:
+        param:
+          type: string
+          description: Template parameter of the port (installation only)
+        service:
+          type: string
+        hostIp:
+          type: string
+          description: Address the port is published on (empty = all addresses)
+        port:
+          type: integer
+        portEnd:
+          type: integer
+          description: End of a host range Docker picks one port of
+        target:
+          type: integer
+          description: Port in the container
+        protocol:
+          type: string
+          enum: [tcp, udp]
+        state:
+          type: string
+          enum: [free, busy, unknown, own]
+          description: |
+            free: nothing holds it; busy: definitely taken (blocks the installation); unknown: could not be checked;
+            own: a container of the same stack holds it (a redeploy replaces it)
+        holder:
+          $ref: "#/components/schemas/PortHolder"
+        hints:
+          type: array
+          description: Special cases with an article in the handbook (app-vorlagen/besondere-anforderungen)
+          items:
+            type: string
+            enum: [port53, privileged, udp, edge, con10er_dns, con10er, range]
+        suggestion:
+          type: integer
+          description: Next free port (busy ports with suggest)
+        detail:
+          type: string
+          description: Message of the engine for busy or unknown ports
+    PortCheck:
+      type: object
+      required: [checked, blocking, probe, ports]
+      properties:
+        checked:
+          type: boolean
+          description: The containers of the host were read
+        blocking:
+          type: boolean
+          description: At least one port is definitely taken
+        probe:
+          type: string
+          enum: [done, off, unsupported, failed, none]
+          description: How ports without container were checked for programs outside Docker
+        error:
+          type: string
+          description: Why the host could not be checked
+        ports:
+          type: array
+          items:
+            $ref: "#/components/schemas/PortCheckEntry"
     AppShownSecret:
       type: object
       required: [name, value]

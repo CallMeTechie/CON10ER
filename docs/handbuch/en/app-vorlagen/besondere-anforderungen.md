@@ -109,7 +109,30 @@ If you want that, change the stack file after the installation: add `network_mod
 
 ## Port in use? {#port-belegt}
 
-If the deploy fails with “address already in use” or “port is already allocated”, something else already uses the port on the host:
+### The port check {#portpruefung}
+
+CON10ER checks host ports before anything starts: on the install page of an app live while you type the port number, once more on the server when you click **Install**, and in the stack under **Check & deploy**. It checks per host and per protocol – a field with `TCP+UDP` means two checks. In a stack every entry under `ports:` counts, including `/udp`, ranges such as `9000-9002:9000-9002` and fixed addresses such as `127.0.0.1:8080:80`.
+
+How CON10ER goes about it:
+
+1. **Containers of the host:** if a running container holds the port (same protocol, the same or an overlapping address – `0.0.0.0` overlaps every address), it is in use. If you may see the containers of the host, the check names the container and links it or its stack; otherwise it only says “in use by another container”. Containers of the stack itself do not count – a deploy replaces them.
+2. **CON10ER itself:** on the server's machine CON10ER knows its own ports: the web interface (`CON10ER_LISTEN`, its own HTTPS), [Edge](#edge) with 80/443 and the TCP routes, and the [DNS server](#con10er-dns) on 53 once it listens.
+3. **Programs outside Docker:** for ports no container holds, CON10ER briefly starts a probe container (the helper image of the file browser, command `true`) that publishes exactly these ports. Docker binds them just like the real deploy; if it reports “address already in use”, a program on the host holds the port – such as `systemd-resolved`, a web server or `dnsmasq`. The container is removed right away. This goes through the Docker API of the host and therefore works the same on this server, on agent hosts and on TCP hosts.
+
+The states:
+
+| State | Meaning | Install |
+|---|---|---|
+| **free** | Nothing holds the port; Docker can bind it. | possible |
+| **in use** | A container, CON10ER or a program definitely holds it – the deploy would fail. The check proposes the next free port (**Suggest the next free port**). | blocked until you choose another port or free it |
+| **unknown** | CON10ER could not check: host offline, probe container switched off (`CON10ER_PORT_PROBE=off`), Swarm or Kubernetes. Containers of the host are taken into account anyway. | possible |
+| **held by this stack** | A container of the same stack holds it (stacks only). | possible |
+
+Hints such as [port 53](#port-53), ports below 1024, [UDP](#udp) with the [firewall](#firewall) or the ports of [Edge](#edge) never block – they only explain what you still have to set up on the host. In a stack the check does not block the deploy, but **Check & deploy** shows a port in use.
+
+### Look for yourself {#selbst-nachsehen}
+
+If a deploy still fails with “address already in use” or “port is already allocated” (for example because the host changed since the check), something else already uses the port:
 
 1. Who uses it? On the host: `ss -tulpn | grep ':53 '` (adjust the port) and `docker ps --format '{{.Names}}\t{{.Ports}}'`.
 2. **Port 53:** usually `systemd-resolved` ([switch the stub off](#port-53)), `dnsmasq` or [CON10ER's own DNS server](#con10er-dns).

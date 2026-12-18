@@ -49,6 +49,10 @@ type Service struct {
 
 var varRe = regexp.MustCompile(`\$\{([A-Za-z_][A-Za-z0-9_]*)(?:(:?[-?])([^}]*))?\}|\$([A-Za-z_][A-Za-z0-9_]*)`)
 
+// Interpolate replaces Compose variables in s with values of env (see
+// interpolate); the port check uses it for the "ports" of a Compose file.
+func Interpolate(s string, env map[string]string) string { return interpolate(s, env) }
+
 // interpolate replaces ${VAR}, ${VAR:-default} and $VAR with values of env;
 // unknown variables become their default or the empty string.
 func interpolate(s string, env map[string]string) string {

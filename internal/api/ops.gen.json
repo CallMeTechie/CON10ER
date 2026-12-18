@@ -796,6 +796,73 @@
   ]
  },
  {
+  "id": "checkHostPorts",
+  "method": "POST",
+  "path": "/environments/{envId}/ports/check",
+  "summary": "Check whether host ports are free on a host (needs `stack:read` on the host), read-only",
+  "tags": [
+   "environments"
+  ],
+  "params": [
+   {
+    "name": "envId",
+    "in": "path",
+    "required": true,
+    "schema": {
+     "type": "string"
+    }
+   }
+  ],
+  "body": {
+   "properties": {
+    "ports": {
+     "items": {
+      "properties": {
+       "hostIp": {
+        "description": "Publish on this address only (empty = all addresses)",
+        "type": "string"
+       },
+       "port": {
+        "maximum": 65535,
+        "minimum": 1,
+        "type": "integer"
+       },
+       "protocol": {
+        "enum": [
+         "tcp",
+         "udp",
+         "tcp+udp"
+        ],
+        "type": "string"
+       }
+      },
+      "required": [
+       "port",
+       "protocol"
+      ],
+      "type": "object"
+     },
+     "maxItems": 256,
+     "type": "array"
+    },
+    "stackId": {
+     "description": "Containers of this stack do not count as conflicts (a redeploy replaces them)",
+     "type": "string"
+    },
+    "suggest": {
+     "default": true,
+     "description": "Propose the next free port for busy ports",
+     "type": "boolean"
+    }
+   },
+   "required": [
+    "ports"
+   ],
+   "type": "object"
+  },
+  "bodyRequired": true
+ },
+ {
   "id": "checkImageUpdates",
   "method": "POST",
   "path": "/environments/{envId}/image-updates/check",

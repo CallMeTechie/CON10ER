@@ -109,7 +109,30 @@ Willst du das, ändere nach der Installation die Stack-Datei: beim Dienst `homea
 
 ## Port belegt? {#port-belegt}
 
-Bricht der Deploy mit „address already in use“ oder „port is already allocated“ ab, nutzt schon etwas anderes den Port auf dem Host:
+### Die Portprüfung {#portpruefung}
+
+CON10ER prüft Host-Ports, bevor etwas startet: auf der Installationsseite einer App live, während du die Portnummer eintippst, beim Klick auf **Installieren** noch einmal auf dem Server und im Stack unter **Prüfen & deployen**. Geprüft wird je Host und je Protokoll – ein Feld mit `TCP+UDP` ergibt zwei Prüfungen. Im Stack zählen alle Einträge unter `ports:`, auch `/udp`, Bereiche wie `9000-9002:9000-9002` und feste Adressen wie `127.0.0.1:8080:80`.
+
+So geht CON10ER vor:
+
+1. **Container des Hosts:** Hält ein laufender Container den Port (gleiches Protokoll, dieselbe oder eine überlappende Adresse – `0.0.0.0` überlappt jede), ist er belegt. Darfst du die Container des Hosts sehen, nennt die Prüfung den Container und verlinkt ihn bzw. seinen Stack; sonst heißt es nur „belegt durch einen anderen Container“. Container des Stacks selbst zählen nicht – ein Deploy ersetzt sie.
+2. **CON10ER selbst:** Auf dem Rechner des Servers kennt CON10ER seine eigenen Ports: die Oberfläche (`CON10ER_LISTEN`, eigenes HTTPS), [Edge](#edge) mit 80/443 und den TCP-Routen und den [DNS-Server](#con10er-dns) auf 53, sobald er lauscht.
+3. **Programme außerhalb von Docker:** Für Ports, die kein Container hält, startet CON10ER kurz einen Prüf-Container (das Hilfs-Image des Datei-Browsers, Befehl `true`), der genau diese Ports veröffentlicht. Docker bindet sie dabei wie beim echten Deploy; meldet es „address already in use“, hält ein Programm auf dem Host den Port – etwa `systemd-resolved`, ein Webserver oder `dnsmasq`. Der Container wird sofort wieder entfernt. Das läuft über die Docker-API des Hosts und funktioniert deshalb auf diesem Server, auf Agent-Hosts und auf TCP-Hosts gleich.
+
+Die Zustände:
+
+| Zustand | Bedeutung | Installieren |
+|---|---|---|
+| **frei** | Nichts hält den Port; Docker kann ihn binden. | möglich |
+| **belegt** | Ein Container, CON10ER oder ein Programm hält ihn sicher – der Deploy würde abbrechen. Die Prüfung schlägt den nächsten freien Port vor (**Nächsten freien Port vorschlagen**). | gesperrt, bis du einen anderen Port wählst oder ihn freigibst |
+| **unbekannt** | CON10ER konnte nicht prüfen: Host offline, Prüf-Container abgeschaltet (`CON10ER_PORT_PROBE=off`), Swarm oder Kubernetes. Container des Hosts sind trotzdem berücksichtigt. | möglich |
+| **von diesem Stack** | Ein Container desselben Stacks hält ihn (nur im Stack). | möglich |
+
+Hinweise wie [Port 53](#port-53), Ports unter 1024, [UDP](#udp) mit [Firewall](#firewall) oder die Ports von [Edge](#edge) sperren nie – sie erklären nur, was du am Host noch einrichten musst. Im Stack sperrt die Prüfung den Deploy nicht, zeigt einen belegten Port aber in **Prüfen & deployen** an.
+
+### Selbst nachsehen {#selbst-nachsehen}
+
+Bricht ein Deploy trotzdem mit „address already in use“ oder „port is already allocated“ ab (z. B. weil sich der Host seit der Prüfung geändert hat), nutzt schon etwas anderes den Port:
 
 1. Wer belegt ihn? Auf dem Host: `ss -tulpn | grep ':53 '` (Port anpassen) und `docker ps --format '{{.Names}}\t{{.Ports}}'`.
 2. **Port 53:** meist `systemd-resolved` ([Stub abschalten](#port-53)), `dnsmasq` oder [CON10ERs eigener DNS-Server](#con10er-dns).

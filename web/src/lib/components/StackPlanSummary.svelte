@@ -1,9 +1,14 @@
 <script lang="ts">
 	import type { StackPlan } from '#lib/api/client.ts';
+	import PortCheckList from './PortCheckList.svelte';
 	import { planRows, planNote } from '#lib/stacks.ts';
 	import { m } from '#lib/i18n.ts';
 
-	let { plan, activeRevision }: { plan: StackPlan; activeRevision?: number | null } = $props();
+	let {
+		plan,
+		activeRevision,
+		envId = ''
+	}: { plan: StackPlan; activeRevision?: number | null; envId?: string } = $props();
 
 	const rows = $derived(planRows(plan));
 	const note = $derived(planNote(plan));
@@ -47,4 +52,13 @@
 	<p class="rounded-lg bg-page p-2.5 text-[13px] leading-normal text-ink-muted">
 		{note}
 	</p>
+{/if}
+{#if plan.ports?.ports.length}
+	<div class="flex flex-col gap-1.5 border-t border-line-soft pt-2.5">
+		<h3 class="text-[13px] font-semibold">{m.pc_title()}</h3>
+		{#if plan.ports.blocking}
+			<p class="text-xs font-medium text-danger-ink">{m.pc_blocks_deploy()}</p>
+		{/if}
+		<PortCheckList check={plan.ports} entries={plan.ports.ports} {envId} howto />
+	</div>
 {/if}
