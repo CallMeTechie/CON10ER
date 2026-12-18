@@ -1,18 +1,14 @@
 <script lang="ts">
 	import { goto } from '$app/navigation';
 	import { page } from '$app/state';
-	import AccountPanel from '#lib/components/AccountPanel.svelte';
 	import AssistantSettingsPanel from '#lib/components/AssistantSettingsPanel.svelte';
 	import LoginSettingsPanel from '#lib/components/LoginSettingsPanel.svelte';
 	import PageHeader from '#lib/components/PageHeader.svelte';
 	import RegistryCredentialsPanel from '#lib/components/RegistryCredentialsPanel.svelte';
 	import Tabs, { tabIds, type TabItem } from '#lib/components/Tabs.svelte';
-	import UsersPanel from '#lib/components/UsersPanel.svelte';
 	import ServerTlsPanel from '#lib/components/ServerTlsPanel.svelte';
 	import UpdatesPanel from '#lib/components/UpdatesPanel.svelte';
-	import FourEyesPanel from '#lib/components/tenants/FourEyesPanel.svelte';
 	import NetworkPanel from '#lib/components/tenants/NetworkPanel.svelte';
-	import UserProfilePanel from '#lib/components/tenants/UserProfilePanel.svelte';
 	import { isPlatformAdmin } from '#lib/tenants.ts';
 	import EditionBadge from '#lib/components/EditionBadge.svelte';
 	import LicensePanel from '#lib/components/license/LicensePanel.svelte';
@@ -21,66 +17,54 @@
 	import { session } from '#lib/session.svelte.ts';
 	import { m } from '#lib/i18n.ts';
 
-	const canManage = $derived(session.can('user:manage'));
 	const canLogin = $derived(session.can('settings:manage'));
 	const canAssistant = $derived(session.canAny(['assistant:manage', 'settings:manage']));
 	const canRegistries = $derived(session.can('registry:manage'));
 	const canUpdates = $derived(session.can('system:update'));
+	// Server settings only (0.4.3): Mein Konto lives at /account, users in Zugriff, the
+	// four-eyes rules under Freigaben (see #lib/legacy-links.ts for the old addresses).
 	const tabs: TabItem[] = $derived([
-		...(canManage ? [{ id: 'users', label: m.settings_tab_users() }] : []),
 		...(canLogin ? [{ id: 'login', label: m.idp_settings_tab() }] : []),
-		{ id: 'account', label: m.settings_tab_account() },
-		...(canAssistant ? [{ id: 'assistant', label: m.ai_settings_tab() }] : []),
-		...(canRegistries ? [{ id: 'registries', label: m.scan2_registry_tab() }] : []),
 		...(canLogin ? [{ id: 'tls', label: m.tls_tab() }] : []),
+		...(canRegistries ? [{ id: 'registries', label: m.scan2_registry_tab() }] : []),
+		...(canAssistant ? [{ id: 'assistant', label: m.ai_settings_tab() }] : []),
 		...(canUpdates ? [{ id: 'updates', label: m.upd_tab(), dot: updateHint.available }] : []),
 		...(canLogin ? [{ id: 'license', label: m.lic_tab() }] : []),
-		// 0.4.0: own IPs of the tenants (platform administrators) and four-eyes rules.
-		...(isPlatformAdmin() ? [{ id: 'network', label: m.ten_net_tab() }] : []),
-		{ id: 'approvals', label: m.fe_tab() }
+		// 0.4.0: own IPs of the tenants (platform administrators).
+		...(isPlatformAdmin() ? [{ id: 'network', label: m.ten_net_tab() }] : [])
 	]);
-	// Profile of one user (?tab=users&user=…), e.g. the four-eyes flag.
-	const profileUser = $derived(page.url.searchParams.get('user') ?? '');
-	let profileName = $state('');
 
 	function allowed(t: string | null): boolean {
 		return (
-			t === 'account' ||
-			(t === 'users' && session.can('user:manage')) ||
 			(t === 'login' && session.can('settings:manage')) ||
 			(t === 'assistant' && session.canAny(['assistant:manage', 'settings:manage'])) ||
 			(t === 'registries' && session.can('registry:manage')) ||
 			(t === 'tls' && session.can('settings:manage')) ||
 			(t === 'updates' && session.can('system:update')) ||
 			(t === 'license' && session.can('settings:manage')) ||
-			(t === 'network' && isPlatformAdmin()) ||
-			t === 'approvals'
+			(t === 'network' && isPlatformAdmin())
 		);
 	}
 
 	const requested = page.url.searchParams.get('tab');
-	let tab = $state(
-		allowed(requested) ? requested! : session.can('user:manage') ? 'users' : 'account'
-	);
+	const ORDER = ['login', 'tls', 'registries', 'assistant', 'updates', 'license', 'network'];
+	let tab = $state(allowed(requested) ? requested! : (ORDER.find((t) => allowed(t)) ?? ''));
+
+	const current = $derived(tabs.find((t) => t.id === tab));
 
 	useBreadcrumbs(() => [
 		{ label: m.nav_settings(), href: '/settings' },
-		{
-			label: tabs.find((t) => t.id === tab)?.label ?? m.settings_tab_account(),
-			href: tab === 'users' && profileUser ? '/settings?tab=users' : undefined
-		},
-		...(tab === 'users' && profileUser && profileName ? [{ label: profileName }] : [])
+		...(current ? [{ label: current.label }] : [])
 	]);
 
 	function onTab(id: string) {
 		const url = new URL(page.url.href);
 		url.searchParams.set('tab', id);
-		url.searchParams.delete('user');
 		url.hash = '';
 		void goto(url, { replace: true, shallow: true });
 	}
 
-	// Follow links from the user menu (?tab=account#sessions) while already on this page.
+	// Follow links to another tab (?tab=license) while already on this page.
 	$effect(() => {
 		const t = page.url.searchParams.get('tab');
 		if (t && allowed(t)) tab = t;
@@ -106,24 +90,10 @@
 		onchange={onTab}
 	/>
 
-	{#if tab === 'users' && canManage}
-		{@const ids = tabIds('settings', 'users')}
-		<div id={ids.panel} role="tabpanel" aria-labelledby={ids.tab}>
-			{#if profileUser}
-				<UserProfilePanel userId={profileUser} bind:name={profileName} />
-			{:else}
-				<UsersPanel />
-			{/if}
-		</div>
-	{:else if tab === 'network' && isPlatformAdmin()}
+	{#if tab === 'network' && isPlatformAdmin()}
 		{@const ids = tabIds('settings', 'network')}
 		<div id={ids.panel} role="tabpanel" aria-labelledby={ids.tab}>
 			<NetworkPanel />
-		</div>
-	{:else if tab === 'approvals'}
-		{@const ids = tabIds('settings', 'approvals')}
-		<div id={ids.panel} role="tabpanel" aria-labelledby={ids.tab}>
-			<FourEyesPanel />
 		</div>
 	{:else if tab === 'assistant' && canAssistant}
 		{@const ids = tabIds('settings', 'assistant')}
@@ -154,11 +124,6 @@
 		{@const ids = tabIds('settings', 'login')}
 		<div id={ids.panel} role="tabpanel" aria-labelledby={ids.tab}>
 			<LoginSettingsPanel />
-		</div>
-	{:else}
-		{@const ids = tabIds('settings', 'account')}
-		<div id={ids.panel} role="tabpanel" aria-labelledby={ids.tab}>
-			<AccountPanel />
 		</div>
 	{/if}
 </div>

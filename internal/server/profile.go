@@ -943,7 +943,7 @@ func (h *handlers) checkDevice(ctx context.Context, u store.User) {
 			{tr(lang, "Gerät", "Device"), label},
 			{tr(lang, "IP-Adresse", "IP address"), ri.meta.IP},
 			{tr(lang, "Zeit", "Time"), mailTime(time.Now(), lang, u.Timezone)},
-		}, h.link(ctx, "/settings?tab=account#sessions")))
+		}, h.link(ctx, "/account#sessions")))
 }
 
 // securityNotice sends the mandatory notice for security-relevant audit
@@ -1034,7 +1034,7 @@ func (h *handlers) securityNotice(ctx context.Context, e auditEntry) {
 	if ri.meta.UserAgent != "" {
 		facts = append(facts, [2]string{tr(lang, "Gerät", "Device"), describeAgent(ri.meta.UserAgent)})
 	}
-	h.mailLater(ctx, u.Email, securityMail(lang, u.DisplayName, what(lang), facts, h.link(ctx, "/settings?tab=account")))
+	h.mailLater(ctx, u.Email, securityMail(lang, u.DisplayName, what(lang), facts, h.link(ctx, "/account")))
 }
 
 // ---- personal notifications ----

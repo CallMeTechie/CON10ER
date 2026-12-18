@@ -8,14 +8,18 @@
 	import RolesPanel from '#lib/components/RolesPanel.svelte';
 	import ServiceAccountsPanel from '#lib/components/ServiceAccountsPanel.svelte';
 	import Tabs, { tabIds, type TabItem } from '#lib/components/Tabs.svelte';
+	import UsersPanel from '#lib/components/UsersPanel.svelte';
+	import UserProfilePanel from '#lib/components/tenants/UserProfilePanel.svelte';
 	import { useBreadcrumbs } from '#lib/breadcrumbs.svelte.ts';
 	import { session } from '#lib/session.svelte.ts';
 	import { m } from '#lib/i18n.ts';
 
-	type Tab = 'roles' | 'groups' | 'bindings' | 'service-accounts' | 'tokens';
+	type Tab = 'users' | 'roles' | 'groups' | 'bindings' | 'service-accounts' | 'tokens';
 
 	const tabs = $derived.by(() => {
 		const list: (TabItem & { id: Tab })[] = [];
+		// Benutzer (0.4.3, formerly Einstellungen › Benutzer): list and profile (?user=…).
+		if (session.can('user:manage')) list.push({ id: 'users', label: m.settings_tab_users() });
 		if (session.can('role:manage')) list.push({ id: 'roles', label: m.access_tab_roles() });
 		if (session.can('user:manage')) list.push({ id: 'groups', label: m.access_tab_groups() });
 		if (session.can('role:manage')) list.push({ id: 'bindings', label: m.access_tab_bindings() });
@@ -33,15 +37,23 @@
 	let tab = $state<string>(pick(page.url.searchParams.get('tab')));
 	const current = $derived(tabs.find((t) => t.id === tab));
 	const ids = $derived(tabIds('access', tab));
+	// Profile of one user (?tab=users&user=…), e.g. the four-eyes flag.
+	const profileUser = $derived(tab === 'users' ? (page.url.searchParams.get('user') ?? '') : '');
+	let profileName = $state('');
 
 	useBreadcrumbs(() => [
 		{ label: m.nav_access(), href: '/access' },
-		{ label: current?.label ?? '' }
+		{
+			label: current?.label ?? '',
+			href: profileUser ? '/access?tab=users' : undefined
+		},
+		...(profileUser && profileName ? [{ label: profileName }] : [])
 	]);
 
 	function onTab(id: string) {
 		const url = new URL(page.url.href);
 		url.searchParams.set('tab', id);
+		url.searchParams.delete('user');
 		void goto(url, { replace: true, shallow: true });
 	}
 
@@ -64,7 +76,13 @@
 	/>
 
 	<div id={ids.panel} role="tabpanel" aria-labelledby={ids.tab}>
-		{#if tab === 'roles'}
+		{#if tab === 'users'}
+			{#if profileUser}
+				<UserProfilePanel userId={profileUser} bind:name={profileName} />
+			{:else}
+				<UsersPanel />
+			{/if}
+		{:else if tab === 'roles'}
 			<RolesPanel />
 		{:else if tab === 'groups'}
 			<GroupsPanel />

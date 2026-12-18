@@ -6,7 +6,14 @@
 	import ContainerIcon from './icons/ContainerIcon.svelte';
 	import Spinner from './Spinner.svelte';
 	import { api, call, type ContainerSummary, type StackSummary } from '#lib/api/client.ts';
-	import { currentNavRuntime, menuNav, navForRuntime, secondaryNav, visibleNav } from '#lib/nav.ts';
+	import {
+		accountNav,
+		adminNav,
+		currentNavRuntime,
+		navForRuntime,
+		secondaryNav,
+		visibleNav
+	} from '#lib/nav.ts';
 	import { session } from '#lib/session.svelte.ts';
 	import { shellData } from '#lib/shell.svelte.ts';
 	import { stackHref } from '#lib/stacks.ts';
@@ -99,7 +106,8 @@
 		const pages: Entry[] = [
 			...visibleNav(navForRuntime(currentNavRuntime())),
 			...visibleNav(secondaryNav),
-			...visibleNav(menuNav)
+			...visibleNav(adminNav),
+			...accountNav
 		].map((n) => ({
 			key: `page:${n.href}`,
 			group: 'pages',

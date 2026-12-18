@@ -1380,7 +1380,7 @@
 	"access_tab_service_accounts": "Service accounts",
 	"access_tab_tokens": "API tokens",
 	"nav_access": "Access",
-	"access_subtitle": "Roles, groups, role bindings, service accounts and API tokens.",
+	"access_subtitle": "Users, roles, groups, role bindings, service accounts and API tokens.",
 	"access_sections": "Access management sections",
 	"users_roles_action": "Role bindings …",
 	"users_reset_mfa": "Reset 2FA …",
@@ -6753,7 +6753,7 @@
 	"oauth_no_permission_text": "You need the permission to manage service accounts and tokens (token:manage). Ask someone with this permission to confirm the connection, or deny the request.",
 	"oauth_killswitch_title": "The AI assistant is locked by the kill switch",
 	"oauth_killswitch_text": "While the kill switch is active, no client can be connected.",
-	"oauth_mfa_text": "Set up a second factor first (Account › Security), then you can consent.",
+	"oauth_mfa_text": "Set up a second factor first (My account › Account security), then you can consent.",
 	"oauth_expires": "The request expires {when}.",
 	"oauth_redirecting": "Continuing to {host} …",
 	"oauth_failed": "The decision could not be saved",
@@ -7268,5 +7268,8 @@
 	"v041_obj_avatar_of": "the profile picture of {name}",
 	"v041_obj_password_forgot": "“Forgot password” for {name}",
 	"v041_obj_password_reset_link": "the password reset link of {name}",
-	"v041_obj_system_email": "the system e-mail"
+	"v041_obj_system_email": "the system e-mail",
+	"v043_account_subtitle": "Your profile, e-mail address, password, sessions and personal notifications.",
+	"v043_nav_admin": "Administration",
+	"v043_approval_tab_rules": "Four-eyes rules"
 }

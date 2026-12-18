@@ -6,7 +6,7 @@ related: [zugriff/dienstkonten-und-tokens, zugriff/zwei-faktor, zugriff/oidc-lda
 open_in: /access
 open_in_label: Access
 keywords: [users, roles, permissions, rbac, group, role binding, administrator, operator, deployer, viewer, auditor]
-updated: 0.2.0
+updated: 0.4.3
 questions: Which role should my colleague get who only deploys? | How do I give someone access to just one host?
 ---
 
@@ -27,7 +27,7 @@ You can extend the roles or create your own. **Access › Roles** lists all perm
 
 ## Create users {#benutzer}
 
-1. Open **Settings › Users** and create a user. [Open in CON10ER: Settings](app:/settings?tab=users)
+1. Open **Access › Users** and create a user. [Open in CON10ER: Users](app:/access?tab=users) Clicking a name opens the profile with roles, groups and four-eyes settings.
 2. Choose the role. It applies like a binding for all hosts.
 3. Give them a temporary password or let them sign in via OIDC/LDAP.
 

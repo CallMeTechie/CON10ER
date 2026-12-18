@@ -106,6 +106,7 @@ export const pageHelp: { path: string; ref: string }[] = [
 	{ path: '/access', ref: 'zugriff/benutzer-und-rollen' },
 	{ path: '/settings', ref: 'betrieb/konfiguration' },
 	{ path: '/assistant', ref: 'assistent/chat' },
+	{ path: '/account', ref: 'zugriff/mein-konto' },
 	{ path: '/account/security', ref: 'zugriff/zwei-faktor' },
 	{ path: '/swarm/services', ref: 'swarm/services' },
 	{ path: '/swarm/stacks', ref: 'swarm/stacks' },

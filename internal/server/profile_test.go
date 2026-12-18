@@ -503,6 +503,9 @@ func TestSecurityNoticesAndDevices(t *testing.T) {
 	}
 	if m := mb.wait(t, "alice@example.com", 1)[0]; !strings.Contains(m.body, "Chrome · Windows") {
 		t.Fatalf("device notice:\n%s", m.body)
+	} else if !strings.Contains(m.body, "/account#sessions") || strings.Contains(m.body, "/settings") {
+		// Since 0.4.3 the sessions live under Mein Konto (/account).
+		t.Fatalf("device notice link:\n%s", m.body)
 	}
 	// A browser update is not a new device.
 	again := e.client()

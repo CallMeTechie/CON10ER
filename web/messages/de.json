@@ -1380,7 +1380,7 @@
 	"access_tab_service_accounts": "Dienstkonten",
 	"access_tab_tokens": "API-Tokens",
 	"nav_access": "Zugriff",
-	"access_subtitle": "Rollen, Gruppen, Rollenbindungen, Dienstkonten und API-Tokens.",
+	"access_subtitle": "Benutzer, Rollen, Gruppen, Rollenbindungen, Dienstkonten und API-Tokens.",
 	"access_sections": "Bereiche der Zugriffsverwaltung",
 	"users_roles_action": "Rollenbindungen …",
 	"users_reset_mfa": "2FA zurücksetzen …",
@@ -6753,7 +6753,7 @@
 	"oauth_no_permission_text": "Dafür brauchst du das Recht, Dienstkonten und Tokens zu verwalten (token:manage). Bitte eine Person mit diesem Recht, die Verbindung zu bestätigen, oder lehne die Anfrage ab.",
 	"oauth_killswitch_title": "Der KI-Assistent ist per Not-Aus gesperrt",
 	"oauth_killswitch_text": "Solange der Not-Aus aktiv ist, kann kein Client verbunden werden.",
-	"oauth_mfa_text": "Richte zuerst einen zweiten Faktor ein (Konto › Sicherheit), dann kannst du zustimmen.",
+	"oauth_mfa_text": "Richte zuerst einen zweiten Faktor ein (Mein Konto › Kontosicherheit), dann kannst du zustimmen.",
 	"oauth_expires": "Die Anfrage läuft {when} ab.",
 	"oauth_redirecting": "Weiter zu {host} …",
 	"oauth_failed": "Die Entscheidung konnte nicht gespeichert werden",
@@ -7268,5 +7268,8 @@
 	"v041_obj_avatar_of": "das Profilbild von {name}",
 	"v041_obj_password_forgot": "„Passwort vergessen“ für {name}",
 	"v041_obj_password_reset_link": "den Link zum Zurücksetzen des Passworts von {name}",
-	"v041_obj_system_email": "die System-E-Mail"
+	"v041_obj_system_email": "die System-E-Mail",
+	"v043_account_subtitle": "Dein Profil, deine E-Mail-Adresse, Passwort, Sitzungen und persönliche Benachrichtigungen.",
+	"v043_nav_admin": "Verwaltung",
+	"v043_approval_tab_rules": "Vier-Augen-Regeln"
 }

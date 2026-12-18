@@ -140,8 +140,8 @@ func emailChangeNotice(lang, name, newEmail string) mailContent {
 			tr(lang, "Hallo "+name+",", "Hello "+name+","),
 			tr(lang, "für dein CON10ER-Konto wurde eine neue Adresse angegeben: "+newEmail+". Sie gilt erst, wenn sie über den Link in der Nachricht an die neue Adresse bestätigt wird; bis dahin bleibt diese Adresse gültig.",
 				"A new address was entered for your CON10ER account: "+newEmail+". It only takes effect once it is confirmed with the link sent to the new address; until then this address stays valid."),
-			tr(lang, "Warst du das nicht? Melde dich an, ändere dein Passwort und nimm die Änderung unter Einstellungen › Mein Konto zurück.",
-				"Was this not you? Sign in, change your password and withdraw the change under Settings › My account."),
+			tr(lang, "Warst du das nicht? Melde dich an, ändere dein Passwort und nimm die Änderung unter Mein Konto zurück.",
+				"Was this not you? Sign in, change your password and withdraw the change under My account."),
 		},
 	}
 }
@@ -194,7 +194,7 @@ func notificationMail(lang, name string, m message, link string) mailContent {
 	return mailContent{Lang: lang, Event: m.event, Link: link,
 		Subject: m.title, Heading: m.title, Paras: paras,
 		Button: tr(lang, "In CON10ER öffnen", "Open in CON10ER"),
-		Note: tr(lang, "Du erhältst diese Nachricht, weil du sie unter Einstellungen › Mein Konto › Benachrichtigungen eingeschaltet hast.",
-			"You receive this message because you switched it on under Settings › My account › Notifications."),
+		Note: tr(lang, "Du erhältst diese Nachricht, weil du sie unter Mein Konto › Benachrichtigungen eingeschaltet hast.",
+			"You receive this message because you switched it on under My account › Notifications."),
 	}
 }

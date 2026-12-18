@@ -27,7 +27,7 @@
 			!session.user.email &&
 			!session.user.pendingEmail &&
 			session.user.authSource !== 'external' &&
-			!(page.url.pathname === '/settings' && page.url.searchParams.get('tab') === 'account')
+			page.url.pathname !== '/account'
 	);
 
 	function dismiss() {
@@ -47,7 +47,7 @@
 	>
 		<Mail class="size-4 shrink-0 text-brand-blue" aria-hidden="true" />
 		<span class="min-w-0 flex-1">{m.prof_banner_text()}</span>
-		<a href="/settings?tab=account" class="font-semibold text-brand-blue underline">
+		<a href="/account" class="font-semibold text-brand-blue underline">
 			{m.prof_banner_link()}
 		</a>
 		<button

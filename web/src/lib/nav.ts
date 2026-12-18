@@ -4,8 +4,9 @@
  * The upper block of the sidebar follows the runtime of the environment chosen in the
  * switcher (`navForRuntime`): Docker, Podman, Docker-TCP and "Alle Umgebungen" show the
  * Docker set, a Swarm environment the Swarm set, a Kubernetes cluster the Kubernetes set.
- * The lower block (`secondaryNav`) never changes; entries marked `dockerOnly` are dimmed with
- * "nur Docker" outside the Docker set.
+ * The lower blocks (`secondaryNav`, and `adminNav` under "Verwaltung") never change; entries
+ * marked `dockerOnly` are dimmed with "nur Docker" outside the Docker set. Personal pages
+ * (Mein Konto, Kontosicherheit) open from the user menu at the bottom of the sidebar.
  *
  * Adding a runtime's pages: fill its array (e.g. `kubernetesNav`) with complete entries,
  * Dashboard and Hosts included, in the order of the sidebar, and give it a landing page in
@@ -29,9 +30,11 @@ import {
 	Layers,
 	LayoutDashboard,
 	ListChecks,
+	MonitorSmartphone,
 	Server,
 	Settings,
 	ShieldCheck,
+	UserRound,
 	Users
 } from '@lucide/svelte';
 import AppsIcon from '#lib/components/icons/AppsIcon.svelte';
@@ -43,6 +46,7 @@ import PodIcon from '#lib/components/icons/PodIcon.svelte';
 import WorkloadsIcon from '#lib/components/icons/WorkloadsIcon.svelte';
 import type { Component } from 'svelte';
 import { m } from '#lib/i18n.ts';
+import { approvalSummary } from '#lib/approvals.svelte.ts';
 import { canAnywhere } from '#lib/git.ts';
 import { kubeNav } from '#lib/kubernetes-nav.svelte.ts';
 import { session, type Permission } from '#lib/session.svelte.ts';
@@ -254,7 +258,16 @@ export function inNavSet(items: NavItem[], pathname: string): boolean {
 	);
 }
 
-// The AI assistant has its own status card at the bottom of the sidebar.
+/** Whether the user may open Einstellungen: it holds server settings only (0.4.3). */
+export function canOpenSettings(): boolean {
+	return (
+		session.canAny(['settings:manage', 'assistant:manage', 'registry:manage', 'system:update']) ||
+		isPlatformAdmin()
+	);
+}
+
+// Lower block, operations of the tenant. The AI assistant has its own status card at the
+// bottom of the sidebar; personal pages (Mein Konto, Kontosicherheit) are in the user menu.
 export const secondaryNav: NavItem[] = [
 	{
 		label: m.nav_backups,
@@ -283,6 +296,30 @@ export const secondaryNav: NavItem[] = [
 		dotTone: 'danger'
 	},
 	{ label: m.nav_schedules, href: '/schedules', icon: Clock, envPermission: 'job:read' },
+	{ label: m.jobs_nav, href: '/jobs', icon: ListChecks, envPermission: 'job:read' },
+	{
+		label: m.approval_nav,
+		href: '/approvals',
+		icon: ClipboardCheck,
+		visible: () =>
+			session.canAny(['assistant:use', 'assistant:manage', 'approval:manage']) ||
+			canAnywhere('approval:decide'),
+		count: () => approvalSummary.summary?.pendingForMe || undefined,
+		countTitle: () => m.shell_bell_label({ count: approvalSummary.summary?.pendingForMe ?? 0 })
+	},
+	{ label: m.notify_nav, href: '/notifications', icon: Bell, permission: 'notification:read' },
+	{ label: m.git_nav, href: '/git-credentials', icon: KeyRound, permission: 'git:read' },
+	{ label: m.hb_nav, href: '/handbook', icon: BookText, kbd: '?' }
+];
+
+/** Lowest block under "Verwaltung": users and rights, audit, tenants, server settings. */
+export const adminNav: NavItem[] = [
+	{
+		label: m.nav_access,
+		href: '/access',
+		icon: Users,
+		anyPermission: ['role:manage', 'user:manage', 'token:manage']
+	},
 	{ label: m.nav_audit, href: '/audit', icon: FileText, permission: 'audit:read' },
 	// Mandanten (M35): only platform administrators (tenant:manage through a global binding).
 	{
@@ -292,37 +329,22 @@ export const secondaryNav: NavItem[] = [
 		visible: () => isPlatformAdmin(),
 		count: () => meTenant()?.tenants?.length
 	},
-	{ label: m.hb_nav, href: '/handbook', icon: BookText, kbd: '?' },
 	{
 		label: m.nav_settings,
 		href: '/settings',
 		icon: Settings,
+		visible: canOpenSettings,
 		dot: () => updateHint.available,
 		dotLabel: m.upd_available_label
 	}
 ];
 
-/**
- * Pages without an entry of their own in the sidebar (as in the design): they open from the
- * user menu at the bottom of the sidebar.
- */
-export const menuNav: NavItem[] = [
-	{ label: m.jobs_nav, href: '/jobs', icon: ListChecks, envPermission: 'job:read' },
-	{
-		label: m.approval_nav,
-		href: '/approvals',
-		icon: ClipboardCheck,
-		visible: () =>
-			session.canAny(['assistant:use', 'assistant:manage']) || canAnywhere('approval:decide')
-	},
-	{ label: m.notify_nav, href: '/notifications', icon: Bell, permission: 'notification:read' },
-	{ label: m.git_nav, href: '/git-credentials', icon: KeyRound, permission: 'git:read' },
-	{
-		label: m.nav_access,
-		href: '/access',
-		icon: Users,
-		anyPermission: ['role:manage', 'user:manage', 'token:manage']
-	}
+/** Personal pages: the user menu and the command palette (not in the sidebar). */
+export const accountNav: NavItem[] = [
+	{ label: m.settings_tab_account, href: '/account', icon: UserRound },
+	{ label: m.user_menu_security, href: '/account/security', icon: ShieldCheck },
+	{ label: m.user_menu_password, href: '/account#password', icon: KeyRound },
+	{ label: m.user_menu_sessions, href: '/account#sessions', icon: MonitorSmartphone }
 ];
 
 /** Navigation entries the user may see. */

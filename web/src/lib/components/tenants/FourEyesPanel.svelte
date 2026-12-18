@@ -12,7 +12,7 @@
 	import { toasts } from '#lib/toast.svelte.ts';
 
 	/**
-	 * Einstellungen → Freigaben (ApprovalSettings): where four eyes apply in the active
+	 * Freigaben → Vier-Augen-Regeln (ApprovalSettings, until 0.4.2 under Einstellungen): where four eyes apply in the active
 	 * tenant. Off everywhere by default; only administrators (approval:manage) switch.
 	 */
 	type Approval = components['schemas']['ApprovalRequest'];
@@ -208,7 +208,7 @@
 									<span class="text-ink-muted">{m.fe_approvers()}</span>
 									<span>
 										{m.fe_persons({ count: approvers.length })} ·
-										<a href="/settings?tab=users" class="font-semibold text-brand-blue">
+										<a href="/access?tab=users" class="font-semibold text-brand-blue">
 											{m.fe_in_profile()}
 										</a>
 									</span>

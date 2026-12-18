@@ -21,6 +21,12 @@
 	const count = $derived(item.count?.());
 	const alert = $derived(item.alert?.() ?? 0);
 	const dot = $derived(item.dot?.() ?? false);
+
+	// The sidebar scrolls on low screens: keep the entry of the open page in view.
+	let link: HTMLAnchorElement | undefined = $state();
+	$effect(() => {
+		if (active && link) link.scrollIntoView({ block: 'nearest' });
+	});
 </script>
 
 {#if item.milestone}
@@ -37,8 +43,9 @@
 	</span>
 {:else}
 	<a
+		bind:this={link}
 		href={item.href}
-		class="flex items-center gap-3 rounded-lg px-3 py-[9px] text-sm leading-[18px] font-medium transition-colors
+		class="flex scroll-mb-6 items-center gap-3 rounded-lg px-3 py-[9px] text-sm leading-[18px] font-medium transition-colors
 			{dimmed ? 'opacity-50' : ''}
 			{active
 			? 'bg-brand-blue text-white shadow-[inset_3px_0_0_var(--color-brand-cyan)]'

@@ -1,15 +1,8 @@
 <script lang="ts">
 	import UserAvatar from './UserAvatar.svelte';
-	import {
-		ChevronDown,
-		KeyRound,
-		Languages,
-		LogOut,
-		MonitorSmartphone,
-		ShieldCheck
-	} from '@lucide/svelte';
+	import { ChevronDown, Languages, LogOut } from '@lucide/svelte';
 	import Menu, { type MenuEntry } from './Menu.svelte';
-	import { menuNav, visibleNav } from '#lib/nav.ts';
+	import { accountNav } from '#lib/nav.ts';
 	import { session } from '#lib/session.svelte.ts';
 	import { getLocale, m, roleLabel, setLocale } from '#lib/i18n.ts';
 
@@ -17,7 +10,7 @@
 		sidebar = false,
 		onnavigate
 	}: {
-		/** The user block at the bottom of the sidebar; it also lists the pages of `menuNav`. */
+		/** The user block at the bottom of the sidebar (dark menu). */
 		sidebar?: boolean;
 		onnavigate?: () => void;
 	} = $props();
@@ -25,27 +18,14 @@
 	const user = $derived(session.user);
 	const name = $derived(user?.displayName || user?.username || '?');
 
-	const pages: MenuEntry[] = $derived(
-		sidebar
-			? visibleNav(menuNav).map((n) => ({
-					label: n.label(),
-					icon: n.icon,
-					href: n.href,
-					onselect: () => onnavigate?.()
-				}))
-			: []
-	);
-
+	// Personal things only (0.4.3): tenant and server pages are in the sidebar.
 	const items: MenuEntry[] = $derived([
-		...pages,
-		...(pages.length ? (['separator'] as MenuEntry[]) : []),
-		{ label: m.user_menu_security(), icon: ShieldCheck, href: '/account/security' },
-		{ label: m.user_menu_password(), icon: KeyRound, href: '/settings?tab=account#password' },
-		{
-			label: m.user_menu_sessions(),
-			icon: MonitorSmartphone,
-			href: '/settings?tab=account#sessions'
-		},
+		...accountNav.map((n): MenuEntry => ({
+			label: n.label(),
+			icon: n.icon,
+			href: n.href,
+			onselect: () => onnavigate?.()
+		})),
 		{
 			label: m.shell_palette_language({
 				language: getLocale() === 'de' ? m.shell_language_en() : m.shell_language_de()

@@ -6,7 +6,7 @@ related: [zugriff/dienstkonten-und-tokens, zugriff/zwei-faktor, zugriff/oidc-lda
 open_in: /access
 open_in_label: Zugriff
 keywords: [benutzer, rollen, rechte, berechtigung, rbac, gruppe, rollenbindung, administrator, operator, deployer, betrachter, auditor]
-updated: 0.2.0
+updated: 0.4.3
 questions: Welche Rolle bekommt mein Kollege, der nur deployen soll? | Wie gebe ich jemandem nur Zugriff auf einen Host?
 ---
 
@@ -27,7 +27,7 @@ Du kannst die Rollen ergänzen oder eigene anlegen. Die Liste aller Rechte zeigt
 
 ## Benutzer anlegen {#benutzer}
 
-1. Öffne **Einstellungen › Benutzer** und lege einen Benutzer an. [In CON10ER öffnen: Einstellungen](app:/settings?tab=users)
+1. Öffne **Zugriff › Benutzer** und lege einen Benutzer an. [In CON10ER öffnen: Benutzer](app:/access?tab=users) Ein Klick auf den Namen öffnet das Profil mit Rollen, Gruppen und Vier-Augen-Einstellungen.
 2. Wähle seine Rolle. Sie gilt wie eine Bindung für alle Hosts.
 3. Gib ihm ein vorläufiges Passwort oder lass ihn sich über OIDC/LDAP anmelden.
 

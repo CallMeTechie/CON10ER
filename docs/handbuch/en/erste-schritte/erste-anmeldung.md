@@ -6,7 +6,7 @@ related: [erste-schritte/installation, zugriff/zwei-faktor, zugriff/benutzer-und
 open_in: /account/security
 open_in_label: Account security
 keywords: [sign in, login, setup, administrator, first account, password]
-updated: 0.2.0
+updated: 0.4.3
 ---
 
 On the first visit CON10ER shows the **Initial setup**. Here you create the first account. It gets the administrator role and may do everything.
@@ -32,6 +32,7 @@ As an administrator you protect root access. So set up a second factor right awa
 - The **dashboard** shows hosts, running containers, warnings and the latest activity.
 - At the top left you pick the **environment**: all hosts or a specific one.
 - The **bell** at the top right shows notifications and open approvals.
-- The menu with your name switches the language and signs you out.
+- The sidebar shows the pages of the environment at the top, below them operations (backups, schedules, jobs, approvals, notifications …) and under **Administration** access, audit log and the server settings.
+- The menu with your name at the bottom of the sidebar opens **My account** and **Account security**, switches the language and signs you out.
 
 Continue with [your first stack](hb:erste-schritte/erster-stack).

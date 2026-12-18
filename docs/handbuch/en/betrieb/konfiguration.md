@@ -6,10 +6,10 @@ related: [betrieb/installation, betrieb/reverse-proxy, betrieb/haertung]
 open_in: /settings
 open_in_label: Settings
 keywords: [configuration, environment variable, env, CON10ER_PUBLIC_URL, CON10ER_LISTEN, data dir, settings]
-updated: 0.2.0
+updated: 0.4.3
 ---
 
-Almost everything about the server you set with **environment variables**, for example in the `.env` next to the Compose file. Things that concern users (sign-in, assistant, registries) you set in the interface under **Settings**.
+Almost everything about the server you set with **environment variables**, for example in the `.env` next to the Compose file. What the server offers in the interface (sign-in, certificates, registries, AI assistant, updates, license) you set under **Settings**; only accounts with one of these permissions see the page. Users are managed under **Access**, your own account under **My account**.
 
 ## The most important variables {#wichtig}
 

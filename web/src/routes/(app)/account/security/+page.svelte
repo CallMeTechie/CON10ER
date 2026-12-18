@@ -35,7 +35,7 @@
 	import { formatDateTime, formatRelative, m } from '#lib/i18n.ts';
 
 	useBreadcrumbs(() => [
-		{ label: m.nav_settings(), href: '/settings?tab=account' },
+		{ label: m.settings_tab_account(), href: '/account' },
 		{ label: m.security_title() }
 	]);
 

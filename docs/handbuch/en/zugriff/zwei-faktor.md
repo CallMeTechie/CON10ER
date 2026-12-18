@@ -6,14 +6,14 @@ related: [erste-schritte/erste-anmeldung, zugriff/oidc-ldap, betrieb/haertung]
 open_in: /account/security
 open_in_label: Account security
 keywords: [2fa, second factor, totp, authenticator, passkey, webauthn, security key, recovery codes, mfa]
-updated: 0.2.0
+updated: 0.4.3
 ---
 
 A second factor protects your account even if someone knows your password.
 
 ## Authenticator app (TOTP) {#totp}
 
-1. Open **Account security**. [Open in CON10ER: Account security](app:/account/security)
+1. Open **Account security** in the menu with your name. [Open in CON10ER: Account security](app:/account/security)
 2. Scan the QR code with an app such as Aegis, 2FAS or Google Authenticator.
 3. Enter the six-digit code.
 4. Save the ten **recovery codes**.

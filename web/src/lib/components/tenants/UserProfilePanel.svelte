@@ -88,7 +88,7 @@
 		aria-label={m.fe_crumb_label()}
 		class="mb-1 flex items-center gap-1 text-[13px] text-ink-muted"
 	>
-		<a href="/settings?tab=users" class="hover:underline">{m.settings_tab_users()}</a>
+		<a href="/access?tab=users" class="hover:underline">{m.settings_tab_users()}</a>
 		<ChevronRight class="size-3.5" aria-hidden="true" />
 		<b class="text-ink">{name}</b>
 	</nav>
@@ -181,7 +181,7 @@
 							)
 							.join(' · ') || m.fe_approvers_none()}
 					</span>
-					<a href="/settings?tab=approvals" class="font-semibold text-brand-blue">
+					<a href="/approvals?view=rules" class="font-semibold text-brand-blue">
 						{m.fe_to_rules()}
 					</a>
 				</div>
