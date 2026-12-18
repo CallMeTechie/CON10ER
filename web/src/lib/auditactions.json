@@ -220,6 +220,7 @@
 	"stack.restart",
 	"stack.rollback",
 	"stack.secret.delete",
+	"stack.secret.move_to_vault",
 	"stack.secret.reveal",
 	"stack.secret.set",
 	"stack.start",
@@ -276,5 +277,10 @@
 	"user.password.change",
 	"user.profile.update",
 	"user.update",
+	"vault.entry.create",
+	"vault.entry.delete",
+	"vault.entry.rotate",
+	"vault.entry.test",
+	"vault.entry.update",
 	"volume.remove"
 ]

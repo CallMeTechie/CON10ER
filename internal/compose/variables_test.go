@@ -1,6 +1,7 @@
 package compose
 
 import (
+	"strings"
 	"testing"
 )
 
@@ -105,5 +106,15 @@ func TestSuggestSecret(t *testing.T) {
 		if got := SuggestSecret(name, all); got != want {
 			t.Errorf("SuggestSecret(%s) = %v, want %v", name, got, want)
 		}
+	}
+}
+
+func TestServicesUsing(t *testing.T) {
+	src := "services:\n  web:\n    image: shop\n    environment:\n      SMTP_PASSWORD: ${SMTP_PASSWORD}\n  worker:\n    image: shop\n    environment: [\"S=$SMTP_PASSWORD\"]\n  db:\n    image: postgres\n    environment:\n      PW: $${SMTP_PASSWORD}\n"
+	if got := ServicesUsing(src, []string{"SMTP_PASSWORD"}); strings.Join(got, ",") != "web,worker" {
+		t.Fatalf("ServicesUsing = %v", got)
+	}
+	if got := ServicesUsing("::bad", []string{"X"}); got != nil {
+		t.Fatalf("bad file: %v", got)
 	}
 }

@@ -168,7 +168,7 @@ func (s *Service) Use(ctx context.Context, entryID string, p Purpose) (*Material
 		return nil, nil, &BlockedError{Reason: reason}
 	}
 	if s.Opener == nil {
-		return nil, nil, errors.New("Tresor: kein Schlüssel für Secrets konfiguriert")
+		return nil, nil, errors.New("vault: secret key not configured")
 	}
 	plain, err := s.Opener.Open(e.Secret, e.AAD())
 	if err != nil {
@@ -298,25 +298,30 @@ func TargetAllowed(allowed []string, target string) bool {
 	})
 }
 
+// TargetError explains (in German, for people) why a target is invalid.
+type TargetError struct{ Target, Problem string }
+
+func (e *TargetError) Error() string { return fmt.Sprintf("Ziel %q: %s", e.Target, e.Problem) }
+
 // NormalizeTarget checks and normalizes an allowed target as entered by a
 // person: host, host:port or *.domain (no URL, no path).
 func NormalizeTarget(t string) (string, error) {
 	t = strings.TrimSpace(t)
 	if t == "" || len(t) > 255 || strings.ContainsAny(t, " /\\@\t\r\n") || strings.Contains(t, "://") {
-		return "", fmt.Errorf("Ziel %q: Host oder Host:Port, z. B. api.github.com oder git.example.com:22", t)
+		return "", &TargetError{t, "Host oder Host:Port, z. B. api.github.com oder git.example.com:22"}
 	}
 	h, p := splitTarget(t)
 	wild := strings.HasPrefix(h, "*.")
 	name := strings.TrimPrefix(h, "*.")
 	if name == "" || strings.Contains(name, "*") || !validHost(name) {
-		return "", fmt.Errorf("Ziel %q: ungültiger Hostname", t)
+		return "", &TargetError{t, "ungültiger Hostname"}
 	}
 	if wild {
 		name = "*." + name
 	}
 	if p == 0 {
 		if strings.Contains(strings.Trim(t, "[]"), ":") && net.ParseIP(strings.Trim(t, "[]")) == nil {
-			return "", fmt.Errorf("Ziel %q: ungültiger Port", t)
+			return "", &TargetError{t, "ungültiger Port"}
 		}
 		return name, nil
 	}
@@ -332,7 +337,7 @@ func validHost(h string) bool {
 			return false
 		}
 		for _, r := range label {
-			if !(r >= 'a' && r <= 'z' || r >= '0' && r <= '9' || r == '-' || r == '_') {
+			if (r < 'a' || r > 'z') && (r < '0' || r > '9') && r != '-' && r != '_' {
 				return false
 			}
 		}

@@ -97,10 +97,10 @@ func TestStacks(t *testing.T) {
 		t.Fatalf("validate: %+v", val)
 	}
 	var sec api.StackSecret
-	if code := admin.do("PUT", "/stacks/"+id+"/secrets/DB_PASSWORD", api.SetSecretRequest{Value: "geheim-123"}, &sec); code != 200 {
+	if code := admin.do("PUT", "/stacks/"+id+"/secrets/DB_PASSWORD", api.SetSecretRequest{Value: ptr("geheim-123")}, &sec); code != 200 {
 		t.Fatalf("secret: %d", code)
 	}
-	if code := admin.do("PUT", "/stacks/"+id+"/secrets/1bad", api.SetSecretRequest{Value: "x"}, nil); code != 400 {
+	if code := admin.do("PUT", "/stacks/"+id+"/secrets/1bad", api.SetSecretRequest{Value: ptr("x")}, nil); code != 400 {
 		t.Fatalf("bad secret name: %d", code)
 	}
 	val = api.ValidationResult{}

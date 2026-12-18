@@ -253,7 +253,7 @@ const (
 )
 
 // AddVaultUsage appends a line to the usage log of an entry; a successful
-// use also updates the entry's last use. With dedupe, a successful line
+// use (not a management action) also updates the entry's last use. With dedupe, a successful line
 // is left out when the same actor did the same within that time (polling).
 func (d *DB) AddVaultUsage(ctx context.Context, u VaultUsage, dedupe time.Duration) error {
 	if u.At.IsZero() {
@@ -267,7 +267,7 @@ func (d *DB) AddVaultUsage(ctx context.Context, u VaultUsage, dedupe time.Durati
 			return err
 		}
 	}
-	if u.Outcome == VaultOutcomeOK {
+	if u.Outcome == VaultOutcomeOK && u.Mode != "manage" {
 		if _, err := d.ExecContext(ctx, d.q(`UPDATE vault_entries SET last_used_at = ? WHERE id = ?`), micros(u.At), u.EntryID); err != nil {
 			return err
 		}
@@ -449,4 +449,23 @@ func (d *DB) StackSecretsWithHash(ctx context.Context, h string) ([]VaultSecretR
 		out = append(out, r)
 	}
 	return out, rows.Err()
+}
+
+// StackAppliedAt returns when the containers of a stack last took their
+// configuration: the last deploy or successful recreate (nil = never).
+func (d *DB) StackAppliedAt(ctx context.Context, stackID string) (*time.Time, error) {
+	var deployed, recreated sql.NullInt64
+	err := d.QueryRowContext(ctx, d.q(`SELECT s.deployed_at, (SELECT MAX(o.finished_at) FROM stack_operations o
+		WHERE o.stack_id = s.id AND o.kind = 'recreate' AND o.status = 'succeeded') FROM stacks s WHERE s.id = ?`), stackID).
+		Scan(&deployed, &recreated)
+	if errors.Is(err, sql.ErrNoRows) {
+		return nil, ErrNotFound
+	}
+	if err != nil {
+		return nil, err
+	}
+	if recreated.Valid && (!deployed.Valid || recreated.Int64 > deployed.Int64) {
+		return fromNullMicros(recreated), nil
+	}
+	return fromNullMicros(deployed), nil
 }

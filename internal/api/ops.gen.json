@@ -3841,6 +3841,126 @@
   "bodyRequired": true
  },
  {
+  "id": "createVaultEntry",
+  "method": "POST",
+  "path": "/vault",
+  "summary": "Create a vault entry; the value is write-only; needs `vault:manage`",
+  "tags": [
+   "vault"
+  ],
+  "body": {
+   "description": "Create: name, kind and value are required (a Git or SSH entry may use generateKey instead of a value). Update: only given fields change; kind cannot change.",
+   "properties": {
+    "aiAccess": {
+     "enum": [
+      "off",
+      "read",
+      "write"
+     ],
+     "type": "string"
+    },
+    "aiForBuiltin": {
+     "type": "boolean"
+    },
+    "aiForMcp": {
+     "type": "boolean"
+    },
+    "authMode": {
+     "enum": [
+      "https",
+      "ssh"
+     ],
+     "type": "string"
+    },
+    "caCert": {
+     "type": "string"
+    },
+    "caName": {
+     "type": "string"
+    },
+    "clearCa": {
+     "type": "boolean"
+    },
+    "clearExpiry": {
+     "type": "boolean"
+    },
+    "description": {
+     "maxLength": 1000,
+     "type": "string"
+    },
+    "expiresAt": {
+     "format": "date-time",
+     "type": "string"
+    },
+    "generateKey": {
+     "description": "For SSH keys and Git over SSH, generate an ed25519 key pair",
+     "type": "boolean"
+    },
+    "host": {
+     "description": "Registry host",
+     "type": "string"
+    },
+    "hostLabel": {
+     "description": "Host selector terms for registry entries (empty = all hosts)",
+     "items": {
+      "type": "string"
+     },
+     "type": "array"
+    },
+    "kind": {
+     "enum": [
+      "token",
+      "userpass",
+      "ssh",
+      "registry",
+      "git",
+      "secret"
+     ],
+     "type": "string"
+    },
+    "knownHosts": {
+     "type": "string"
+    },
+    "name": {
+     "maxLength": 100,
+     "type": "string"
+    },
+    "remindDays": {
+     "maximum": 365,
+     "minimum": 0,
+     "type": "integer"
+    },
+    "targets": {
+     "items": {
+      "type": "string"
+     },
+     "maxItems": 50,
+     "type": "array"
+    },
+    "usePulls": {
+     "type": "boolean"
+    },
+    "useScans": {
+     "type": "boolean"
+    },
+    "username": {
+     "maxLength": 255,
+     "type": "string"
+    },
+    "value": {
+     "description": "The secret part (token, password, private key); write-only",
+     "maxLength": 65536,
+     "type": "string"
+    },
+    "writeNeedsApproval": {
+     "type": "boolean"
+    }
+   },
+   "type": "object"
+  },
+  "bodyRequired": true
+ },
+ {
   "id": "createVolumeDirectory",
   "method": "POST",
   "path": "/environments/{envId}/volumes/{volumeName}/files/mkdir",
@@ -4622,6 +4742,33 @@
     "required": true,
     "schema": {
      "type": "string"
+    }
+   }
+  ]
+ },
+ {
+  "id": "deleteVaultEntry",
+  "method": "DELETE",
+  "path": "/vault/{entryId}",
+  "summary": "Delete an entry; 409 `in_use` while stack secrets refer to it, or Git sources use it unless `force`; needs `vault:manage`",
+  "tags": [
+   "vault"
+  ],
+  "params": [
+   {
+    "name": "entryId",
+    "in": "path",
+    "required": true,
+    "schema": {
+     "type": "string"
+    }
+   },
+   {
+    "name": "force",
+    "in": "query",
+    "schema": {
+     "default": false,
+     "type": "boolean"
     }
    }
   ]
@@ -6490,6 +6637,44 @@
   "params": [
    {
     "name": "userId",
+    "in": "path",
+    "required": true,
+    "schema": {
+     "type": "string"
+    }
+   }
+  ]
+ },
+ {
+  "id": "getVaultEntry",
+  "method": "GET",
+  "path": "/vault/{entryId}",
+  "summary": "One vault entry (never its value); needs `vault:read`",
+  "tags": [
+   "vault"
+  ],
+  "params": [
+   {
+    "name": "entryId",
+    "in": "path",
+    "required": true,
+    "schema": {
+     "type": "string"
+    }
+   }
+  ]
+ },
+ {
+  "id": "getVaultReferences",
+  "method": "GET",
+  "path": "/vault/{entryId}/references",
+  "summary": "Where an entry is used (stack secrets, Git sources, app catalogs, image pulls); needs `vault:read`",
+  "tags": [
+   "vault"
+  ],
+  "params": [
+   {
+    "name": "entryId",
     "in": "path",
     "required": true,
     "schema": {
@@ -8418,6 +8603,44 @@
   ]
  },
  {
+  "id": "listVault",
+  "method": "GET",
+  "path": "/vault",
+  "summary": "Vault entries of the active tenant with overview figures (values are never returned)",
+  "tags": [
+   "vault"
+  ]
+ },
+ {
+  "id": "listVaultUsage",
+  "method": "GET",
+  "path": "/vault/{entryId}/usage",
+  "summary": "Usage log of an entry, newest first (who used it for what; never the value); needs `vault:read`",
+  "tags": [
+   "vault"
+  ],
+  "params": [
+   {
+    "name": "entryId",
+    "in": "path",
+    "required": true,
+    "schema": {
+     "type": "string"
+    }
+   },
+   {
+    "name": "limit",
+    "in": "query",
+    "schema": {
+     "default": 50,
+     "maximum": 500,
+     "minimum": 1,
+     "type": "integer"
+    }
+   }
+  ]
+ },
+ {
   "id": "listVolumeFiles",
   "method": "GET",
   "path": "/environments/{envId}/volumes/{volumeName}/files",
@@ -8568,6 +8791,53 @@
    "required": [
     "name",
     "type"
+   ],
+   "type": "object"
+  },
+  "bodyRequired": true
+ },
+ {
+  "id": "moveStackSecretToVault",
+  "method": "POST",
+  "path": "/stacks/{stackId}/secrets/{name}/move-to-vault",
+  "summary": "Move the own value of a stack secret into a new vault entry (kind secret) and refer to it; other secrets of the tenant with the same value can follow. Needs `stack:write` and `vault:manage`",
+  "tags": [
+   "stacks"
+  ],
+  "params": [
+   {
+    "name": "stackId",
+    "in": "path",
+    "required": true,
+    "schema": {
+     "type": "string"
+    }
+   },
+   {
+    "name": "name",
+    "in": "path",
+    "required": true,
+    "schema": {
+     "type": "string"
+    }
+   }
+  ],
+  "body": {
+   "properties": {
+    "description": {
+     "type": "string"
+    },
+    "entryName": {
+     "maxLength": 100,
+     "type": "string"
+    },
+    "includeSameValue": {
+     "description": "Also turn the other secrets of the tenant with the same value into references",
+     "type": "boolean"
+    }
+   },
+   "required": [
+    "entryName"
    ],
    "type": "object"
   },
@@ -10327,6 +10597,56 @@
   ]
  },
  {
+  "id": "rotateVaultEntry",
+  "method": "POST",
+  "path": "/vault/{entryId}/rotate",
+  "summary": "Replace the value of an entry and optionally restart the stacks that use it (needs `vault:manage`, restarts `stack:deploy`)",
+  "tags": [
+   "vault"
+  ],
+  "params": [
+   {
+    "name": "entryId",
+    "in": "path",
+    "required": true,
+    "schema": {
+     "type": "string"
+    }
+   }
+  ],
+  "body": {
+   "properties": {
+    "clearExpiry": {
+     "type": "boolean"
+    },
+    "expiresAt": {
+     "format": "date-time",
+     "type": "string"
+    },
+    "restartStacks": {
+     "description": "Stacks to recreate right away so they take the new value",
+     "items": {
+      "type": "string"
+     },
+     "type": "array"
+    },
+    "username": {
+     "description": "New user name (user/password, registry and Git entries)",
+     "type": "string"
+    },
+    "value": {
+     "maxLength": 65536,
+     "type": "string"
+    }
+   },
+   "required": [
+    "value"
+   ],
+   "type": "object"
+  },
+  "bodyRequired": true
+ },
+ {
   "id": "runBackupPolicy",
   "method": "POST",
   "path": "/backup-policies/{policyId}/run",
@@ -10839,15 +11159,25 @@
    }
   ],
   "body": {
+   "description": "Either an own value or a reference to a vault entry (vaultEntryId; needs `vault:manage`)",
    "properties": {
     "value": {
      "maxLength": 65536,
      "type": "string"
+    },
+    "vaultEntryId": {
+     "type": "string"
+    },
+    "vaultField": {
+     "description": "Part of the vault entry (default value; password for user/password entries)",
+     "enum": [
+      "value",
+      "username",
+      "password"
+     ],
+     "type": "string"
     }
    },
-   "required": [
-    "value"
-   ],
    "type": "object"
   },
   "bodyRequired": true
@@ -11726,6 +12056,25 @@
   "summary": "Send a test message to the own address (confirmed or not yet confirmed)",
   "tags": [
    "settings"
+  ]
+ },
+ {
+  "id": "testVaultEntry",
+  "method": "POST",
+  "path": "/vault/{entryId}/test",
+  "summary": "Test the login of a registry entry with its stored value; needs `vault:manage`",
+  "tags": [
+   "vault"
+  ],
+  "params": [
+   {
+    "name": "entryId",
+    "in": "path",
+    "required": true,
+    "schema": {
+     "type": "string"
+    }
+   }
   ]
  },
  {
@@ -14529,6 +14878,136 @@
     "role": {
      "description": "Name of a role (see `GET /roles`). Built-in: administrator, operator, deployer,\nviewer, auditor, assistant; custom roles are possible.\n",
      "type": "string"
+    }
+   },
+   "type": "object"
+  },
+  "bodyRequired": true
+ },
+ {
+  "id": "updateVaultEntry",
+  "method": "PATCH",
+  "path": "/vault/{entryId}",
+  "summary": "Change an entry (name, purpose, targets, AI use, expiry; a new value replaces the old one); needs `vault:manage`",
+  "tags": [
+   "vault"
+  ],
+  "params": [
+   {
+    "name": "entryId",
+    "in": "path",
+    "required": true,
+    "schema": {
+     "type": "string"
+    }
+   }
+  ],
+  "body": {
+   "description": "Create: name, kind and value are required (a Git or SSH entry may use generateKey instead of a value). Update: only given fields change; kind cannot change.",
+   "properties": {
+    "aiAccess": {
+     "enum": [
+      "off",
+      "read",
+      "write"
+     ],
+     "type": "string"
+    },
+    "aiForBuiltin": {
+     "type": "boolean"
+    },
+    "aiForMcp": {
+     "type": "boolean"
+    },
+    "authMode": {
+     "enum": [
+      "https",
+      "ssh"
+     ],
+     "type": "string"
+    },
+    "caCert": {
+     "type": "string"
+    },
+    "caName": {
+     "type": "string"
+    },
+    "clearCa": {
+     "type": "boolean"
+    },
+    "clearExpiry": {
+     "type": "boolean"
+    },
+    "description": {
+     "maxLength": 1000,
+     "type": "string"
+    },
+    "expiresAt": {
+     "format": "date-time",
+     "type": "string"
+    },
+    "generateKey": {
+     "description": "For SSH keys and Git over SSH, generate an ed25519 key pair",
+     "type": "boolean"
+    },
+    "host": {
+     "description": "Registry host",
+     "type": "string"
+    },
+    "hostLabel": {
+     "description": "Host selector terms for registry entries (empty = all hosts)",
+     "items": {
+      "type": "string"
+     },
+     "type": "array"
+    },
+    "kind": {
+     "enum": [
+      "token",
+      "userpass",
+      "ssh",
+      "registry",
+      "git",
+      "secret"
+     ],
+     "type": "string"
+    },
+    "knownHosts": {
+     "type": "string"
+    },
+    "name": {
+     "maxLength": 100,
+     "type": "string"
+    },
+    "remindDays": {
+     "maximum": 365,
+     "minimum": 0,
+     "type": "integer"
+    },
+    "targets": {
+     "items": {
+      "type": "string"
+     },
+     "maxItems": 50,
+     "type": "array"
+    },
+    "usePulls": {
+     "type": "boolean"
+    },
+    "useScans": {
+     "type": "boolean"
+    },
+    "username": {
+     "maxLength": 255,
+     "type": "string"
+    },
+    "value": {
+     "description": "The secret part (token, password, private key); write-only",
+     "maxLength": 65536,
+     "type": "string"
+    },
+    "writeNeedsApproval": {
+     "type": "boolean"
     }
    },
    "type": "object"

@@ -23,6 +23,7 @@ import (
 	"github.com/callmetechie/con10er/internal/auth"
 	"github.com/callmetechie/con10er/internal/gitsync"
 	"github.com/callmetechie/con10er/internal/store"
+	"github.com/callmetechie/con10er/internal/vault"
 	"github.com/callmetechie/con10er/internal/webhook"
 )
 
@@ -133,7 +134,6 @@ var (
 	refRE             = regexp.MustCompile(`^[A-Za-z0-9._/-]{1,255}$`)
 )
 
-func credentialAAD(id string) string   { return "git-credential/" + id }
 func webhookAAD(stackID string) string { return "git-webhook/" + stackID }
 
 // loadStackGit returns stack, environment and Git source if the caller holds perm.
@@ -178,11 +178,13 @@ func (h *handlers) gitSource(ctx context.Context, g store.StackGit) (gitsync.Sou
 		if h.opts.Secrets == nil {
 			return src, errors.New("secret key not configured")
 		}
-		sec, err := h.opts.Secrets.Open(c.Secret, credentialAAD(c.ID))
+		// Through the vault: checks the rules and writes the usage log.
+		m, release, err := h.vaultService().Use(ctx, c.ID, h.gitPurpose(ctx, g))
 		if err != nil {
-			return src, fmt.Errorf("credential %s cannot be decrypted (wrong CON10ER_SECRET_KEY?)", c.Name)
+			return src, err
 		}
-		src.Credential = &gitsync.Credential{Kind: c.Kind, Username: c.Username, Secret: string(sec), KnownHostKey: c.KnownHosts}
+		src.Credential = &gitsync.Credential{Kind: m.AuthMode, Username: m.Username, Secret: string(m.Secret), KnownHostKey: m.KnownHosts}
+		release()
 	}
 	return src, nil
 }
@@ -756,7 +758,7 @@ func (h *handlers) setCredentialSecret(c *store.GitCredential, secret string, ge
 	if len(secret) > 65536 {
 		return badRequest("Secret ist zu lang")
 	}
-	c.Secret = h.opts.Secrets.Seal([]byte(secret), credentialAAD(c.ID))
+	c.Secret, c.AAD = h.opts.Secrets.Seal([]byte(secret), store.VaultAAD(c.ID)), store.VaultAAD(c.ID)
 	return nil
 }
 
@@ -885,4 +887,20 @@ func (h *handlers) DeleteGitCredential(ctx context.Context, req api.DeleteGitCre
 	h.audit(ctx, auditEntry{Action: "git.credential.delete", ResourceType: "git_credential", ResourceID: c.ID, ResourceName: c.Name,
 		Outcome: outcomeSuccess, Details: map[string]any{"usedBy": use[c.ID]}})
 	return api.DeleteGitCredential204Response{}, nil
+}
+
+// gitPurpose describes a fetch of a Git source for the vault (logged at
+// most hourly per stack or catalog).
+func (h *handlers) gitPurpose(ctx context.Context, g store.StackGit) vault.Purpose {
+	p := vault.Purpose{Actor: vault.Actor{Kind: vault.ActorStack, Name: "Stack", Detail: "Git-Abruf"}, Target: g.RepoURL,
+		Action: "Repository abgerufen", Dedupe: vaultPollDedupe}
+	if g.StackID == "" {
+		p.Actor = vault.Actor{Kind: vault.ActorSystem, Name: "App-Katalog", Detail: "Git-Abruf"}
+		return p
+	}
+	p.Resource = vault.Resource{Type: "stack", ID: g.StackID}
+	if s, err := h.opts.Store.GetStack(store.Unscoped(ctx), g.StackID); err == nil {
+		p.Actor.Name, p.Resource.Name = "Stack "+s.Name, s.Name
+	}
+	return p
 }

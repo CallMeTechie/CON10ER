@@ -25,8 +25,6 @@ import (
 	"github.com/callmetechie/con10er/internal/store"
 )
 
-func registryAAD(id string) string { return "registry-credential/" + id }
-
 var errRegistryNotFound = errStatus(http.StatusNotFound, "not_found", "Registry-Zugangsdaten nicht gefunden")
 
 // parseCA checks a PEM bundle and returns the expiry of its first certificate.
@@ -110,7 +108,7 @@ func (h *handlers) applyRegistryInput(c *store.RegistryCredential, in api.Regist
 		if h.opts.Secrets == nil {
 			return errors.New("secret key not configured")
 		}
-		c.Secret = h.opts.Secrets.Seal([]byte(pw), registryAAD(c.ID))
+		c.Secret, c.AAD = h.opts.Secrets.Seal([]byte(pw), store.VaultAAD(c.ID)), store.VaultAAD(c.ID)
 	} else if required {
 		return badRequest("Token oder Passwort fehlt")
 	}
@@ -219,45 +217,62 @@ func (h *handlers) TestRegistryCredential(ctx context.Context, req api.TestRegis
 	}
 	b := req.Body
 	var (
-		stored   *store.RegistryCredential
+		stored   *store.VaultEntry
 		host     = deref(b.Host)
 		username = strings.TrimSpace(deref(b.Username))
 		password = deref(b.Password)
 		ca       = strings.TrimSpace(deref(b.CaCert))
 	)
 	if id := deref(b.CredentialId); id != "" {
-		c, err := h.opts.Store.GetRegistryCredential(ctx, id)
-		if err != nil {
-			if isStoreNotFound(err) {
+		e, err := h.opts.Store.GetVaultEntry(ctx, id)
+		if err != nil || e.Kind != store.VaultRegistry {
+			if err == nil || isStoreNotFound(err) {
 				return nil, errRegistryNotFound
 			}
 			return nil, err
 		}
-		stored = &c
+		stored = &e
 		if host == "" {
-			host = c.Host
+			host = e.Host
 		}
 		if username == "" {
-			username = c.Username
+			username = e.Username
 		}
 		if ca == "" {
-			ca = c.CACert
+			ca = e.CACert
 		}
-		if password == "" && h.opts.Secrets != nil {
-			pw, err := h.opts.Secrets.Open(c.Secret, registryAAD(c.ID))
-			if err != nil {
-				return nil, fmt.Errorf("registry secret cannot be decrypted (wrong CON10ER_SECRET_KEY?): %w", err)
-			}
-			password = string(pw)
+	}
+	res, err := h.testRegistryLogin(ctx, host, username, password, ca, stored)
+	if err != nil {
+		return nil, err
+	}
+	outcome := outcomeSuccess
+	if !res.Ok {
+		outcome = "failure"
+	}
+	h.audit(ctx, auditEntry{Action: "registry.test", ResourceType: "registry_credential", ResourceID: deref(b.CredentialId), ResourceName: host,
+		Outcome: outcome, Details: map[string]any{"message": res.Message}})
+	return api.TestRegistryCredential200JSONResponse(res), nil
+}
+
+// testRegistryLogin logs in at a registry. Without a password the value of
+// stored is used; the result is recorded on stored.
+func (h *handlers) testRegistryLogin(ctx context.Context, host, username, password, ca string, stored *store.VaultEntry) (api.RegistryTestResult, error) {
+	if password == "" && stored != nil {
+		pw, err := h.openVault(*stored)
+		if err != nil {
+			return api.RegistryTestResult{}, err
 		}
+		password = string(pw)
+		clear(pw)
 	}
 	host, err := registryauth.NormalizeHost(host)
 	if err != nil {
-		return nil, badRequest(err.Error())
+		return api.RegistryTestResult{}, badRequest(err.Error())
 	}
 	if ca != "" {
 		if _, err := parseCA(ca); err != nil {
-			return nil, badRequest(err.Error())
+			return api.RegistryTestResult{}, badRequest(err.Error())
 		}
 	}
 	var creds *imageupdate.Credentials
@@ -279,17 +294,17 @@ func (h *handlers) TestRegistryCredential(ctx context.Context, req api.TestRegis
 		}
 	}
 	if stored != nil {
-		if err := h.opts.Store.SetRegistryTestResult(ctx, stored.ID, now, res.Ok, res.Message); err != nil {
-			return nil, err
+		if err := h.opts.Store.SetVaultTestResult(ctx, stored.ID, now, res.Ok, res.Message); err != nil {
+			return res, err
 		}
+		outcome, reason := store.VaultOutcomeOK, ""
+		if !res.Ok {
+			outcome, reason = store.VaultOutcomeFailed, res.Message
+		}
+		_ = h.opts.Store.AddVaultUsage(ctx, store.VaultUsage{TenantID: stored.TenantID, EntryID: stored.ID, ActorKind: "user",
+			ActorName: actorName(ctx), Action: "Anmeldung getestet", Mode: "read", Target: reg, Outcome: outcome, Reason: reason}, 0)
 	}
-	outcome := outcomeSuccess
-	if !res.Ok {
-		outcome = "failure"
-	}
-	h.audit(ctx, auditEntry{Action: "registry.test", ResourceType: "registry_credential", ResourceID: deref(b.CredentialId), ResourceName: host,
-		Outcome: outcome, Details: map[string]any{"message": res.Message}})
-	return api.TestRegistryCredential200JSONResponse(res), nil
+	return res, nil
 }
 
 // registryErrText shortens network errors of a login test.
@@ -308,9 +323,10 @@ func registryErrText(err error) string {
 	return err.Error()
 }
 
-// registryCredentials returns the decrypted credentials usable on a host.
+// registryCredentials returns the decrypted registry entries of the tenant
+// of a host.
 func (h *handlers) registryCredentials(ctx context.Context, envID string) ([]registryauth.Credential, []string) {
-	list, err := h.opts.Store.ListRegistryCredentials(ctx)
+	list, err := h.opts.Store.ListRegistryCredentialsForEnvironment(ctx, envID)
 	if err != nil || len(list) == 0 || h.opts.Secrets == nil {
 		return nil, nil
 	}
@@ -320,7 +336,7 @@ func (h *handlers) registryCredentials(ctx context.Context, envID string) ([]reg
 	}
 	out := make([]registryauth.Credential, 0, len(list))
 	for _, c := range list {
-		pw, err := h.opts.Secrets.Open(c.Secret, registryAAD(c.ID))
+		pw, err := h.opts.Secrets.Open(c.Secret, c.AAD)
 		if err != nil {
 			h.log.WarnContext(ctx, "registry secret cannot be decrypted", "registry", c.Host, "error", err)
 			continue
@@ -342,13 +358,27 @@ func (h *handlers) dockerConfigFor(ctx context.Context, envID string, images []s
 	if len(m) == 0 {
 		return nil
 	}
+	for reg, c := range m {
+		h.logRegistryUse(ctx, c.ID, "Image-Pull", reg)
+	}
 	return registryauth.DockerConfig(m)
+}
+
+// logRegistryUse notes in the usage log that a registry entry was used
+// (at most hourly per kind of use).
+func (h *handlers) logRegistryUse(ctx context.Context, id, action, target string) {
+	err := h.opts.Store.AddVaultUsage(store.Unscoped(ctx), store.VaultUsage{EntryID: id, ActorKind: "system", ActorName: "CON10ER",
+		ActorDetail: action, Action: action + " von " + target, Mode: "read", Target: target, Outcome: store.VaultOutcomeOK}, vaultPollDedupe)
+	if err != nil && !isStoreNotFound(err) {
+		h.log.WarnContext(ctx, "vault usage log", "error", err)
+	}
 }
 
 // pullAuthFor returns the X-Registry-Auth value for pulling ref on a host.
 func (h *handlers) pullAuthFor(ctx context.Context, envID, ref string) string {
 	creds, hostLabels := h.registryCredentials(ctx, envID)
 	if c, ok := registryauth.Match(creds, ref, hostLabels, registryauth.ForPulls); ok {
+		h.logRegistryUse(ctx, c.ID, "Image-Pull", registryauth.Registry(c.Host))
 		return registryauth.PullAuth(c)
 	}
 	return ""
@@ -358,6 +388,7 @@ func (h *handlers) pullAuthFor(ctx context.Context, envID, ref string) string {
 func (h *handlers) scannerEnvFor(ctx context.Context, envID, scanner, ref string) []string {
 	creds, hostLabels := h.registryCredentials(ctx, envID)
 	if c, ok := registryauth.Match(creds, ref, hostLabels, registryauth.ForScans); ok {
+		h.logRegistryUse(ctx, c.ID, "Scan", registryauth.Registry(c.Host))
 		return registryauth.ScannerEnv(scanner, c)
 	}
 	return nil

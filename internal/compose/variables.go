@@ -1,8 +1,11 @@
 package compose
 
 import (
+	"slices"
 	"sort"
 	"strings"
+
+	"go.yaml.in/yaml/v3"
 )
 
 // Variable status values reported by Variables.
@@ -283,4 +286,36 @@ func secretByName(up string) bool {
 		}
 	}
 	return false
+}
+
+// ServicesUsing returns the services of a Compose file whose definition
+// refers to one of the variables (sorted; nil if the file does not parse).
+func ServicesUsing(composeSrc string, names []string) []string {
+	want := make(map[string]bool, len(names))
+	for _, n := range names {
+		want[n] = true
+	}
+	uses := func(s string) bool {
+		for _, u := range scanVars(s, 0, false) {
+			if want[u.name] {
+				return true
+			}
+		}
+		return false
+	}
+	var doc struct {
+		Services map[string]yaml.Node `yaml:"services"`
+	}
+	if err := yaml.Unmarshal([]byte(composeSrc), &doc); err != nil || len(doc.Services) == 0 {
+		return nil
+	}
+	var out []string
+	for name, node := range doc.Services {
+		b, err := yaml.Marshal(&node)
+		if err == nil && uses(string(b)) {
+			out = append(out, name)
+		}
+	}
+	slices.Sort(out)
+	return out
 }

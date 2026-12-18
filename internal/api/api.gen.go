@@ -4019,6 +4019,27 @@ func (e ServerTlsSettingsMode) Valid() bool {
 	}
 }
 
+// Defines values for SetSecretRequestVaultField.
+const (
+	SetSecretRequestVaultFieldPassword SetSecretRequestVaultField = "password"
+	SetSecretRequestVaultFieldUsername SetSecretRequestVaultField = "username"
+	SetSecretRequestVaultFieldValue    SetSecretRequestVaultField = "value"
+)
+
+// Valid indicates whether the value is a known member of the SetSecretRequestVaultField enum.
+func (e SetSecretRequestVaultField) Valid() bool {
+	switch e {
+	case SetSecretRequestVaultFieldPassword:
+		return true
+	case SetSecretRequestVaultFieldUsername:
+		return true
+	case SetSecretRequestVaultFieldValue:
+		return true
+	default:
+		return false
+	}
+}
+
 // Defines values for StackAction.
 const (
 	StackActionDown     StackAction = "down"
@@ -4346,6 +4367,45 @@ func (e StackPlanServiceAction) Valid() bool {
 	case StackPlanServiceActionStart:
 		return true
 	case StackPlanServiceActionUnchanged:
+		return true
+	default:
+		return false
+	}
+}
+
+// Defines values for StackSecretSource.
+const (
+	StackSecretSourceOwn   StackSecretSource = "own"
+	StackSecretSourceVault StackSecretSource = "vault"
+)
+
+// Valid indicates whether the value is a known member of the StackSecretSource enum.
+func (e StackSecretSource) Valid() bool {
+	switch e {
+	case StackSecretSourceOwn:
+		return true
+	case StackSecretSourceVault:
+		return true
+	default:
+		return false
+	}
+}
+
+// Defines values for StackSecretVaultField.
+const (
+	StackSecretVaultFieldPassword StackSecretVaultField = "password"
+	StackSecretVaultFieldUsername StackSecretVaultField = "username"
+	StackSecretVaultFieldValue    StackSecretVaultField = "value"
+)
+
+// Valid indicates whether the value is a known member of the StackSecretVaultField enum.
+func (e StackSecretVaultField) Valid() bool {
+	switch e {
+	case StackSecretVaultFieldPassword:
+		return true
+	case StackSecretVaultFieldUsername:
+		return true
+	case StackSecretVaultFieldValue:
 		return true
 	default:
 		return false
@@ -5246,6 +5306,243 @@ func (e ValidationIssueSeverity) Valid() bool {
 	case ValidationIssueSeverityError:
 		return true
 	case ValidationIssueSeverityWarning:
+		return true
+	default:
+		return false
+	}
+}
+
+// Defines values for VaultAIAccess.
+const (
+	VaultAIAccessOff   VaultAIAccess = "off"
+	VaultAIAccessRead  VaultAIAccess = "read"
+	VaultAIAccessWrite VaultAIAccess = "write"
+)
+
+// Valid indicates whether the value is a known member of the VaultAIAccess enum.
+func (e VaultAIAccess) Valid() bool {
+	switch e {
+	case VaultAIAccessOff:
+		return true
+	case VaultAIAccessRead:
+		return true
+	case VaultAIAccessWrite:
+		return true
+	default:
+		return false
+	}
+}
+
+// Defines values for VaultEntryAuthMode.
+const (
+	VaultEntryAuthModeHttps VaultEntryAuthMode = "https"
+	VaultEntryAuthModeSsh   VaultEntryAuthMode = "ssh"
+)
+
+// Valid indicates whether the value is a known member of the VaultEntryAuthMode enum.
+func (e VaultEntryAuthMode) Valid() bool {
+	switch e {
+	case VaultEntryAuthModeHttps:
+		return true
+	case VaultEntryAuthModeSsh:
+		return true
+	default:
+		return false
+	}
+}
+
+// Defines values for VaultEntryOrigin.
+const (
+	VaultEntryOriginGit      VaultEntryOrigin = "git"
+	VaultEntryOriginRegistry VaultEntryOrigin = "registry"
+)
+
+// Valid indicates whether the value is a known member of the VaultEntryOrigin enum.
+func (e VaultEntryOrigin) Valid() bool {
+	switch e {
+	case VaultEntryOriginGit:
+		return true
+	case VaultEntryOriginRegistry:
+		return true
+	default:
+		return false
+	}
+}
+
+// Defines values for VaultEntryInputAuthMode.
+const (
+	VaultEntryInputAuthModeHttps VaultEntryInputAuthMode = "https"
+	VaultEntryInputAuthModeSsh   VaultEntryInputAuthMode = "ssh"
+)
+
+// Valid indicates whether the value is a known member of the VaultEntryInputAuthMode enum.
+func (e VaultEntryInputAuthMode) Valid() bool {
+	switch e {
+	case VaultEntryInputAuthModeHttps:
+		return true
+	case VaultEntryInputAuthModeSsh:
+		return true
+	default:
+		return false
+	}
+}
+
+// Defines values for VaultGitRefKind.
+const (
+	VaultGitRefKindCatalog VaultGitRefKind = "catalog"
+	VaultGitRefKindStack   VaultGitRefKind = "stack"
+)
+
+// Valid indicates whether the value is a known member of the VaultGitRefKind enum.
+func (e VaultGitRefKind) Valid() bool {
+	switch e {
+	case VaultGitRefKindCatalog:
+		return true
+	case VaultGitRefKindStack:
+		return true
+	default:
+		return false
+	}
+}
+
+// Defines values for VaultKind.
+const (
+	VaultKindGit      VaultKind = "git"
+	VaultKindRegistry VaultKind = "registry"
+	VaultKindSecret   VaultKind = "secret"
+	VaultKindSsh      VaultKind = "ssh"
+	VaultKindToken    VaultKind = "token"
+	VaultKindUserpass VaultKind = "userpass"
+)
+
+// Valid indicates whether the value is a known member of the VaultKind enum.
+func (e VaultKind) Valid() bool {
+	switch e {
+	case VaultKindGit:
+		return true
+	case VaultKindRegistry:
+		return true
+	case VaultKindSecret:
+		return true
+	case VaultKindSsh:
+		return true
+	case VaultKindToken:
+		return true
+	case VaultKindUserpass:
+		return true
+	default:
+		return false
+	}
+}
+
+// Defines values for VaultSecretRefField.
+const (
+	VaultSecretRefFieldPassword VaultSecretRefField = "password"
+	VaultSecretRefFieldUsername VaultSecretRefField = "username"
+	VaultSecretRefFieldValue    VaultSecretRefField = "value"
+)
+
+// Valid indicates whether the value is a known member of the VaultSecretRefField enum.
+func (e VaultSecretRefField) Valid() bool {
+	switch e {
+	case VaultSecretRefFieldPassword:
+		return true
+	case VaultSecretRefFieldUsername:
+		return true
+	case VaultSecretRefFieldValue:
+		return true
+	default:
+		return false
+	}
+}
+
+// Defines values for VaultStatus.
+const (
+	VaultStatusExpired  VaultStatus = "expired"
+	VaultStatusExpiring VaultStatus = "expiring"
+	VaultStatusOk       VaultStatus = "ok"
+	VaultStatusUnused   VaultStatus = "unused"
+)
+
+// Valid indicates whether the value is a known member of the VaultStatus enum.
+func (e VaultStatus) Valid() bool {
+	switch e {
+	case VaultStatusExpired:
+		return true
+	case VaultStatusExpiring:
+		return true
+	case VaultStatusOk:
+		return true
+	case VaultStatusUnused:
+		return true
+	default:
+		return false
+	}
+}
+
+// Defines values for VaultUsageLineActorKind.
+const (
+	VaultUsageLineActorKindAssistant VaultUsageLineActorKind = "assistant"
+	VaultUsageLineActorKindMcp       VaultUsageLineActorKind = "mcp"
+	VaultUsageLineActorKindStack     VaultUsageLineActorKind = "stack"
+	VaultUsageLineActorKindSystem    VaultUsageLineActorKind = "system"
+	VaultUsageLineActorKindUser      VaultUsageLineActorKind = "user"
+)
+
+// Valid indicates whether the value is a known member of the VaultUsageLineActorKind enum.
+func (e VaultUsageLineActorKind) Valid() bool {
+	switch e {
+	case VaultUsageLineActorKindAssistant:
+		return true
+	case VaultUsageLineActorKindMcp:
+		return true
+	case VaultUsageLineActorKindStack:
+		return true
+	case VaultUsageLineActorKindSystem:
+		return true
+	case VaultUsageLineActorKindUser:
+		return true
+	default:
+		return false
+	}
+}
+
+// Defines values for VaultUsageLineMode.
+const (
+	VaultUsageLineModeManage VaultUsageLineMode = "manage"
+	VaultUsageLineModeRead   VaultUsageLineMode = "read"
+	VaultUsageLineModeWrite  VaultUsageLineMode = "write"
+)
+
+// Valid indicates whether the value is a known member of the VaultUsageLineMode enum.
+func (e VaultUsageLineMode) Valid() bool {
+	switch e {
+	case VaultUsageLineModeManage:
+		return true
+	case VaultUsageLineModeRead:
+		return true
+	case VaultUsageLineModeWrite:
+		return true
+	default:
+		return false
+	}
+}
+
+// Defines values for VaultUsageLineOutcome.
+const (
+	VaultUsageLineOutcomeBlocked VaultUsageLineOutcome = "blocked"
+	VaultUsageLineOutcomeFailed  VaultUsageLineOutcome = "failed"
+	VaultUsageLineOutcomeOk      VaultUsageLineOutcome = "ok"
+)
+
+// Valid indicates whether the value is a known member of the VaultUsageLineOutcome enum.
+func (e VaultUsageLineOutcome) Valid() bool {
+	switch e {
+	case VaultUsageLineOutcomeBlocked:
+		return true
+	case VaultUsageLineOutcomeFailed:
+		return true
+	case VaultUsageLineOutcomeOk:
 		return true
 	default:
 		return false
@@ -10527,6 +10824,23 @@ type Mount struct {
 	Type        string  `json:"type"`
 }
 
+// MoveToVaultRequest defines model for MoveToVaultRequest.
+type MoveToVaultRequest struct {
+	Description *string `json:"description,omitempty"`
+	EntryName   string  `json:"entryName"`
+
+	// IncludeSameValue Also turn the other secrets of the tenant with the same value into references
+	IncludeSameValue *bool `json:"includeSameValue,omitempty"`
+}
+
+// MoveToVaultResult defines model for MoveToVaultResult.
+type MoveToVaultResult struct {
+	Converted []VaultConvertedSecret `json:"converted"`
+
+	// Entry A credential of the tenant. The value is write-only and never part of any response.
+	Entry VaultEntry `json:"entry"`
+}
+
 // NetworkAttachment defines model for NetworkAttachment.
 type NetworkAttachment struct {
 	Gateway    *string `json:"gateway,omitempty"`
@@ -11943,10 +12257,17 @@ type Session struct {
 	UserAgent  *string   `json:"userAgent,omitempty"`
 }
 
-// SetSecretRequest defines model for SetSecretRequest.
+// SetSecretRequest Either an own value or a reference to a vault entry (vaultEntryId; needs `vault:manage`)
 type SetSecretRequest struct {
-	Value string `json:"value"`
+	Value        *string `json:"value,omitempty"`
+	VaultEntryId *string `json:"vaultEntryId,omitempty"`
+
+	// VaultField Part of the vault entry (default value; password for user/password entries)
+	VaultField *SetSecretRequestVaultField `json:"vaultField,omitempty"`
 }
+
+// SetSecretRequestVaultField Part of the vault entry (default value; password for user/password entries)
+type SetSecretRequestVaultField string
 
 // SetupRequest defines model for SetupRequest.
 type SetupRequest struct {
@@ -12495,10 +12816,37 @@ type StackRevision struct {
 
 // StackSecret defines model for StackSecret.
 type StackSecret struct {
-	Name      string    `json:"name"`
-	UpdatedAt time.Time `json:"updatedAt"`
-	UpdatedBy *string   `json:"updatedBy,omitempty"`
+	Name string `json:"name"`
+
+	// NeedsRestart The vault value changed after the last deploy of the stack
+	NeedsRestart *bool `json:"needsRestart,omitempty"`
+
+	// SameValueIn Other stacks of the tenant with the same own value
+	SameValueIn *[]string `json:"sameValueIn,omitempty"`
+
+	// Services Services of the deployed Compose file that use the secret (with needsRestart)
+	Services       *[]string         `json:"services,omitempty"`
+	Source         StackSecretSource `json:"source"`
+	UpdatedAt      time.Time         `json:"updatedAt"`
+	UpdatedBy      *string           `json:"updatedBy,omitempty"`
+	VaultDaysLeft  *int              `json:"vaultDaysLeft,omitempty"`
+	VaultEntryId   *string           `json:"vaultEntryId,omitempty"`
+	VaultEntryKind *VaultKind        `json:"vaultEntryKind,omitempty"`
+
+	// VaultEntryName Empty when the entry is gone or not visible
+	VaultEntryName *string                `json:"vaultEntryName,omitempty"`
+	VaultField     *StackSecretVaultField `json:"vaultField,omitempty"`
+
+	// VaultStatus expiring: expires within the reminder window (at least 30 days); expired: past its expiry; unused: not used for 60 days and referred to nowhere
+	VaultStatus         *VaultStatus `json:"vaultStatus,omitempty"`
+	VaultValueChangedAt *time.Time   `json:"vaultValueChangedAt,omitempty"`
 }
+
+// StackSecretSource defines model for StackSecret.Source.
+type StackSecretSource string
+
+// StackSecretVaultField defines model for StackSecret.VaultField.
+type StackSecretVaultField string
 
 // StackService defines model for StackService.
 type StackService struct {
@@ -13775,6 +14123,256 @@ type ValidationResult struct {
 	Variables *[]StackVariable `json:"variables,omitempty"`
 }
 
+// VaultAIAccess defines model for VaultAIAccess.
+type VaultAIAccess string
+
+// VaultConvertedSecret defines model for VaultConvertedSecret.
+type VaultConvertedSecret struct {
+	SecretName string `json:"secretName"`
+	StackId    string `json:"stackId"`
+	StackName  string `json:"stackName"`
+}
+
+// VaultEntry A credential of the tenant. The value is write-only and never part of any response.
+type VaultEntry struct {
+	AiAccess     VaultAIAccess `json:"aiAccess"`
+	AiForBuiltin bool          `json:"aiForBuiltin"`
+	AiForMcp     bool          `json:"aiForMcp"`
+
+	// AuthMode Git entries only
+	AuthMode    *VaultEntryAuthMode `json:"authMode,omitempty"`
+	CaExpiresAt *time.Time          `json:"caExpiresAt,omitempty"`
+	CaName      *string             `json:"caName,omitempty"`
+	CreatedAt   time.Time           `json:"createdAt"`
+	CreatedBy   string              `json:"createdBy"`
+
+	// DaysLeft Whole days until expiry (negative when expired)
+	DaysLeft    *int       `json:"daysLeft,omitempty"`
+	Description *string    `json:"description,omitempty"`
+	ExpiresAt   *time.Time `json:"expiresAt,omitempty"`
+	Fingerprint *string    `json:"fingerprint,omitempty"`
+	HasCa       bool       `json:"hasCa"`
+	HasValue    bool       `json:"hasValue"`
+
+	// Host Registry host (optionally with a path prefix)
+	Host            *string    `json:"host,omitempty"`
+	HostLabel       []string   `json:"hostLabel"`
+	Id              string     `json:"id"`
+	Kind            VaultKind  `json:"kind"`
+	KnownHosts      *string    `json:"knownHosts,omitempty"`
+	LastTestAt      *time.Time `json:"lastTestAt,omitempty"`
+	LastTestMessage *string    `json:"lastTestMessage,omitempty"`
+	LastTestOk      *bool      `json:"lastTestOk,omitempty"`
+	LastUsedAt      *time.Time `json:"lastUsedAt,omitempty"`
+	Name            string     `json:"name"`
+
+	// Origin Taken over from the old Git or registry credentials (0.5.0)
+	Origin *VaultEntryOrigin `json:"origin,omitempty"`
+
+	// PublicKey SSH keys, authorized_keys format
+	PublicKey *string `json:"publicKey,omitempty"`
+
+	// RemindDays Days before expiry the reminder goes out (0 = none)
+	RemindDays int `json:"remindDays"`
+
+	// Status expiring: expires within the reminder window (at least 30 days); expired: past its expiry; unused: not used for 60 days and referred to nowhere
+	Status  VaultStatus `json:"status"`
+	Targets []string    `json:"targets"`
+
+	// UnusedDays Days without use (status unused)
+	UnusedDays         *int        `json:"unusedDays,omitempty"`
+	UpdatedAt          time.Time   `json:"updatedAt"`
+	UpdatedBy          *string     `json:"updatedBy,omitempty"`
+	UsePulls           bool        `json:"usePulls"`
+	UseScans           bool        `json:"useScans"`
+	UsedBy             VaultUsedBy `json:"usedBy"`
+	Username           *string     `json:"username,omitempty"`
+	ValueChangedAt     time.Time   `json:"valueChangedAt"`
+	ValueChangedBy     *string     `json:"valueChangedBy,omitempty"`
+	WriteNeedsApproval bool        `json:"writeNeedsApproval"`
+}
+
+// VaultEntryAuthMode Git entries only
+type VaultEntryAuthMode string
+
+// VaultEntryOrigin Taken over from the old Git or registry credentials (0.5.0)
+type VaultEntryOrigin string
+
+// VaultEntryInput Create: name, kind and value are required (a Git or SSH entry may use generateKey instead of a value). Update: only given fields change; kind cannot change.
+type VaultEntryInput struct {
+	AiAccess     *VaultAIAccess           `json:"aiAccess,omitempty"`
+	AiForBuiltin *bool                    `json:"aiForBuiltin,omitempty"`
+	AiForMcp     *bool                    `json:"aiForMcp,omitempty"`
+	AuthMode     *VaultEntryInputAuthMode `json:"authMode,omitempty"`
+	CaCert       *string                  `json:"caCert,omitempty"`
+	CaName       *string                  `json:"caName,omitempty"`
+	ClearCa      *bool                    `json:"clearCa,omitempty"`
+	ClearExpiry  *bool                    `json:"clearExpiry,omitempty"`
+	Description  *string                  `json:"description,omitempty"`
+	ExpiresAt    *time.Time               `json:"expiresAt,omitempty"`
+
+	// GenerateKey For SSH keys and Git over SSH, generate an ed25519 key pair
+	GenerateKey *bool `json:"generateKey,omitempty"`
+
+	// Host Registry host
+	Host *string `json:"host,omitempty"`
+
+	// HostLabel Host selector terms for registry entries (empty = all hosts)
+	HostLabel  *[]string  `json:"hostLabel,omitempty"`
+	Kind       *VaultKind `json:"kind,omitempty"`
+	KnownHosts *string    `json:"knownHosts,omitempty"`
+	Name       *string    `json:"name,omitempty"`
+	RemindDays *int       `json:"remindDays,omitempty"`
+	Targets    *[]string  `json:"targets,omitempty"`
+	UsePulls   *bool      `json:"usePulls,omitempty"`
+	UseScans   *bool      `json:"useScans,omitempty"`
+	Username   *string    `json:"username,omitempty"`
+
+	// Value The secret part (token, password, private key); write-only
+	Value              *string `json:"value,omitempty"`
+	WriteNeedsApproval *bool   `json:"writeNeedsApproval,omitempty"`
+}
+
+// VaultEntryInputAuthMode defines model for VaultEntryInput.AuthMode.
+type VaultEntryInputAuthMode string
+
+// VaultGitRef defines model for VaultGitRef.
+type VaultGitRef struct {
+	AutoDeploy  bool            `json:"autoDeploy"`
+	Id          string          `json:"id"`
+	Kind        VaultGitRefKind `json:"kind"`
+	Name        string          `json:"name"`
+	PollSeconds int             `json:"pollSeconds"`
+	Ref         *string         `json:"ref,omitempty"`
+}
+
+// VaultGitRefKind defines model for VaultGitRef.Kind.
+type VaultGitRefKind string
+
+// VaultKind defines model for VaultKind.
+type VaultKind string
+
+// VaultOverview defines model for VaultOverview.
+type VaultOverview struct {
+	AiCount      int          `json:"aiCount"`
+	AiWriteCount int          `json:"aiWriteCount"`
+	Entries      []VaultEntry `json:"entries"`
+
+	// ExpiringCount Entries expiring soon or expired
+	ExpiringCount int `json:"expiringCount"`
+	NextExpiring  *struct {
+		DaysLeft int    `json:"daysLeft"`
+		Name     string `json:"name"`
+	} `json:"nextExpiring,omitempty"`
+
+	// TakenOver Entries taken over from the old Git and registry credentials
+	TakenOver int `json:"takenOver"`
+	Total     int `json:"total"`
+	UsesToday int `json:"usesToday"`
+}
+
+// VaultReferences defines model for VaultReferences.
+type VaultReferences struct {
+	GitSources []VaultGitRef    `json:"gitSources"`
+	ImagePulls bool             `json:"imagePulls"`
+	Secrets    []VaultSecretRef `json:"secrets"`
+}
+
+// VaultRestart defines model for VaultRestart.
+type VaultRestart struct {
+	Error       *string `json:"error,omitempty"`
+	OperationId *string `json:"operationId,omitempty"`
+	StackId     string  `json:"stackId"`
+	StackName   string  `json:"stackName"`
+}
+
+// VaultRotateRequest defines model for VaultRotateRequest.
+type VaultRotateRequest struct {
+	ClearExpiry *bool      `json:"clearExpiry,omitempty"`
+	ExpiresAt   *time.Time `json:"expiresAt,omitempty"`
+
+	// RestartStacks Stacks to recreate right away so they take the new value
+	RestartStacks *[]string `json:"restartStacks,omitempty"`
+
+	// Username New user name (user/password, registry and Git entries)
+	Username *string `json:"username,omitempty"`
+	Value    string  `json:"value"`
+}
+
+// VaultRotateResult defines model for VaultRotateResult.
+type VaultRotateResult struct {
+	// Entry A credential of the tenant. The value is write-only and never part of any response.
+	Entry    VaultEntry     `json:"entry"`
+	Restarts []VaultRestart `json:"restarts"`
+}
+
+// VaultSecretRef defines model for VaultSecretRef.
+type VaultSecretRef struct {
+	Deployed        bool                `json:"deployed"`
+	EnvironmentId   string              `json:"environmentId"`
+	EnvironmentName string              `json:"environmentName"`
+	Field           VaultSecretRefField `json:"field"`
+
+	// NeedsRestart The value changed after the last deploy
+	NeedsRestart bool `json:"needsRestart"`
+
+	// Running At least one container of the stack runs
+	Running    bool   `json:"running"`
+	SecretName string `json:"secretName"`
+
+	// Services Services of the deployed Compose file that use the secret
+	Services  []string `json:"services"`
+	StackId   string   `json:"stackId"`
+	StackName string   `json:"stackName"`
+}
+
+// VaultSecretRefField defines model for VaultSecretRef.Field.
+type VaultSecretRefField string
+
+// VaultStatus expiring: expires within the reminder window (at least 30 days); expired: past its expiry; unused: not used for 60 days and referred to nowhere
+type VaultStatus string
+
+// VaultUsageLine defines model for VaultUsageLine.
+type VaultUsageLine struct {
+	Action       string                  `json:"action"`
+	ActorDetail  *string                 `json:"actorDetail,omitempty"`
+	ActorKind    VaultUsageLineActorKind `json:"actorKind"`
+	ActorName    string                  `json:"actorName"`
+	At           time.Time               `json:"at"`
+	Id           int64                   `json:"id"`
+	Mode         VaultUsageLineMode      `json:"mode"`
+	Outcome      VaultUsageLineOutcome   `json:"outcome"`
+	Reason       *string                 `json:"reason,omitempty"`
+	ResourceId   *string                 `json:"resourceId,omitempty"`
+	ResourceName *string                 `json:"resourceName,omitempty"`
+	ResourceType *string                 `json:"resourceType,omitempty"`
+	Target       *string                 `json:"target,omitempty"`
+}
+
+// VaultUsageLineActorKind defines model for VaultUsageLine.ActorKind.
+type VaultUsageLineActorKind string
+
+// VaultUsageLineMode defines model for VaultUsageLine.Mode.
+type VaultUsageLineMode string
+
+// VaultUsageLineOutcome defines model for VaultUsageLine.Outcome.
+type VaultUsageLineOutcome string
+
+// VaultUsedBy defines model for VaultUsedBy.
+type VaultUsedBy struct {
+	// Catalogs App catalogs fetched with the entry
+	Catalogs int `json:"catalogs"`
+
+	// GitSources Names of the stacks whose Git source uses the entry
+	GitSources []string `json:"gitSources"`
+
+	// ImagePulls Registry entry used for image pulls or scans
+	ImagePulls bool `json:"imagePulls"`
+
+	// Stacks Names of the stacks whose secrets refer to the entry
+	Stacks []string `json:"stacks"`
+}
+
 // VolumeSummary defines model for VolumeSummary.
 type VolumeSummary struct {
 	Created    *time.Time `json:"created,omitempty"`
@@ -14534,6 +15132,16 @@ type ListTerminalSessionsParams struct {
 	Limit *int `form:"limit,omitempty" json:"limit,omitempty"`
 }
 
+// DeleteVaultEntryParams defines parameters for DeleteVaultEntry.
+type DeleteVaultEntryParams struct {
+	Force *bool `form:"force,omitempty" json:"force,omitempty"`
+}
+
+// ListVaultUsageParams defines parameters for ListVaultUsage.
+type ListVaultUsageParams struct {
+	Limit *int `form:"limit,omitempty" json:"limit,omitempty"`
+}
+
 // CreateAppCatalogSourceJSONRequestBody defines body for CreateAppCatalogSource for application/json ContentType.
 type CreateAppCatalogSourceJSONRequestBody = AppCatalogSourceInput
 
@@ -15005,6 +15613,9 @@ type CheckStackScanPolicyJSONRequestBody = ScanCheckRequest
 // SetStackSecretJSONRequestBody defines body for SetStackSecret for application/json ContentType.
 type SetStackSecretJSONRequestBody = SetSecretRequest
 
+// MoveStackSecretToVaultJSONRequestBody defines body for MoveStackSecretToVault for application/json ContentType.
+type MoveStackSecretToVaultJSONRequestBody = MoveToVaultRequest
+
 // ValidateStackJSONRequestBody defines body for ValidateStack for application/json ContentType.
 type ValidateStackJSONRequestBody = StackContent
 
@@ -15046,6 +15657,15 @@ type UpdateUserJSONRequestBody = UpdateUserRequest
 
 // LinkUserIdentityJSONRequestBody defines body for LinkUserIdentity for application/json ContentType.
 type LinkUserIdentityJSONRequestBody = LinkIdentityRequest
+
+// CreateVaultEntryJSONRequestBody defines body for CreateVaultEntry for application/json ContentType.
+type CreateVaultEntryJSONRequestBody = VaultEntryInput
+
+// UpdateVaultEntryJSONRequestBody defines body for UpdateVaultEntry for application/json ContentType.
+type UpdateVaultEntryJSONRequestBody = VaultEntryInput
+
+// RotateVaultEntryJSONRequestBody defines body for RotateVaultEntry for application/json ContentType.
+type RotateVaultEntryJSONRequestBody = VaultRotateRequest
 
 // ServerInterface represents all server handlers.
 type ServerInterface interface {
@@ -16255,6 +16875,9 @@ type ServerInterface interface {
 	// SetStackSecret Create or replace a secret (available as ${NAME} in Compose)
 	// (PUT /stacks/{stackId}/secrets/{name})
 	SetStackSecret(w http.ResponseWriter, r *http.Request, stackId StackId, name string)
+	// MoveStackSecretToVault Move the own value of a stack secret into a new vault entry (kind secret) and refer to it; other secrets of the tenant with the same value can follow. Needs `stack:write` and `vault:manage`
+	// (POST /stacks/{stackId}/secrets/{name}/move-to-vault)
+	MoveStackSecretToVault(w http.ResponseWriter, r *http.Request, stackId StackId, name string)
 	// RevealStackSecret Show a secret value (audited)
 	// (POST /stacks/{stackId}/secrets/{name}/reveal)
 	RevealStackSecret(w http.ResponseWriter, r *http.Request, stackId StackId, name string)
@@ -16372,6 +16995,33 @@ type ServerInterface interface {
 	// UnlinkUserIdentity Remove the link to an external account (needs `user:manage`)
 	// (DELETE /users/{userId}/identities/{identityId})
 	UnlinkUserIdentity(w http.ResponseWriter, r *http.Request, userId UserId, identityId string)
+	// ListVault Vault entries of the active tenant with overview figures (values are never returned)
+	// (GET /vault)
+	ListVault(w http.ResponseWriter, r *http.Request)
+	// CreateVaultEntry Create a vault entry; the value is write-only; needs `vault:manage`
+	// (POST /vault)
+	CreateVaultEntry(w http.ResponseWriter, r *http.Request)
+	// DeleteVaultEntry Delete an entry; 409 `in_use` while stack secrets refer to it, or Git sources use it unless `force`; needs `vault:manage`
+	// (DELETE /vault/{entryId})
+	DeleteVaultEntry(w http.ResponseWriter, r *http.Request, entryId string, params DeleteVaultEntryParams)
+	// GetVaultEntry One vault entry (never its value); needs `vault:read`
+	// (GET /vault/{entryId})
+	GetVaultEntry(w http.ResponseWriter, r *http.Request, entryId string)
+	// UpdateVaultEntry Change an entry (name, purpose, targets, AI use, expiry; a new value replaces the old one); needs `vault:manage`
+	// (PATCH /vault/{entryId})
+	UpdateVaultEntry(w http.ResponseWriter, r *http.Request, entryId string)
+	// GetVaultReferences Where an entry is used (stack secrets, Git sources, app catalogs, image pulls); needs `vault:read`
+	// (GET /vault/{entryId}/references)
+	GetVaultReferences(w http.ResponseWriter, r *http.Request, entryId string)
+	// RotateVaultEntry Replace the value of an entry and optionally restart the stacks that use it (needs `vault:manage`, restarts `stack:deploy`)
+	// (POST /vault/{entryId}/rotate)
+	RotateVaultEntry(w http.ResponseWriter, r *http.Request, entryId string)
+	// TestVaultEntry Test the login of a registry entry with its stored value; needs `vault:manage`
+	// (POST /vault/{entryId}/test)
+	TestVaultEntry(w http.ResponseWriter, r *http.Request, entryId string)
+	// ListVaultUsage Usage log of an entry, newest first (who used it for what; never the value); needs `vault:read`
+	// (GET /vault/{entryId}/usage)
+	ListVaultUsage(w http.ResponseWriter, r *http.Request, entryId string, params ListVaultUsageParams)
 }
 
 // Unimplemented server implementation that returns http.StatusNotImplemented for each endpoint.
@@ -18789,6 +19439,12 @@ func (_ Unimplemented) SetStackSecret(w http.ResponseWriter, r *http.Request, st
 	w.WriteHeader(http.StatusNotImplemented)
 }
 
+// MoveStackSecretToVault Move the own value of a stack secret into a new vault entry (kind secret) and refer to it; other secrets of the tenant with the same value can follow. Needs `stack:write` and `vault:manage`
+// (POST /stacks/{stackId}/secrets/{name}/move-to-vault)
+func (_ Unimplemented) MoveStackSecretToVault(w http.ResponseWriter, r *http.Request, stackId StackId, name string) {
+	w.WriteHeader(http.StatusNotImplemented)
+}
+
 // RevealStackSecret Show a secret value (audited)
 // (POST /stacks/{stackId}/secrets/{name}/reveal)
 func (_ Unimplemented) RevealStackSecret(w http.ResponseWriter, r *http.Request, stackId StackId, name string) {
@@ -19020,6 +19676,60 @@ func (_ Unimplemented) LinkUserIdentity(w http.ResponseWriter, r *http.Request, 
 // UnlinkUserIdentity Remove the link to an external account (needs `user:manage`)
 // (DELETE /users/{userId}/identities/{identityId})
 func (_ Unimplemented) UnlinkUserIdentity(w http.ResponseWriter, r *http.Request, userId UserId, identityId string) {
+	w.WriteHeader(http.StatusNotImplemented)
+}
+
+// ListVault Vault entries of the active tenant with overview figures (values are never returned)
+// (GET /vault)
+func (_ Unimplemented) ListVault(w http.ResponseWriter, r *http.Request) {
+	w.WriteHeader(http.StatusNotImplemented)
+}
+
+// CreateVaultEntry Create a vault entry; the value is write-only; needs `vault:manage`
+// (POST /vault)
+func (_ Unimplemented) CreateVaultEntry(w http.ResponseWriter, r *http.Request) {
+	w.WriteHeader(http.StatusNotImplemented)
+}
+
+// DeleteVaultEntry Delete an entry; 409 `in_use` while stack secrets refer to it, or Git sources use it unless `force`; needs `vault:manage`
+// (DELETE /vault/{entryId})
+func (_ Unimplemented) DeleteVaultEntry(w http.ResponseWriter, r *http.Request, entryId string, params DeleteVaultEntryParams) {
+	w.WriteHeader(http.StatusNotImplemented)
+}
+
+// GetVaultEntry One vault entry (never its value); needs `vault:read`
+// (GET /vault/{entryId})
+func (_ Unimplemented) GetVaultEntry(w http.ResponseWriter, r *http.Request, entryId string) {
+	w.WriteHeader(http.StatusNotImplemented)
+}
+
+// UpdateVaultEntry Change an entry (name, purpose, targets, AI use, expiry; a new value replaces the old one); needs `vault:manage`
+// (PATCH /vault/{entryId})
+func (_ Unimplemented) UpdateVaultEntry(w http.ResponseWriter, r *http.Request, entryId string) {
+	w.WriteHeader(http.StatusNotImplemented)
+}
+
+// GetVaultReferences Where an entry is used (stack secrets, Git sources, app catalogs, image pulls); needs `vault:read`
+// (GET /vault/{entryId}/references)
+func (_ Unimplemented) GetVaultReferences(w http.ResponseWriter, r *http.Request, entryId string) {
+	w.WriteHeader(http.StatusNotImplemented)
+}
+
+// RotateVaultEntry Replace the value of an entry and optionally restart the stacks that use it (needs `vault:manage`, restarts `stack:deploy`)
+// (POST /vault/{entryId}/rotate)
+func (_ Unimplemented) RotateVaultEntry(w http.ResponseWriter, r *http.Request, entryId string) {
+	w.WriteHeader(http.StatusNotImplemented)
+}
+
+// TestVaultEntry Test the login of a registry entry with its stored value; needs `vault:manage`
+// (POST /vault/{entryId}/test)
+func (_ Unimplemented) TestVaultEntry(w http.ResponseWriter, r *http.Request, entryId string) {
+	w.WriteHeader(http.StatusNotImplemented)
+}
+
+// ListVaultUsage Usage log of an entry, newest first (who used it for what; never the value); needs `vault:read`
+// (GET /vault/{entryId}/usage)
+func (_ Unimplemented) ListVaultUsage(w http.ResponseWriter, r *http.Request, entryId string, params ListVaultUsageParams) {
 	w.WriteHeader(http.StatusNotImplemented)
 }
 
@@ -29818,6 +30528,41 @@ func (siw *ServerInterfaceWrapper) SetStackSecret(w http.ResponseWriter, r *http
 	handler.ServeHTTP(w, r)
 }
 
+// MoveStackSecretToVault operation middleware
+func (siw *ServerInterfaceWrapper) MoveStackSecretToVault(w http.ResponseWriter, r *http.Request) {
+
+	var err error
+	_ = err
+
+	// ------------- Path parameter "stackId" -------------
+	var stackId StackId
+
+	err = runtime.BindStyledParameterWithOptions("simple", "stackId", chi.URLParam(r, "stackId"), &stackId, runtime.BindStyledParameterOptions{ParamLocation: runtime.ParamLocationPath, Explode: false, Required: true, Type: "string", Format: "", ValueIsUnescaped: r.URL.RawPath == ""})
+	if err != nil {
+		siw.ErrorHandlerFunc(w, r, &InvalidParamFormatError{ParamName: "stackId", Err: err})
+		return
+	}
+
+	// ------------- Path parameter "name" -------------
+	var name string
+
+	err = runtime.BindStyledParameterWithOptions("simple", "name", chi.URLParam(r, "name"), &name, runtime.BindStyledParameterOptions{ParamLocation: runtime.ParamLocationPath, Explode: false, Required: true, Type: "string", Format: "", ValueIsUnescaped: r.URL.RawPath == ""})
+	if err != nil {
+		siw.ErrorHandlerFunc(w, r, &InvalidParamFormatError{ParamName: "name", Err: err})
+		return
+	}
+
+	handler := http.Handler(http.HandlerFunc(func(w http.ResponseWriter, r *http.Request) {
+		siw.Handler.MoveStackSecretToVault(w, r, stackId, name)
+	}))
+
+	for _, middleware := range siw.HandlerMiddlewares {
+		handler = middleware(handler)
+	}
+
+	handler.ServeHTTP(w, r)
+}
+
 // RevealStackSecret operation middleware
 func (siw *ServerInterfaceWrapper) RevealStackSecret(w http.ResponseWriter, r *http.Request) {
 
@@ -30641,6 +31386,248 @@ func (siw *ServerInterfaceWrapper) UnlinkUserIdentity(w http.ResponseWriter, r *
 
 	handler := http.Handler(http.HandlerFunc(func(w http.ResponseWriter, r *http.Request) {
 		siw.Handler.UnlinkUserIdentity(w, r, userId, identityId)
+	}))
+
+	for _, middleware := range siw.HandlerMiddlewares {
+		handler = middleware(handler)
+	}
+
+	handler.ServeHTTP(w, r)
+}
+
+// ListVault operation middleware
+func (siw *ServerInterfaceWrapper) ListVault(w http.ResponseWriter, r *http.Request) {
+
+	handler := http.Handler(http.HandlerFunc(func(w http.ResponseWriter, r *http.Request) {
+		siw.Handler.ListVault(w, r)
+	}))
+
+	for _, middleware := range siw.HandlerMiddlewares {
+		handler = middleware(handler)
+	}
+
+	handler.ServeHTTP(w, r)
+}
+
+// CreateVaultEntry operation middleware
+func (siw *ServerInterfaceWrapper) CreateVaultEntry(w http.ResponseWriter, r *http.Request) {
+
+	handler := http.Handler(http.HandlerFunc(func(w http.ResponseWriter, r *http.Request) {
+		siw.Handler.CreateVaultEntry(w, r)
+	}))
+
+	for _, middleware := range siw.HandlerMiddlewares {
+		handler = middleware(handler)
+	}
+
+	handler.ServeHTTP(w, r)
+}
+
+// DeleteVaultEntry operation middleware
+func (siw *ServerInterfaceWrapper) DeleteVaultEntry(w http.ResponseWriter, r *http.Request) {
+
+	var err error
+	_ = err
+
+	// ------------- Path parameter "entryId" -------------
+	var entryId string
+
+	err = runtime.BindStyledParameterWithOptions("simple", "entryId", chi.URLParam(r, "entryId"), &entryId, runtime.BindStyledParameterOptions{ParamLocation: runtime.ParamLocationPath, Explode: false, Required: true, Type: "string", Format: "", ValueIsUnescaped: r.URL.RawPath == ""})
+	if err != nil {
+		siw.ErrorHandlerFunc(w, r, &InvalidParamFormatError{ParamName: "entryId", Err: err})
+		return
+	}
+
+	// Parameter object where we will unmarshal all parameters from the context
+	var params DeleteVaultEntryParams
+
+	// ------------- Optional query parameter "force" -------------
+
+	err = runtime.BindQueryParameterWithOptions("form", true, false, "force", r.URL.Query(), &params.Force, runtime.BindQueryParameterOptions{Type: "boolean", Format: ""})
+	if err != nil {
+		var requiredError *runtime.RequiredParameterError
+		if errors.As(err, &requiredError) {
+			siw.ErrorHandlerFunc(w, r, &RequiredParamError{ParamName: "force"})
+		} else {
+			siw.ErrorHandlerFunc(w, r, &InvalidParamFormatError{ParamName: "force", Err: err})
+		}
+		return
+	}
+
+	handler := http.Handler(http.HandlerFunc(func(w http.ResponseWriter, r *http.Request) {
+		siw.Handler.DeleteVaultEntry(w, r, entryId, params)
+	}))
+
+	for _, middleware := range siw.HandlerMiddlewares {
+		handler = middleware(handler)
+	}
+
+	handler.ServeHTTP(w, r)
+}
+
+// GetVaultEntry operation middleware
+func (siw *ServerInterfaceWrapper) GetVaultEntry(w http.ResponseWriter, r *http.Request) {
+
+	var err error
+	_ = err
+
+	// ------------- Path parameter "entryId" -------------
+	var entryId string
+
+	err = runtime.BindStyledParameterWithOptions("simple", "entryId", chi.URLParam(r, "entryId"), &entryId, runtime.BindStyledParameterOptions{ParamLocation: runtime.ParamLocationPath, Explode: false, Required: true, Type: "string", Format: "", ValueIsUnescaped: r.URL.RawPath == ""})
+	if err != nil {
+		siw.ErrorHandlerFunc(w, r, &InvalidParamFormatError{ParamName: "entryId", Err: err})
+		return
+	}
+
+	handler := http.Handler(http.HandlerFunc(func(w http.ResponseWriter, r *http.Request) {
+		siw.Handler.GetVaultEntry(w, r, entryId)
+	}))
+
+	for _, middleware := range siw.HandlerMiddlewares {
+		handler = middleware(handler)
+	}
+
+	handler.ServeHTTP(w, r)
+}
+
+// UpdateVaultEntry operation middleware
+func (siw *ServerInterfaceWrapper) UpdateVaultEntry(w http.ResponseWriter, r *http.Request) {
+
+	var err error
+	_ = err
+
+	// ------------- Path parameter "entryId" -------------
+	var entryId string
+
+	err = runtime.BindStyledParameterWithOptions("simple", "entryId", chi.URLParam(r, "entryId"), &entryId, runtime.BindStyledParameterOptions{ParamLocation: runtime.ParamLocationPath, Explode: false, Required: true, Type: "string", Format: "", ValueIsUnescaped: r.URL.RawPath == ""})
+	if err != nil {
+		siw.ErrorHandlerFunc(w, r, &InvalidParamFormatError{ParamName: "entryId", Err: err})
+		return
+	}
+
+	handler := http.Handler(http.HandlerFunc(func(w http.ResponseWriter, r *http.Request) {
+		siw.Handler.UpdateVaultEntry(w, r, entryId)
+	}))
+
+	for _, middleware := range siw.HandlerMiddlewares {
+		handler = middleware(handler)
+	}
+
+	handler.ServeHTTP(w, r)
+}
+
+// GetVaultReferences operation middleware
+func (siw *ServerInterfaceWrapper) GetVaultReferences(w http.ResponseWriter, r *http.Request) {
+
+	var err error
+	_ = err
+
+	// ------------- Path parameter "entryId" -------------
+	var entryId string
+
+	err = runtime.BindStyledParameterWithOptions("simple", "entryId", chi.URLParam(r, "entryId"), &entryId, runtime.BindStyledParameterOptions{ParamLocation: runtime.ParamLocationPath, Explode: false, Required: true, Type: "string", Format: "", ValueIsUnescaped: r.URL.RawPath == ""})
+	if err != nil {
+		siw.ErrorHandlerFunc(w, r, &InvalidParamFormatError{ParamName: "entryId", Err: err})
+		return
+	}
+
+	handler := http.Handler(http.HandlerFunc(func(w http.ResponseWriter, r *http.Request) {
+		siw.Handler.GetVaultReferences(w, r, entryId)
+	}))
+
+	for _, middleware := range siw.HandlerMiddlewares {
+		handler = middleware(handler)
+	}
+
+	handler.ServeHTTP(w, r)
+}
+
+// RotateVaultEntry operation middleware
+func (siw *ServerInterfaceWrapper) RotateVaultEntry(w http.ResponseWriter, r *http.Request) {
+
+	var err error
+	_ = err
+
+	// ------------- Path parameter "entryId" -------------
+	var entryId string
+
+	err = runtime.BindStyledParameterWithOptions("simple", "entryId", chi.URLParam(r, "entryId"), &entryId, runtime.BindStyledParameterOptions{ParamLocation: runtime.ParamLocationPath, Explode: false, Required: true, Type: "string", Format: "", ValueIsUnescaped: r.URL.RawPath == ""})
+	if err != nil {
+		siw.ErrorHandlerFunc(w, r, &InvalidParamFormatError{ParamName: "entryId", Err: err})
+		return
+	}
+
+	handler := http.Handler(http.HandlerFunc(func(w http.ResponseWriter, r *http.Request) {
+		siw.Handler.RotateVaultEntry(w, r, entryId)
+	}))
+
+	for _, middleware := range siw.HandlerMiddlewares {
+		handler = middleware(handler)
+	}
+
+	handler.ServeHTTP(w, r)
+}
+
+// TestVaultEntry operation middleware
+func (siw *ServerInterfaceWrapper) TestVaultEntry(w http.ResponseWriter, r *http.Request) {
+
+	var err error
+	_ = err
+
+	// ------------- Path parameter "entryId" -------------
+	var entryId string
+
+	err = runtime.BindStyledParameterWithOptions("simple", "entryId", chi.URLParam(r, "entryId"), &entryId, runtime.BindStyledParameterOptions{ParamLocation: runtime.ParamLocationPath, Explode: false, Required: true, Type: "string", Format: "", ValueIsUnescaped: r.URL.RawPath == ""})
+	if err != nil {
+		siw.ErrorHandlerFunc(w, r, &InvalidParamFormatError{ParamName: "entryId", Err: err})
+		return
+	}
+
+	handler := http.Handler(http.HandlerFunc(func(w http.ResponseWriter, r *http.Request) {
+		siw.Handler.TestVaultEntry(w, r, entryId)
+	}))
+
+	for _, middleware := range siw.HandlerMiddlewares {
+		handler = middleware(handler)
+	}
+
+	handler.ServeHTTP(w, r)
+}
+
+// ListVaultUsage operation middleware
+func (siw *ServerInterfaceWrapper) ListVaultUsage(w http.ResponseWriter, r *http.Request) {
+
+	var err error
+	_ = err
+
+	// ------------- Path parameter "entryId" -------------
+	var entryId string
+
+	err = runtime.BindStyledParameterWithOptions("simple", "entryId", chi.URLParam(r, "entryId"), &entryId, runtime.BindStyledParameterOptions{ParamLocation: runtime.ParamLocationPath, Explode: false, Required: true, Type: "string", Format: "", ValueIsUnescaped: r.URL.RawPath == ""})
+	if err != nil {
+		siw.ErrorHandlerFunc(w, r, &InvalidParamFormatError{ParamName: "entryId", Err: err})
+		return
+	}
+
+	// Parameter object where we will unmarshal all parameters from the context
+	var params ListVaultUsageParams
+
+	// ------------- Optional query parameter "limit" -------------
+
+	err = runtime.BindQueryParameterWithOptions("form", true, false, "limit", r.URL.Query(), &params.Limit, runtime.BindQueryParameterOptions{Type: "integer", Format: ""})
+	if err != nil {
+		var requiredError *runtime.RequiredParameterError
+		if errors.As(err, &requiredError) {
+			siw.ErrorHandlerFunc(w, r, &RequiredParamError{ParamName: "limit"})
+		} else {
+			siw.ErrorHandlerFunc(w, r, &InvalidParamFormatError{ParamName: "limit", Err: err})
+		}
+		return
+	}
+
+	handler := http.Handler(http.HandlerFunc(func(w http.ResponseWriter, r *http.Request) {
+		siw.Handler.ListVaultUsage(w, r, entryId, params)
 	}))
 
 	for _, middleware := range siw.HandlerMiddlewares {
@@ -32086,6 +33073,36 @@ func HandlerWithOptions(si ServerInterface, options ChiServerOptions) http.Handl
 	})
 	r.Group(func(r chi.Router) {
 		r.Get(options.BaseURL+"/stacks/{stackId}/variables", wrapper.GetStackVariables)
+	})
+	r.Group(func(r chi.Router) {
+		r.Get(options.BaseURL+"/vault", wrapper.ListVault)
+	})
+	r.Group(func(r chi.Router) {
+		r.Post(options.BaseURL+"/vault", wrapper.CreateVaultEntry)
+	})
+	r.Group(func(r chi.Router) {
+		r.Delete(options.BaseURL+"/vault/{entryId}", wrapper.DeleteVaultEntry)
+	})
+	r.Group(func(r chi.Router) {
+		r.Get(options.BaseURL+"/vault/{entryId}", wrapper.GetVaultEntry)
+	})
+	r.Group(func(r chi.Router) {
+		r.Patch(options.BaseURL+"/vault/{entryId}", wrapper.UpdateVaultEntry)
+	})
+	r.Group(func(r chi.Router) {
+		r.Post(options.BaseURL+"/vault/{entryId}/rotate", wrapper.RotateVaultEntry)
+	})
+	r.Group(func(r chi.Router) {
+		r.Get(options.BaseURL+"/vault/{entryId}/usage", wrapper.ListVaultUsage)
+	})
+	r.Group(func(r chi.Router) {
+		r.Get(options.BaseURL+"/vault/{entryId}/references", wrapper.GetVaultReferences)
+	})
+	r.Group(func(r chi.Router) {
+		r.Post(options.BaseURL+"/vault/{entryId}/test", wrapper.TestVaultEntry)
+	})
+	r.Group(func(r chi.Router) {
+		r.Post(options.BaseURL+"/stacks/{stackId}/secrets/{name}/move-to-vault", wrapper.MoveStackSecretToVault)
 	})
 
 	return r
@@ -40733,6 +41750,30 @@ func (response SetStackSecret200JSONResponse) VisitSetStackSecretResponse(w http
 	return err
 }
 
+type MoveStackSecretToVaultRequestObject struct {
+	StackId StackId `json:"stackId"`
+	Name    string  `json:"name"`
+	Body    *MoveStackSecretToVaultJSONRequestBody
+}
+
+type MoveStackSecretToVaultResponseObject interface {
+	VisitMoveStackSecretToVaultResponse(w http.ResponseWriter) error
+}
+
+type MoveStackSecretToVault200JSONResponse MoveToVaultResult
+
+func (response MoveStackSecretToVault200JSONResponse) VisitMoveStackSecretToVaultResponse(w http.ResponseWriter) error {
+
+	var buf bytes.Buffer
+	if err := runtime.JSONMarshalWrite(&buf, response); err != nil {
+		return err
+	}
+	w.Header().Set("Content-Type", "application/json")
+	w.WriteHeader(200)
+	_, err := buf.WriteTo(w)
+	return err
+}
+
 type RevealStackSecretRequestObject struct {
 	StackId StackId `json:"stackId"`
 	Name    string  `json:"name"`
@@ -41607,6 +42648,201 @@ type UnlinkUserIdentity204Response struct {
 func (response UnlinkUserIdentity204Response) VisitUnlinkUserIdentityResponse(w http.ResponseWriter) error {
 	w.WriteHeader(204)
 	return nil
+}
+
+type ListVaultRequestObject struct {
+}
+
+type ListVaultResponseObject interface {
+	VisitListVaultResponse(w http.ResponseWriter) error
+}
+
+type ListVault200JSONResponse VaultOverview
+
+func (response ListVault200JSONResponse) VisitListVaultResponse(w http.ResponseWriter) error {
+
+	var buf bytes.Buffer
+	if err := runtime.JSONMarshalWrite(&buf, response); err != nil {
+		return err
+	}
+	w.Header().Set("Content-Type", "application/json")
+	w.WriteHeader(200)
+	_, err := buf.WriteTo(w)
+	return err
+}
+
+type CreateVaultEntryRequestObject struct {
+	Body *CreateVaultEntryJSONRequestBody
+}
+
+type CreateVaultEntryResponseObject interface {
+	VisitCreateVaultEntryResponse(w http.ResponseWriter) error
+}
+
+type CreateVaultEntry201JSONResponse VaultEntry
+
+func (response CreateVaultEntry201JSONResponse) VisitCreateVaultEntryResponse(w http.ResponseWriter) error {
+
+	var buf bytes.Buffer
+	if err := runtime.JSONMarshalWrite(&buf, response); err != nil {
+		return err
+	}
+	w.Header().Set("Content-Type", "application/json")
+	w.WriteHeader(201)
+	_, err := buf.WriteTo(w)
+	return err
+}
+
+type DeleteVaultEntryRequestObject struct {
+	EntryId string `json:"entryId"`
+	Params  DeleteVaultEntryParams
+}
+
+type DeleteVaultEntryResponseObject interface {
+	VisitDeleteVaultEntryResponse(w http.ResponseWriter) error
+}
+
+type DeleteVaultEntry204Response struct {
+}
+
+func (response DeleteVaultEntry204Response) VisitDeleteVaultEntryResponse(w http.ResponseWriter) error {
+	w.WriteHeader(204)
+	return nil
+}
+
+type GetVaultEntryRequestObject struct {
+	EntryId string `json:"entryId"`
+}
+
+type GetVaultEntryResponseObject interface {
+	VisitGetVaultEntryResponse(w http.ResponseWriter) error
+}
+
+type GetVaultEntry200JSONResponse VaultEntry
+
+func (response GetVaultEntry200JSONResponse) VisitGetVaultEntryResponse(w http.ResponseWriter) error {
+
+	var buf bytes.Buffer
+	if err := runtime.JSONMarshalWrite(&buf, response); err != nil {
+		return err
+	}
+	w.Header().Set("Content-Type", "application/json")
+	w.WriteHeader(200)
+	_, err := buf.WriteTo(w)
+	return err
+}
+
+type UpdateVaultEntryRequestObject struct {
+	EntryId string `json:"entryId"`
+	Body    *UpdateVaultEntryJSONRequestBody
+}
+
+type UpdateVaultEntryResponseObject interface {
+	VisitUpdateVaultEntryResponse(w http.ResponseWriter) error
+}
+
+type UpdateVaultEntry200JSONResponse VaultEntry
+
+func (response UpdateVaultEntry200JSONResponse) VisitUpdateVaultEntryResponse(w http.ResponseWriter) error {
+
+	var buf bytes.Buffer
+	if err := runtime.JSONMarshalWrite(&buf, response); err != nil {
+		return err
+	}
+	w.Header().Set("Content-Type", "application/json")
+	w.WriteHeader(200)
+	_, err := buf.WriteTo(w)
+	return err
+}
+
+type GetVaultReferencesRequestObject struct {
+	EntryId string `json:"entryId"`
+}
+
+type GetVaultReferencesResponseObject interface {
+	VisitGetVaultReferencesResponse(w http.ResponseWriter) error
+}
+
+type GetVaultReferences200JSONResponse VaultReferences
+
+func (response GetVaultReferences200JSONResponse) VisitGetVaultReferencesResponse(w http.ResponseWriter) error {
+
+	var buf bytes.Buffer
+	if err := runtime.JSONMarshalWrite(&buf, response); err != nil {
+		return err
+	}
+	w.Header().Set("Content-Type", "application/json")
+	w.WriteHeader(200)
+	_, err := buf.WriteTo(w)
+	return err
+}
+
+type RotateVaultEntryRequestObject struct {
+	EntryId string `json:"entryId"`
+	Body    *RotateVaultEntryJSONRequestBody
+}
+
+type RotateVaultEntryResponseObject interface {
+	VisitRotateVaultEntryResponse(w http.ResponseWriter) error
+}
+
+type RotateVaultEntry200JSONResponse VaultRotateResult
+
+func (response RotateVaultEntry200JSONResponse) VisitRotateVaultEntryResponse(w http.ResponseWriter) error {
+
+	var buf bytes.Buffer
+	if err := runtime.JSONMarshalWrite(&buf, response); err != nil {
+		return err
+	}
+	w.Header().Set("Content-Type", "application/json")
+	w.WriteHeader(200)
+	_, err := buf.WriteTo(w)
+	return err
+}
+
+type TestVaultEntryRequestObject struct {
+	EntryId string `json:"entryId"`
+}
+
+type TestVaultEntryResponseObject interface {
+	VisitTestVaultEntryResponse(w http.ResponseWriter) error
+}
+
+type TestVaultEntry200JSONResponse RegistryTestResult
+
+func (response TestVaultEntry200JSONResponse) VisitTestVaultEntryResponse(w http.ResponseWriter) error {
+
+	var buf bytes.Buffer
+	if err := runtime.JSONMarshalWrite(&buf, response); err != nil {
+		return err
+	}
+	w.Header().Set("Content-Type", "application/json")
+	w.WriteHeader(200)
+	_, err := buf.WriteTo(w)
+	return err
+}
+
+type ListVaultUsageRequestObject struct {
+	EntryId string `json:"entryId"`
+	Params  ListVaultUsageParams
+}
+
+type ListVaultUsageResponseObject interface {
+	VisitListVaultUsageResponse(w http.ResponseWriter) error
+}
+
+type ListVaultUsage200JSONResponse []VaultUsageLine
+
+func (response ListVaultUsage200JSONResponse) VisitListVaultUsageResponse(w http.ResponseWriter) error {
+
+	var buf bytes.Buffer
+	if err := runtime.JSONMarshalWrite(&buf, response); err != nil {
+		return err
+	}
+	w.Header().Set("Content-Type", "application/json")
+	w.WriteHeader(200)
+	_, err := buf.WriteTo(w)
+	return err
 }
 
 // StrictServerInterface represents all server handlers.
@@ -42817,6 +44053,9 @@ type StrictServerInterface interface {
 	// SetStackSecret Create or replace a secret (available as ${NAME} in Compose)
 	// (PUT /stacks/{stackId}/secrets/{name})
 	SetStackSecret(ctx context.Context, request SetStackSecretRequestObject) (SetStackSecretResponseObject, error)
+	// MoveStackSecretToVault Move the own value of a stack secret into a new vault entry (kind secret) and refer to it; other secrets of the tenant with the same value can follow. Needs `stack:write` and `vault:manage`
+	// (POST /stacks/{stackId}/secrets/{name}/move-to-vault)
+	MoveStackSecretToVault(ctx context.Context, request MoveStackSecretToVaultRequestObject) (MoveStackSecretToVaultResponseObject, error)
 	// RevealStackSecret Show a secret value (audited)
 	// (POST /stacks/{stackId}/secrets/{name}/reveal)
 	RevealStackSecret(ctx context.Context, request RevealStackSecretRequestObject) (RevealStackSecretResponseObject, error)
@@ -42934,6 +44173,33 @@ type StrictServerInterface interface {
 	// UnlinkUserIdentity Remove the link to an external account (needs `user:manage`)
 	// (DELETE /users/{userId}/identities/{identityId})
 	UnlinkUserIdentity(ctx context.Context, request UnlinkUserIdentityRequestObject) (UnlinkUserIdentityResponseObject, error)
+	// ListVault Vault entries of the active tenant with overview figures (values are never returned)
+	// (GET /vault)
+	ListVault(ctx context.Context, request ListVaultRequestObject) (ListVaultResponseObject, error)
+	// CreateVaultEntry Create a vault entry; the value is write-only; needs `vault:manage`
+	// (POST /vault)
+	CreateVaultEntry(ctx context.Context, request CreateVaultEntryRequestObject) (CreateVaultEntryResponseObject, error)
+	// DeleteVaultEntry Delete an entry; 409 `in_use` while stack secrets refer to it, or Git sources use it unless `force`; needs `vault:manage`
+	// (DELETE /vault/{entryId})
+	DeleteVaultEntry(ctx context.Context, request DeleteVaultEntryRequestObject) (DeleteVaultEntryResponseObject, error)
+	// GetVaultEntry One vault entry (never its value); needs `vault:read`
+	// (GET /vault/{entryId})
+	GetVaultEntry(ctx context.Context, request GetVaultEntryRequestObject) (GetVaultEntryResponseObject, error)
+	// UpdateVaultEntry Change an entry (name, purpose, targets, AI use, expiry; a new value replaces the old one); needs `vault:manage`
+	// (PATCH /vault/{entryId})
+	UpdateVaultEntry(ctx context.Context, request UpdateVaultEntryRequestObject) (UpdateVaultEntryResponseObject, error)
+	// GetVaultReferences Where an entry is used (stack secrets, Git sources, app catalogs, image pulls); needs `vault:read`
+	// (GET /vault/{entryId}/references)
+	GetVaultReferences(ctx context.Context, request GetVaultReferencesRequestObject) (GetVaultReferencesResponseObject, error)
+	// RotateVaultEntry Replace the value of an entry and optionally restart the stacks that use it (needs `vault:manage`, restarts `stack:deploy`)
+	// (POST /vault/{entryId}/rotate)
+	RotateVaultEntry(ctx context.Context, request RotateVaultEntryRequestObject) (RotateVaultEntryResponseObject, error)
+	// TestVaultEntry Test the login of a registry entry with its stored value; needs `vault:manage`
+	// (POST /vault/{entryId}/test)
+	TestVaultEntry(ctx context.Context, request TestVaultEntryRequestObject) (TestVaultEntryResponseObject, error)
+	// ListVaultUsage Usage log of an entry, newest first (who used it for what; never the value); needs `vault:read`
+	// (GET /vault/{entryId}/usage)
+	ListVaultUsage(ctx context.Context, request ListVaultUsageRequestObject) (ListVaultUsageResponseObject, error)
 }
 
 // StrictHandlerFunc and StrictMiddlewareFunc are type aliases rather than
@@ -54401,6 +55667,40 @@ func (sh *strictHandler) SetStackSecret(w http.ResponseWriter, r *http.Request, 
 	}
 }
 
+// MoveStackSecretToVault operation middleware
+func (sh *strictHandler) MoveStackSecretToVault(w http.ResponseWriter, r *http.Request, stackId StackId, name string) {
+	var request MoveStackSecretToVaultRequestObject
+
+	request.StackId = stackId
+	request.Name = name
+
+	var body MoveStackSecretToVaultJSONRequestBody
+	if err := runtime.BindJSONBody(r, &body); err != nil {
+		sh.options.RequestErrorHandlerFunc(w, r, fmt.Errorf("can't decode JSON body: %w", err))
+		return
+	}
+	request.Body = &body
+
+	handler := func(ctx context.Context, w http.ResponseWriter, r *http.Request, request any) (any, error) {
+		return sh.ssi.MoveStackSecretToVault(ctx, request.(MoveStackSecretToVaultRequestObject))
+	}
+	for _, middleware := range sh.middlewares {
+		handler = middleware(handler, "MoveStackSecretToVault")
+	}
+
+	response, err := handler(r.Context(), w, r, request)
+
+	if err != nil {
+		sh.options.ResponseErrorHandlerFunc(w, r, err)
+	} else if validResponse, ok := response.(MoveStackSecretToVaultResponseObject); ok {
+		if err := validResponse.VisitMoveStackSecretToVaultResponse(w); err != nil {
+			sh.options.ResponseErrorHandlerFunc(w, r, err)
+		}
+	} else if response != nil {
+		sh.options.ResponseErrorHandlerFunc(w, r, fmt.Errorf("unexpected response type: %T", response))
+	}
+}
+
 // RevealStackSecret operation middleware
 func (sh *strictHandler) RevealStackSecret(w http.ResponseWriter, r *http.Request, stackId StackId, name string) {
 	var request RevealStackSecretRequestObject
@@ -55473,6 +56773,259 @@ func (sh *strictHandler) UnlinkUserIdentity(w http.ResponseWriter, r *http.Reque
 		sh.options.ResponseErrorHandlerFunc(w, r, err)
 	} else if validResponse, ok := response.(UnlinkUserIdentityResponseObject); ok {
 		if err := validResponse.VisitUnlinkUserIdentityResponse(w); err != nil {
+			sh.options.ResponseErrorHandlerFunc(w, r, err)
+		}
+	} else if response != nil {
+		sh.options.ResponseErrorHandlerFunc(w, r, fmt.Errorf("unexpected response type: %T", response))
+	}
+}
+
+// ListVault operation middleware
+func (sh *strictHandler) ListVault(w http.ResponseWriter, r *http.Request) {
+	var request ListVaultRequestObject
+
+	handler := func(ctx context.Context, w http.ResponseWriter, r *http.Request, request any) (any, error) {
+		return sh.ssi.ListVault(ctx, request.(ListVaultRequestObject))
+	}
+	for _, middleware := range sh.middlewares {
+		handler = middleware(handler, "ListVault")
+	}
+
+	response, err := handler(r.Context(), w, r, request)
+
+	if err != nil {
+		sh.options.ResponseErrorHandlerFunc(w, r, err)
+	} else if validResponse, ok := response.(ListVaultResponseObject); ok {
+		if err := validResponse.VisitListVaultResponse(w); err != nil {
+			sh.options.ResponseErrorHandlerFunc(w, r, err)
+		}
+	} else if response != nil {
+		sh.options.ResponseErrorHandlerFunc(w, r, fmt.Errorf("unexpected response type: %T", response))
+	}
+}
+
+// CreateVaultEntry operation middleware
+func (sh *strictHandler) CreateVaultEntry(w http.ResponseWriter, r *http.Request) {
+	var request CreateVaultEntryRequestObject
+
+	var body CreateVaultEntryJSONRequestBody
+	if err := runtime.BindJSONBody(r, &body); err != nil {
+		sh.options.RequestErrorHandlerFunc(w, r, fmt.Errorf("can't decode JSON body: %w", err))
+		return
+	}
+	request.Body = &body
+
+	handler := func(ctx context.Context, w http.ResponseWriter, r *http.Request, request any) (any, error) {
+		return sh.ssi.CreateVaultEntry(ctx, request.(CreateVaultEntryRequestObject))
+	}
+	for _, middleware := range sh.middlewares {
+		handler = middleware(handler, "CreateVaultEntry")
+	}
+
+	response, err := handler(r.Context(), w, r, request)
+
+	if err != nil {
+		sh.options.ResponseErrorHandlerFunc(w, r, err)
+	} else if validResponse, ok := response.(CreateVaultEntryResponseObject); ok {
+		if err := validResponse.VisitCreateVaultEntryResponse(w); err != nil {
+			sh.options.ResponseErrorHandlerFunc(w, r, err)
+		}
+	} else if response != nil {
+		sh.options.ResponseErrorHandlerFunc(w, r, fmt.Errorf("unexpected response type: %T", response))
+	}
+}
+
+// DeleteVaultEntry operation middleware
+func (sh *strictHandler) DeleteVaultEntry(w http.ResponseWriter, r *http.Request, entryId string, params DeleteVaultEntryParams) {
+	var request DeleteVaultEntryRequestObject
+
+	request.EntryId = entryId
+	request.Params = params
+
+	handler := func(ctx context.Context, w http.ResponseWriter, r *http.Request, request any) (any, error) {
+		return sh.ssi.DeleteVaultEntry(ctx, request.(DeleteVaultEntryRequestObject))
+	}
+	for _, middleware := range sh.middlewares {
+		handler = middleware(handler, "DeleteVaultEntry")
+	}
+
+	response, err := handler(r.Context(), w, r, request)
+
+	if err != nil {
+		sh.options.ResponseErrorHandlerFunc(w, r, err)
+	} else if validResponse, ok := response.(DeleteVaultEntryResponseObject); ok {
+		if err := validResponse.VisitDeleteVaultEntryResponse(w); err != nil {
+			sh.options.ResponseErrorHandlerFunc(w, r, err)
+		}
+	} else if response != nil {
+		sh.options.ResponseErrorHandlerFunc(w, r, fmt.Errorf("unexpected response type: %T", response))
+	}
+}
+
+// GetVaultEntry operation middleware
+func (sh *strictHandler) GetVaultEntry(w http.ResponseWriter, r *http.Request, entryId string) {
+	var request GetVaultEntryRequestObject
+
+	request.EntryId = entryId
+
+	handler := func(ctx context.Context, w http.ResponseWriter, r *http.Request, request any) (any, error) {
+		return sh.ssi.GetVaultEntry(ctx, request.(GetVaultEntryRequestObject))
+	}
+	for _, middleware := range sh.middlewares {
+		handler = middleware(handler, "GetVaultEntry")
+	}
+
+	response, err := handler(r.Context(), w, r, request)
+
+	if err != nil {
+		sh.options.ResponseErrorHandlerFunc(w, r, err)
+	} else if validResponse, ok := response.(GetVaultEntryResponseObject); ok {
+		if err := validResponse.VisitGetVaultEntryResponse(w); err != nil {
+			sh.options.ResponseErrorHandlerFunc(w, r, err)
+		}
+	} else if response != nil {
+		sh.options.ResponseErrorHandlerFunc(w, r, fmt.Errorf("unexpected response type: %T", response))
+	}
+}
+
+// UpdateVaultEntry operation middleware
+func (sh *strictHandler) UpdateVaultEntry(w http.ResponseWriter, r *http.Request, entryId string) {
+	var request UpdateVaultEntryRequestObject
+
+	request.EntryId = entryId
+
+	var body UpdateVaultEntryJSONRequestBody
+	if err := runtime.BindJSONBody(r, &body); err != nil {
+		sh.options.RequestErrorHandlerFunc(w, r, fmt.Errorf("can't decode JSON body: %w", err))
+		return
+	}
+	request.Body = &body
+
+	handler := func(ctx context.Context, w http.ResponseWriter, r *http.Request, request any) (any, error) {
+		return sh.ssi.UpdateVaultEntry(ctx, request.(UpdateVaultEntryRequestObject))
+	}
+	for _, middleware := range sh.middlewares {
+		handler = middleware(handler, "UpdateVaultEntry")
+	}
+
+	response, err := handler(r.Context(), w, r, request)
+
+	if err != nil {
+		sh.options.ResponseErrorHandlerFunc(w, r, err)
+	} else if validResponse, ok := response.(UpdateVaultEntryResponseObject); ok {
+		if err := validResponse.VisitUpdateVaultEntryResponse(w); err != nil {
+			sh.options.ResponseErrorHandlerFunc(w, r, err)
+		}
+	} else if response != nil {
+		sh.options.ResponseErrorHandlerFunc(w, r, fmt.Errorf("unexpected response type: %T", response))
+	}
+}
+
+// GetVaultReferences operation middleware
+func (sh *strictHandler) GetVaultReferences(w http.ResponseWriter, r *http.Request, entryId string) {
+	var request GetVaultReferencesRequestObject
+
+	request.EntryId = entryId
+
+	handler := func(ctx context.Context, w http.ResponseWriter, r *http.Request, request any) (any, error) {
+		return sh.ssi.GetVaultReferences(ctx, request.(GetVaultReferencesRequestObject))
+	}
+	for _, middleware := range sh.middlewares {
+		handler = middleware(handler, "GetVaultReferences")
+	}
+
+	response, err := handler(r.Context(), w, r, request)
+
+	if err != nil {
+		sh.options.ResponseErrorHandlerFunc(w, r, err)
+	} else if validResponse, ok := response.(GetVaultReferencesResponseObject); ok {
+		if err := validResponse.VisitGetVaultReferencesResponse(w); err != nil {
+			sh.options.ResponseErrorHandlerFunc(w, r, err)
+		}
+	} else if response != nil {
+		sh.options.ResponseErrorHandlerFunc(w, r, fmt.Errorf("unexpected response type: %T", response))
+	}
+}
+
+// RotateVaultEntry operation middleware
+func (sh *strictHandler) RotateVaultEntry(w http.ResponseWriter, r *http.Request, entryId string) {
+	var request RotateVaultEntryRequestObject
+
+	request.EntryId = entryId
+
+	var body RotateVaultEntryJSONRequestBody
+	if err := runtime.BindJSONBody(r, &body); err != nil {
+		sh.options.RequestErrorHandlerFunc(w, r, fmt.Errorf("can't decode JSON body: %w", err))
+		return
+	}
+	request.Body = &body
+
+	handler := func(ctx context.Context, w http.ResponseWriter, r *http.Request, request any) (any, error) {
+		return sh.ssi.RotateVaultEntry(ctx, request.(RotateVaultEntryRequestObject))
+	}
+	for _, middleware := range sh.middlewares {
+		handler = middleware(handler, "RotateVaultEntry")
+	}
+
+	response, err := handler(r.Context(), w, r, request)
+
+	if err != nil {
+		sh.options.ResponseErrorHandlerFunc(w, r, err)
+	} else if validResponse, ok := response.(RotateVaultEntryResponseObject); ok {
+		if err := validResponse.VisitRotateVaultEntryResponse(w); err != nil {
+			sh.options.ResponseErrorHandlerFunc(w, r, err)
+		}
+	} else if response != nil {
+		sh.options.ResponseErrorHandlerFunc(w, r, fmt.Errorf("unexpected response type: %T", response))
+	}
+}
+
+// TestVaultEntry operation middleware
+func (sh *strictHandler) TestVaultEntry(w http.ResponseWriter, r *http.Request, entryId string) {
+	var request TestVaultEntryRequestObject
+
+	request.EntryId = entryId
+
+	handler := func(ctx context.Context, w http.ResponseWriter, r *http.Request, request any) (any, error) {
+		return sh.ssi.TestVaultEntry(ctx, request.(TestVaultEntryRequestObject))
+	}
+	for _, middleware := range sh.middlewares {
+		handler = middleware(handler, "TestVaultEntry")
+	}
+
+	response, err := handler(r.Context(), w, r, request)
+
+	if err != nil {
+		sh.options.ResponseErrorHandlerFunc(w, r, err)
+	} else if validResponse, ok := response.(TestVaultEntryResponseObject); ok {
+		if err := validResponse.VisitTestVaultEntryResponse(w); err != nil {
+			sh.options.ResponseErrorHandlerFunc(w, r, err)
+		}
+	} else if response != nil {
+		sh.options.ResponseErrorHandlerFunc(w, r, fmt.Errorf("unexpected response type: %T", response))
+	}
+}
+
+// ListVaultUsage operation middleware
+func (sh *strictHandler) ListVaultUsage(w http.ResponseWriter, r *http.Request, entryId string, params ListVaultUsageParams) {
+	var request ListVaultUsageRequestObject
+
+	request.EntryId = entryId
+	request.Params = params
+
+	handler := func(ctx context.Context, w http.ResponseWriter, r *http.Request, request any) (any, error) {
+		return sh.ssi.ListVaultUsage(ctx, request.(ListVaultUsageRequestObject))
+	}
+	for _, middleware := range sh.middlewares {
+		handler = middleware(handler, "ListVaultUsage")
+	}
+
+	response, err := handler(r.Context(), w, r, request)
+
+	if err != nil {
+		sh.options.ResponseErrorHandlerFunc(w, r, err)
+	} else if validResponse, ok := response.(ListVaultUsageResponseObject); ok {
+		if err := validResponse.VisitListVaultUsageResponse(w); err != nil {
 			sh.options.ResponseErrorHandlerFunc(w, r, err)
 		}
 	} else if response != nil {

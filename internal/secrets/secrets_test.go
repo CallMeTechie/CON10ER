@@ -1,6 +1,7 @@
 package secrets
 
 import (
+	"bytes"
 	"os"
 	"path/filepath"
 	"testing"
@@ -32,5 +33,17 @@ func TestBox(t *testing.T) {
 	}
 	if _, err := LoadOrCreate("bm90IDMyIGJ5dGVz", dir); err == nil {
 		t.Fatal("short env key accepted")
+	}
+}
+
+func TestDigest(t *testing.T) {
+	a, _ := New(bytes.Repeat([]byte{1}, 32))
+	b, _ := New(bytes.Repeat([]byte{2}, 32))
+	x1, x2, y := a.Digest([]byte("x")), a.Digest([]byte("x")), a.Digest([]byte("y"))
+	if x1 != x2 || x1 == y || len(x1) != 64 {
+		t.Fatal("digest not stable per value")
+	}
+	if a.Digest([]byte("x")) == b.Digest([]byte("x")) {
+		t.Fatal("digest must depend on the key")
 	}
 }
