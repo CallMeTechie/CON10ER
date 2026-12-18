@@ -7673,7 +7673,10 @@ paths:
     get:
       operationId: getSystemEmail
       tags: [settings]
-      summary: Which e-mail channel sends the system e-mail
+      summary: SMTP server and sender of the system e-mail (the password is never returned)
+      description: |
+        A setting stored by 0.4.2 (an e-mail channel chosen for system e-mail) is copied into
+        this form on the first read.
       responses:
         "200":
           description: Settings
@@ -7684,7 +7687,7 @@ paths:
     put:
       operationId: setSystemEmail
       tags: [settings]
-      summary: Choose the e-mail channel for system e-mail (empty = none)
+      summary: Set the SMTP server and sender of the system e-mail
       requestBody:
         required: true
         content:
@@ -7698,11 +7701,18 @@ paths:
             application/json:
               schema:
                 $ref: "#/components/schemas/SystemEmailSettings"
+    delete:
+      operationId: deleteSystemEmail
+      tags: [settings]
+      summary: Switch system e-mail off (removes the SMTP settings)
+      responses:
+        "204":
+          description: Removed
   /settings/system-email/test:
     post:
       operationId: testSystemEmail
       tags: [settings]
-      summary: Send a test message to the own confirmed address
+      summary: Send a test message to the own address (confirmed or not yet confirmed)
       responses:
         "204":
           description: Sent
@@ -19101,41 +19111,60 @@ components:
           type: string
     SystemEmailSettings:
       type: object
-      required: [configured, channels]
+      required: [configured, tls, passwordSet]
       properties:
-        channelId:
-          type: string
-          description: E-mail channel used for system e-mail (SMTP server and sender address)
         configured:
           type: boolean
-          description: A usable channel is chosen
-        sender:
+          description: SMTP server and sender are set; system mail is sent
+        host:
           type: string
-          description: Sender address of the chosen channel
-        channels:
-          type: array
-          description: E-mail channels that can be chosen
-          items:
-            $ref: "#/components/schemas/SystemEmailChannel"
-    SystemEmailChannel:
-      type: object
-      required: [id, name, sender, enabled]
-      properties:
-        id:
+          description: SMTP server (host name or IP address)
+        port:
+          type: integer
+          description: Port; absent = default of the encryption (465, 587 or 25)
+        tls:
+          $ref: "#/components/schemas/SystemEmailTls"
+        username:
           type: string
-        name:
-          type: string
-        sender:
-          type: string
-        enabled:
+        passwordSet:
           type: boolean
+          description: A password is stored (encrypted; it is never returned)
+        from:
+          type: string
+          description: Sender, e.g. "CON10ER <hello@example.com>"
+        replyTo:
+          type: string
+          description: Optional Reply-To address
+        sender:
+          type: string
+          description: Sender address (same as from)
+    SystemEmailTls:
+      type: string
+      enum: [tls, starttls, none]
+      description: tls = TLS from the start (port 465), starttls = STARTTLS (port 587), none = unencrypted (only to localhost with a password)
     SystemEmailRequest:
       type: object
-      required: [channelId]
+      required: [host, tls, from]
       properties:
-        channelId:
+        host:
           type: string
-          description: Empty switches system e-mail off
+        port:
+          type: integer
+          description: Empty or 0 = default of the encryption
+        tls:
+          $ref: "#/components/schemas/SystemEmailTls"
+        username:
+          type: string
+        password:
+          type: string
+          description: New password; absent or empty keeps the stored one
+        clearPassword:
+          type: boolean
+          description: Remove the stored password
+        from:
+          type: string
+        replyTo:
+          type: string
 
     OAuthClientInfo:
       type: object

@@ -6181,12 +6181,17 @@ export interface paths {
 			path?: never;
 			cookie?: never;
 		};
-		/** Which e-mail channel sends the system e-mail */
+		/**
+		 * SMTP server and sender of the system e-mail (the password is never returned)
+		 * @description A setting stored by 0.4.2 (an e-mail channel chosen for system e-mail) is copied into
+		 *     this form on the first read.
+		 */
 		get: operations['getSystemEmail'];
-		/** Choose the e-mail channel for system e-mail (empty = none) */
+		/** Set the SMTP server and sender of the system e-mail */
 		put: operations['setSystemEmail'];
 		post?: never;
-		delete?: never;
+		/** Switch system e-mail off (removes the SMTP settings) */
+		delete: operations['deleteSystemEmail'];
 		options?: never;
 		head?: never;
 		patch?: never;
@@ -6201,7 +6206,7 @@ export interface paths {
 		};
 		get?: never;
 		put?: never;
-		/** Send a test message to the own confirmed address */
+		/** Send a test message to the own address (confirmed or not yet confirmed) */
 		post: operations['testSystemEmail'];
 		delete?: never;
 		options?: never;
@@ -12595,24 +12600,40 @@ export interface components {
 			newPassword: string;
 		};
 		SystemEmailSettings: {
-			/** @description E-mail channel used for system e-mail (SMTP server and sender address) */
-			channelId?: string;
-			/** @description A usable channel is chosen */
+			/** @description SMTP server and sender are set; system mail is sent */
 			configured: boolean;
-			/** @description Sender address of the chosen channel */
+			/** @description SMTP server (host name or IP address) */
+			host?: string;
+			/** @description Port; absent = default of the encryption (465, 587 or 25) */
+			port?: number;
+			tls: components['schemas']['SystemEmailTls'];
+			username?: string;
+			/** @description A password is stored (encrypted; it is never returned) */
+			passwordSet: boolean;
+			/** @description Sender, e.g. "CON10ER <hello@example.com>" */
+			from?: string;
+			/** @description Optional Reply-To address */
+			replyTo?: string;
+			/** @description Sender address (same as from) */
 			sender?: string;
-			/** @description E-mail channels that can be chosen */
-			channels: components['schemas']['SystemEmailChannel'][];
 		};
-		SystemEmailChannel: {
-			id: string;
-			name: string;
-			sender: string;
-			enabled: boolean;
-		};
+		/**
+		 * @description tls = TLS from the start (port 465), starttls = STARTTLS (port 587), none = unencrypted (only to localhost with a password)
+		 * @enum {string}
+		 */
+		SystemEmailTls: 'tls' | 'starttls' | 'none';
 		SystemEmailRequest: {
-			/** @description Empty switches system e-mail off */
-			channelId: string;
+			host: string;
+			/** @description Empty or 0 = default of the encryption */
+			port?: number;
+			tls: components['schemas']['SystemEmailTls'];
+			username?: string;
+			/** @description New password; absent or empty keeps the stored one */
+			password?: string;
+			/** @description Remove the stored password */
+			clearPassword?: boolean;
+			from: string;
+			replyTo?: string;
 		};
 		OAuthClientInfo: {
 			/** @description Client ID (https URL of the Client ID Metadata Document) */
@@ -22877,6 +22898,24 @@ export interface operations {
 				content: {
 					'application/json': components['schemas']['SystemEmailSettings'];
 				};
+			};
+		};
+	};
+	deleteSystemEmail: {
+		parameters: {
+			query?: never;
+			header?: never;
+			path?: never;
+			cookie?: never;
+		};
+		requestBody?: never;
+		responses: {
+			/** @description Removed */
+			204: {
+				headers: {
+					[name: string]: unknown;
+				};
+				content?: never;
 			};
 		};
 	};

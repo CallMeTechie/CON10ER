@@ -321,6 +321,7 @@ export const ACTIVITY_PARTS: Record<string, readonly [object: string, verb: stri
 	'service_account.delete': ['service_account', 'deleted'],
 	'service_account.update': ['service_account', 'changed'],
 	'settings.auth.update': ['auth_settings', 'changed'],
+	'settings.system_email.delete': ['system_email', 'disabled'],
 	'settings.system_email.test': ['system_email', 'tested'],
 	'settings.system_email.update': ['system_email', 'changed'],
 	'stack.domain.apply': ['stack_domains', 'applied'],

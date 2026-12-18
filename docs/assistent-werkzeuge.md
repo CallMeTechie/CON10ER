@@ -499,8 +499,9 @@ also genau die der API.
 | `listRegistryCredentials` | `GET /registry-credentials` | `list_registry_credentials` | lesen (automatisch) | – | Registry-Zugänge |
 | `createRegistryCredential` | `POST /registry-credentials` | `registry_credential_create` | Freigabe | niedrig | Registry-Zugang anlegen |
 | `testSystemEmail` | `POST /settings/system-email/test` | – | ausgeschlossen | – | Testmail an die eigene Adresse: nur ein Mensch |
-| `getSystemEmail` | `GET /settings/system-email` | – | ausgeschlossen | – | System-E-Mail richtet ein Admin in der Oberfläche ein (Benachrichtigungen) |
-| `setSystemEmail` | `PUT /settings/system-email` | – | ausgeschlossen | – | System-E-Mail richtet ein Admin in der Oberfläche ein (Benachrichtigungen) |
+| `deleteSystemEmail` | `DELETE /settings/system-email` | – | ausgeschlossen | – | E-Mail-Versand schaltet ein Admin in der Oberfläche aus (Einstellungen › E-Mail-Versand) |
+| `getSystemEmail` | `GET /settings/system-email` | – | ausgeschlossen | – | E-Mail-Versand richtet ein Admin in der Oberfläche ein (Einstellungen › E-Mail-Versand) |
+| `setSystemEmail` | `PUT /settings/system-email` | – | ausgeschlossen | – | E-Mail-Versand richtet ein Admin in der Oberfläche ein (Einstellungen › E-Mail-Versand) |
 | `checkServerTLSPort` | `POST /system/tls/check-port` | `check_server_tls_port` | lesen (automatisch) | – | Port 80 prüfen |
 | `renewServerTLS` | `POST /system/tls/renew` | `server_tls_renew` | Freigabe | niedrig | Zertifikat erneuern |
 | `getServerTLS` | `GET /system/tls` | `get_server_tls` | lesen (automatisch) | – | HTTPS im Server |
@@ -645,4 +646,4 @@ also genau die der API.
 
 ## Summe
 
-440 Operationen: 297 mit Werkzeug, 143 ausgeschlossen. 318 Werkzeuge.
+441 Operationen: 297 mit Werkzeug, 144 ausgeschlossen. 318 Werkzeuge.

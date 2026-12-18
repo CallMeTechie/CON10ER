@@ -25,7 +25,7 @@ Die Adresse brauchst du für „Passwort vergessen“, Sicherheitshinweise und B
 2. An die neue Adresse geht ein **Bestätigungslink** (24 Stunden gültig, nur einmal nutzbar). Die bisherige Adresse bekommt einen Hinweis.
 3. Bis du den Link öffnest, gilt die **bisherige Adresse** weiter. Eine wartende Änderung kannst du zurücknehmen oder den Link erneut senden.
 
-Ist noch kein E-Mail-Versand eingerichtet, speichert CON10ER eine erste Adresse unbestätigt; bestätigen kannst du sie, sobald ein Administrator die System-E-Mail auswählt. Konten aus OIDC oder LDAP übernehmen die Adresse vom Anbieter (als bestätigt, wenn er sie bestätigt hat) und ändern sie dort.
+Ist noch kein E-Mail-Versand eingerichtet, speichert CON10ER eine erste Adresse unbestätigt; bestätigen kannst du sie, sobald ein Administrator unter Einstellungen › E-Mail-Versand den Versand einrichtet. Konten aus OIDC oder LDAP übernehmen die Adresse vom Anbieter (als bestätigt, wenn er sie bestätigt hat) und ändern sie dort.
 
 ## Sicherheit {#sicherheit}
 

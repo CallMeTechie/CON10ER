@@ -9,7 +9,7 @@ keywords: [passwort vergessen, zurücksetzen, reset, link, e-mail, gesperrt, anm
 updated: 0.4.2
 ---
 
-Auf der Anmeldeseite erscheint **Passwort vergessen?**, sobald ein Administrator die System-E-Mail eingerichtet hat.
+Auf der Anmeldeseite erscheint **Passwort vergessen?**, sobald ein Administrator unter Einstellungen › E-Mail-Versand den Versand eingerichtet hat.
 
 ## So geht's {#ablauf}
 

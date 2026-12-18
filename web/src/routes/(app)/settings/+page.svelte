@@ -9,6 +9,7 @@
 	import Tabs, { tabIds, type TabItem } from '#lib/components/Tabs.svelte';
 	import UsersPanel from '#lib/components/UsersPanel.svelte';
 	import ServerTlsPanel from '#lib/components/ServerTlsPanel.svelte';
+	import SystemMailPanel from '#lib/components/SystemMailPanel.svelte';
 	import UpdatesPanel from '#lib/components/UpdatesPanel.svelte';
 	import FourEyesPanel from '#lib/components/tenants/FourEyesPanel.svelte';
 	import NetworkPanel from '#lib/components/tenants/NetworkPanel.svelte';
@@ -29,6 +30,7 @@
 	const tabs: TabItem[] = $derived([
 		...(canManage ? [{ id: 'users', label: m.settings_tab_users() }] : []),
 		...(canLogin ? [{ id: 'login', label: m.idp_settings_tab() }] : []),
+		...(canLogin ? [{ id: 'mail', label: m.mail_tab() }] : []),
 		{ id: 'account', label: m.settings_tab_account() },
 		...(canAssistant ? [{ id: 'assistant', label: m.ai_settings_tab() }] : []),
 		...(canRegistries ? [{ id: 'registries', label: m.scan2_registry_tab() }] : []),
@@ -48,6 +50,7 @@
 			t === 'account' ||
 			(t === 'users' && session.can('user:manage')) ||
 			(t === 'login' && session.can('settings:manage')) ||
+			(t === 'mail' && session.can('settings:manage')) ||
 			(t === 'assistant' && session.canAny(['assistant:manage', 'settings:manage'])) ||
 			(t === 'registries' && session.can('registry:manage')) ||
 			(t === 'tls' && session.can('settings:manage')) ||
@@ -149,6 +152,11 @@
 		{@const ids = tabIds('settings', 'license')}
 		<div id={ids.panel} role="tabpanel" aria-labelledby={ids.tab}>
 			<LicensePanel />
+		</div>
+	{:else if tab === 'mail' && canLogin}
+		{@const ids = tabIds('settings', 'mail')}
+		<div id={ids.panel} role="tabpanel" aria-labelledby={ids.tab}>
+			<SystemMailPanel />
 		</div>
 	{:else if tab === 'login' && canLogin}
 		{@const ids = tabIds('settings', 'login')}

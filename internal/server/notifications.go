@@ -203,6 +203,11 @@ func (h *handlers) sendTo(ctx context.Context, c store.NotificationChannel, msg 
 	if c.Kind == notify.KindUserEmail {
 		return h.sendUserEmail(ctx, c, msg)
 	}
+	if use, to := notify.UsesSystemMail(c.Kind, []byte(c.Config)); use {
+		sctx, cancel := context.WithTimeout(ctx, 30*time.Second)
+		defer cancel()
+		return h.sendThroughSystemMail(sctx, to, msg)
+	}
 	secrets, err := h.channelSecrets(c)
 	if err != nil {
 		return err
@@ -215,6 +220,8 @@ func (h *handlers) sendTo(ctx context.Context, c store.NotificationChannel, msg 
 	defer cancel()
 	return s.Send(sctx, msg)
 }
+
+var errSystemMailMissing = badRequest("Der Server-E-Mail-Versand ist nicht eingerichtet: richte ihn unter Einstellungen › E-Mail-Versand ein oder trag einen eigenen SMTP-Server ein")
 
 func channelAAD(id string) string { return "notification-channel/" + id }
 
@@ -394,6 +401,9 @@ func (h *handlers) CreateNotificationChannel(ctx context.Context, req api.Create
 	if err := h.applyChannelConfig(&c, b.Config, nil); err != nil {
 		return nil, err
 	}
+	if use, _ := notify.UsesSystemMail(c.Kind, []byte(c.Config)); use && !h.mailAvailable(ctx) {
+		return nil, errSystemMailMissing
+	}
 	if err := h.opts.Store.CreateNotificationChannel(ctx, c); err != nil {
 		if errors.Is(err, store.ErrConflict) {
 			return nil, errStatus(http.StatusConflict, "conflict", "Ein Kanal mit diesem Namen existiert bereits")
@@ -421,6 +431,7 @@ func (h *handlers) UpdateNotificationChannel(ctx context.Context, req api.Update
 	if string(b.Kind) != c.Kind {
 		return nil, badRequest("Die Art eines Kanals lässt sich nicht ändern")
 	}
+	usedBefore, _ := notify.UsesSystemMail(c.Kind, []byte(c.Config))
 	if c.Name, err = validChannelName(b.Name); err != nil {
 		return nil, err
 	}
@@ -429,6 +440,9 @@ func (h *handlers) UpdateNotificationChannel(ctx context.Context, req api.Update
 	}
 	if err := h.applyChannelConfig(&c, b.Config, deref(b.ClearSecrets)); err != nil {
 		return nil, err
+	}
+	if use, _ := notify.UsesSystemMail(c.Kind, []byte(c.Config)); use && !usedBefore && !h.mailAvailable(ctx) {
+		return nil, errSystemMailMissing
 	}
 	c.UpdatedBy, c.UpdatedAt = p.User.Username, time.Now().UTC()
 	if err := h.opts.Store.UpdateNotificationChannel(ctx, c); err != nil {
