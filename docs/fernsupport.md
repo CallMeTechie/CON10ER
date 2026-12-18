@@ -61,7 +61,7 @@ das sowohl das Relay als auch die Installation prüfen.
   freigegebenen Mandanten, ohne alles der Plattform, geschnitten mit einer
   festen Obergrenze (`vendorPermissions` in `internal/server/remotesupport.go`).
   Nie: Benutzer, Rollen, Tokens, Einstellungen, Tresor, Secret-Werte,
-  Support-Paket, Assistent, Freigaben, Restores, Git-/Registry-Zugangsdaten,
+  Audit-Log und Benachrichtigungskanäle des Kunden, Support-Paket, Assistent, Freigaben, Restores, Git-/Registry-Zugangsdaten,
   Domains/DNS, Host-Shell, Server-Ebene. „Nur ansehen“ sperrt zusätzlich jede
   Änderung, Terminals und Downloads vor dem Handler (`viewRefusal`).
 - **Erreichbare Pfade**: Über das Relay sind nur Web-Oberfläche und

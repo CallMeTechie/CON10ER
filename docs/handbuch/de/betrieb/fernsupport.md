@@ -39,7 +39,7 @@ Solange der Support verbunden ist, steht oben auf der Seite **Support ist verbun
 
 ## Was der Support nie kann {#grenzen}
 
-Auch mit „Ändern erlauben“ bleiben gesperrt: Benutzer, Rollen und API-Tokens, der Tresor und alle Werte von Secrets, das Support-Paket, der KI-Assistent, Domains und DNS, Host-Terminals und alles, was den ganzen Server betrifft.
+Auch mit „Ändern erlauben“ bleiben gesperrt: Benutzer, Rollen und API-Tokens, der Tresor und alle Werte von Secrets, dein Audit-Log und deine Benachrichtigungskanäle, das Support-Paket, der KI-Assistent, Domains und DNS, Host-Terminals und alles, was den ganzen Server betrifft.
 
 ## Für Betreiber {#betreiber}
 

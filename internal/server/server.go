@@ -294,7 +294,6 @@ func newServer(o Options) (*handlers, http.Handler) {
 	h.wireDNSGateControl()
 	h.startDNS()
 	h.startViewSweeper()
-	h.startRemoteSupport()
 	if o.Hub != nil {
 		o.Hub.SetEventHandler(h.agentEvent)
 	}
@@ -356,6 +355,8 @@ func newServer(o Options) (*handlers, http.Handler) {
 	r.Handle("/*", spaHandler(o.WebUI))
 	h.startEdge(r)
 	h.root = r
+	// After h.root: requests over the relay enter the whole router.
+	h.startRemoteSupport()
 	return h, r
 }
 

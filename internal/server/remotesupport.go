@@ -62,15 +62,16 @@ var remoteDurations = []int{60, 1440, 10080}
 
 // vendorPermissions are all a vendor view can ever hold, intersected with
 // the administrators' permissions of the tenant. Missing on purpose: users,
-// roles, tokens, settings, the vault, secret values, the assistant,
+// roles, tokens, settings, the vault, secret values, the customer's audit
+// log and notification channels, the assistant,
 // approvals, restores, Git and registry credentials, domains and DNS,
 // host terminals and everything of the platform.
 var vendorPermissions = []string{
 	auth.PermEnvironmentRead, auth.PermContainerRead, auth.PermContainerLogs, auth.PermContainerStart, auth.PermContainerStop,
 	auth.PermContainerRestart, auth.PermContainerKill, auth.PermContainerPause, auth.PermContainerRemove, auth.PermContainerExec,
 	auth.PermStackRead, auth.PermStackWrite, auth.PermStackDeploy, auth.PermImageRead, auth.PermImageManage, auth.PermNetworkRead,
-	auth.PermNetworkManage, auth.PermVolumeRead, auth.PermVolumeManage, auth.PermAuditRead, auth.PermGitRead, auth.PermJobRead,
-	auth.PermJobManage, auth.PermScanRead, auth.PermScanRun, auth.PermNotificationRead, auth.PermFileRead, auth.PermFileWrite,
+	auth.PermNetworkManage, auth.PermVolumeRead, auth.PermVolumeManage, auth.PermGitRead, auth.PermJobRead,
+	auth.PermJobManage, auth.PermScanRead, auth.PermScanRun, auth.PermFileRead, auth.PermFileWrite,
 	auth.PermBackupRead, auth.PermBackupRun, auth.PermSwarmRead, auth.PermProxyRead, auth.PermDNSRead, auth.PermMonitoringRead,
 	auth.PermMonitoringManage,
 }
@@ -603,7 +604,7 @@ func (h *handlers) relaySession(ctx context.Context, c *rsConn, g store.SupportG
 		tr.Proxy = nil
 	}
 	dctx, cancel := context.WithTimeout(ctx, 20*time.Second)
-	ws, _, err := websocket.Dial(dctx, u.String(), &websocket.DialOptions{HTTPClient: &http.Client{Transport: tr},
+	ws, _, err := websocket.Dial(dctx, u.String(), &websocket.DialOptions{HTTPClient: &http.Client{Transport: tr}, //nolint:bodyclose // websocket.Dial closes it
 		HTTPHeader: http.Header{supportlink.HeaderProtocol: []string{fmt.Sprint(supportlink.ProtocolVersion)},
 			"User-Agent": []string{"con10er/" + version.Version}}})
 	cancel()

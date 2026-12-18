@@ -39,7 +39,7 @@ While support is connected, the top of the page says **Support is connected** wi
 
 ## What support can never do {#grenzen}
 
-Even with “Allow changes” these stay blocked: users, roles and API tokens, the vault and every secret value, the support bundle, the AI assistant, domains and DNS, host terminals and everything that concerns the whole server.
+Even with “Allow changes” these stay blocked: users, roles and API tokens, the vault and every secret value, your audit log and notification channels, the support bundle, the AI assistant, domains and DNS, host terminals and everything that concerns the whole server.
 
 ## For operators {#betreiber}
 

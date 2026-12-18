@@ -266,8 +266,13 @@ func TestRemoteSupportEndToEnd(t *testing.T) {
 	// A header from the browser cannot pose as another session.
 	req, _ := http.NewRequest("GET", v.base+"/api/v1/auth/me", nil)
 	req.Header.Set(supportlink.HeaderSession, "forged")
-	if res, err := v.h.Do(req); err != nil || res.StatusCode != 200 {
-		t.Fatalf("forged header: %v %v", err, res)
+	res, err := v.h.Do(req)
+	if err != nil {
+		t.Fatal(err)
+	}
+	_ = res.Body.Close()
+	if res.StatusCode != 200 {
+		t.Fatalf("forged header: %d", res.StatusCode)
 	}
 
 	// The customer's page shows the connection and what the support did (and the audit log has it).
@@ -506,7 +511,7 @@ func TestViewConnsClosedWithView(t *testing.T) {
 		_, _, _ = c.Read(context.Background())
 	}))
 	defer srv.Close()
-	c, _, err := websocket.Dial(context.Background(), "ws"+strings.TrimPrefix(srv.URL, "http"), nil)
+	c, _, err := websocket.Dial(context.Background(), "ws"+strings.TrimPrefix(srv.URL, "http"), nil) //nolint:bodyclose // websocket.Dial closes it
 	if err != nil {
 		t.Fatal(err)
 	}
