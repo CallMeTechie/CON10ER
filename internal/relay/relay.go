@@ -132,6 +132,7 @@ type vendorSess struct {
 	name    string
 	started time.Time
 	limiter *rate.Limiter
+	log     *slog.Logger
 	proxy   *httputil.ReverseProxy
 	tr      *http.Transport
 
@@ -671,7 +672,7 @@ func (r *Relay) handleConnect(w http.ResponseWriter, req *http.Request) {
 		return
 	}
 	s := &vendorSess{reg: g, host: host, secret: reply.Session, email: c.Sub, name: c.Name, started: now,
-		limiter: rate.NewLimiter(50, 300), streams: map[net.Conn]bool{}}
+		limiter: rate.NewLimiter(100, 600), streams: map[net.Conn]bool{}, log: r.log}
 	s.setupProxy()
 	cookie := randomToken(32)
 	nonce := randomToken(24)

@@ -111,7 +111,7 @@
 			<Topbar menuOpen={mobileNav} onmenu={() => (mobileNav = !mobileNav)} />
 			<main
 				id="main"
-				class="mx-auto w-full max-w-[1360px] flex-1 p-4 sm:p-6 lg:px-8 lg:pt-7 lg:pb-8 {helpDocked
+				class="mx-auto w-full max-w-[1600px] flex-1 p-4 sm:p-6 lg:px-8 lg:pt-7 lg:pb-8 {helpDocked
 					? 'lg:pr-[472px]'
 					: ''}"
 				tabindex="-1"

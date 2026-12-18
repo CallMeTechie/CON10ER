@@ -99,7 +99,9 @@
 	{#if available.length > 1}
 		<fieldset>
 			<legend class="mb-2 text-sm font-medium">{m.mfa_method_choose()}</legend>
-			<div class="grid gap-2 {available.length === 3 ? 'sm:grid-cols-3' : 'sm:grid-cols-2'}">
+			<!-- One option per row: the labels are long ("Wiederherstellungscode") and the
+			     login card is narrow, so side-by-side buttons overflowed. -->
+			<div class="grid gap-2">
 				{#each available as x (x)}
 					{@const Icon = icons[x]}
 					<label
@@ -117,7 +119,7 @@
 							onchange={() => choose(x)}
 						/>
 						<Icon class="size-4 shrink-0" aria-hidden="true" />
-						{labels[x]()}
+						<span class="min-w-0 break-words">{labels[x]()}</span>
 					</label>
 				{/each}
 			</div>

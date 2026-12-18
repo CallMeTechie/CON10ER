@@ -307,7 +307,7 @@
 				{#if !items}
 					<div class="p-6"><Spinner label={m.common_loading()} /></div>
 				{:else}
-					<table class="data-table min-w-[900px]">
+					<table class="data-table min-w-[820px]">
 						<caption class="sr-only">{m.audit_table_caption()}</caption>
 						<thead>
 							<tr>
@@ -387,7 +387,7 @@
 									</td>
 									<td class="font-mono text-[13px]">{e.action}</td>
 									<td
-										class={viewAsText(e) ? 'max-w-96 text-[13px]' : 'max-w-72 truncate'}
+										class={viewAsText(e) ? 'max-w-80 text-[13px]' : 'max-w-56 truncate'}
 										title={resource(e)}
 									>
 										{resource(e)}

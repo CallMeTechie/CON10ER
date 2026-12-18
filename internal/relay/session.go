@@ -40,7 +40,10 @@ func (r *Relay) serveSession(w http.ResponseWriter, req *http.Request, host stri
 			"This remote support session has ended. Connect again in the shop.")
 		return
 	}
-	if !s.limiter.AllowN(now, 1) {
+	// Static assets of the interface (hashed bundles, fonts, icons) load in one burst of
+	// several hundred requests on the first page view; they are not rate-limited.
+	if !isStaticAsset(req) && !s.limiter.AllowN(now, 1) {
+		r.log.Warn("vendor session rate-limited", "host", host, "path", req.URL.Path)
 		http.Error(w, "too many requests", http.StatusTooManyRequests)
 		return
 	}
@@ -153,7 +156,10 @@ func (s *vendorSess) setupProxy() {
 		Transport:      s.tr,
 		FlushInterval:  -1,
 		ModifyResponse: fixResponse,
-		ErrorHandler: func(w http.ResponseWriter, _ *http.Request, _ error) {
+		ErrorHandler: func(w http.ResponseWriter, req *http.Request, err error) {
+			if s.log != nil {
+				s.log.Warn("vendor session: installation not reachable", "host", s.host, "path", req.URL.Path, "error", err)
+			}
 			http.Error(w, "the installation is not reachable", http.StatusBadGateway)
 		},
 	}
@@ -185,4 +191,20 @@ func (c *trackedConn) Close() error {
 	delete(c.s.streams, c)
 	c.s.smu.Unlock()
 	return c.Conn.Close()
+}
+
+// isStaticAsset reports whether req fetches a static file of the web interface.
+func isStaticAsset(req *http.Request) bool {
+	if req.Method != http.MethodGet && req.Method != http.MethodHead {
+		return false
+	}
+	p := req.URL.Path
+	if strings.HasPrefix(p, "/_app/") {
+		return true
+	}
+	switch p {
+	case "/favicon.svg", "/favicon.ico", "/manifest.webmanifest", "/apple-touch-icon.png", "/robots.txt":
+		return true
+	}
+	return false
 }
