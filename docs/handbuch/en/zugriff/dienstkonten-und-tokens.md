@@ -26,6 +26,8 @@ Tokens start with `c10t_` and are sent in a header:
 curl -H "Authorization: Bearer c10t_…" https://con10er.example.com/api/v1/environments
 ```
 
+How to store a token safely on a server and deploy with it is shown step by step in [Create an API token for automation and store it safely on the server](hb:zugriff/api-token-automatisierung).
+
 ## Manage tokens {#verwalten}
 
 Under **Settings › Tenant › Users & roles › API tokens** you see all tokens with last use and expiry. Revoke tokens you no longer need. Personal tokens for your own account are under **Settings › Personal › My API access**. For programs, service accounts are better, because they aren't tied to a person.

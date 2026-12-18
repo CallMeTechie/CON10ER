@@ -4,6 +4,7 @@ import (
 	"fmt"
 	"html"
 	"regexp"
+	"strconv"
 	"strings"
 	"unicode"
 )
@@ -224,6 +225,12 @@ func render(lang, body string) (rendered, []string) {
 		case strings.HasPrefix(trimmed, "- ") || orderedRe.MatchString(trimmed):
 			flush()
 			ordered := !strings.HasPrefix(trimmed, "- ")
+			// An ordered list continues its numbering after a code block: "2." starts at 2.
+			start := 1
+			if ordered {
+				start, _ = strconv.Atoi(orderedRe.FindStringSubmatch(trimmed)[1])
+				start = max(start, 1)
+			}
 			var items []string
 			for {
 				cur := strings.TrimSpace(lines[i])
@@ -249,7 +256,7 @@ func render(lang, body string) (rendered, []string) {
 				}
 				break
 			}
-			r.list(ordered, items, ln)
+			r.list(ordered, start, items, ln)
 		case strings.HasPrefix(trimmed, "|"):
 			flush()
 			rows := [][]string{splitRow(trimmed)}
@@ -315,12 +322,16 @@ func (r *renderer) table(rows [][]string, ln int) {
 	r.plain(strings.Join(txt, " · "))
 }
 
-func (r *renderer) list(ordered bool, items []string, ln int) {
+func (r *renderer) list(ordered bool, start int, items []string, ln int) {
 	if ordered {
-		r.out.WriteString("<ol class=\"hb-steps\">")
+		if start > 1 {
+			fmt.Fprintf(&r.out, "<ol class=\"hb-steps\" start=\"%d\">", start)
+		} else {
+			r.out.WriteString("<ol class=\"hb-steps\">")
+		}
 		for n, it := range items {
-			fmt.Fprintf(&r.out, "<li><span class=\"hb-step-no\" aria-hidden=\"true\">%d</span><span class=\"hb-step-body\">%s</span></li>", n+1, r.inline(it, ln))
-			r.plain(fmt.Sprintf("%d. %s", n+1, plainText(it)))
+			fmt.Fprintf(&r.out, "<li><span class=\"hb-step-no\" aria-hidden=\"true\">%d</span><span class=\"hb-step-body\">%s</span></li>", start+n, r.inline(it, ln))
+			r.plain(fmt.Sprintf("%d. %s", start+n, plainText(it)))
 		}
 		r.out.WriteString("</ol>\n")
 		return
