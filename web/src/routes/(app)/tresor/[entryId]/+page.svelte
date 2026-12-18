@@ -589,7 +589,9 @@
 			bind:open={deleteOpen}
 			title={m.v050_delete_title({ name: entry.name })}
 			description={refs?.gitSources.length
-				? m.v050_delete_git({ count: refs.gitSources.length })
+				? refs.gitSources.length === 1
+					? m.fx050_delete_git_one()
+					: m.v050_delete_git({ count: refs.gitSources.length })
 				: m.v050_delete_text()}
 			confirmLabel={m.v050_delete()}
 			danger

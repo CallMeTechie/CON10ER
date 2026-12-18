@@ -88,7 +88,9 @@
 			<ul class="flex flex-wrap gap-x-4 gap-y-1.5 text-xs font-semibold tracking-wide uppercase">
 				<li class="flex items-center gap-1.5">
 					<span class="size-2 rounded-full bg-dot-ok" aria-hidden="true"></span>
-					{m.env_count_running({ count: counts.running })}
+					{counts.running === 1
+						? m.fx050_env_running_one()
+						: m.env_count_running({ count: counts.running })}
 				</li>
 				<li class="flex items-center gap-1.5">
 					<span class="size-2 rounded-full bg-brand-cyan" aria-hidden="true"></span>

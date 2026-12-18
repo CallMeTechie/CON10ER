@@ -7745,5 +7745,20 @@
 	"fe_rule_vault_write": "AI write actions with vault access",
 	"fe_rule_vault_write_text": "When a vault entry requires approval for write actions (e.g. pull requests on GitHub), a second person decides – never the one who asked.",
 	"vai_act_use": "Vault: {name} – {what}",
-	"vai_act_blocked": "Vault: {name} blocked – {reason}"
+	"vai_act_blocked": "Vault: {name} blocked – {reason}",
+	"fx050_step_runs": "Step {n} runs {when}.",
+	"fx050_steps_range": "Steps {from}–{to}",
+	"fx050_only_steps_many": "Approve only steps {steps}",
+	"fx050_env_running_one": "1 running",
+	"fx050_network_in_use_one": "1 container is connected to the network; Docker refuses to remove it then.",
+	"fx050_channel_delete_one": "The channel and its rule are deleted.",
+	"fx050_channel_delete_none": "The channel is deleted.",
+	"fx050_agents_started_one": "Updating 1 agent",
+	"fx050_drain_one": "The swarm moves the running task to another node and schedules no new ones here. Services with a single replica are briefly unavailable.",
+	"fx050_drain_none": "The swarm schedules no new tasks on this node.",
+	"fx050_records_missing_one": "1 record missing or pointing elsewhere",
+	"fx050_nav_dot_one": "1 entry expires soon or has expired",
+	"fx050_delete_git_one": "1 Git source uses the entry and loses its credentials. The entry and its usage log are deleted.",
+	"fx050_news_taken_one": "We took over 1 existing entry – nothing changes for your stacks.",
+	"fx050_missing_optional_one": "Variable without value: 1 – stays empty on deploy"
 }

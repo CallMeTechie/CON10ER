@@ -316,7 +316,10 @@ export const secondaryNav: NavItem[] = [
 		icon: Vault,
 		permission: 'vault:read',
 		dot: () => (shellData.vaultAttention ?? 0) > 0,
-		dotLabel: () => m.v050_nav_dot({ count: shellData.vaultAttention ?? 0 })
+		dotLabel: () =>
+			shellData.vaultAttention === 1
+				? m.fx050_nav_dot_one()
+				: m.v050_nav_dot({ count: shellData.vaultAttention ?? 0 })
 	},
 	{ label: m.hb_nav, href: '/handbook', icon: BookText, kbd: '?' }
 ];

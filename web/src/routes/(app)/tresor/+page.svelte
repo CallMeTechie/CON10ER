@@ -115,7 +115,9 @@
 			<span>
 				<b>{m.v050_news_label()}</b>
 				{m.v050_news_text()}
-				{#if data && data.takenOver > 0}{m.v050_news_taken({ count: data.takenOver })}{/if}
+				{#if data && data.takenOver > 0}{data.takenOver === 1
+						? m.fx050_news_taken_one()
+						: m.v050_news_taken({ count: data.takenOver })}{/if}
 			</span>
 			<a
 				href="/handbook/tresor/ueberblick"

@@ -7745,5 +7745,20 @@
 	"fe_rule_vault_write": "KI-Schreibaktionen mit Tresor-Zugang",
 	"fe_rule_vault_write_text": "Verlangt ein Tresor-Eintrag für Schreibaktionen eine Freigabe (z. B. Pull Requests auf GitHub), entscheidet eine zweite Person – nie die, die gefragt hat.",
 	"vai_act_use": "Tresor: {name} – {what}",
-	"vai_act_blocked": "Tresor: {name} blockiert – {reason}"
+	"vai_act_blocked": "Tresor: {name} blockiert – {reason}",
+	"fx050_step_runs": "Schritt {n} wird {when} ausgeführt.",
+	"fx050_steps_range": "Schritte {from}–{to}",
+	"fx050_only_steps_many": "Nur Schritte {steps} freigeben",
+	"fx050_env_running_one": "1 läuft",
+	"fx050_network_in_use_one": "Mit dem Netzwerk ist 1 Container verbunden; Docker lehnt das Entfernen dann ab.",
+	"fx050_channel_delete_one": "Der Kanal und seine Regel werden gelöscht.",
+	"fx050_channel_delete_none": "Der Kanal wird gelöscht.",
+	"fx050_agents_started_one": "1 Agent wird aktualisiert",
+	"fx050_drain_one": "Der Swarm verschiebt den laufenden Task auf einen anderen Node und plant hier keine neuen mehr ein. Services mit nur einem Replica sind dabei kurz nicht erreichbar.",
+	"fx050_drain_none": "Der Swarm plant auf diesem Node keine neuen Tasks mehr ein.",
+	"fx050_records_missing_one": "1 Eintrag fehlt oder zeigt woanders hin",
+	"fx050_nav_dot_one": "1 Eintrag läuft bald ab oder ist abgelaufen",
+	"fx050_delete_git_one": "1 Git-Quelle verwendet den Eintrag und verliert ihre Zugangsdaten. Der Eintrag und sein Nutzungsprotokoll werden gelöscht.",
+	"fx050_news_taken_one": "Wir haben 1 bestehenden Eintrag übernommen – an deinen Stacks ändert sich nichts.",
+	"fx050_missing_optional_one": "Variable ohne Wert: 1 – bleibt beim Deploy leer"
 }

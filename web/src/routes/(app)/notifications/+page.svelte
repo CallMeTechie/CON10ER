@@ -181,6 +181,11 @@
 	}
 
 	const rulesOf = (id: string) => rules.filter((r) => r.channelId === id);
+	function channelDeleteText(count: number): string {
+		if (count === 0) return m.fx050_channel_delete_none();
+		if (count === 1) return m.fx050_channel_delete_one();
+		return m.notify_channel_delete_description({ count });
+	}
 </script>
 
 <svelte:head><title>{m.notify_title()} · CON10ER</title></svelte:head>
@@ -428,9 +433,7 @@
 <ConfirmDialog
 	bind:open={deleteChannelOpen}
 	title={m.notify_channel_delete_title({ name: deleteChannel?.name ?? '' })}
-	description={m.notify_channel_delete_description({
-		count: deleteChannel ? rulesOf(deleteChannel.id).length : 0
-	})}
+	description={channelDeleteText(deleteChannel ? rulesOf(deleteChannel.id).length : 0)}
 	confirmLabel={m.common_delete()}
 	danger
 	busy={!!busyId}

@@ -264,7 +264,9 @@
 	title={m.network_remove_title({ name: removeTarget?.name ?? '' })}
 	description={m.network_remove_description()}
 	warning={removeTarget && removeTarget.containers > 0
-		? m.network_remove_in_use({ count: removeTarget.containers })
+		? removeTarget.containers === 1
+			? m.fx050_network_in_use_one()
+			: m.network_remove_in_use({ count: removeTarget.containers })
 		: undefined}
 	onconfirm={remove}
 />
