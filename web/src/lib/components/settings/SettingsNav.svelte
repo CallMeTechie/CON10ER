@@ -9,7 +9,7 @@
 	const current = $derived(settingsPage(page.url.pathname)?.item.href);
 </script>
 
-<nav class="flex w-full shrink-0 flex-col gap-3.5 lg:w-[268px]" aria-label={m.ia06_settings_nav()}>
+<nav class="flex w-full shrink-0 flex-col gap-3.5 lg:w-[232px]" aria-label={m.ia06_settings_nav()}>
 	{#each groups as g (g.level)}
 		{@const L = LEVELS[g.level]}
 		<div class="overflow-hidden rounded-xl border border-t-[3px] border-line bg-card {L.top}">
@@ -39,13 +39,16 @@
 								: 'font-medium text-ink hover:bg-line-soft'}"
 							aria-current={on ? 'page' : undefined}
 						>
-							<span class="min-w-0 flex-1 truncate">{item.label()}</span>
+							<span class="flex min-w-0 flex-1 flex-col">
+								<span class="truncate">{item.label()}</span>
+								{#if hint && !item.dot?.()}
+									<span class="truncate text-[11px] font-normal text-ink-faint">{hint}</span>
+								{/if}
+							</span>
 							{#if item.dot?.()}
 								<span class="size-2 shrink-0 rounded-full bg-status-warning" aria-hidden="true"
 								></span>
 								<span class="sr-only">{m.upd_available_label()}</span>
-							{:else if hint}
-								<span class="shrink-0 text-[11px] font-normal text-ink-faint">{hint}</span>
 							{/if}
 						</a>
 					</li>

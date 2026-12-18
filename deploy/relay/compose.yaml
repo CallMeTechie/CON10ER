@@ -3,7 +3,7 @@
 # and forwards to this service on port 8080 in the stack network.
 services:
   relay:
-    image: ghcr.io/callmetechie/con10er-relay:0.6.0
+    image: ghcr.io/callmetechie/con10er-relay:0.6
     restart: unless-stopped
     read_only: true
     cap_drop: [ALL]
