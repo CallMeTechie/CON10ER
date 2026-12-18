@@ -338,7 +338,10 @@
 					<h2 id="dash-activity" class="font-display text-lg font-semibold">
 						{m.dash_activity_title()}
 					</h2>
-					<a href="/audit" class="text-sm font-semibold text-brand-blue hover:underline">
+					<a
+						href="/settings/tenant/audit"
+						class="text-sm font-semibold text-brand-blue hover:underline"
+					>
 						{m.dash_open_audit()}
 					</a>
 				</div>

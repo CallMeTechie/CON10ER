@@ -7953,5 +7953,6 @@
 	"ia06_uptime_minutes": "{count} minutes",
 	"ia06_user_menu_settings": "Personal settings",
 	"ia06_users_moved_hint": "This used to be the page Access in the sidebar. Personal API access is now under Personal › My API access, service accounts of the tenant are here.",
-	"ia06_users_operator_banner": "You are editing the tenant {name} as the operator (your own role)."
+	"ia06_users_operator_banner": "You are editing the tenant {name} as the operator (your own role).",
+	"ia06_view_end": "End – back to my view"
 }

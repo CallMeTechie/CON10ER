@@ -9,6 +9,9 @@
 	import Sidebar from '#lib/components/Sidebar.svelte';
 	import StepUpDialog from '#lib/components/StepUpDialog.svelte';
 	import Topbar from '#lib/components/Topbar.svelte';
+	import ViewFrameBar from '#lib/components/settings/ViewFrameBar.svelte';
+	import { LEVELS } from '#lib/settings-nav.ts';
+	import { viewFrame } from '#lib/viewframe.svelte.ts';
 	import { session } from '#lib/session.svelte.ts';
 	import { licenseInfo } from '#lib/license.svelte.ts';
 	import { usePolling } from '#lib/polling.svelte.ts';
@@ -75,7 +78,13 @@
 	{m.skip_to_content()}
 </a>
 
-<div class="flex min-h-screen bg-page">
+<!-- A borrowed view (waves B and C) gets a frame in the colour of its level. -->
+<ViewFrameBar />
+<div
+	class="flex min-h-screen bg-page {viewFrame.current
+		? `border-[6px] ${LEVELS[viewFrame.current.level].frame}`
+		: ''}"
+>
 	<!-- The dark column runs the full page height; the sidebar itself stays in view. -->
 	<aside class="hidden w-62 shrink-0 bg-nav md:block">
 		<div class="sticky top-0 h-screen"><Sidebar /></div>

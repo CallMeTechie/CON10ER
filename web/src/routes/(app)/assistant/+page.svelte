@@ -1066,7 +1066,10 @@
 					</ul>
 				{/if}
 				{#if session.can('audit:read')}
-					<a href="/audit" class="text-[13px] font-semibold text-brand-blue hover:underline">
+					<a
+						href="/settings/tenant/audit"
+						class="text-[13px] font-semibold text-brand-blue hover:underline"
+					>
 						{m.asst_log_open()}
 					</a>
 				{/if}

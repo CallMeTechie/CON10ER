@@ -22,7 +22,7 @@ export type Level = 'me' | 'tenant' | 'provider' | 'server' | 'vendor' | 'shop';
 /** Tailwind classes of a level: text, light surface, border and solid fill. */
 export const LEVELS: Record<
 	Level,
-	{ text: string; bg: string; line: string; fill: string; top: string; bar: string }
+	{ text: string; bg: string; line: string; fill: string; top: string; bar: string; frame: string }
 > = {
 	me: {
 		text: 'text-lv-me',
@@ -30,7 +30,8 @@ export const LEVELS: Record<
 		line: 'border-lv-me-line',
 		fill: 'bg-lv-me',
 		top: 'border-t-lv-me',
-		bar: 'shadow-[inset_3px_0_0_var(--color-lv-me)]'
+		bar: 'shadow-[inset_3px_0_0_var(--color-lv-me)]',
+		frame: 'border-lv-me'
 	},
 	tenant: {
 		text: 'text-lv-tenant',
@@ -38,7 +39,8 @@ export const LEVELS: Record<
 		line: 'border-lv-tenant-line',
 		fill: 'bg-lv-tenant',
 		top: 'border-t-lv-tenant',
-		bar: 'shadow-[inset_3px_0_0_var(--color-lv-tenant)]'
+		bar: 'shadow-[inset_3px_0_0_var(--color-lv-tenant)]',
+		frame: 'border-lv-tenant'
 	},
 	provider: {
 		text: 'text-lv-provider',
@@ -46,7 +48,8 @@ export const LEVELS: Record<
 		line: 'border-lv-provider-line',
 		fill: 'bg-lv-provider',
 		top: 'border-t-lv-provider',
-		bar: 'shadow-[inset_3px_0_0_var(--color-lv-provider)]'
+		bar: 'shadow-[inset_3px_0_0_var(--color-lv-provider)]',
+		frame: 'border-lv-provider'
 	},
 	server: {
 		text: 'text-lv-server',
@@ -54,7 +57,8 @@ export const LEVELS: Record<
 		line: 'border-lv-server-line',
 		fill: 'bg-lv-server',
 		top: 'border-t-lv-server',
-		bar: 'shadow-[inset_3px_0_0_var(--color-lv-server)]'
+		bar: 'shadow-[inset_3px_0_0_var(--color-lv-server)]',
+		frame: 'border-lv-server'
 	},
 	vendor: {
 		text: 'text-lv-vendor',
@@ -62,7 +66,8 @@ export const LEVELS: Record<
 		line: 'border-lv-vendor-line',
 		fill: 'bg-lv-vendor',
 		top: 'border-t-lv-vendor',
-		bar: 'shadow-[inset_3px_0_0_var(--color-lv-vendor)]'
+		bar: 'shadow-[inset_3px_0_0_var(--color-lv-vendor)]',
+		frame: 'border-lv-vendor'
 	},
 	shop: {
 		text: 'text-lv-shop',
@@ -70,7 +75,8 @@ export const LEVELS: Record<
 		line: 'border-lv-shop-line',
 		fill: 'bg-lv-shop',
 		top: 'border-t-lv-shop',
-		bar: 'shadow-[inset_3px_0_0_var(--color-lv-shop)]'
+		bar: 'shadow-[inset_3px_0_0_var(--color-lv-shop)]',
+		frame: 'border-lv-shop'
 	}
 };
 
