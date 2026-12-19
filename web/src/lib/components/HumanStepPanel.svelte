@@ -129,27 +129,29 @@
 	{/if}
 	{#if dnsRows.length}
 		<div class="mt-1 overflow-hidden rounded-lg border border-line bg-card" data-testid="human-dns">
-			<table class="w-full text-xs">
-				<caption class="sr-only">{m.dom_du_records()}</caption>
-				<tbody>
-					{#each dnsRows as r (r.type + r.value)}
-						{@const rv = recordView(r.status)}
-						<tr class="border-b border-line-soft">
-							<th scope="row" class="w-14 px-2.5 py-2 text-left font-bold">{r.type}</th>
-							<td class="px-2.5 py-2 font-mono">{r.names.join(m.dom_and())}</td>
-							<td class="px-2.5 py-2 font-mono">{r.value}</td>
-							<td class="px-2.5 py-2"><DotLabel tone={rv.tone} label={rv.label} /></td>
-							<td class="w-20 px-2.5 py-1.5 text-right">
-								<CopyButton
-									text={r.value}
-									label={m.dom_du_copy()}
-									class="inline-flex h-7 items-center gap-1 rounded-md border border-line-strong bg-card px-2 text-xs font-semibold whitespace-nowrap text-brand-blue"
-								/>
-							</td>
-						</tr>
-					{/each}
-				</tbody>
-			</table>
+			<div class="overflow-x-auto">
+				<table class="w-full text-xs">
+					<caption class="sr-only">{m.dom_du_records()}</caption>
+					<tbody>
+						{#each dnsRows as r (r.type + r.value)}
+							{@const rv = recordView(r.status)}
+							<tr class="border-b border-line-soft">
+								<th scope="row" class="w-14 px-2.5 py-2 text-left font-bold">{r.type}</th>
+								<td class="px-2.5 py-2 font-mono">{r.names.join(m.dom_and())}</td>
+								<td class="px-2.5 py-2 font-mono">{r.value}</td>
+								<td class="px-2.5 py-2"><DotLabel tone={rv.tone} label={rv.label} /></td>
+								<td class="w-20 px-2.5 py-1.5 text-right">
+									<CopyButton
+										text={r.value}
+										label={m.dom_du_copy()}
+										class="inline-flex h-7 items-center gap-1 rounded-md border border-line-strong bg-card px-2 text-xs font-semibold whitespace-nowrap text-brand-blue"
+									/>
+								</td>
+							</tr>
+						{/each}
+					</tbody>
+				</table>
+			</div>
 			<p class="px-2.5 py-2 text-[11px] text-ink-muted">
 				{h?.dnsProvider ? m.par3_du_hint_provider({ provider: h.dnsProvider }) : m.dom_du_hint()}
 			</p>

@@ -185,7 +185,7 @@
 		<p class="text-sm text-ink-muted">{m.v050_new_subtitle()}</p>
 	</div>
 
-	<div class="grid grid-cols-1 items-start gap-4 xl:grid-cols-[minmax(0,1fr)_340px]">
+	<div class="grid grid-cols-1 items-start gap-4 @main-xl:grid-cols-[minmax(0,1fr)_340px]">
 		<div class="flex flex-col gap-4">
 			{#if failure}<Notice kind="error">{failure}</Notice>{/if}
 			{#if vendor}<Notice kind="info">{m.v080_vault_vendor_hint()}</Notice>{/if}

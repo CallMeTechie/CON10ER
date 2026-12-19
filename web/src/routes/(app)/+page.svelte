@@ -198,7 +198,7 @@
 	{#if !data && !failure}
 		<Spinner label={m.common_loading()} />
 	{:else if data && containers && hosts}
-		<section aria-label={m.dash_kpis()} class="grid gap-4 sm:grid-cols-2 xl:grid-cols-4">
+		<section aria-label={m.dash_kpis()} class="grid gap-4 sm:grid-cols-2 @main-xl:grid-cols-4">
 			<div class="card flex flex-col gap-3 p-5">
 				{@render tileHead(m.dash_kpi_containers(), containers.total)}
 				{#if containers.total > 0}
@@ -327,7 +327,7 @@
 			{/if}
 		</section>
 
-		<section class="grid gap-6 lg:grid-cols-[minmax(0,2fr)_minmax(0,1fr)]">
+		<section class="grid gap-6 @main-lg:grid-cols-[minmax(0,2fr)_minmax(0,1fr)]">
 			<LoadChart />
 			<AttentionList items={attention} />
 		</section>

@@ -580,7 +580,7 @@
 	{:else if !st}
 		<div class="card flex justify-center p-8"><Spinner /></div>
 	{:else}
-		<div class="grid items-start gap-4 lg:grid-cols-[minmax(0,1fr)_320px]">
+		<div class="grid items-start gap-4 @main-lg:grid-cols-[minmax(0,1fr)_320px]">
 			<div class="flex min-w-0 flex-col gap-4">
 				<!-- Current plan -->
 				<section
@@ -615,7 +615,7 @@
 					</div>
 
 					<dl
-						class="grid grid-cols-[150px_minmax(0,1fr)] gap-x-3.5 gap-y-2.5 rounded-[10px] border border-line-soft bg-brand-light p-3.5 text-[13px] xl:grid-cols-[150px_minmax(0,1fr)_170px_minmax(0,1fr)]"
+						class="grid grid-cols-[150px_minmax(0,1fr)] gap-x-3.5 gap-y-2.5 rounded-[10px] border border-line-soft bg-brand-light p-3.5 text-[13px] @main-xl:grid-cols-[150px_minmax(0,1fr)_170px_minmax(0,1fr)]"
 					>
 						<dt class="text-ink-muted">
 							{subscription ? m.lics_renewal() : m.lic_valid_until()}
@@ -721,7 +721,7 @@
 						<h2 id="{uid}-plans" class="font-display text-base font-bold">{m.lics_plans()}</h2>
 						<span class="text-[12.5px] text-ink-muted">{m.lics_vat()}</span>
 					</div>
-					<div class="grid gap-3 sm:grid-cols-2 xl:grid-cols-4">
+					<div class="grid gap-3 sm:grid-cols-2 @main-xl:grid-cols-4">
 						{#each cards as card (card)}
 							{@const act = cardAction(card)}
 							{@const mine = current === card}

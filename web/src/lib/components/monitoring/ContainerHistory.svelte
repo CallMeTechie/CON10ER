@@ -82,7 +82,7 @@
 <div class="flex flex-col gap-4">
 	<div class="flex justify-end"><RangePicker bind:value={range} ranges={containerRanges} /></div>
 	{#if failure}<Notice kind="error" title={m.mon_load_failed()}>{failure}</Notice>{/if}
-	<div class="grid items-start gap-4 xl:grid-cols-[minmax(0,1fr)_300px]">
+	<div class="grid items-start gap-4 @main-xl:grid-cols-[minmax(0,1fr)_300px]">
 		<div class="flex min-w-0 flex-col gap-4">
 			{#if !data}
 				<div class="card p-6"><Spinner label={m.common_loading()} /></div>

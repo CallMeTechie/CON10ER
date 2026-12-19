@@ -211,27 +211,29 @@
 				<b class="text-[13px]">{m.rs06_log_title()}</b>
 				<span class="text-xs text-ink-muted">{m.rs06_log_note()}</span>
 			</div>
-			<table class="data-table">
-				<caption class="sr-only">{m.rs06_log_title()}</caption>
-				<tbody>
-					{#each connected.events.slice(-40) as e, i (i)}
-						<tr>
-							<td class="w-20 font-mono text-xs text-ink-faint">{clock(e.at)}</td>
-							<td class="text-[13px]">
-								{#each eventParts(e) as part, j (j)}{#if part.code}<span
-											class="rounded border border-line bg-brand-light px-1.5 py-0.5 font-mono text-xs"
-										>
-											{part.text}
-										</span>{:else if part.bold}<b>{part.text}</b>{:else}{part.text}{/if}{/each}
-							</td>
-						</tr>
-					{/each}
-				</tbody>
-			</table>
+			<div class="overflow-x-auto">
+				<table class="data-table">
+					<caption class="sr-only">{m.rs06_log_title()}</caption>
+					<tbody>
+						{#each connected.events.slice(-40) as e, i (i)}
+							<tr>
+								<td class="w-20 font-mono text-xs text-ink-faint">{clock(e.at)}</td>
+								<td class="text-[13px]">
+									{#each eventParts(e) as part, j (j)}{#if part.code}<span
+												class="rounded border border-line bg-brand-light px-1.5 py-0.5 font-mono text-xs"
+											>
+												{part.text}
+											</span>{:else if part.bold}<b>{part.text}</b>{:else}{part.text}{/if}{/each}
+								</td>
+							</tr>
+						{/each}
+					</tbody>
+				</table>
+			</div>
 		</section>
 	{/if}
 
-	<div class="grid items-start gap-4 lg:grid-cols-2">
+	<div class="grid items-start gap-4 @main-lg:grid-cols-2">
 		<div class="flex flex-col gap-4">
 			{#if state_.canGrant}
 				<section class="card flex flex-col gap-4 p-5" aria-labelledby="rs-grant">

@@ -184,7 +184,7 @@
 	<PageHeader title={m.px_title()} subtitle={m.edge_subtitle()} />
 	<DomainsNav />
 
-	<div class="grid items-start gap-4 xl:grid-cols-[minmax(0,1fr)_300px]">
+	<div class="grid items-start gap-4 @main-xl:grid-cols-[minmax(0,1fr)_300px]">
 		<div class="flex min-w-0 flex-col gap-4">
 			{#if failure}<Notice kind="error" title={m.edge_load_failed()}>{failure}</Notice>{/if}
 			{#if !data}

@@ -388,7 +388,7 @@
 		<Tabs items={tabs} bind:value={tab} prefix="ct" label={m.detail_sections()} onchange={onTab} />
 
 		{#if tab !== 'stats' && tab !== 'history'}
-			<div class="grid grid-cols-2 gap-3 lg:grid-cols-4">
+			<div class="grid grid-cols-2 gap-3 @main-lg:grid-cols-4">
 				{@render kpi(m.stats_cpu(), last ? pct(last.cpu) : '–')}
 				{@render kpi(
 					m.ctr_kpi_memory(),
@@ -424,7 +424,7 @@
 				role="tabpanel"
 				aria-labelledby={ids.tab}
 				tabindex="-1"
-				class="grid gap-4 {canLogs && canExec ? 'xl:grid-cols-2' : ''}"
+				class="grid gap-4 {canLogs && canExec ? '@main-xl:grid-cols-2' : ''}"
 			>
 				{#if canLogs}
 					<LogViewer

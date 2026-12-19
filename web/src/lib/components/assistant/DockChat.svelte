@@ -19,18 +19,14 @@
 	import Notice from '../Notice.svelte';
 	import Spinner from '../Spinner.svelte';
 	import AssistantIcon from '../icons/AssistantIcon.svelte';
+	import ChatText from './ChatText.svelte';
 	import {
 		approvalHref,
 		assistantUsage,
 		type ApprovalRequest,
 		type PlanStep
 	} from '#lib/approvals.svelte.ts';
-	import {
-		inlineMarkdown,
-		textBlocks,
-		type PlanSuggestion,
-		type ToolCall
-	} from '#lib/assistantchat.ts';
+	import { inlineMarkdown, type PlanSuggestion, type ToolCall } from '#lib/assistantchat.ts';
 	import {
 		assistantChanges,
 		assistantDock,
@@ -42,7 +38,7 @@
 	} from '#lib/assistantdock.svelte.ts';
 	import { dockChat } from '#lib/assistantdockchat.svelte.ts';
 	import { breadcrumbs } from '#lib/breadcrumbs.svelte.ts';
-	import { citations, handbookHref, splitCitations } from '#lib/handbook.ts';
+	import { citations } from '#lib/handbook.ts';
 	import { session } from '#lib/session.svelte.ts';
 	import { assistantState } from '#lib/shell.svelte.ts';
 	import { clockTime } from '#lib/approvals.svelte.ts';
@@ -253,16 +249,6 @@
 			>
 				{p.text}
 			</code>{:else}{p.text}{/if}{/each}{/snippet}
-{#snippet rich(
-	text: string,
-	refs: string[]
-)}{#each splitCitations(text, refs) as c, i (i)}{#if c.kind === 'cite'}<a
-				href={handbookHref(c.ref)}
-				class="mx-0.5 inline-grid h-[18px] min-w-[18px] place-items-center rounded bg-select px-1 align-[1px] text-[11px] leading-none font-bold text-brand-blue"
-				aria-label={m.hb_source_n({ n: c.n })}
-			>
-				{c.n}
-			</a>{:else}{@render md(c.text)}{/if}{/each}{/snippet}
 
 {#snippet plan(a: ApprovalRequest)}
 	<AssistantPlanCard
@@ -403,15 +389,7 @@
 								class="flex flex-col gap-2 text-[13.5px] leading-[1.58] break-words"
 								data-testid="dock-text"
 							>
-								{#each textBlocks(seg.text) as b, bi (bi)}
-									{#if b.kind === 'ol'}
-										<ol class="flex list-decimal flex-col gap-1 pl-5">
-											{#each b.items as item, ii (ii)}<li>{@render rich(item, refs)}</li>{/each}
-										</ol>
-									{:else}
-										<p class="whitespace-pre-wrap">{@render rich(b.text, refs)}</p>
-									{/if}
-								{/each}
+								<ChatText text={seg.text} {refs} />
 							</div>
 						{:else if seg.kind === 'tools'}
 							<div class="flex flex-wrap gap-1.5">

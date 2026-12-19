@@ -15,11 +15,18 @@ export type DockTab = 'assistant' | 'help';
 export const DOCK_MIN = 360;
 export const DOCK_MAX = 720;
 export const DOCK_DEFAULT = 440;
-/** Below this viewport width the dock lies over the page instead of next to it. */
-export const DOCK_OVERLAY_BELOW = 1280;
+/**
+ * Room the page keeps next to the dock (main column including its padding, without
+ * the sidebar). The dock pushes the page while this much room is left; it narrows
+ * itself (down to DOCK_MIN) to keep it, and lies over the page when even that does
+ * not fit. The width the person chose stays stored either way and comes back on a
+ * wider window. With the sidebar (248 px) the dock pushes from 1368 px on: 1440 px
+ * gets the dock at 432 px at most, 1920 px any width up to DOCK_MAX.
+ */
+export const PAGE_MIN = 760;
+/** The sidebar is shown from Tailwind's md breakpoint on. */
 const SIDEBAR = 248;
-/** Width the page keeps next to the dock. */
-const PAGE_MIN = 672;
+const SIDEBAR_FROM = 768;
 
 interface Prefs {
 	width?: number;
@@ -39,6 +46,8 @@ class AssistantDock {
 	tab = $state<DockTab>('assistant');
 	collapsed = $state(false);
 	width = $state(DOCK_DEFAULT);
+	/** Whether the dock lies over the page (too little room to push it, see PAGE_MIN). */
+	overlay = $state(false);
 	/** The conversation the dock continues on every page (one per user). */
 	conversationId = $state('');
 	/** Text put into the input by another part of the app (never sent without the user). */
@@ -73,20 +82,19 @@ class AssistantDock {
 	}
 
 	/**
-	 * The width goes to a CSS variable (CSSOM, allowed by the CSP). Next to the
-	 * page the dock leaves the page at least PAGE_MIN pixels: on 1280 px it is
-	 * narrower than chosen.
+	 * The width goes to a CSS variable (CSSOM, allowed by the CSP); whether the
+	 * dock pushes the page or lies over it follows the rule at PAGE_MIN.
 	 */
 	#apply() {
 		if (typeof document === 'undefined') return;
-		document.documentElement.style.setProperty('--dock-w', `${this.effectiveWidth()}px`);
+		const { width, overlay } = dockLayout(this.width, window.innerWidth);
+		this.overlay = overlay;
+		document.documentElement.style.setProperty('--dock-w', `${width}px`);
 	}
 
 	effectiveWidth(): number {
 		if (typeof window === 'undefined') return this.width;
-		const vw = window.innerWidth;
-		if (vw < DOCK_OVERLAY_BELOW) return Math.min(this.width, vw);
-		return clampWidth(Math.min(this.width, vw - SIDEBAR - PAGE_MIN));
+		return dockLayout(this.width, window.innerWidth).width;
 	}
 
 	/** Called on window resize. */
@@ -132,6 +140,19 @@ class AssistantDock {
 		this.draft = text.slice(0, 4000);
 		this.show('assistant');
 	}
+}
+
+/**
+ * Width and mode of the dock for the chosen width and the window width: next to
+ * the page while PAGE_MIN stays for it (narrowed down to DOCK_MIN if needed),
+ * otherwise over the page at the chosen width.
+ */
+export function dockLayout(chosen: number, viewport: number): { width: number; overlay: boolean } {
+	const w = clampWidth(chosen);
+	const room = viewport - (viewport >= SIDEBAR_FROM ? SIDEBAR : 0) - PAGE_MIN;
+	if (room >= w) return { width: w, overlay: false };
+	if (room >= DOCK_MIN) return { width: Math.floor(room), overlay: false };
+	return { width: Math.min(w, viewport), overlay: true };
 }
 
 export const assistantDock = new AssistantDock();

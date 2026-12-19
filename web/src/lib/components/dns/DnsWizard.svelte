@@ -501,7 +501,7 @@
 		labels={[m.dns_st1(), m.dns_st2(), m.dns_st3(), m.dns_st4(), m.dns_st5(), m.dns_st6()]}
 	/>
 
-	<div class="grid items-start gap-4 lg:grid-cols-[minmax(0,1fr)_330px]">
+	<div class="grid items-start gap-4 @main-lg:grid-cols-[minmax(0,1fr)_330px]">
 		<section class="card flex min-w-0 flex-col" aria-labelledby="wiz-title">
 			<div class="flex flex-col gap-1 px-6 pt-5">
 				<span class="text-xs font-semibold tracking-[.04em] text-ink-muted">
@@ -706,30 +706,32 @@
 					<p class="text-xs leading-[1.55] text-ink-muted">{m.dns_fw_note()}</p>
 				{:else if step === 4}
 					<div class="overflow-hidden rounded-[10px] border border-line">
-						<table class="w-full text-[13px]">
-							<thead>
-								<tr class="text-left text-xs font-semibold text-ink-muted">
-									<th class="border-b border-line px-3.5 py-2.5">{m.dns_col_type()}</th>
-									<th class="border-b border-line px-3.5 py-2.5">{m.dns_col_name()}</th>
-									<th class="border-b border-line px-3.5 py-2.5">{m.dns_col_value()}</th>
-									<th class="border-b border-line px-3.5 py-2.5">TTL</th>
-									<th class="border-b border-line px-3.5 py-2 text-right">
-										<DnsCopy text={allRecs} label={m.dns_copy_all()} />
-									</th>
-								</tr>
-							</thead>
-							<tbody>
-								{#each recs as r (r.type + r.name + r.value)}
-									<tr class="border-b border-line-soft last:border-0">
-										<td class="px-3.5 py-3 font-bold">{r.type}</td>
-										<td class="px-3.5 py-3 font-mono text-xs">{r.name}</td>
-										<td class="px-3.5 py-3 font-mono text-xs">{r.value}</td>
-										<td class="px-3.5 py-3 text-xs text-ink-muted">300</td>
-										<td class="px-3.5 py-2 text-right"><DnsCopy text={r.value} /></td>
+						<div class="overflow-x-auto">
+							<table class="w-full text-[13px]">
+								<thead>
+									<tr class="text-left text-xs font-semibold text-ink-muted">
+										<th class="border-b border-line px-3.5 py-2.5">{m.dns_col_type()}</th>
+										<th class="border-b border-line px-3.5 py-2.5">{m.dns_col_name()}</th>
+										<th class="border-b border-line px-3.5 py-2.5">{m.dns_col_value()}</th>
+										<th class="border-b border-line px-3.5 py-2.5">TTL</th>
+										<th class="border-b border-line px-3.5 py-2 text-right">
+											<DnsCopy text={allRecs} label={m.dns_copy_all()} />
+										</th>
 									</tr>
-								{/each}
-							</tbody>
-						</table>
+								</thead>
+								<tbody>
+									{#each recs as r (r.type + r.name + r.value)}
+										<tr class="border-b border-line-soft last:border-0">
+											<td class="px-3.5 py-3 font-bold">{r.type}</td>
+											<td class="px-3.5 py-3 font-mono text-xs">{r.name}</td>
+											<td class="px-3.5 py-3 font-mono text-xs">{r.value}</td>
+											<td class="px-3.5 py-3 text-xs text-ink-muted">300</td>
+											<td class="px-3.5 py-2 text-right"><DnsCopy text={r.value} /></td>
+										</tr>
+									{/each}
+								</tbody>
+							</table>
+						</div>
 					</div>
 					<p class="-mt-1 text-xs leading-[1.5] text-ink-muted">{m.dns_glue_note()}</p>
 					<h3 class="text-sm font-semibold">{m.dns_prov_title()}</h3>
@@ -969,32 +971,34 @@
 								<LoaderCircle class="size-4 animate-spin text-brand-blue" aria-hidden="true" />
 							{/if}
 						</div>
-						<table class="w-full text-[13px]">
-							<tbody>
-								{#each final?.items ?? [] as i (i.id)}
-									<tr class="border-b border-line-soft last:border-0">
-										<td class="px-3.5 py-2.5 font-mono text-xs">
-											{i.id === 'axfr' ? `${i.name} (TCP)` : i.name?.replace(/\.$/, '')}
-										</td>
-										<td class="px-3.5 py-2.5 text-xs font-bold">{i.type}</td>
-										<td
-											class="px-3.5 py-2.5 font-mono text-xs {i.state === 'ok'
-												? ''
-												: 'text-danger-ink'}"
-										>
-											{finalValue(i)}
-										</td>
-										<td class="px-3.5 py-2.5 text-xs text-ink-muted">
-											{i.id === 'axfr'
-												? m.dns_axfr_where({
-														ok: i.state === 'ok' ? m.dns_correct() : m.dns_check_failed()
-													})
-												: `${i.server}${i.method === 'self' ? ' ' + m.dns_direct() : ''} · ${i.ms ?? 0} ms`}
-										</td>
-									</tr>
-								{/each}
-							</tbody>
-						</table>
+						<div class="overflow-x-auto">
+							<table class="w-full text-[13px]">
+								<tbody>
+									{#each final?.items ?? [] as i (i.id)}
+										<tr class="border-b border-line-soft last:border-0">
+											<td class="px-3.5 py-2.5 font-mono text-xs">
+												{i.id === 'axfr' ? `${i.name} (TCP)` : i.name?.replace(/\.$/, '')}
+											</td>
+											<td class="px-3.5 py-2.5 text-xs font-bold">{i.type}</td>
+											<td
+												class="px-3.5 py-2.5 font-mono text-xs {i.state === 'ok'
+													? ''
+													: 'text-danger-ink'}"
+											>
+												{finalValue(i)}
+											</td>
+											<td class="px-3.5 py-2.5 text-xs text-ink-muted">
+												{i.id === 'axfr'
+													? m.dns_axfr_where({
+															ok: i.state === 'ok' ? m.dns_correct() : m.dns_check_failed()
+														})
+													: `${i.server}${i.method === 'self' ? ' ' + m.dns_direct() : ''} · ${i.ms ?? 0} ms`}
+											</td>
+										</tr>
+									{/each}
+								</tbody>
+							</table>
+						</div>
 					</div>
 					<div class="grid gap-3.5 sm:grid-cols-2">
 						<div class="flex flex-col gap-1.5 rounded-xl border border-line p-3.5">

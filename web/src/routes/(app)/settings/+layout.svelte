@@ -2,13 +2,14 @@
 	import { page } from '$app/state';
 	import LevelBadge from '#lib/components/settings/LevelBadge.svelte';
 	import SettingsNav from '#lib/components/settings/SettingsNav.svelte';
+	import SettingsNavCompact from '#lib/components/settings/SettingsNavCompact.svelte';
 	import { useCrumbPrefix } from '#lib/breadcrumbs.svelte.ts';
 	import { settingsPage, tenantName } from '#lib/settings-nav.ts';
 	import { m } from '#lib/i18n.ts';
 	import type { LayoutProps } from './$types';
 
 	// Einstellungen (0.6.0): sub-navigation by level on the left, the page with its level
-	// badge on the right. The pages keep their own header and trail after the prefix.
+	// badge on the right (on a narrow page area next to the dock: a selection on top). The pages keep their own header and trail after the prefix.
 	let { children }: LayoutProps = $props();
 
 	const hit = $derived(settingsPage(page.url.pathname));
@@ -44,8 +45,11 @@
 	});
 </script>
 
-<div class="flex flex-col gap-6 lg:flex-row lg:items-start lg:gap-5">
-	<SettingsNav />
+<div class="flex flex-col gap-6 @main-lg:flex-row @main-lg:items-start @main-lg:gap-5">
+	<!-- A narrow page area on a wide window (the dock is open): one selection on top
+	     instead of the column; small windows keep the full list as before. -->
+	<div class="shrink-0 lg:@max-main-lg:hidden"><SettingsNav /></div>
+	<div class="hidden lg:@max-main-lg:block"><SettingsNavCompact /></div>
 	<div class="flex min-w-0 flex-1 flex-col gap-4">
 		{#if hit}
 			<div><LevelBadge level={hit.group.level} text={hit.group.badge()} /></div>

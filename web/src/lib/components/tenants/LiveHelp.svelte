@@ -33,7 +33,7 @@
 
 <aside
 	aria-label={m.ten_help_label()}
-	class={row ? 'grid items-start gap-4 lg:grid-cols-2' : 'flex flex-col gap-4'}
+	class={row ? 'grid items-start gap-4 @main-lg:grid-cols-2' : 'flex flex-col gap-4'}
 >
 	<section class="card flex flex-col gap-2.5 px-[18px] py-4">
 		<b class="flex items-center gap-2 text-sm text-brand-blue">

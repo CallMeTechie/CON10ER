@@ -29,13 +29,13 @@
 					? 'border-b border-line-soft'
 					: ''}"
 			>
-				<span class="min-w-0">
+				<span class="min-w-0 flex-1 [overflow-wrap:anywhere]">
 					{#each r.names as n, j (n)}<b class="font-semibold">{n}</b>{j < r.names.length - 1
 							? ', '
 							: ''}{/each}
 					{#if r.verb}<span> {r.verb}</span>{/if}
 				</span>
-				<span class="min-w-0 text-right break-words text-ink-muted">{r.reason}</span>
+				<span class="max-w-[55%] shrink-0 text-right text-ink-muted">{r.reason}</span>
 			</li>
 		{/each}
 	</ul>

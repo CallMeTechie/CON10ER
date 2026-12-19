@@ -43,7 +43,7 @@
 		l === 'vendor' ? m.sr06_status_vendor() : l === 'server' ? m.sr06_chip_server() : levelLabel(l);
 </script>
 
-<div class="flex w-full flex-col gap-2.5 lg:w-[350px] lg:flex-none">
+<div class="flex w-full flex-col gap-2.5 @main-lg:w-[350px] @main-lg:flex-none">
 	<div class="flex flex-wrap gap-1.5" role="group" aria-label={m.sr06_filter()}>
 		{#each chips as c (c.level)}
 			{@const lv = LEVELS[levelColour(c.level)]}

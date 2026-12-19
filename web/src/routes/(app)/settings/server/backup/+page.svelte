@@ -195,7 +195,7 @@
 				<h2 id="fb-srv-in" class="font-display text-base font-bold">{m.fb_srv_in()}</h2>
 				<span class="text-xs text-ink-muted">{m.fb_srv_in_hint()}</span>
 			</div>
-			<div class="grid gap-5 lg:grid-cols-2">
+			<div class="grid gap-5 @main-lg:grid-cols-2">
 				<div class="flex flex-col gap-2">
 					<b class="text-sm">{m.fb_srv_all_tenants({ n: tenants.length })}</b>
 					{#each roots as t (t.tenantId)}

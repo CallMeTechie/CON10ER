@@ -92,7 +92,7 @@
 		/>
 	</div>
 
-	<div class="grid gap-4 xl:grid-cols-2">
+	<div class="grid gap-4 @main-xl:grid-cols-2">
 		<div class="flex flex-col gap-2 rounded-xl border border-line p-4" data-testid="asst-claude-ai">
 			<h4 class="text-sm font-bold">{m.asst_connect_claude_title()}</h4>
 			<ol class="flex list-decimal flex-col gap-1.5 pl-5 text-[13px] leading-[1.55]">

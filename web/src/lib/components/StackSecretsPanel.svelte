@@ -566,7 +566,7 @@
 
 	{#if editOpen}
 		<div
-			class="grid grid-cols-1 items-start gap-4 xl:grid-cols-[minmax(0,1fr)_360px]"
+			class="grid grid-cols-1 items-start gap-4 @main-xl:grid-cols-[minmax(0,1fr)_360px]"
 			bind:this={editorEl}
 		>
 			<form class="card flex flex-col gap-4 p-5" onsubmit={saveSecret} novalidate>

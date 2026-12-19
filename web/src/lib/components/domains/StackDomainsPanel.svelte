@@ -435,7 +435,7 @@
 			<p class="card p-4 text-sm text-danger-ink" role="alert">{proposal.error}</p>
 		{/if}
 
-		<div class="grid gap-4 xl:grid-cols-[minmax(0,1fr)_minmax(0,1.35fr)]">
+		<div class="grid gap-4 @main-xl:grid-cols-[minmax(0,1fr)_minmax(0,1.35fr)]">
 			<section
 				class="card flex flex-col gap-3 rounded-xl px-[18px] py-4"
 				aria-labelledby="{uid}-dom"

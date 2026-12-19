@@ -197,7 +197,7 @@
 	{#if failure}<Notice kind="error">{failure}</Notice>{/if}
 
 	{#if kube.overview}
-		<div class="grid items-start gap-4 xl:grid-cols-[minmax(0,1fr)_380px]">
+		<div class="grid items-start gap-4 @main-xl:grid-cols-[minmax(0,1fr)_380px]">
 			<div class="flex min-w-0 flex-col gap-4">
 				<section
 					aria-label={m.k8s_nav_workloads()}
@@ -232,59 +232,61 @@
 					{#if !workloads}
 						<div class="p-4"><Spinner label={m.k8s_loading()} /></div>
 					{:else}
-						<table class="k8s-table w-full">
-							<thead>
-								<tr>
-									<th scope="col" class="w-[26%]">{m.k8s_col_name()}</th>
-									<th scope="col" class="w-[15%]">{m.k8s_col_kind()}</th>
-									<th scope="col" class="w-[10%]">{m.k8s_col_ready()}</th>
-									<th scope="col" class="w-[41%]">{m.k8s_col_image()}</th>
-									<th scope="col" class="w-[8%]">{m.k8s_col_age()}</th>
-								</tr>
-							</thead>
-							<tbody>
-								{#each shown as w (key(w))}
-									{@const on = key(w) === selectedKey}
-									<tr class={on ? 'k8s-selected' : 'hover:bg-page'}>
-										<th scope="row">
-											<button
-												type="button"
-												class="flex flex-col gap-0.5 text-left"
-												aria-pressed={on}
-												onclick={() => choose(w)}
-											>
-												<span class="text-[13px] font-semibold">{w.name}</span>
-												<span class="text-xs text-ink-muted">{w.namespace}</span>
-											</button>
-										</th>
-										<td>
-											<span
-												class="rounded-md px-2 py-0.5 text-xs whitespace-nowrap {KIND_CLASS[
-													w.kind
-												]}"
-											>
-												{w.kind}
-											</span>
-										</td>
-										<td>
-											<b class="tabular-nums {readyClass(w.ready, w.desired)}">
-												{w.ready}/{w.desired}
-											</b>
-										</td>
-										<td><span class="font-mono text-xs break-words">{imageText(w)}</span></td>
-										<td>
-											<span class="text-xs whitespace-nowrap text-ink-muted">
-												{age(w.createdAt)}
-											</span>
-										</td>
-									</tr>
-								{:else}
+						<div class="overflow-x-auto">
+							<table class="k8s-table w-full">
+								<thead>
 									<tr>
-										<td colspan="5" class="text-center text-ink-muted">{m.k8s_no_workloads()}</td>
+										<th scope="col" class="w-[26%]">{m.k8s_col_name()}</th>
+										<th scope="col" class="w-[15%]">{m.k8s_col_kind()}</th>
+										<th scope="col" class="w-[10%]">{m.k8s_col_ready()}</th>
+										<th scope="col" class="w-[41%]">{m.k8s_col_image()}</th>
+										<th scope="col" class="w-[8%]">{m.k8s_col_age()}</th>
 									</tr>
-								{/each}
-							</tbody>
-						</table>
+								</thead>
+								<tbody>
+									{#each shown as w (key(w))}
+										{@const on = key(w) === selectedKey}
+										<tr class={on ? 'k8s-selected' : 'hover:bg-page'}>
+											<th scope="row">
+												<button
+													type="button"
+													class="flex flex-col gap-0.5 text-left"
+													aria-pressed={on}
+													onclick={() => choose(w)}
+												>
+													<span class="text-[13px] font-semibold">{w.name}</span>
+													<span class="text-xs text-ink-muted">{w.namespace}</span>
+												</button>
+											</th>
+											<td>
+												<span
+													class="rounded-md px-2 py-0.5 text-xs whitespace-nowrap {KIND_CLASS[
+														w.kind
+													]}"
+												>
+													{w.kind}
+												</span>
+											</td>
+											<td>
+												<b class="tabular-nums {readyClass(w.ready, w.desired)}">
+													{w.ready}/{w.desired}
+												</b>
+											</td>
+											<td><span class="font-mono text-xs break-words">{imageText(w)}</span></td>
+											<td>
+												<span class="text-xs whitespace-nowrap text-ink-muted">
+													{age(w.createdAt)}
+												</span>
+											</td>
+										</tr>
+									{:else}
+										<tr>
+											<td colspan="5" class="text-center text-ink-muted">{m.k8s_no_workloads()}</td>
+										</tr>
+									{/each}
+								</tbody>
+							</table>
+						</div>
 					{/if}
 				</section>
 

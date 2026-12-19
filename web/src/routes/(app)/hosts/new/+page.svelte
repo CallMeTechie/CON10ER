@@ -396,7 +396,7 @@
 			<div
 				role="radiogroup"
 				aria-labelledby="{uid}-kind"
-				class="grid grid-cols-2 gap-3 md:grid-cols-3 xl:grid-cols-5"
+				class="grid grid-cols-2 gap-3 md:grid-cols-3 @main-xl:grid-cols-5"
 			>
 				{#each cards as c (c.id)}
 					{@const on = type === c.id}
@@ -441,7 +441,7 @@
 	<div
 		class="grid items-start gap-4 {compact
 			? ''
-			: 'lg:grid-cols-[minmax(0,1.6fr)_minmax(300px,1fr)]'}"
+			: '@main-lg:grid-cols-[minmax(0,1.6fr)_minmax(300px,1fr)]'}"
 	>
 		<div class="flex min-w-0 flex-col gap-4">
 			{#if mode === 'agent' && enrollEnv}

@@ -87,70 +87,74 @@
 			{#if !objects}
 				<div class="p-4"><Spinner label={m.k8s_loading()} /></div>
 			{:else}
-				<table class="k8s-table w-full">
-					<thead>
-						<tr>
-							<th scope="col" class="w-[28%]">{m.k8s_col_name()}</th>
-							<th scope="col" class="w-[18%]">{m.k8s_col_kind()}</th>
-							<th scope="col">{m.k8s_col_keys()}</th>
-							<th scope="col" class="w-[8%]">{m.k8s_col_age()}</th>
-						</tr>
-					</thead>
-					<tbody>
-						{#each shown as o (o.kind + o.namespace + o.name)}
+				<div class="overflow-x-auto">
+					<table class="k8s-table w-full">
+						<thead>
 							<tr>
-								<th scope="row">
-									{#if o.kind === 'ConfigMap'}
-										<button
-											type="button"
-											class="flex flex-col gap-0.5 text-left"
-											onclick={() => {
-												yaml = o;
-												yamlOpen = true;
-											}}
-										>
-											<span class="text-[13px] font-semibold text-brand-blue">{o.name}</span>
-											<span class="text-xs text-ink-muted">{o.namespace}</span>
-										</button>
-									{:else}
-										<span class="flex flex-col gap-0.5">
-											<span class="text-[13px] font-semibold">{o.name}</span>
-											<span class="text-xs text-ink-muted">{o.namespace}</span>
-										</span>
-									{/if}
-								</th>
-								<td>
-									<span class="flex flex-col gap-0.5">
-										<span
-											class="w-fit rounded-md px-2 py-0.5 text-xs {o.kind === 'Secret'
-												? 'bg-[#FEF3C7] text-[#92400E]'
-												: 'bg-[#EAF1FC] text-[#1F4B99]'}"
-										>
-											{o.kind}
-										</span>
-										{#if o.type}<span class="text-[11px] text-ink-muted">{o.type}</span>{/if}
-									</span>
-								</td>
-								<td>
-									<span class="flex flex-wrap gap-1">
-										{#each o.keys as k (k)}
-											<span class="rounded bg-[#F1F3F7] px-1.5 py-0.5 font-mono text-[11px]">
-												{k}
-											</span>
-										{:else}
-											<span class="text-xs text-ink-muted">–</span>
-										{/each}
-									</span>
-								</td>
-								<td>
-									<span class="text-xs whitespace-nowrap text-ink-muted">{age(o.createdAt)}</span>
-								</td>
+								<th scope="col" class="w-[28%]">{m.k8s_col_name()}</th>
+								<th scope="col" class="w-[18%]">{m.k8s_col_kind()}</th>
+								<th scope="col">{m.k8s_col_keys()}</th>
+								<th scope="col" class="w-[8%]">{m.k8s_col_age()}</th>
 							</tr>
-						{:else}
-							<tr><td colspan="4" class="text-center text-ink-muted">{m.k8s_no_configs()}</td></tr>
-						{/each}
-					</tbody>
-				</table>
+						</thead>
+						<tbody>
+							{#each shown as o (o.kind + o.namespace + o.name)}
+								<tr>
+									<th scope="row">
+										{#if o.kind === 'ConfigMap'}
+											<button
+												type="button"
+												class="flex flex-col gap-0.5 text-left"
+												onclick={() => {
+													yaml = o;
+													yamlOpen = true;
+												}}
+											>
+												<span class="text-[13px] font-semibold text-brand-blue">{o.name}</span>
+												<span class="text-xs text-ink-muted">{o.namespace}</span>
+											</button>
+										{:else}
+											<span class="flex flex-col gap-0.5">
+												<span class="text-[13px] font-semibold">{o.name}</span>
+												<span class="text-xs text-ink-muted">{o.namespace}</span>
+											</span>
+										{/if}
+									</th>
+									<td>
+										<span class="flex flex-col gap-0.5">
+											<span
+												class="w-fit rounded-md px-2 py-0.5 text-xs {o.kind === 'Secret'
+													? 'bg-[#FEF3C7] text-[#92400E]'
+													: 'bg-[#EAF1FC] text-[#1F4B99]'}"
+											>
+												{o.kind}
+											</span>
+											{#if o.type}<span class="text-[11px] text-ink-muted">{o.type}</span>{/if}
+										</span>
+									</td>
+									<td>
+										<span class="flex flex-wrap gap-1">
+											{#each o.keys as k (k)}
+												<span class="rounded bg-[#F1F3F7] px-1.5 py-0.5 font-mono text-[11px]">
+													{k}
+												</span>
+											{:else}
+												<span class="text-xs text-ink-muted">–</span>
+											{/each}
+										</span>
+									</td>
+									<td>
+										<span class="text-xs whitespace-nowrap text-ink-muted">{age(o.createdAt)}</span>
+									</td>
+								</tr>
+							{:else}
+								<tr>
+									<td colspan="4" class="text-center text-ink-muted">{m.k8s_no_configs()}</td>
+								</tr>
+							{/each}
+						</tbody>
+					</table>
+				</div>
 			{/if}
 		</section>
 	{/if}

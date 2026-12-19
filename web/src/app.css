@@ -87,6 +87,18 @@
 	--color-lv-shop: #0e7490;
 	--color-lv-shop-bg: #ecfeff;
 	--color-lv-shop-line: #a5e7f2;
+
+	/* Page layout by the width of <main> (a size container, 0.8.1): the dock next to the
+	   page takes room the viewport breakpoints do not see. @main-lg/xl/2xl are the
+	   content widths of <main> at a window of 1024/1280/1536 px without the dock
+	   (window minus sidebar 248 px and padding 64 px), so without the dock the pages
+	   look as before; with it they get the layout of the matching narrower window.
+	   Use them for page columns and grids inside <main>; dialogs (top layer) and the
+	   dock keep viewport breakpoints. sm/md stay viewport breakpoints: the dock pushes
+	   only while 760 px stay for the page (see PAGE_MIN in assistantdock.svelte.ts). */
+	--container-main-lg: 712px;
+	--container-main-xl: 968px;
+	--container-main-2xl: 1224px;
 }
 
 @layer base {
@@ -243,6 +255,23 @@
 	}
 	.data-table tbody tr:last-child td {
 		border-bottom: 0;
+	}
+
+	/* A table that scrolls sideways shows a soft shadow at each edge with more columns
+	   behind it (0.8.1), so a narrow page area never hides columns without a hint
+	   (overlay scrollbars only appear while scrolling). Covers move with the content
+	   ("local"), the shadows stay at the edges ("scroll"). */
+	.overflow-x-auto:has(> table) {
+		background:
+			linear-gradient(to right, var(--color-card) 30%, rgb(255 255 255 / 0)) left / 2.5rem 100%
+				no-repeat local,
+			linear-gradient(to left, var(--color-card) 30%, rgb(255 255 255 / 0)) right / 2.5rem 100%
+				no-repeat local,
+			radial-gradient(farthest-side at 0 50%, rgb(16 24 40 / 0.16), transparent) left / 0.75rem 100%
+				no-repeat scroll,
+			radial-gradient(farthest-side at 100% 50%, rgb(16 24 40 / 0.16), transparent) right / 0.75rem
+				100% no-repeat scroll,
+			var(--color-card);
 	}
 }
 

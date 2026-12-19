@@ -285,7 +285,7 @@
 		{#if run.status === 'succeeded'}
 			<section aria-labelledby="scan-summary" class="flex flex-col gap-3">
 				<h2 id="scan-summary" class="sr-only">{m.scans_summary()}</h2>
-				<ul class="grid grid-cols-2 gap-3 sm:grid-cols-3 lg:grid-cols-6">
+				<ul class="grid grid-cols-2 gap-3 sm:grid-cols-3 @main-lg:grid-cols-6">
 					{#each SEVERITIES as s (s)}
 						<li class="card flex flex-col gap-1 p-4">
 							<StatusChip small tone={severityTone(s)} label={severityLabel(s)} />
@@ -306,7 +306,7 @@
 
 		<section class="card p-5" aria-labelledby="scan-facts">
 			<h2 id="scan-facts" class="sr-only">{m.jobs_facts()}</h2>
-			<dl class="grid gap-x-6 gap-y-3 text-sm sm:grid-cols-2 lg:grid-cols-4">
+			<dl class="grid gap-x-6 gap-y-3 text-sm sm:grid-cols-2 @main-lg:grid-cols-4">
 				<div>
 					<dt class="label-caps">{m.scans_field_scanner()}</dt>
 					<dd class="mt-1">

@@ -92,7 +92,7 @@
 		<ChevronRight class="size-3.5" aria-hidden="true" />
 		<b class="text-ink">{name}</b>
 	</nav>
-	<div class="grid items-start gap-4 xl:grid-cols-[minmax(0,1fr)_300px]">
+	<div class="grid items-start gap-4 @main-xl:grid-cols-[minmax(0,1fr)_300px]">
 		<div class="flex min-w-0 flex-col gap-4">
 			<section class="card flex flex-col gap-4 px-5 py-5">
 				<div class="flex items-center gap-3.5">

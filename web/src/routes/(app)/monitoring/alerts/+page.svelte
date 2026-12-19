@@ -186,7 +186,7 @@
 	{/if}
 </section>
 
-<div class="grid items-start gap-4 {editorOpen ? 'xl:grid-cols-[minmax(0,1fr)_340px]' : ''}">
+<div class="grid items-start gap-4 {editorOpen ? '@main-xl:grid-cols-[minmax(0,1fr)_340px]' : ''}">
 	{#if editorOpen}
 		<AlertRuleEditor
 			rule={creating ? undefined : current}
