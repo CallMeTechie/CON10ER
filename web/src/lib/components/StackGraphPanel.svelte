@@ -596,7 +596,7 @@
 	{#if !model}
 		<Notice kind="warning">{m.stk_graph_unreadable()}</Notice>
 	{:else}
-		<div class="grid items-start gap-4 xl:grid-cols-[minmax(0,1fr)_360px]">
+		<div class="grid items-start gap-4 @main-xl:grid-cols-[minmax(0,1fr)_360px]">
 			<section class="card flex min-w-0 flex-col overflow-hidden" aria-label={m.stk2_canvas()}>
 				<div class="flex flex-wrap items-center gap-2 border-b border-line px-3.5 py-2.5">
 					{#if canWrite}

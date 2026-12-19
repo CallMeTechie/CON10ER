@@ -142,7 +142,7 @@
 	<SwarmGate {environments} {env} {failure} />
 
 	{#if ready && configs && secrets}
-		<div class="grid items-start gap-4 xl:grid-cols-2">
+		<div class="grid items-start gap-4 @main-xl:grid-cols-2">
 			{#each sections as sec (sec.kind)}
 				{@const Icon = sec.icon}
 				<section class="card overflow-hidden rounded-xl" aria-labelledby="{uid}-{sec.kind}">
@@ -163,67 +163,69 @@
 							</button>
 						{/if}
 					</div>
-					<table class="data-table">
-						<caption class="sr-only">{sec.caption}</caption>
-						<thead>
-							<tr>
-								<th scope="col">{m.col_name()}</th>
-								<th scope="col">{m.swarm_col_used_by()}</th>
-								<th scope="col">{m.col_created()}</th>
-								<th scope="col"><span class="sr-only">{m.col_actions()}</span></th>
-							</tr>
-						</thead>
-						<tbody>
-							{#each sec.items ?? [] as o (o.id)}
+					<div class="overflow-x-auto">
+						<table class="data-table">
+							<caption class="sr-only">{sec.caption}</caption>
+							<thead>
 								<tr>
-									<td>
-										<div class="font-semibold break-all">{o.name}</div>
-										<div class="text-xs text-ink-muted">
-											{o.stack
-												? m.swarm_stack_of({ name: o.stack })
-												: o.id.slice(0, 12)}{sec.kind === 'secrets'
-												? ` · ${m.swarm_value_hidden()}`
-												: ''}
-										</div>
-									</td>
-									<td class="text-[13px]">
-										{#if o.services.length}{o.services.join(', ')}{:else}<span
-												class="text-ink-muted"
-											>
-												{m.swarm_unused()}
-											</span>{/if}
-									</td>
-									<td class="whitespace-nowrap text-ink-muted">
-										{#if o.createdAt}
-											<time datetime={o.createdAt} title={formatDateTime(o.createdAt)}>
-												{formatRelative(o.createdAt)}
-											</time>
-										{:else}–{/if}
-									</td>
-									<td class="w-12 text-right">
-										{#if canManage}
-											<button
-												type="button"
-												class="btn-ghost grid size-8 place-items-center rounded-md text-danger-ink"
-												aria-label={m.action_remove() + ' ' + o.name}
-												title={m.action_remove()}
-												onclick={() => {
-													removeTarget = { kind: sec.kind, obj: o };
-													removeOpen = true;
-												}}
-											>
-												<Trash2 class="size-4" aria-hidden="true" />
-											</button>
-										{/if}
-									</td>
+									<th scope="col">{m.col_name()}</th>
+									<th scope="col">{m.swarm_col_used_by()}</th>
+									<th scope="col">{m.col_created()}</th>
+									<th scope="col"><span class="sr-only">{m.col_actions()}</span></th>
 								</tr>
-							{:else}
-								<tr>
-									<td colspan="4" class="py-8 text-center text-ink-muted">{sec.empty}</td>
-								</tr>
-							{/each}
-						</tbody>
-					</table>
+							</thead>
+							<tbody>
+								{#each sec.items ?? [] as o (o.id)}
+									<tr>
+										<td>
+											<div class="font-semibold break-all">{o.name}</div>
+											<div class="text-xs text-ink-muted">
+												{o.stack
+													? m.swarm_stack_of({ name: o.stack })
+													: o.id.slice(0, 12)}{sec.kind === 'secrets'
+													? ` · ${m.swarm_value_hidden()}`
+													: ''}
+											</div>
+										</td>
+										<td class="text-[13px]">
+											{#if o.services.length}{o.services.join(', ')}{:else}<span
+													class="text-ink-muted"
+												>
+													{m.swarm_unused()}
+												</span>{/if}
+										</td>
+										<td class="whitespace-nowrap text-ink-muted">
+											{#if o.createdAt}
+												<time datetime={o.createdAt} title={formatDateTime(o.createdAt)}>
+													{formatRelative(o.createdAt)}
+												</time>
+											{:else}–{/if}
+										</td>
+										<td class="w-12 text-right">
+											{#if canManage}
+												<button
+													type="button"
+													class="btn-ghost grid size-8 place-items-center rounded-md text-danger-ink"
+													aria-label={m.action_remove() + ' ' + o.name}
+													title={m.action_remove()}
+													onclick={() => {
+														removeTarget = { kind: sec.kind, obj: o };
+														removeOpen = true;
+													}}
+												>
+													<Trash2 class="size-4" aria-hidden="true" />
+												</button>
+											{/if}
+										</td>
+									</tr>
+								{:else}
+									<tr>
+										<td colspan="4" class="py-8 text-center text-ink-muted">{sec.empty}</td>
+									</tr>
+								{/each}
+							</tbody>
+						</table>
+					</div>
 				</section>
 			{/each}
 		</div>

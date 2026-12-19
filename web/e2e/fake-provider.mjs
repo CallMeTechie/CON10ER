@@ -114,6 +114,29 @@ function respond(body) {
 			},
 			'Löschen mit Daten lässt sich nicht rückgängig machen – deshalb bestätigst du das selbst, mit dem Namen.'
 		);
+	if (/Tabelle/i.test(said))
+		return text(
+			[
+				'### Einträge im Tresor',
+				'',
+				'| Typ | Name | Wert |',
+				'|---|:---|---:|',
+				'| Registry | ghcr.io | `gesetzt` |',
+				'| Geheimnis | smtp/kanzlei-weber | **gesetzt** |',
+				'| Git | git.example.com/infra/sehr-langer-repository-name-zum-testen | – |',
+				'',
+				'- [x] Ablaufdatum geprüft',
+				'- [ ] Erinnerung einrichten',
+				'',
+				'```yaml',
+				'services:',
+				'  app:',
+				'    image: ghcr.io/example/app:1.2.3',
+				'```',
+				'',
+				'<b>kein HTML</b> bleibt Text.'
+			].join('\n')
+		);
 	return text('Ich sehe die Seite. Was soll ich tun?');
 }
 

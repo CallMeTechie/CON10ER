@@ -163,7 +163,9 @@
 	<SwarmGate {environments} {env} {failure} />
 
 	{#if ready && services}
-		<div class="grid gap-4 md:grid-cols-2 xl:grid-cols-[repeat(3,minmax(0,1fr))_minmax(0,1.1fr)]">
+		<div
+			class="grid gap-4 md:grid-cols-2 @main-xl:grid-cols-[repeat(3,minmax(0,1fr))_minmax(0,1.1fr)]"
+		>
 			{#each shownNodes as n (n.id)}
 				<SwarmNodeCard node={n} />
 			{/each}
@@ -293,7 +295,7 @@
 		</section>
 
 		{#if detail}
-			<div class="grid items-stretch gap-4 lg:grid-cols-2">
+			<div class="grid items-stretch gap-4 @main-lg:grid-cols-2">
 				<SwarmServiceDetail
 					{envId}
 					{detail}

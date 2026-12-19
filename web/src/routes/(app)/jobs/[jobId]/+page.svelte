@@ -232,7 +232,7 @@
 
 		<section class="card p-5" aria-labelledby="job-facts">
 			<h2 id="job-facts" class="sr-only">{m.jobs_facts()}</h2>
-			<dl class="grid gap-x-6 gap-y-3 text-sm sm:grid-cols-2 lg:grid-cols-4">
+			<dl class="grid gap-x-6 gap-y-3 text-sm sm:grid-cols-2 @main-lg:grid-cols-4">
 				<div>
 					<dt class="label-caps">{m.jobs_col_host()}</dt>
 					<dd class="mt-1 font-medium">{environment?.name ?? job.environmentId}</dd>

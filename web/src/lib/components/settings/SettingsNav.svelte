@@ -9,7 +9,10 @@
 	const current = $derived(settingsPage(page.url.pathname)?.item.href);
 </script>
 
-<nav class="flex w-full shrink-0 flex-col gap-3.5 lg:w-[232px]" aria-label={m.ia06_settings_nav()}>
+<nav
+	class="flex w-full shrink-0 flex-col gap-3.5 @main-lg:w-[232px]"
+	aria-label={m.ia06_settings_nav()}
+>
 	{#each groups as g (g.level)}
 		{@const L = LEVELS[g.level]}
 		<div class="overflow-hidden rounded-xl border border-t-[3px] border-line bg-card {L.top}">

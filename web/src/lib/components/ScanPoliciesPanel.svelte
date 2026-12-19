@@ -292,7 +292,7 @@
 {#if !policies}
 	{#if !failure}<Spinner label={m.common_loading()} />{/if}
 {:else}
-	<div class="grid items-start gap-4 lg:grid-cols-[minmax(0,1.55fr)_minmax(340px,1fr)]">
+	<div class="grid items-start gap-4 @main-lg:grid-cols-[minmax(0,1.55fr)_minmax(340px,1fr)]">
 		<section
 			aria-labelledby="scan2-policies-title"
 			class="overflow-hidden rounded-xl border border-line bg-card"
@@ -309,74 +309,76 @@
 				</h2>
 				<span class="text-xs text-ink-muted">{m.scan2_policies_rule()}</span>
 			</div>
-			<table class="t w-full">
-				<thead>
-					<tr>
-						<th scope="col" class="w-[30%]">{m.scan2_col_scope()}</th>
-						<th scope="col" class="w-[24%]">{m.scan2_class_critical_fixed()}</th>
-						<th scope="col" class="w-[24%]">{m.scan2_col_high()}</th>
-						<th scope="col" class="w-[22%]">{m.scan2_col_affected()}</th>
-					</tr>
-				</thead>
-				<tbody>
-					{#each policies as p (p.id)}
-						{@const sel = p.id === selectedId && !creating}
-						<tr
-							class="{sel ? 'bg-select' : 'hover:bg-brand-light'} {p.enabled ? '' : 'opacity-60'}"
-						>
-							<th scope="row" class={sel ? 'shadow-[inset_3px_0_0_var(--color-brand-blue)]' : ''}>
-								<button
-									type="button"
-									class="flex flex-col items-start gap-1 text-left"
-									aria-pressed={sel}
-									onclick={() => select(p)}
-								>
-									{#if p.scope === 'label'}
-										<span
-											class="rounded-md px-2 py-0.5 font-mono text-xs {sel
-												? 'border border-line-strong bg-card text-brand-blue'
-												: 'bg-[#f1f3f7] text-[#344054]'}"
-										>
-											{p.label.join(', ')}
-										</span>
-									{:else}
-										<b class="text-sm">
-											{p.scope === 'stack' ? (p.stackName ?? '–') : m.scan2_scope_default()}
-										</b>
-									{/if}
-									<span class="text-xs font-normal text-ink-muted">
-										{scopeText(p)}{p.enabled ? '' : ` · ${m.scan2_policy_off()}`}
-									</span>
-								</button>
-							</th>
-							<td>
-								<span
-									class="inline-flex rounded-md px-2 py-[3px] text-xs font-bold {actionBadge(
-										p.criticalFixed
-									)}"
-								>
-									{actionLabel(p.criticalFixed)}
-								</span>
-							</td>
-							<td>
-								<div class="flex flex-col items-start gap-1">
-									<span
-										class="rounded-md px-2 py-[3px] text-xs font-bold {actionBadge(p.highFixed)}"
-									>
-										{actionLabel(p.highFixed)}
-									</span>
-									{#if p.highFixed !== 'show'}
-										<span class="text-xs text-ink-muted">
-											{m.scan2_high_threshold_row({ count: p.highThreshold })}
-										</span>
-									{/if}
-								</div>
-							</td>
-							<td><span class="text-xs text-ink-muted">{affectedText(p)}</span></td>
+			<div class="overflow-x-auto">
+				<table class="t w-full">
+					<thead>
+						<tr>
+							<th scope="col" class="w-[30%]">{m.scan2_col_scope()}</th>
+							<th scope="col" class="w-[24%]">{m.scan2_class_critical_fixed()}</th>
+							<th scope="col" class="w-[24%]">{m.scan2_col_high()}</th>
+							<th scope="col" class="w-[22%]">{m.scan2_col_affected()}</th>
 						</tr>
-					{/each}
-				</tbody>
-			</table>
+					</thead>
+					<tbody>
+						{#each policies as p (p.id)}
+							{@const sel = p.id === selectedId && !creating}
+							<tr
+								class="{sel ? 'bg-select' : 'hover:bg-brand-light'} {p.enabled ? '' : 'opacity-60'}"
+							>
+								<th scope="row" class={sel ? 'shadow-[inset_3px_0_0_var(--color-brand-blue)]' : ''}>
+									<button
+										type="button"
+										class="flex flex-col items-start gap-1 text-left"
+										aria-pressed={sel}
+										onclick={() => select(p)}
+									>
+										{#if p.scope === 'label'}
+											<span
+												class="rounded-md px-2 py-0.5 font-mono text-xs {sel
+													? 'border border-line-strong bg-card text-brand-blue'
+													: 'bg-[#f1f3f7] text-[#344054]'}"
+											>
+												{p.label.join(', ')}
+											</span>
+										{:else}
+											<b class="text-sm">
+												{p.scope === 'stack' ? (p.stackName ?? '–') : m.scan2_scope_default()}
+											</b>
+										{/if}
+										<span class="text-xs font-normal text-ink-muted">
+											{scopeText(p)}{p.enabled ? '' : ` · ${m.scan2_policy_off()}`}
+										</span>
+									</button>
+								</th>
+								<td>
+									<span
+										class="inline-flex rounded-md px-2 py-[3px] text-xs font-bold {actionBadge(
+											p.criticalFixed
+										)}"
+									>
+										{actionLabel(p.criticalFixed)}
+									</span>
+								</td>
+								<td>
+									<div class="flex flex-col items-start gap-1">
+										<span
+											class="rounded-md px-2 py-[3px] text-xs font-bold {actionBadge(p.highFixed)}"
+										>
+											{actionLabel(p.highFixed)}
+										</span>
+										{#if p.highFixed !== 'show'}
+											<span class="text-xs text-ink-muted">
+												{m.scan2_high_threshold_row({ count: p.highThreshold })}
+											</span>
+										{/if}
+									</div>
+								</td>
+								<td><span class="text-xs text-ink-muted">{affectedText(p)}</span></td>
+							</tr>
+						{/each}
+					</tbody>
+				</table>
+			</div>
 		</section>
 
 		{#if creating || selected}

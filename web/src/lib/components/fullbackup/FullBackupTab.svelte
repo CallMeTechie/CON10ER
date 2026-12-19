@@ -131,7 +131,7 @@
 	{#if !failure}<div class="p-6"><Spinner label={m.common_loading()} /></div>{/if}
 {:else}
 	<section
-		class="card flex flex-col gap-4 border-t-[3px] border-t-brand-blue p-5 sm:p-6 lg:flex-row lg:items-start lg:justify-between"
+		class="card flex flex-col gap-4 border-t-[3px] border-t-brand-blue p-5 sm:p-6 @main-lg:flex-row @main-lg:items-start @main-lg:justify-between"
 		aria-labelledby="fb-hero-title"
 	>
 		<div class="flex max-w-[660px] min-w-0 flex-col gap-2.5">
@@ -181,7 +181,7 @@
 		</div>
 	</section>
 
-	<section aria-label={m.fb_kpis()} class="grid gap-4 sm:grid-cols-2 xl:grid-cols-4">
+	<section aria-label={m.fb_kpis()} class="grid gap-4 sm:grid-cols-2 @main-xl:grid-cols-4">
 		<div class="fb-kpi">
 			<span class="fb-kpi-label">{m.fb_kpi_last()}</span>
 			{#if last}
@@ -256,7 +256,7 @@
 		onchange={load}
 	/>
 
-	<div class="grid gap-4 xl:grid-cols-[minmax(0,1.62fr)_minmax(0,1fr)]">
+	<div class="grid gap-4 @main-xl:grid-cols-[minmax(0,1.62fr)_minmax(0,1fr)]">
 		<div class="flex min-w-0 flex-col gap-4">
 			<section class="card p-5" aria-labelledby="fb-auto-title">
 				<div class="mb-3 flex items-center justify-between gap-3">

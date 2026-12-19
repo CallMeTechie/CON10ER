@@ -806,39 +806,41 @@
 					</h2>
 					<p class="mt-1 text-[13px] text-ink-muted">{m.ai_tools_text()}</p>
 				</div>
-				<table class="data-table">
-					<thead>
-						<tr>
-							<th scope="col">{m.ai_tools_col_name()}</th>
-							<th scope="col">{m.ai_tools_col_category()}</th>
-							<th scope="col">{m.ai_tools_col_permission()}</th>
-						</tr>
-					</thead>
-					<tbody>
-						{#each tools as t (t.name)}
+				<div class="overflow-x-auto">
+					<table class="data-table">
+						<thead>
 							<tr>
-								<td>
-									<div class="flex flex-col gap-0.5">
-										<span class="font-mono text-[13px]">{t.name}</span>
-										<span class="text-xs text-ink-muted">{t.title} – {t.description}</span>
-									</div>
-								</td>
-								<td>
-									<StatusChip
-										small
-										tone={t.category === 'read'
-											? 'ok'
-											: t.category === 'critical'
-												? 'error'
-												: 'warn'}
-										label={categoryLabel(t.category)}
-									/>
-								</td>
-								<td class="font-mono text-xs">{t.permission || '–'}</td>
+								<th scope="col">{m.ai_tools_col_name()}</th>
+								<th scope="col">{m.ai_tools_col_category()}</th>
+								<th scope="col">{m.ai_tools_col_permission()}</th>
 							</tr>
-						{/each}
-					</tbody>
-				</table>
+						</thead>
+						<tbody>
+							{#each tools as t (t.name)}
+								<tr>
+									<td>
+										<div class="flex flex-col gap-0.5">
+											<span class="font-mono text-[13px]">{t.name}</span>
+											<span class="text-xs text-ink-muted">{t.title} – {t.description}</span>
+										</div>
+									</td>
+									<td>
+										<StatusChip
+											small
+											tone={t.category === 'read'
+												? 'ok'
+												: t.category === 'critical'
+													? 'error'
+													: 'warn'}
+											label={categoryLabel(t.category)}
+										/>
+									</td>
+									<td class="font-mono text-xs">{t.permission || '–'}</td>
+								</tr>
+							{/each}
+						</tbody>
+					</table>
+				</div>
 			</section>
 		{:else}
 			{#if !status.enabled}

@@ -475,7 +475,7 @@
 		<Notice kind="error" title={m.editor_save_failed()}>{saveFailure}</Notice>
 	{/if}
 
-	<div class="grid items-start gap-4 xl:grid-cols-[minmax(0,1.75fr)_minmax(300px,1fr)]">
+	<div class="grid items-start gap-4 @main-xl:grid-cols-[minmax(0,1.75fr)_minmax(300px,1fr)]">
 		<section
 			class="card flex min-w-0 flex-col overflow-hidden"
 			aria-label={m.stk_editor_region({ file: fileName })}

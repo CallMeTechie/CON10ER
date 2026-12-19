@@ -437,7 +437,7 @@
 	{:else if environments}
 		<div
 			class="grid items-start gap-4 {editTarget
-				? 'xl:grid-cols-[minmax(0,1fr)_460px]'
+				? '@main-xl:grid-cols-[minmax(0,1fr)_460px]'
 				: 'grid-cols-1'}"
 		>
 			<div class="flex min-w-0 flex-col gap-4">
@@ -606,7 +606,9 @@
 						(e) => (e.runtime === 'kubernetes' || e.runtime === 'swarm') && platformHosts?.[e.id]
 					)}
 					<div
-						class="grid items-start gap-4 {hasClusters ? 'xl:grid-cols-[minmax(0,1fr)_300px]' : ''}"
+						class="grid items-start gap-4 {hasClusters
+							? '@main-xl:grid-cols-[minmax(0,1fr)_300px]'
+							: ''}"
 					>
 						{#if hasClusters}
 							<div class="min-w-0">
