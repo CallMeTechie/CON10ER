@@ -155,6 +155,11 @@ func TestEdgeNetworksAtStart(t *testing.T) {
 		body, _ := io.ReadAll(res.Body)
 		_ = res.Body.Close()
 		if res.StatusCode == 200 {
+			// The networks were read before the request: attaching may have
+			// finished in between, so read them again once /readyz says ok.
+			nets = selfNetworks(t, dc, self)
+			_, okShop = nets[nwShop]
+			_, okRelay = nets[nwRelay]
 			if !okShop || !okRelay {
 				t.Fatalf("/readyz ok before the networks were attached: %v", nets)
 			}

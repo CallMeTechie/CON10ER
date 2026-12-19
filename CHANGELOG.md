@@ -4,6 +4,12 @@ Alle nennenswerten Änderungen an CON10ER stehen in dieser Datei. Das Format fol
 [Keep a Changelog](https://keepachangelog.com/de/1.1.0/), die Versionen folgen
 [Semantic Versioning](https://semver.org/lang/de/).
 
+## [Unreleased]
+
+### Behoben
+
+- Stack-Vorschau (Probelauf vor dem Deploy): Bei einem neuen Image-Tag schlug der Probelauf mit „No such image“ fehl, obwohl das Image existiert. `docker compose up --dry-run` lädt Images nur zum Schein und findet sie danach nicht. Der Probelauf lädt die Images jetzt vorher wirklich (`docker compose pull --ignore-buildable`, mit denselben Registry-Anmeldungen wie der Deploy); ein nicht vorhandener Tag fällt dabei mit der Meldung der Registry auf.
+
 ## [0.8.1] – 2026-12-19
 
 ### Hinzugefügt
