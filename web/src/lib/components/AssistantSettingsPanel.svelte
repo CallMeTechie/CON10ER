@@ -3,12 +3,12 @@
 	import PageHelpButton from './PageHelpButton.svelte';
 	import { goto } from '$app/navigation';
 	import { page } from '$app/state';
-	import { ChevronDown, RefreshCw, Save } from '@lucide/svelte';
+	import { ChevronDown, Save } from '@lucide/svelte';
 	import { untrack } from 'svelte';
 	import AssistantRulesPanel from './AssistantRulesPanel.svelte';
 	import ConfirmDialog from './ConfirmDialog.svelte';
 	import CopyButton from './CopyButton.svelte';
-	import Field from './Field.svelte';
+	import AiProviderForm from './AiProviderForm.svelte';
 	import Notice from './Notice.svelte';
 	import AssistantConnectPanel from './AssistantConnectPanel.svelte';
 	import AssistantRightsPanel from './AssistantRightsPanel.svelte';
@@ -19,14 +19,7 @@
 	import ServiceAccountTokensDialog from './ServiceAccountTokensDialog.svelte';
 	import Spinner from './Spinner.svelte';
 	import StatusChip from './StatusChip.svelte';
-	import {
-		api,
-		call,
-		errorMessage,
-		type ApiToken,
-		type AssistantModel,
-		type User
-	} from '#lib/api/client.ts';
+	import { api, call, errorMessage, type ApiToken, type User } from '#lib/api/client.ts';
 	import type { components } from '../api/schema';
 	import {
 		approvalSummary,
@@ -60,14 +53,6 @@
 	let apiKey = $state('');
 	let clearKey = $state(false);
 	let modelError = $state<string | undefined>();
-	// Model list of the provider (dropdown); free text stays as fallback.
-	const OTHER_MODEL = '__other__';
-	let models = $state<AssistantModel[] | undefined>();
-	let modelsBusy = $state(false);
-	let modelsError = $state('');
-	let modelsInfo = $state('');
-	let customModel = $state(false);
-	let modelsAuto = false;
 
 	// Service accounts with the assistant role and their tokens
 	let accounts = $state<User[] | undefined>();
@@ -132,49 +117,7 @@
 		apiKey = '';
 		clearKey = false;
 		modelError = undefined;
-		if (s.apiKeySet && !modelsAuto) {
-			modelsAuto = true;
-			void loadModels(false);
-		}
 	}
-
-	async function loadModels(refresh: boolean) {
-		modelsBusy = true;
-		modelsError = '';
-		try {
-			const res = await call(
-				api.POST('/assistant/models', {
-					body: {
-						providerUrl: providerUrl.trim() || undefined,
-						apiKey: apiKey.trim() || undefined,
-						refresh: refresh || undefined
-					}
-				})
-			);
-			models = res.models;
-			customModel = !!model && !res.models.some((x) => x.id === model);
-			modelsInfo = m.asst_models_loaded({
-				count: res.models.length,
-				at: formatDateTime(res.fetchedAt)
-			});
-		} catch (err) {
-			modelsError = errorMessage(err);
-			models = undefined;
-			customModel = true;
-		} finally {
-			modelsBusy = false;
-		}
-	}
-
-	function pickModel(v: string) {
-		if (v === OTHER_MODEL) {
-			customModel = true;
-			model = '';
-		} else model = v;
-	}
-
-	const modelLabel = (x: AssistantModel) =>
-		x.displayName && x.displayName !== x.id ? `${x.displayName} (${x.id})` : x.id;
 
 	async function loadAccounts() {
 		if (!canTokens) return;
@@ -496,97 +439,20 @@
 									{m.asst_auto_chat_info()}
 								</p>
 							</div>
-							<div class="grid gap-4 md:grid-cols-2">
-								<Field
-									label={m.ai_provider_url()}
-									bind:value={providerUrl}
-									hint={m.ai_provider_url_hint()}
-								/>
-								<div class="flex flex-col gap-1.5" data-testid="asst-model">
-									<div class="flex items-end justify-between gap-2">
-										<label for="asst-model-input" class="text-sm font-medium">
-											{m.asst_set_model_label()}
-										</label>
-										<button
-											type="button"
-											class="inline-flex items-center gap-1 text-[13px] font-semibold text-brand-blue hover:underline disabled:opacity-60"
-											disabled={modelsBusy}
-											onclick={() => loadModels(!!models)}
-										>
-											<RefreshCw
-												class="size-3.5 {modelsBusy ? 'animate-spin' : ''}"
-												aria-hidden="true"
-											/>{models ? m.asst_models_reload() : m.asst_models_load()}
-										</button>
-									</div>
-									{#if models && models.length && !customModel}
-										<select
-											id="asst-model-input"
-											class="input"
-											value={model}
-											aria-required="true"
-											aria-invalid={modelError ? 'true' : undefined}
-											onchange={(e) => pickModel(e.currentTarget.value)}
-										>
-											{#if !model}<option value="" disabled>{m.asst_models_choose()}</option>{/if}
-											{#each models as x (x.id)}
-												<option value={x.id}>{modelLabel(x)}</option>
-											{/each}
-											<option value={OTHER_MODEL}>{m.asst_models_other()}</option>
-										</select>
-									{:else}
-										<input
-											id="asst-model-input"
-											class="input"
-											bind:value={model}
-											required
-											aria-required="true"
-											aria-invalid={modelError ? 'true' : undefined}
-											autocomplete="off"
-										/>
-										{#if models && models.length}
-											<button
-												type="button"
-												class="self-start text-xs font-semibold text-brand-blue hover:underline"
-												onclick={() => (customModel = false)}
-											>
-												{m.asst_models_from_list()}
-											</button>
-										{/if}
-									{/if}
-									<p class="text-xs text-ink-faint">
-										{modelsInfo && models ? modelsInfo : m.asst_set_model_hint()}
-									</p>
-									{#if modelsError}
-										<p class="text-xs font-medium text-warning-ink" role="status">
-											{m.asst_models_failed({ reason: modelsError })}
-										</p>
-									{/if}
-									{#if modelError}
-										<p class="text-xs font-medium text-danger-ink">{modelError}</p>
-									{/if}
-								</div>
-								<Field
-									label={m.ai_provider_key()}
-									type="password"
-									autocomplete="off"
-									bind:value={apiKey}
-									placeholder={settings.apiKeySet
-										? m.ai_provider_key_set()
-										: m.ai_provider_key_missing()}
-									hint={m.ai_provider_key_hint()}
-								/>
-								{#if settings.apiKeySet}
-									<label class="flex items-center gap-2 self-center text-sm">
-										<input
-											type="checkbox"
-											class="size-4 accent-brand-blue"
-											bind:checked={clearKey}
-										/>
-										{m.ai_provider_key_clear()}
-									</label>
-								{/if}
-							</div>
+							<AiProviderForm
+								idPrefix="asst"
+								bind:providerUrl
+								bind:model
+								bind:apiKey
+								bind:clearKey
+								apiKeySet={settings.apiKeySet}
+								keyPlaceholder={settings.apiKeySet
+									? m.ai_provider_key_set()
+									: m.ai_provider_key_missing()}
+								keyHint={m.ai_provider_key_hint()}
+								{modelError}
+								listModels={(body) => call(api.POST('/assistant/models', { body }))}
+							/>
 							<div>
 								<button type="submit" class="btn btn-primary btn-sm" disabled={busy}>
 									<Save class="size-3.5" aria-hidden="true" />{m.common_save()}

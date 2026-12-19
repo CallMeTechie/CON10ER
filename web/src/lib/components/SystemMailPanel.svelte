@@ -1,4 +1,5 @@
 <script lang="ts">
+	import { IGNORE_MANAGERS, secretField } from '#lib/autofill.ts';
 	import { ChevronDown, MailCheck, Send } from '@lucide/svelte';
 	import Notice from './Notice.svelte';
 	import Spinner from './Spinner.svelte';
@@ -204,6 +205,7 @@
 							bind:value={host}
 							placeholder="smtp.example.com"
 							autocomplete="off"
+							{...IGNORE_MANAGERS}
 							disabled={busy}
 							aria-invalid={show('host') ? 'true' : undefined}
 							aria-describedby={show('host') ? `${uid}-host-err` : undefined}
@@ -277,6 +279,7 @@
 							class="input"
 							bind:value={username}
 							autocomplete="off"
+							{...IGNORE_MANAGERS}
 							disabled={busy}
 							aria-describedby="{uid}-user-hint"
 						/>
@@ -334,12 +337,11 @@
 								<input
 									id="{uid}-pw"
 									class="input font-mono text-[13px]"
-									type="password"
-									autocomplete="new-password"
 									bind:value={password}
 									disabled={busy}
 									aria-invalid={show('password') ? 'true' : undefined}
 									aria-describedby={show('password') ? `${uid}-pw-err` : undefined}
+									{...secretField('smtp-auth-secret')}
 								/>
 								{#if data.passwordSet}
 									<button
@@ -400,6 +402,7 @@
 							bind:value={replyTo}
 							placeholder="support@example.com"
 							autocomplete="off"
+							{...IGNORE_MANAGERS}
 							disabled={busy}
 							aria-invalid={show('replyTo') ? 'true' : undefined}
 							aria-describedby="{uid}-reply-hint"

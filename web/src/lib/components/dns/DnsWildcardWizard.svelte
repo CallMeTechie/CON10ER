@@ -1,4 +1,5 @@
 <script lang="ts">
+	import { secretField } from '#lib/autofill.ts';
 	import { Check, LoaderCircle } from '@lucide/svelte';
 	import { goto } from '$app/navigation';
 	import { page } from '$app/state';
@@ -289,9 +290,7 @@
 						<div class="flex gap-2">
 							<input
 								id="ww-token"
-								type="password"
 								class="input h-[42px] {zone?.hasToken ? 'placeholder:text-ink' : ''}"
-								autocomplete="off"
 								disabled={!zone || (tokenDone && !editToken)}
 								placeholder={zone?.hasToken
 									? '••••••••••••••••••••••••'
@@ -299,6 +298,7 @@
 										? m.dns_token_inwx()
 										: ''}
 								bind:value={token}
+								{...secretField('dns-api-token')}
 							/>
 							{#if tokenDone && !editToken}
 								<button

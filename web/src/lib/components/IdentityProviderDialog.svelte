@@ -1,4 +1,5 @@
 <script lang="ts">
+	import { secretField } from '#lib/autofill.ts';
 	import { Wand2 } from '@lucide/svelte';
 	import { untrack } from 'svelte';
 	import CopyButton from './CopyButton.svelte';
@@ -499,9 +500,8 @@
 				<input
 					id="{uid}-secret"
 					class="input"
-					type="password"
-					autocomplete="new-password"
 					bind:value={secret}
+					{...secretField('idp-client-secret')}
 				/>
 			{/if}
 			<p class="text-xs text-ink-faint">{m.idp_secret_hint()}</p>

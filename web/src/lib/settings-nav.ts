@@ -83,8 +83,10 @@ export const LEVELS: Record<
 export interface SettingsItem {
 	href: string;
 	label: () => string;
-	/** Small grey text on the right, e.g. "Passwort, 2FA, Passkeys". */
+	/** Small grey text under the label, e.g. "Passwort, 2FA, Passkeys". */
 	hint?: () => string | undefined;
+	/** Short marker on the right of the label row, e.g. a count or "↗" (link elsewhere). */
+	aside?: () => string | undefined;
 	/** Orange dot on the right, e.g. an available update. */
 	dot?: () => boolean;
 	visible?: () => boolean;
@@ -214,7 +216,7 @@ export const settingsGroups: SettingsGroup[] = [
 				// Komplettsicherung (0.7.0): edited in one place, under Backups.
 				href: SETTINGS.tenantBackup,
 				label: m.fb_nav_tenant,
-				hint: () => '↗',
+				aside: () => '↗',
 				visible: () => canAnywhere('backup:read')
 			},
 			{
@@ -241,7 +243,7 @@ export const settingsGroups: SettingsGroup[] = [
 			{
 				href: SETTINGS.subTenants,
 				label: m.vb06_s_sub_tenants,
-				hint: () => {
+				aside: () => {
 					const t = meTenant();
 					const n = (t?.tenants ?? []).filter((x) => x.id !== t?.providerId).length;
 					return String(n);
@@ -262,7 +264,7 @@ export const settingsGroups: SettingsGroup[] = [
 			{
 				href: SETTINGS.tenants,
 				label: m.ten_nav,
-				hint: () => String(meTenant()?.tenants?.length ?? ''),
+				aside: () => String(meTenant()?.tenants?.length ?? ''),
 				visible: isPlatformAdmin
 			},
 			{

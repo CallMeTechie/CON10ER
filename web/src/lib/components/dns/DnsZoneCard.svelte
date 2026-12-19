@@ -1,4 +1,5 @@
 <script lang="ts">
+	import { secretField } from '#lib/autofill.ts';
 	import { itext } from '#lib/ingress.svelte.ts';
 	import { Trash2, TriangleAlert, X } from '@lucide/svelte';
 	import ConfirmDialog from '#lib/components/ConfirmDialog.svelte';
@@ -298,12 +299,11 @@
 				<div class="flex gap-2">
 					<input
 						id="token-{zone.id}"
-						type="password"
 						class="input h-[42px]"
-						autocomplete="off"
 						placeholder={zone.hasToken ? '••••••••••••••••••••••••••••' : m.dns_token_placeholder()}
 						bind:value={token}
 						disabled={!canManage}
+						{...secretField('dns-api-token')}
 					/>
 					<button
 						type="button"

@@ -1,4 +1,5 @@
 <script lang="ts">
+	import { secretField } from '#lib/autofill.ts';
 	import { Fingerprint, Info, KeyRound, Printer, ScrollText } from '@lucide/svelte';
 	import CopyButton from '#lib/components/CopyButton.svelte';
 	import Modal from '#lib/components/Modal.svelte';
@@ -139,8 +140,8 @@
 					{m.fb_passphrase()}
 					<input
 						class="input font-mono font-normal"
+						{...secretField('fullbackup-key-new')}
 						type={showPass ? 'text' : 'password'}
-						autocomplete="new-password"
 						bind:value={pass}
 					/>
 					<span class="text-xs font-normal text-ink-muted">
@@ -172,8 +173,8 @@
 					{m.fb_repeat()}
 					<input
 						class="input font-mono font-normal"
+						{...secretField('fullbackup-key-repeat')}
 						type={showPass ? 'text' : 'password'}
-						autocomplete="new-password"
 						bind:value={repeat}
 						aria-invalid={repeat.length > 0 && repeat !== pass}
 					/>
@@ -291,8 +292,7 @@
 			{m.fb_current_or_code()}
 			<input
 				class="input font-mono font-normal"
-				type="password"
-				autocomplete="current-password"
+				{...secretField('fullbackup-key-current')}
 				bind:value={current}
 				required
 			/>
@@ -301,8 +301,7 @@
 			{m.fb_new_passphrase()}
 			<input
 				class="input font-mono font-normal"
-				type="password"
-				autocomplete="new-password"
+				{...secretField('fullbackup-key-next')}
 				bind:value={next}
 				required
 			/>
@@ -311,8 +310,7 @@
 			{m.fb_repeat()}
 			<input
 				class="input font-mono font-normal"
-				type="password"
-				autocomplete="new-password"
+				{...secretField('fullbackup-key-next-repeat')}
 				bind:value={nextRepeat}
 				aria-invalid={nextRepeat.length > 0 && nextRepeat !== next}
 				required
@@ -342,8 +340,7 @@
 			{m.fb_passphrase()}
 			<input
 				class="input font-mono font-normal"
-				type="password"
-				autocomplete="current-password"
+				{...secretField('fullbackup-key-renew')}
 				bind:value={renewSecret}
 				required
 			/>

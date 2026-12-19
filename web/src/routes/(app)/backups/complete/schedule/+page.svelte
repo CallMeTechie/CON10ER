@@ -1,4 +1,5 @@
 <script lang="ts">
+	import { secretField } from '#lib/autofill.ts';
 	import { page } from '$app/state';
 	import { ArrowLeft, Check, Cloud, FlaskConical, KeyRound, Play } from '@lucide/svelte';
 	import FullBackupKeyPanel from '#lib/components/fullbackup/FullBackupKeyPanel.svelte';
@@ -552,8 +553,7 @@
 			{m.fb_secret_label()}
 			<input
 				class="input font-normal"
-				type="password"
-				autocomplete="off"
+				{...secretField('fullbackup-test-secret')}
 				bind:value={secret}
 				required
 			/>

@@ -142,6 +142,20 @@ function respond(body) {
 
 http
 	.createServer((req, res) => {
+		// The model list for the dropdown of the connection forms (0.8.1).
+		if (req.method === 'GET' && req.url?.startsWith('/v1/models')) {
+			res.writeHead(200, { 'content-type': 'application/json' });
+			res.end(
+				JSON.stringify({
+					data: [
+						{ id: 'assist-standard', display_name: 'Standard' },
+						{ id: 'assist-fast', display_name: 'Schnell' }
+					],
+					has_more: false
+				})
+			);
+			return;
+		}
 		if (req.method !== 'POST' || !req.url?.startsWith('/v1/messages')) {
 			res.writeHead(404).end();
 			return;
