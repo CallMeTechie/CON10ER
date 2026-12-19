@@ -40,5 +40,5 @@ Every release contains signed binaries for `linux/amd64` and `linux/arm64`. Crea
 ## Check {#pruefen}
 
 - `curl -fsS http://127.0.0.1:8080/healthz` answers `ok`: the process is alive.
-- `curl -fsS http://127.0.0.1:8080/readyz` answers `ok`: the database is reachable.
+- `curl -fsS http://127.0.0.1:8080/readyz` answers `ok`: the database is reachable and, with CON10ER Edge as the entrance, the routes are active and the container is attached to the stacks' networks (at most 60 seconds after the start; until then `edge starting`).
 - `docker inspect --format '{{.State.Health.Status}}' con10er` shows `healthy`.

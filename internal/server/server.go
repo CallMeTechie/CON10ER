@@ -256,11 +256,20 @@ func newServer(o Options) (*handlers, http.Handler) {
 		w.Header().Set("Content-Type", "text/plain; charset=utf-8")
 		_, _ = w.Write([]byte("ok\n"))
 	})
+	// Ready: the database answers and the first round of CON10ER Edge
+	// (project networks attached, routes applied) is done (0.8.0).
+	ready := newReadiness()
+	var hh *handlers
 	r.Get("/readyz", func(w http.ResponseWriter, r *http.Request) {
 		w.Header().Set("Content-Type", "text/plain; charset=utf-8")
 		if err := ping(r.Context(), o.DB); err != nil {
 			w.WriteHeader(http.StatusServiceUnavailable)
 			_, _ = w.Write([]byte("database unavailable\n"))
+			return
+		}
+		if code, err := hh.readyCheck(); err != nil {
+			w.WriteHeader(code)
+			_, _ = w.Write([]byte(err.Error() + "\n"))
 			return
 		}
 		_, _ = w.Write([]byte("ok\n"))
@@ -269,7 +278,8 @@ func newServer(o Options) (*handlers, http.Handler) {
 	o.HostShell = o.HostShell.withDefaults()
 	o.Files = o.Files.withDefaults()
 	h := &handlers{opts: o, log: o.Logger, ops: &opRegistry{}, shells: map[string]int{}, git: newGitState(), files: newFileState(),
-		bg: o.Background}
+		bg: o.Background, ready: ready}
+	hh = h
 	if h.bg == nil {
 		h.bg = context.Background()
 	}
@@ -393,6 +403,8 @@ type handlers struct {
 	opts Options
 	log  *slog.Logger
 	ops  *opRegistry
+	// ready gates /readyz until the first round of Edge (edge_networks.go).
+	ready *readiness
 
 	shellMu sync.Mutex
 	shells  map[string]int // open host terminals per environment

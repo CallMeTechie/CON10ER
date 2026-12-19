@@ -30,6 +30,7 @@ Alle nennenswerten Änderungen an CON10ER stehen in dieser Datei. Das Format fol
 
 ### Behoben
 
+- **Start mit CON10ER Edge:** Der CON10ER-Container verbindet sich jetzt beim Start mit allen Netzwerken der Stacks, in die Routen führen (z. B. `con10er-shop_default`), bevor Edge lauscht und Routen ausliefert – nicht mehr erst beim ersten Aufruf einer Route. Bisher schlugen Aufrufe in Stacks nach einem Update bis zu gut einer Minute fehl (curl 56), obwohl `/readyz` schon `ok` meldete, und das spätere Verbinden ließ Docker die Port-Weiterleitungen für 80/443/8080 kurz neu starten („connection refused“). `/readyz` meldet `ok` jetzt erst nach der ersten Runde von Edge (höchstens 60 Sekunden; bis dahin `edge starting`). Verbunden werden nur fehlende Netzwerke, getrennt wird nichts; ein Netzwerk, das sich nicht verbinden lässt, steht mit Namen im Log und als Problem an der Route.
 - **Seitenleiste bei 1440 × 900:** Die Einträge der Navigation werden nicht mehr abgeschnitten oder verdeckt („Schwachstellen“ hinter „Einstellungen“). Auf niedrigen Bildschirmen rückt die Liste enger zusammen; reicht der Platz nicht (z. B. im Rahmen des Fernsupports), scrollt sie in der Seitenleiste mit schmalem Scrollbalken, und ein Knopf unter der Liste zeigt, dass weitere Einträge folgen.
 
 ## [0.7.2] – 2026-12-19

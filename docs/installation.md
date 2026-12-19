@@ -259,6 +259,6 @@ Für Stacks muss `docker-compose` (v2) installiert sein (`CON10ER_COMPOSE_BINARY
 ## Prüfen
 
 - `curl -fsS http://127.0.0.1:8080/healthz` → `ok` (Prozess lebt)
-- `curl -fsS http://127.0.0.1:8080/readyz` → `ok` (Datenbank erreichbar)
+- `curl -fsS http://127.0.0.1:8080/readyz` → `ok` (Datenbank erreichbar; mit CON10ER Edge außerdem Routen aktiv und Stack-Netzwerke verbunden, höchstens 60 s nach dem Start)
 - `docker inspect --format '{{.State.Health.Status}}' con10er` → `healthy`
 - `GET /api/v1/system/info` liefert Version, Commit, Build-Datum und Datenbank.
