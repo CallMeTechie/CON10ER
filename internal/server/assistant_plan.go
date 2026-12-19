@@ -123,6 +123,9 @@ func holdsStepPerms(p *principal, steps []planStep) bool {
 // canManageScheduled tells whether p may move or cancel a scheduled plan:
 // the requester, assistant:manage, or a person who could decide it.
 func canManageScheduled(ctx context.Context, p *principal, r store.ApprovalRequest, steps []planStep) bool {
+	if r.ViewSessionID != "" {
+		return ownsApproval(p, r)
+	}
 	if r.RequestedByID == p.User.ID || p.Grants.Has(auth.PermAssistantManage) {
 		return true
 	}
@@ -260,7 +263,8 @@ func (h *handlers) finalizeApproval(ctx context.Context, r store.ApprovalRequest
 		child := store.ApprovalRequest{ID: uuid.NewString(), RequestedByID: r.RequestedByID, RequestedBy: r.RequestedBy, ActorKind: r.ActorKind,
 			Connection: r.Connection, TokenID: r.TokenID, ConversationID: r.ConversationID, Title: r.Title, Reason: r.Reason,
 			Plan: string(restPlan), Environments: string(restEnvJSON), Level: restLevel, Required: required, Status: store.ApprovalPending,
-			CreatedAt: now, ExpiresAt: due.Add(restExpiry), ParentID: r.ID, TenantID: r.TenantID, FourEyes: r.FourEyes, Rule: r.Rule}
+			CreatedAt: now, ExpiresAt: due.Add(restExpiry), ParentID: r.ID, TenantID: r.TenantID, FourEyes: r.FourEyes, Rule: r.Rule,
+			ViewSessionID: r.ViewSessionID}
 		if err := h.opts.Store.SplitApproval(ctx, r.ID, string(planJSON), string(envJSON), level, &child); err != nil {
 			return err
 		}

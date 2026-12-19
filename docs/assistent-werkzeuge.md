@@ -105,10 +105,15 @@ also genau die der API.
 | `createConversation` | `POST /assistant/conversations` | – | ausgeschlossen | – | Chat-Verläufe: der Chat ist der Assistent |
 | `setAssistantEnabled` | `PUT /assistant/enabled` | – | ausgeschlossen | – | Der Not-Aus gehört den Menschen |
 | `listAssistantModels` | `POST /assistant/models` | – | ausgeschlossen | – | Modellauswahl des Chats gehört zu den Einstellungen: nur Menschen |
+| `testAssistantTenantProvider` | `POST /assistant/provider/test` | – | ausgeschlossen | – | Verbindungstest des eigenen Anbieters: nur Menschen |
+| `getAssistantTenantProvider` | `GET /assistant/provider` | – | ausgeschlossen | – | Anbieter-Zugang des Mandanten: nur Menschen |
+| `updateAssistantTenantProvider` | `PUT /assistant/provider` | – | ausgeschlossen | – | Eigener Anbieter-Schlüssel des Mandanten: nur Menschen |
 | `getAssistantRules` | `GET /assistant/rules` | – | ausgeschlossen | – | Regeln des Assistenten: Werte über get_assistant_usage |
 | `updateAssistantRules` | `PUT /assistant/rules` | – | ausgeschlossen | – | Regeln des Assistenten (Tageslimit, Backup vor Änderungen): der Assistent ändert seine Grenzen nie |
 | `getAssistantSettings` | `GET /assistant/settings` | – | ausgeschlossen | – | Einstellungen des Assistenten (Anbieter, Schlüssel): nur Menschen |
 | `updateAssistantSettings` | `PUT /assistant/settings` | – | ausgeschlossen | – | Einstellungen des Assistenten: der Assistent ändert seine eigenen Grenzen nie |
+| `getAssistantSharing` | `GET /assistant/sharing` | – | ausgeschlossen | – | Anbieter-Zugang und Kosten des Betreibers: nur Menschen (0.8.0) |
+| `updateAssistantSharing` | `PUT /assistant/sharing` | – | ausgeschlossen | – | Freigabe des Anbieter-Zugangs und Limits: der Assistent ändert seine eigenen Grenzen nie |
 | `getAssistantStatus` | `GET /assistant/status` | `get_assistant_status` | lesen (automatisch) | – | Status des Assistenten |
 | `listAssistantTools` | `GET /assistant/tools` | – | ausgeschlossen | – | Der Werkzeugkatalog selbst (MCP: tools/list) |
 | `getAssistantUsage` | `GET /assistant/usage` | `get_assistant_usage` | lesen (automatisch) | – | Tageslimit und Sicherheitsnetze |
@@ -751,4 +756,4 @@ also genau die der API.
 
 ## Summe
 
-523 Operationen: 321 mit Werkzeug, 202 ausgeschlossen. 350 Werkzeuge.
+528 Operationen: 321 mit Werkzeug, 207 ausgeschlossen. 350 Werkzeuge.

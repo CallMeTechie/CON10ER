@@ -635,6 +635,48 @@ func (e AssistantRulesUpdateOnLimit) Valid() bool {
 	}
 }
 
+// Defines values for AssistantVendorMode.
+const (
+	AssistantVendorModeRead  AssistantVendorMode = "read"
+	AssistantVendorModeWrite AssistantVendorMode = "write"
+)
+
+// Valid indicates whether the value is a known member of the AssistantVendorMode enum.
+func (e AssistantVendorMode) Valid() bool {
+	switch e {
+	case AssistantVendorModeRead:
+		return true
+	case AssistantVendorModeWrite:
+		return true
+	default:
+		return false
+	}
+}
+
+// Defines values for AssistantVendorReason.
+const (
+	AssistantVendorReasonExpired  AssistantVendorReason = "expired"
+	AssistantVendorReasonInvalid  AssistantVendorReason = "invalid"
+	AssistantVendorReasonMissing  AssistantVendorReason = "missing"
+	AssistantVendorReasonRejected AssistantVendorReason = "rejected"
+)
+
+// Valid indicates whether the value is a known member of the AssistantVendorReason enum.
+func (e AssistantVendorReason) Valid() bool {
+	switch e {
+	case AssistantVendorReasonExpired:
+		return true
+	case AssistantVendorReasonInvalid:
+		return true
+	case AssistantVendorReasonMissing:
+		return true
+	case AssistantVendorReasonRejected:
+		return true
+	default:
+		return false
+	}
+}
+
 // Defines values for AuditEventActorType.
 const (
 	AuditEventActorTypeAnonymous AuditEventActorType = "anonymous"
@@ -8869,6 +8911,28 @@ type AssistantModelsRequest struct {
 	Refresh *bool `json:"refresh,omitempty"`
 }
 
+// AssistantOwnProvider defines model for AssistantOwnProvider.
+type AssistantOwnProvider struct {
+	ApiKeySet   bool   `json:"apiKeySet"`
+	Model       string `json:"model"`
+	ProviderUrl string `json:"providerUrl"`
+}
+
+// AssistantOwnProviderUpdate defines model for AssistantOwnProviderUpdate.
+type AssistantOwnProviderUpdate struct {
+	// ApiKey Write-only; omitted or empty keeps the stored key
+	ApiKey      *string `json:"apiKey,omitempty"`
+	ClearApiKey *bool   `json:"clearApiKey,omitempty"`
+	Model       *string `json:"model,omitempty"`
+	ProviderUrl *string `json:"providerUrl,omitempty"`
+}
+
+// AssistantPrices Prices for the cost estimate in euros per 1000 tokens
+type AssistantPrices struct {
+	InputPer1k  float64 `json:"inputPer1k"`
+	OutputPer1k float64 `json:"outputPer1k"`
+}
+
 // AssistantProgram defines model for AssistantProgram.
 type AssistantProgram string
 
@@ -8898,6 +8962,15 @@ type AssistantProgramToken struct {
 	Name        string           `json:"name"`
 	Program     AssistantProgram `json:"program"`
 	TokenId     string           `json:"tokenId"`
+}
+
+// AssistantProviderTestResult defines model for AssistantProviderTestResult.
+type AssistantProviderTestResult struct {
+	CheckedAt time.Time `json:"checkedAt"`
+
+	// Models Number of models the provider lists
+	Models int  `json:"models"`
+	Ok     bool `json:"ok"`
 }
 
 // AssistantRules defines model for AssistantRules.
@@ -8983,6 +9056,79 @@ type AssistantSettingsUpdate struct {
 	ProviderUrl    *string          `json:"providerUrl,omitempty"`
 }
 
+// AssistantShareDefaults What new tenants get
+type AssistantShareDefaults struct {
+	// Limit Monthly limit in euros (0 = none)
+	Limit float64 `json:"limit"`
+	Share bool    `json:"share"`
+}
+
+// AssistantSharing The operator's provider connection and which tenants share it (0.8.0, platform administrators)
+type AssistantSharing struct {
+	DaysLeft int `json:"daysLeft"`
+
+	// Defaults What new tenants get
+	Defaults AssistantShareDefaults `json:"defaults"`
+
+	// Month Accounting month (UTC), YYYY-MM
+	Month string `json:"month"`
+
+	// Prices Prices for the cost estimate in euros per 1000 tokens
+	Prices   AssistantPrices          `json:"prices"`
+	Provider AssistantSharingProvider `json:"provider"`
+	Tenants  []AssistantSharingTenant `json:"tenants"`
+
+	// TotalCost Estimated cost of the shared connection this month in euros (all tenants)
+	TotalCost float64 `json:"totalCost"`
+}
+
+// AssistantSharingProvider defines model for AssistantSharingProvider.
+type AssistantSharingProvider struct {
+	// ApiKeyHint The last four characters of the key ("…3f9a")
+	ApiKeyHint  *string `json:"apiKeyHint,omitempty"`
+	ApiKeySet   bool    `json:"apiKeySet"`
+	Model       string  `json:"model"`
+	ProviderUrl string  `json:"providerUrl"`
+}
+
+// AssistantSharingTenant defines model for AssistantSharingTenant.
+type AssistantSharingTenant struct {
+	Id string `json:"id"`
+
+	// Limit Monthly limit in euros (0 = none)
+	Limit float64 `json:"limit"`
+	Name  string  `json:"name"`
+
+	// Operator The operator's own tenant (always uses the connection, without a limit)
+	Operator bool `json:"operator"`
+
+	// OwnKey The tenant stored its own key (it has precedence)
+	OwnKey   bool `json:"ownKey"`
+	Paused   bool `json:"paused"`
+	Provider bool `json:"provider"`
+	Share    bool `json:"share"`
+
+	// Sub A sub-tenant of a provider
+	Sub bool `json:"sub"`
+
+	// Used Estimated cost of the shared connection this month in euros
+	Used float64 `json:"used"`
+}
+
+// AssistantSharingUpdate defines model for AssistantSharingUpdate.
+type AssistantSharingUpdate struct {
+	// Defaults What new tenants get
+	Defaults *AssistantShareDefaults `json:"defaults,omitempty"`
+
+	// Prices Prices for the cost estimate in euros per 1000 tokens
+	Prices  *AssistantPrices `json:"prices,omitempty"`
+	Tenants *[]struct {
+		Id    string  `json:"id"`
+		Limit float64 `json:"limit"`
+		Share bool    `json:"share"`
+	} `json:"tenants,omitempty"`
+}
+
 // AssistantStatus defines model for AssistantStatus.
 type AssistantStatus struct {
 	ChangedAt *time.Time `json:"changedAt,omitempty"`
@@ -8997,6 +9143,24 @@ type AssistantStatus struct {
 	// McpUrl Endpoint for MCP clients (Streamable HTTP)
 	McpUrl string  `json:"mcpUrl"`
 	Model  *string `json:"model,omitempty"`
+
+	// Paused The assistant pauses until `pausedUntil` (0.8.0): the tenant used up its monthly limit of the shared
+	// provider connection.
+	Paused      *bool      `json:"paused,omitempty"`
+	PausedUntil *time.Time `json:"pausedUntil,omitempty"`
+
+	// Vendor The vendor's assistant in remote support (0.8.0), only in a vendor view: the support person's own assistant
+	// (the vendor's provider through the shop), with the rights of the grant.
+	Vendor *AssistantVendor `json:"vendor,omitempty"`
+}
+
+// AssistantTenantProvider The assistant's connection as a tenant sees it (0.8.0)
+type AssistantTenantProvider struct {
+	// Configured The built-in chat is set up for the tenant
+	Configured  bool                 `json:"configured"`
+	Own         AssistantOwnProvider `json:"own"`
+	Paused      bool                 `json:"paused"`
+	PausedUntil *time.Time           `json:"pausedUntil,omitempty"`
 }
 
 // AssistantTool defines model for AssistantTool.
@@ -9031,6 +9195,28 @@ type AssistantUsage struct {
 	Timezone string `json:"timezone"`
 	Used     int    `json:"used"`
 }
+
+// AssistantVendor The vendor's assistant in remote support (0.8.0), only in a vendor view: the support person's own assistant
+// (the vendor's provider through the shop), with the rights of the grant.
+type AssistantVendor struct {
+	// Available The shop gave the support person an assistant for this session
+	Available bool                `json:"available"`
+	Customer  string              `json:"customer"`
+	ExpiresAt time.Time           `json:"expiresAt"`
+	Mode      AssistantVendorMode `json:"mode"`
+
+	// Name The support person
+	Name string `json:"name"`
+
+	// Reason Why it is not available (missing: the shop has no provider or sent no token)
+	Reason *AssistantVendorReason `json:"reason,omitempty"`
+}
+
+// AssistantVendorMode defines model for AssistantVendor.Mode.
+type AssistantVendorMode string
+
+// AssistantVendorReason Why it is not available (missing: the shop has no provider or sent no token)
+type AssistantVendorReason string
 
 // AuditEvent defines model for AuditEvent.
 type AuditEvent struct {
@@ -18290,6 +18476,12 @@ type SetAssistantEnabledJSONBody struct {
 	Enabled bool `json:"enabled"`
 }
 
+// TestAssistantTenantProviderJSONBody defines body for TestAssistantTenantProvider for application/json ContentType.
+type TestAssistantTenantProviderJSONBody struct {
+	ApiKey      *string `json:"apiKey,omitempty"`
+	ProviderUrl *string `json:"providerUrl,omitempty"`
+}
+
 // ListAuditEventsParams defines parameters for ListAuditEvents.
 type ListAuditEventsParams struct {
 	Limit *int `form:"limit,omitempty" json:"limit,omitempty"`
@@ -19089,11 +19281,20 @@ type SetAssistantEnabledJSONRequestBody SetAssistantEnabledJSONBody
 // ListAssistantModelsJSONRequestBody defines body for ListAssistantModels for application/json ContentType.
 type ListAssistantModelsJSONRequestBody = AssistantModelsRequest
 
+// UpdateAssistantTenantProviderJSONRequestBody defines body for UpdateAssistantTenantProvider for application/json ContentType.
+type UpdateAssistantTenantProviderJSONRequestBody = AssistantOwnProviderUpdate
+
+// TestAssistantTenantProviderJSONRequestBody defines body for TestAssistantTenantProvider for application/json ContentType.
+type TestAssistantTenantProviderJSONRequestBody TestAssistantTenantProviderJSONBody
+
 // UpdateAssistantRulesJSONRequestBody defines body for UpdateAssistantRules for application/json ContentType.
 type UpdateAssistantRulesJSONRequestBody = AssistantRulesUpdate
 
 // UpdateAssistantSettingsJSONRequestBody defines body for UpdateAssistantSettings for application/json ContentType.
 type UpdateAssistantSettingsJSONRequestBody = AssistantSettingsUpdate
+
+// UpdateAssistantSharingJSONRequestBody defines body for UpdateAssistantSharing for application/json ContentType.
+type UpdateAssistantSharingJSONRequestBody = AssistantSharingUpdate
 
 // CreateMaintenanceWindowJSONRequestBody defines body for CreateMaintenanceWindow for application/json ContentType.
 type CreateMaintenanceWindowJSONRequestBody = MaintenanceWindowRequest
@@ -19772,6 +19973,15 @@ type ServerInterface interface {
 	// ListAssistantModels Models the chat provider offers (permission assistant:manage)
 	// (POST /assistant/models)
 	ListAssistantModels(w http.ResponseWriter, r *http.Request)
+	// GetAssistantTenantProvider Whether the chat is set up for the tenant and its own provider (assistant:manage; the key is never returned)
+	// (GET /assistant/provider)
+	GetAssistantTenantProvider(w http.ResponseWriter, r *http.Request)
+	// UpdateAssistantTenantProvider Set the tenant's own provider (assistant:manage); an own key has precedence
+	// (PUT /assistant/provider)
+	UpdateAssistantTenantProvider(w http.ResponseWriter, r *http.Request)
+	// TestAssistantTenantProvider Ask the tenant's own provider for its models (assistant:manage)
+	// (POST /assistant/provider/test)
+	TestAssistantTenantProvider(w http.ResponseWriter, r *http.Request)
 	// GetAssistantRules Execution rules of the assistant (needs `assistant:manage`)
 	// (GET /assistant/rules)
 	GetAssistantRules(w http.ResponseWriter, r *http.Request)
@@ -19784,6 +19994,12 @@ type ServerInterface interface {
 	// UpdateAssistantSettings Change the settings of the assistant (needs `assistant:manage`)
 	// (PUT /assistant/settings)
 	UpdateAssistantSettings(w http.ResponseWriter, r *http.Request)
+	// GetAssistantSharing The operator's provider connection shared with tenants, limits and usage (platform, settings:manage)
+	// (GET /assistant/sharing)
+	GetAssistantSharing(w http.ResponseWriter, r *http.Request)
+	// UpdateAssistantSharing Change prices, defaults for new tenants and per tenant sharing and limits (platform, settings:manage)
+	// (PUT /assistant/sharing)
+	UpdateAssistantSharing(w http.ResponseWriter, r *http.Request)
 	// GetAssistantStatus Whether the assistant is switched on and the chat is set up
 	// (GET /assistant/status)
 	GetAssistantStatus(w http.ResponseWriter, r *http.Request)
@@ -21460,6 +21676,24 @@ func (_ Unimplemented) ListAssistantModels(w http.ResponseWriter, r *http.Reques
 	w.WriteHeader(http.StatusNotImplemented)
 }
 
+// GetAssistantTenantProvider Whether the chat is set up for the tenant and its own provider (assistant:manage; the key is never returned)
+// (GET /assistant/provider)
+func (_ Unimplemented) GetAssistantTenantProvider(w http.ResponseWriter, r *http.Request) {
+	w.WriteHeader(http.StatusNotImplemented)
+}
+
+// UpdateAssistantTenantProvider Set the tenant's own provider (assistant:manage); an own key has precedence
+// (PUT /assistant/provider)
+func (_ Unimplemented) UpdateAssistantTenantProvider(w http.ResponseWriter, r *http.Request) {
+	w.WriteHeader(http.StatusNotImplemented)
+}
+
+// TestAssistantTenantProvider Ask the tenant's own provider for its models (assistant:manage)
+// (POST /assistant/provider/test)
+func (_ Unimplemented) TestAssistantTenantProvider(w http.ResponseWriter, r *http.Request) {
+	w.WriteHeader(http.StatusNotImplemented)
+}
+
 // GetAssistantRules Execution rules of the assistant (needs `assistant:manage`)
 // (GET /assistant/rules)
 func (_ Unimplemented) GetAssistantRules(w http.ResponseWriter, r *http.Request) {
@@ -21481,6 +21715,18 @@ func (_ Unimplemented) GetAssistantSettings(w http.ResponseWriter, r *http.Reque
 // UpdateAssistantSettings Change the settings of the assistant (needs `assistant:manage`)
 // (PUT /assistant/settings)
 func (_ Unimplemented) UpdateAssistantSettings(w http.ResponseWriter, r *http.Request) {
+	w.WriteHeader(http.StatusNotImplemented)
+}
+
+// GetAssistantSharing The operator's provider connection shared with tenants, limits and usage (platform, settings:manage)
+// (GET /assistant/sharing)
+func (_ Unimplemented) GetAssistantSharing(w http.ResponseWriter, r *http.Request) {
+	w.WriteHeader(http.StatusNotImplemented)
+}
+
+// UpdateAssistantSharing Change prices, defaults for new tenants and per tenant sharing and limits (platform, settings:manage)
+// (PUT /assistant/sharing)
+func (_ Unimplemented) UpdateAssistantSharing(w http.ResponseWriter, r *http.Request) {
 	w.WriteHeader(http.StatusNotImplemented)
 }
 
@@ -25366,6 +25612,48 @@ func (siw *ServerInterfaceWrapper) ListAssistantModels(w http.ResponseWriter, r 
 	handler.ServeHTTP(w, r)
 }
 
+// GetAssistantTenantProvider operation middleware
+func (siw *ServerInterfaceWrapper) GetAssistantTenantProvider(w http.ResponseWriter, r *http.Request) {
+
+	handler := http.Handler(http.HandlerFunc(func(w http.ResponseWriter, r *http.Request) {
+		siw.Handler.GetAssistantTenantProvider(w, r)
+	}))
+
+	for _, middleware := range siw.HandlerMiddlewares {
+		handler = middleware(handler)
+	}
+
+	handler.ServeHTTP(w, r)
+}
+
+// UpdateAssistantTenantProvider operation middleware
+func (siw *ServerInterfaceWrapper) UpdateAssistantTenantProvider(w http.ResponseWriter, r *http.Request) {
+
+	handler := http.Handler(http.HandlerFunc(func(w http.ResponseWriter, r *http.Request) {
+		siw.Handler.UpdateAssistantTenantProvider(w, r)
+	}))
+
+	for _, middleware := range siw.HandlerMiddlewares {
+		handler = middleware(handler)
+	}
+
+	handler.ServeHTTP(w, r)
+}
+
+// TestAssistantTenantProvider operation middleware
+func (siw *ServerInterfaceWrapper) TestAssistantTenantProvider(w http.ResponseWriter, r *http.Request) {
+
+	handler := http.Handler(http.HandlerFunc(func(w http.ResponseWriter, r *http.Request) {
+		siw.Handler.TestAssistantTenantProvider(w, r)
+	}))
+
+	for _, middleware := range siw.HandlerMiddlewares {
+		handler = middleware(handler)
+	}
+
+	handler.ServeHTTP(w, r)
+}
+
 // GetAssistantRules operation middleware
 func (siw *ServerInterfaceWrapper) GetAssistantRules(w http.ResponseWriter, r *http.Request) {
 
@@ -25413,6 +25701,34 @@ func (siw *ServerInterfaceWrapper) UpdateAssistantSettings(w http.ResponseWriter
 
 	handler := http.Handler(http.HandlerFunc(func(w http.ResponseWriter, r *http.Request) {
 		siw.Handler.UpdateAssistantSettings(w, r)
+	}))
+
+	for _, middleware := range siw.HandlerMiddlewares {
+		handler = middleware(handler)
+	}
+
+	handler.ServeHTTP(w, r)
+}
+
+// GetAssistantSharing operation middleware
+func (siw *ServerInterfaceWrapper) GetAssistantSharing(w http.ResponseWriter, r *http.Request) {
+
+	handler := http.Handler(http.HandlerFunc(func(w http.ResponseWriter, r *http.Request) {
+		siw.Handler.GetAssistantSharing(w, r)
+	}))
+
+	for _, middleware := range siw.HandlerMiddlewares {
+		handler = middleware(handler)
+	}
+
+	handler.ServeHTTP(w, r)
+}
+
+// UpdateAssistantSharing operation middleware
+func (siw *ServerInterfaceWrapper) UpdateAssistantSharing(w http.ResponseWriter, r *http.Request) {
+
+	handler := http.Handler(http.HandlerFunc(func(w http.ResponseWriter, r *http.Request) {
+		siw.Handler.UpdateAssistantSharing(w, r)
 	}))
 
 	for _, middleware := range siw.HandlerMiddlewares {
@@ -38968,6 +39284,21 @@ func HandlerWithOptions(si ServerInterface, options ChiServerOptions) http.Handl
 		r.Put(options.BaseURL+"/assistant/settings", wrapper.UpdateAssistantSettings)
 	})
 	r.Group(func(r chi.Router) {
+		r.Get(options.BaseURL+"/assistant/sharing", wrapper.GetAssistantSharing)
+	})
+	r.Group(func(r chi.Router) {
+		r.Put(options.BaseURL+"/assistant/sharing", wrapper.UpdateAssistantSharing)
+	})
+	r.Group(func(r chi.Router) {
+		r.Get(options.BaseURL+"/assistant/provider", wrapper.GetAssistantTenantProvider)
+	})
+	r.Group(func(r chi.Router) {
+		r.Put(options.BaseURL+"/assistant/provider", wrapper.UpdateAssistantTenantProvider)
+	})
+	r.Group(func(r chi.Router) {
+		r.Post(options.BaseURL+"/assistant/provider/test", wrapper.TestAssistantTenantProvider)
+	})
+	r.Group(func(r chi.Router) {
 		r.Get(options.BaseURL+"/assistant/conversations", wrapper.ListConversations)
 	})
 	r.Group(func(r chi.Router) {
@@ -40806,6 +41137,71 @@ func (response ListAssistantModels200JSONResponse) VisitListAssistantModelsRespo
 	return err
 }
 
+type GetAssistantTenantProviderRequestObject struct {
+}
+
+type GetAssistantTenantProviderResponseObject interface {
+	VisitGetAssistantTenantProviderResponse(w http.ResponseWriter) error
+}
+
+type GetAssistantTenantProvider200JSONResponse AssistantTenantProvider
+
+func (response GetAssistantTenantProvider200JSONResponse) VisitGetAssistantTenantProviderResponse(w http.ResponseWriter) error {
+
+	var buf bytes.Buffer
+	if err := runtime.JSONMarshalWrite(&buf, response); err != nil {
+		return err
+	}
+	w.Header().Set("Content-Type", "application/json")
+	w.WriteHeader(200)
+	_, err := buf.WriteTo(w)
+	return err
+}
+
+type UpdateAssistantTenantProviderRequestObject struct {
+	Body *UpdateAssistantTenantProviderJSONRequestBody
+}
+
+type UpdateAssistantTenantProviderResponseObject interface {
+	VisitUpdateAssistantTenantProviderResponse(w http.ResponseWriter) error
+}
+
+type UpdateAssistantTenantProvider200JSONResponse AssistantTenantProvider
+
+func (response UpdateAssistantTenantProvider200JSONResponse) VisitUpdateAssistantTenantProviderResponse(w http.ResponseWriter) error {
+
+	var buf bytes.Buffer
+	if err := runtime.JSONMarshalWrite(&buf, response); err != nil {
+		return err
+	}
+	w.Header().Set("Content-Type", "application/json")
+	w.WriteHeader(200)
+	_, err := buf.WriteTo(w)
+	return err
+}
+
+type TestAssistantTenantProviderRequestObject struct {
+	Body *TestAssistantTenantProviderJSONRequestBody
+}
+
+type TestAssistantTenantProviderResponseObject interface {
+	VisitTestAssistantTenantProviderResponse(w http.ResponseWriter) error
+}
+
+type TestAssistantTenantProvider200JSONResponse AssistantProviderTestResult
+
+func (response TestAssistantTenantProvider200JSONResponse) VisitTestAssistantTenantProviderResponse(w http.ResponseWriter) error {
+
+	var buf bytes.Buffer
+	if err := runtime.JSONMarshalWrite(&buf, response); err != nil {
+		return err
+	}
+	w.Header().Set("Content-Type", "application/json")
+	w.WriteHeader(200)
+	_, err := buf.WriteTo(w)
+	return err
+}
+
 type GetAssistantRulesRequestObject struct {
 }
 
@@ -40881,6 +41277,49 @@ type UpdateAssistantSettingsResponseObject interface {
 type UpdateAssistantSettings200JSONResponse AssistantSettings
 
 func (response UpdateAssistantSettings200JSONResponse) VisitUpdateAssistantSettingsResponse(w http.ResponseWriter) error {
+
+	var buf bytes.Buffer
+	if err := runtime.JSONMarshalWrite(&buf, response); err != nil {
+		return err
+	}
+	w.Header().Set("Content-Type", "application/json")
+	w.WriteHeader(200)
+	_, err := buf.WriteTo(w)
+	return err
+}
+
+type GetAssistantSharingRequestObject struct {
+}
+
+type GetAssistantSharingResponseObject interface {
+	VisitGetAssistantSharingResponse(w http.ResponseWriter) error
+}
+
+type GetAssistantSharing200JSONResponse AssistantSharing
+
+func (response GetAssistantSharing200JSONResponse) VisitGetAssistantSharingResponse(w http.ResponseWriter) error {
+
+	var buf bytes.Buffer
+	if err := runtime.JSONMarshalWrite(&buf, response); err != nil {
+		return err
+	}
+	w.Header().Set("Content-Type", "application/json")
+	w.WriteHeader(200)
+	_, err := buf.WriteTo(w)
+	return err
+}
+
+type UpdateAssistantSharingRequestObject struct {
+	Body *UpdateAssistantSharingJSONRequestBody
+}
+
+type UpdateAssistantSharingResponseObject interface {
+	VisitUpdateAssistantSharingResponse(w http.ResponseWriter) error
+}
+
+type UpdateAssistantSharing200JSONResponse AssistantSharing
+
+func (response UpdateAssistantSharing200JSONResponse) VisitUpdateAssistantSharingResponse(w http.ResponseWriter) error {
 
 	var buf bytes.Buffer
 	if err := runtime.JSONMarshalWrite(&buf, response); err != nil {
@@ -51438,6 +51877,15 @@ type StrictServerInterface interface {
 	// ListAssistantModels Models the chat provider offers (permission assistant:manage)
 	// (POST /assistant/models)
 	ListAssistantModels(ctx context.Context, request ListAssistantModelsRequestObject) (ListAssistantModelsResponseObject, error)
+	// GetAssistantTenantProvider Whether the chat is set up for the tenant and its own provider (assistant:manage; the key is never returned)
+	// (GET /assistant/provider)
+	GetAssistantTenantProvider(ctx context.Context, request GetAssistantTenantProviderRequestObject) (GetAssistantTenantProviderResponseObject, error)
+	// UpdateAssistantTenantProvider Set the tenant's own provider (assistant:manage); an own key has precedence
+	// (PUT /assistant/provider)
+	UpdateAssistantTenantProvider(ctx context.Context, request UpdateAssistantTenantProviderRequestObject) (UpdateAssistantTenantProviderResponseObject, error)
+	// TestAssistantTenantProvider Ask the tenant's own provider for its models (assistant:manage)
+	// (POST /assistant/provider/test)
+	TestAssistantTenantProvider(ctx context.Context, request TestAssistantTenantProviderRequestObject) (TestAssistantTenantProviderResponseObject, error)
 	// GetAssistantRules Execution rules of the assistant (needs `assistant:manage`)
 	// (GET /assistant/rules)
 	GetAssistantRules(ctx context.Context, request GetAssistantRulesRequestObject) (GetAssistantRulesResponseObject, error)
@@ -51450,6 +51898,12 @@ type StrictServerInterface interface {
 	// UpdateAssistantSettings Change the settings of the assistant (needs `assistant:manage`)
 	// (PUT /assistant/settings)
 	UpdateAssistantSettings(ctx context.Context, request UpdateAssistantSettingsRequestObject) (UpdateAssistantSettingsResponseObject, error)
+	// GetAssistantSharing The operator's provider connection shared with tenants, limits and usage (platform, settings:manage)
+	// (GET /assistant/sharing)
+	GetAssistantSharing(ctx context.Context, request GetAssistantSharingRequestObject) (GetAssistantSharingResponseObject, error)
+	// UpdateAssistantSharing Change prices, defaults for new tenants and per tenant sharing and limits (platform, settings:manage)
+	// (PUT /assistant/sharing)
+	UpdateAssistantSharing(ctx context.Context, request UpdateAssistantSharingRequestObject) (UpdateAssistantSharingResponseObject, error)
 	// GetAssistantStatus Whether the assistant is switched on and the chat is set up
 	// (GET /assistant/status)
 	GetAssistantStatus(ctx context.Context, request GetAssistantStatusRequestObject) (GetAssistantStatusResponseObject, error)
@@ -54022,6 +54476,95 @@ func (sh *strictHandler) ListAssistantModels(w http.ResponseWriter, r *http.Requ
 	}
 }
 
+// GetAssistantTenantProvider operation middleware
+func (sh *strictHandler) GetAssistantTenantProvider(w http.ResponseWriter, r *http.Request) {
+	var request GetAssistantTenantProviderRequestObject
+
+	handler := func(ctx context.Context, w http.ResponseWriter, r *http.Request, request any) (any, error) {
+		return sh.ssi.GetAssistantTenantProvider(ctx, request.(GetAssistantTenantProviderRequestObject))
+	}
+	for _, middleware := range sh.middlewares {
+		handler = middleware(handler, "GetAssistantTenantProvider")
+	}
+
+	response, err := handler(r.Context(), w, r, request)
+
+	if err != nil {
+		sh.options.ResponseErrorHandlerFunc(w, r, err)
+	} else if validResponse, ok := response.(GetAssistantTenantProviderResponseObject); ok {
+		if err := validResponse.VisitGetAssistantTenantProviderResponse(w); err != nil {
+			sh.options.ResponseErrorHandlerFunc(w, r, err)
+		}
+	} else if response != nil {
+		sh.options.ResponseErrorHandlerFunc(w, r, fmt.Errorf("unexpected response type: %T", response))
+	}
+}
+
+// UpdateAssistantTenantProvider operation middleware
+func (sh *strictHandler) UpdateAssistantTenantProvider(w http.ResponseWriter, r *http.Request) {
+	var request UpdateAssistantTenantProviderRequestObject
+
+	var body UpdateAssistantTenantProviderJSONRequestBody
+	if err := runtime.BindJSONBody(r, &body); err != nil {
+		sh.options.RequestErrorHandlerFunc(w, r, fmt.Errorf("can't decode JSON body: %w", err))
+		return
+	}
+	request.Body = &body
+
+	handler := func(ctx context.Context, w http.ResponseWriter, r *http.Request, request any) (any, error) {
+		return sh.ssi.UpdateAssistantTenantProvider(ctx, request.(UpdateAssistantTenantProviderRequestObject))
+	}
+	for _, middleware := range sh.middlewares {
+		handler = middleware(handler, "UpdateAssistantTenantProvider")
+	}
+
+	response, err := handler(r.Context(), w, r, request)
+
+	if err != nil {
+		sh.options.ResponseErrorHandlerFunc(w, r, err)
+	} else if validResponse, ok := response.(UpdateAssistantTenantProviderResponseObject); ok {
+		if err := validResponse.VisitUpdateAssistantTenantProviderResponse(w); err != nil {
+			sh.options.ResponseErrorHandlerFunc(w, r, err)
+		}
+	} else if response != nil {
+		sh.options.ResponseErrorHandlerFunc(w, r, fmt.Errorf("unexpected response type: %T", response))
+	}
+}
+
+// TestAssistantTenantProvider operation middleware
+func (sh *strictHandler) TestAssistantTenantProvider(w http.ResponseWriter, r *http.Request) {
+	var request TestAssistantTenantProviderRequestObject
+
+	var body TestAssistantTenantProviderJSONRequestBody
+	if err := runtime.BindJSONBody(r, &body); err != nil {
+		if !errors.Is(err, io.EOF) {
+			sh.options.RequestErrorHandlerFunc(w, r, fmt.Errorf("can't decode JSON body: %w", err))
+			return
+		}
+	} else {
+		request.Body = &body
+	}
+
+	handler := func(ctx context.Context, w http.ResponseWriter, r *http.Request, request any) (any, error) {
+		return sh.ssi.TestAssistantTenantProvider(ctx, request.(TestAssistantTenantProviderRequestObject))
+	}
+	for _, middleware := range sh.middlewares {
+		handler = middleware(handler, "TestAssistantTenantProvider")
+	}
+
+	response, err := handler(r.Context(), w, r, request)
+
+	if err != nil {
+		sh.options.ResponseErrorHandlerFunc(w, r, err)
+	} else if validResponse, ok := response.(TestAssistantTenantProviderResponseObject); ok {
+		if err := validResponse.VisitTestAssistantTenantProviderResponse(w); err != nil {
+			sh.options.ResponseErrorHandlerFunc(w, r, err)
+		}
+	} else if response != nil {
+		sh.options.ResponseErrorHandlerFunc(w, r, fmt.Errorf("unexpected response type: %T", response))
+	}
+}
+
 // GetAssistantRules operation middleware
 func (sh *strictHandler) GetAssistantRules(w http.ResponseWriter, r *http.Request) {
 	var request GetAssistantRulesRequestObject
@@ -54125,6 +54668,61 @@ func (sh *strictHandler) UpdateAssistantSettings(w http.ResponseWriter, r *http.
 		sh.options.ResponseErrorHandlerFunc(w, r, err)
 	} else if validResponse, ok := response.(UpdateAssistantSettingsResponseObject); ok {
 		if err := validResponse.VisitUpdateAssistantSettingsResponse(w); err != nil {
+			sh.options.ResponseErrorHandlerFunc(w, r, err)
+		}
+	} else if response != nil {
+		sh.options.ResponseErrorHandlerFunc(w, r, fmt.Errorf("unexpected response type: %T", response))
+	}
+}
+
+// GetAssistantSharing operation middleware
+func (sh *strictHandler) GetAssistantSharing(w http.ResponseWriter, r *http.Request) {
+	var request GetAssistantSharingRequestObject
+
+	handler := func(ctx context.Context, w http.ResponseWriter, r *http.Request, request any) (any, error) {
+		return sh.ssi.GetAssistantSharing(ctx, request.(GetAssistantSharingRequestObject))
+	}
+	for _, middleware := range sh.middlewares {
+		handler = middleware(handler, "GetAssistantSharing")
+	}
+
+	response, err := handler(r.Context(), w, r, request)
+
+	if err != nil {
+		sh.options.ResponseErrorHandlerFunc(w, r, err)
+	} else if validResponse, ok := response.(GetAssistantSharingResponseObject); ok {
+		if err := validResponse.VisitGetAssistantSharingResponse(w); err != nil {
+			sh.options.ResponseErrorHandlerFunc(w, r, err)
+		}
+	} else if response != nil {
+		sh.options.ResponseErrorHandlerFunc(w, r, fmt.Errorf("unexpected response type: %T", response))
+	}
+}
+
+// UpdateAssistantSharing operation middleware
+func (sh *strictHandler) UpdateAssistantSharing(w http.ResponseWriter, r *http.Request) {
+	var request UpdateAssistantSharingRequestObject
+
+	var body UpdateAssistantSharingJSONRequestBody
+	if err := runtime.BindJSONBody(r, &body); err != nil {
+		sh.options.RequestErrorHandlerFunc(w, r, fmt.Errorf("can't decode JSON body: %w", err))
+		return
+	}
+	request.Body = &body
+
+	handler := func(ctx context.Context, w http.ResponseWriter, r *http.Request, request any) (any, error) {
+		return sh.ssi.UpdateAssistantSharing(ctx, request.(UpdateAssistantSharingRequestObject))
+	}
+	for _, middleware := range sh.middlewares {
+		handler = middleware(handler, "UpdateAssistantSharing")
+	}
+
+	response, err := handler(r.Context(), w, r, request)
+
+	if err != nil {
+		sh.options.ResponseErrorHandlerFunc(w, r, err)
+	} else if validResponse, ok := response.(UpdateAssistantSharingResponseObject); ok {
+		if err := validResponse.VisitUpdateAssistantSharingResponse(w); err != nil {
 			sh.options.ResponseErrorHandlerFunc(w, r, err)
 		}
 	} else if response != nil {

@@ -3572,6 +3572,87 @@ paths:
             application/json:
               schema:
                 $ref: "#/components/schemas/AssistantSettings"
+  /assistant/sharing:
+    get:
+      operationId: getAssistantSharing
+      tags: [assistant]
+      summary: The operator's provider connection shared with tenants, limits and usage (platform, settings:manage)
+      responses:
+        "200":
+          description: Sharing
+          content:
+            application/json:
+              schema:
+                $ref: "#/components/schemas/AssistantSharing"
+    put:
+      operationId: updateAssistantSharing
+      tags: [assistant]
+      summary: Change prices, defaults for new tenants and per tenant sharing and limits (platform, settings:manage)
+      requestBody:
+        required: true
+        content:
+          application/json:
+            schema:
+              $ref: "#/components/schemas/AssistantSharingUpdate"
+      responses:
+        "200":
+          description: Sharing
+          content:
+            application/json:
+              schema:
+                $ref: "#/components/schemas/AssistantSharing"
+  /assistant/provider:
+    get:
+      operationId: getAssistantTenantProvider
+      tags: [assistant]
+      summary: Whether the chat is set up for the tenant and its own provider (assistant:manage; the key is never returned)
+      responses:
+        "200":
+          description: Provider
+          content:
+            application/json:
+              schema:
+                $ref: "#/components/schemas/AssistantTenantProvider"
+    put:
+      operationId: updateAssistantTenantProvider
+      tags: [assistant]
+      summary: Set the tenant's own provider (assistant:manage); an own key has precedence
+      requestBody:
+        required: true
+        content:
+          application/json:
+            schema:
+              $ref: "#/components/schemas/AssistantOwnProviderUpdate"
+      responses:
+        "200":
+          description: Provider
+          content:
+            application/json:
+              schema:
+                $ref: "#/components/schemas/AssistantTenantProvider"
+  /assistant/provider/test:
+    post:
+      operationId: testAssistantTenantProvider
+      tags: [assistant]
+      summary: Ask the tenant's own provider for its models (assistant:manage)
+      description: Without `apiKey` the stored key of the tenant is used.
+      requestBody:
+        content:
+          application/json:
+            schema:
+              type: object
+              properties:
+                providerUrl:
+                  type: string
+                apiKey:
+                  type: string
+      responses:
+        "200":
+          description: Result
+          content:
+            application/json:
+              schema:
+                $ref: "#/components/schemas/AssistantProviderTestResult"
   /assistant/conversations:
     get:
       operationId: listConversations
@@ -13234,6 +13315,206 @@ components:
           format: date-time
         changedBy:
           type: string
+        paused:
+          type: boolean
+          description: |
+            The assistant pauses until `pausedUntil` (0.8.0): the tenant used up its monthly limit of the shared
+            provider connection.
+        pausedUntil:
+          type: string
+          format: date-time
+        vendor:
+          $ref: "#/components/schemas/AssistantVendor"
+    AssistantVendor:
+      type: object
+      description: |
+        The vendor's assistant in remote support (0.8.0), only in a vendor view: the support person's own assistant
+        (the vendor's provider through the shop), with the rights of the grant.
+      required: [name, customer, mode, expiresAt, available]
+      properties:
+        name:
+          type: string
+          description: The support person
+        customer:
+          type: string
+        mode:
+          type: string
+          enum: [read, write]
+        expiresAt:
+          type: string
+          format: date-time
+        available:
+          type: boolean
+          description: The shop gave the support person an assistant for this session
+        reason:
+          type: string
+          enum: [missing, invalid, expired, rejected]
+          description: "Why it is not available (missing: the shop has no provider or sent no token)"
+    AssistantSharing:
+      type: object
+      description: The operator's provider connection and which tenants share it (0.8.0, platform administrators)
+      required: [provider, month, daysLeft, totalCost, prices, defaults, tenants]
+      properties:
+        provider:
+          $ref: "#/components/schemas/AssistantSharingProvider"
+        month:
+          type: string
+          description: Accounting month (UTC), YYYY-MM
+        daysLeft:
+          type: integer
+        totalCost:
+          type: number
+          format: double
+          description: Estimated cost of the shared connection this month in euros (all tenants)
+        prices:
+          $ref: "#/components/schemas/AssistantPrices"
+        defaults:
+          $ref: "#/components/schemas/AssistantShareDefaults"
+        tenants:
+          type: array
+          items:
+            $ref: "#/components/schemas/AssistantSharingTenant"
+    AssistantSharingProvider:
+      type: object
+      required: [providerUrl, model, apiKeySet]
+      properties:
+        providerUrl:
+          type: string
+        model:
+          type: string
+        apiKeySet:
+          type: boolean
+        apiKeyHint:
+          type: string
+          description: The last four characters of the key ("…3f9a")
+    AssistantPrices:
+      type: object
+      description: Prices for the cost estimate in euros per 1000 tokens
+      required: [inputPer1k, outputPer1k]
+      properties:
+        inputPer1k:
+          type: number
+          format: double
+          minimum: 0
+        outputPer1k:
+          type: number
+          format: double
+          minimum: 0
+    AssistantShareDefaults:
+      type: object
+      description: What new tenants get
+      required: [share, limit]
+      properties:
+        share:
+          type: boolean
+        limit:
+          type: number
+          format: double
+          minimum: 0
+          description: Monthly limit in euros (0 = none)
+    AssistantSharingTenant:
+      type: object
+      required: [id, name, operator, provider, sub, ownKey, share, limit, used, paused]
+      properties:
+        id:
+          type: string
+        name:
+          type: string
+        operator:
+          type: boolean
+          description: The operator's own tenant (always uses the connection, without a limit)
+        provider:
+          type: boolean
+        sub:
+          type: boolean
+          description: A sub-tenant of a provider
+        ownKey:
+          type: boolean
+          description: The tenant stored its own key (it has precedence)
+        share:
+          type: boolean
+        limit:
+          type: number
+          format: double
+          description: Monthly limit in euros (0 = none)
+        used:
+          type: number
+          format: double
+          description: Estimated cost of the shared connection this month in euros
+        paused:
+          type: boolean
+    AssistantSharingUpdate:
+      type: object
+      properties:
+        prices:
+          $ref: "#/components/schemas/AssistantPrices"
+        defaults:
+          $ref: "#/components/schemas/AssistantShareDefaults"
+        tenants:
+          type: array
+          items:
+            type: object
+            required: [id, share, limit]
+            properties:
+              id:
+                type: string
+              share:
+                type: boolean
+              limit:
+                type: number
+                format: double
+                minimum: 0
+    AssistantTenantProvider:
+      type: object
+      description: The assistant's connection as a tenant sees it (0.8.0)
+      required: [configured, paused, own]
+      properties:
+        configured:
+          type: boolean
+          description: The built-in chat is set up for the tenant
+        paused:
+          type: boolean
+        pausedUntil:
+          type: string
+          format: date-time
+        own:
+          $ref: "#/components/schemas/AssistantOwnProvider"
+    AssistantOwnProvider:
+      type: object
+      required: [providerUrl, model, apiKeySet]
+      properties:
+        providerUrl:
+          type: string
+        model:
+          type: string
+        apiKeySet:
+          type: boolean
+    AssistantOwnProviderUpdate:
+      type: object
+      properties:
+        providerUrl:
+          type: string
+          maxLength: 500
+        model:
+          type: string
+          maxLength: 200
+        apiKey:
+          type: string
+          description: Write-only; omitted or empty keeps the stored key
+        clearApiKey:
+          type: boolean
+    AssistantProviderTestResult:
+      type: object
+      required: [ok, models, checkedAt]
+      properties:
+        ok:
+          type: boolean
+        models:
+          type: integer
+          description: Number of models the provider lists
+        checkedAt:
+          type: string
+          format: date-time
     LevelMode:
       type: string
       enum: [approval, four_eyes]

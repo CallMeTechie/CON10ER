@@ -656,8 +656,13 @@ func (r *Relay) handleConnect(w http.ResponseWriter, req *http.Request) {
 		r.fail(w, http.StatusServiceUnavailable, "Gerade ist kein Platz für eine weitere Sitzung frei.", "No room for another session right now.")
 		return
 	}
+	// The assist token (0.8.0, optional) goes to the installation unchanged: it verifies it itself.
+	assist := req.PostForm.Get(supportlink.FormAssist)
+	if len(assist) > supportlink.MaxTokenSize {
+		assist = ""
+	}
 	reply, err := r.ask(g, supportlink.Message{Type: supportlink.MsgVendorConnect, Token: req.PostForm.Get("token"),
-		Origin: r.publicURL(host, ""), IP: ip})
+		Assist: assist, Origin: r.publicURL(host, ""), IP: ip})
 	if err != nil || reply.Type != supportlink.MsgVendorAccept || reply.Session == "" {
 		r.releaseHost(host)
 		r.mu.Lock()

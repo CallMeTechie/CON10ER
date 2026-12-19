@@ -8,8 +8,8 @@ import (
 	"fmt"
 	"maps"
 	"slices"
-	"strconv"
 	"strings"
+	"time"
 	"unicode/utf8"
 
 	"github.com/callmetechie/con10er/internal/api"
@@ -162,6 +162,9 @@ type providerConn struct {
 	BaseURL, APIKey, Model string
 	// Source is providerTenant or providerOperator ("" = none).
 	Source string
+	// Paused: the tenant used up its monthly limit of the operator's key
+	// (0.8.0); the assistant pauses until the end of the month.
+	Paused bool
 }
 
 func (c providerConn) configured() bool { return c.APIKey != "" && c.Model != "" }
@@ -202,12 +205,9 @@ func (h *handlers) resolveProvider(ctx context.Context) (providerConn, error) {
 		}
 		return c, nil
 	}
-	if v, ok, err := h.tenantSetting(ctx, settingAssistantShareOperator); err != nil {
-		return providerConn{}, err
-	} else if ok {
-		if shared, _ := strconv.ParseBool(v); !shared {
-			return providerConn{}, nil
-		}
+	tenant := settingsTenant(ctx)
+	if shared, _ := h.tenantShare(ctx, tenant); !shared {
+		return providerConn{}, nil
 	}
 	key, err := h.providerKey(store.Unscoped(ctx))
 	if err != nil {
@@ -219,6 +219,9 @@ func (h *handlers) resolveProvider(ctx context.Context) (providerConn, error) {
 	cfg, err := h.assistantConfig(ctx)
 	if err != nil {
 		return providerConn{}, err
+	}
+	if h.sharePaused(ctx, tenant, time.Now()) {
+		return providerConn{Model: cfg.Model, Source: providerOperator, Paused: true}, nil
 	}
 	return providerConn{BaseURL: cfg.ProviderURL, APIKey: key, Model: cfg.Model, Source: providerOperator}, nil
 }
@@ -239,9 +242,15 @@ func (h *handlers) openSealed(v, aad string) (string, error) {
 	return string(b), nil
 }
 
-// backendFor returns the built-in backend for a provider connection.
-func (h *handlers) backendFor(c providerConn) modelBackend {
-	return &assistant.Client{BaseURL: c.BaseURL, APIKey: c.APIKey, Model: c.Model, HTTP: h.providerClient()}
+// backendFor returns the built-in backend for a provider connection of
+// tenant; it counts the tokens of every request (0.8.0).
+func (h *handlers) backendFor(c providerConn, tenant string) modelBackend {
+	source := store.UsageSourceOperator
+	if c.Source == providerTenant {
+		source = store.UsageSourceTenant
+	}
+	return &meteredBackend{h: h, tenant: tenant, source: source,
+		inner: &assistant.Client{BaseURL: c.BaseURL, APIKey: c.APIKey, Model: c.Model, HTTP: h.providerClient()}}
 }
 
 // ---- page context ----

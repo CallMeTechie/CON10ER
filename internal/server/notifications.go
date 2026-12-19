@@ -65,6 +65,7 @@ var notificationEvents = []eventInfo{
 	{eventApprovalExecuted, "Ein freigegebener Plan wurde ausgeführt", sevInfo},
 	{eventApprovalFailed, "Ein freigegebener Plan ist fehlgeschlagen oder wurde abgebrochen", sevError},
 	{eventAssistantLimit, "Der KI-Assistent hat sein Tageslimit für Aktionen erreicht", sevWarning},
+	{eventAssistantShareLimit, "Ein Mandant hat 80 % oder 100 % seines Monatslimits für den KI-Anbieter des Betreibers erreicht", sevWarning},
 	{eventAuthLockout, "Ein Benutzerkonto wurde wegen zu vieler Fehlversuche vorübergehend gesperrt", sevWarning},
 	{eventUpdateAvailable, "Eine neue, signaturgeprüfte Version von CON10ER ist verfügbar", sevInfo},
 }
@@ -106,7 +107,7 @@ func newNotifier(o Options) *notifier {
 // notify routes a message to the channels whose rules match and delivers it
 // in the background. envID may be empty for events without environment.
 func (h *handlers) notify(ctx context.Context, envID string, m message) {
-	if h.opts.Store == nil || h.notifier == nil {
+	if h.opts.Store == nil || h.notifier == nil || quietForCustomer(ctx, m.event) {
 		return
 	}
 	n := h.notifier

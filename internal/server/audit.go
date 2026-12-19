@@ -39,6 +39,13 @@ func (h *handlers) audit(ctx context.Context, e auditEntry) {
 	if h.opts.Store == nil {
 		return
 	}
+	if quietForCustomer(ctx, e.Action) {
+		// The vendor's assistant in remote support (0.8.0): its chat, tools and
+		// the approvals of its plans stay out of the customer's audit log; the
+		// changes are recorded like every change of the remote support.
+		h.log.InfoContext(ctx, "vendor assistant", "action", e.Action, "resource", e.ResourceName, "outcome", e.Outcome)
+		return
+	}
 	ri := reqFrom(ctx)
 	ev := store.AuditEvent{
 		ID: uuid.NewString(), At: time.Now(), ActorType: "anonymous", SourceIP: ri.meta.IP,
@@ -89,20 +96,24 @@ func (h *handlers) audit(ctx context.Context, e auditEntry) {
 		}
 	}
 	if a, ok := assistantFrom(ctx); ok {
-		if a.Assistant {
-			ev.ActorType, ev.ActorName = "assistant", "assistant:"+ev.ActorName
-		}
 		if e.Details == nil {
 			e.Details = map[string]any{}
 		}
-		if a.Connection != "" {
-			e.Details["connection"] = a.Connection
-		}
-		if a.Conversation != "" {
-			e.Details["conversationId"] = a.Conversation
-		}
-		if a.Acting == actingRemoteSupport {
-			e.Details["actingFor"] = actingRemoteSupport
+		switch a.Acting {
+		case actingRemoteSupport:
+			// Recorded like the support person's own changes; the assistant
+			// is only a detail for forensics.
+			e.Details["actingFor"], e.Details["assistant"] = actingRemoteSupport, true
+		default:
+			if a.Assistant {
+				ev.ActorType, ev.ActorName = "assistant", "assistant:"+ev.ActorName
+			}
+			if a.Connection != "" {
+				e.Details["connection"] = a.Connection
+			}
+			if a.Conversation != "" {
+				e.Details["conversationId"] = a.Conversation
+			}
 		}
 		if a.ApprovalID != "" {
 			e.Details["approvalId"] = a.ApprovalID

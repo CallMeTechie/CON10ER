@@ -6255,10 +6255,28 @@
   ]
  },
  {
+  "id": "getAssistantSharing",
+  "method": "GET",
+  "path": "/assistant/sharing",
+  "summary": "The operator's provider connection shared with tenants, limits and usage (platform, settings:manage)",
+  "tags": [
+   "assistant"
+  ]
+ },
+ {
   "id": "getAssistantStatus",
   "method": "GET",
   "path": "/assistant/status",
   "summary": "Whether the assistant is switched on and the chat is set up",
+  "tags": [
+   "assistant"
+  ]
+ },
+ {
+  "id": "getAssistantTenantProvider",
+  "method": "GET",
+  "path": "/assistant/provider",
+  "summary": "Whether the chat is set up for the tenant and its own provider (assistant:manage; the key is never returned)",
   "tags": [
    "assistant"
   ]
@@ -13829,6 +13847,26 @@
   ]
  },
  {
+  "id": "testAssistantTenantProvider",
+  "method": "POST",
+  "path": "/assistant/provider/test",
+  "summary": "Ask the tenant's own provider for its models (assistant:manage)",
+  "tags": [
+   "assistant"
+  ],
+  "body": {
+   "properties": {
+    "apiKey": {
+     "type": "string"
+    },
+    "providerUrl": {
+     "type": "string"
+    }
+   },
+   "type": "object"
+  }
+ },
+ {
   "id": "testBackupRepository",
   "method": "POST",
   "path": "/backup-repositories/{repositoryId}/test",
@@ -14823,6 +14861,114 @@
      "type": "string"
     },
     "providerUrl": {
+     "type": "string"
+    }
+   },
+   "type": "object"
+  },
+  "bodyRequired": true
+ },
+ {
+  "id": "updateAssistantSharing",
+  "method": "PUT",
+  "path": "/assistant/sharing",
+  "summary": "Change prices, defaults for new tenants and per tenant sharing and limits (platform, settings:manage)",
+  "tags": [
+   "assistant"
+  ],
+  "body": {
+   "properties": {
+    "defaults": {
+     "description": "What new tenants get",
+     "properties": {
+      "limit": {
+       "description": "Monthly limit in euros (0 = none)",
+       "format": "double",
+       "minimum": 0,
+       "type": "number"
+      },
+      "share": {
+       "type": "boolean"
+      }
+     },
+     "required": [
+      "share",
+      "limit"
+     ],
+     "type": "object"
+    },
+    "prices": {
+     "description": "Prices for the cost estimate in euros per 1000 tokens",
+     "properties": {
+      "inputPer1k": {
+       "format": "double",
+       "minimum": 0,
+       "type": "number"
+      },
+      "outputPer1k": {
+       "format": "double",
+       "minimum": 0,
+       "type": "number"
+      }
+     },
+     "required": [
+      "inputPer1k",
+      "outputPer1k"
+     ],
+     "type": "object"
+    },
+    "tenants": {
+     "items": {
+      "properties": {
+       "id": {
+        "type": "string"
+       },
+       "limit": {
+        "format": "double",
+        "minimum": 0,
+        "type": "number"
+       },
+       "share": {
+        "type": "boolean"
+       }
+      },
+      "required": [
+       "id",
+       "share",
+       "limit"
+      ],
+      "type": "object"
+     },
+     "type": "array"
+    }
+   },
+   "type": "object"
+  },
+  "bodyRequired": true
+ },
+ {
+  "id": "updateAssistantTenantProvider",
+  "method": "PUT",
+  "path": "/assistant/provider",
+  "summary": "Set the tenant's own provider (assistant:manage); an own key has precedence",
+  "tags": [
+   "assistant"
+  ],
+  "body": {
+   "properties": {
+    "apiKey": {
+     "description": "Write-only; omitted or empty keeps the stored key",
+     "type": "string"
+    },
+    "clearApiKey": {
+     "type": "boolean"
+    },
+    "model": {
+     "maxLength": 200,
+     "type": "string"
+    },
+    "providerUrl": {
+     "maxLength": 500,
      "type": "string"
     }
    },

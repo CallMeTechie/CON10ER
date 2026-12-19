@@ -115,6 +115,9 @@ type planInput struct {
 	title, reason              string
 	connection, conversationID string
 	steps                      []stepInput
+	// suggestion receives the plan instead of storing it: the vendor's
+	// assistant in a remote support with "Nur ansehen" (0.8.0).
+	suggestion *planSuggestion
 }
 
 func levelRank(c string) int {
@@ -263,6 +266,7 @@ func (h *handlers) proposePlan(ctx context.Context, p *principal, in planInput) 
 			steps = append(steps, st)
 		}
 	}
+	vendor := vendorView(p)
 	if kind == "assistant" {
 		rules, err := h.assistantRules(ctx)
 		if err != nil {
@@ -279,7 +283,7 @@ func (h *handlers) proposePlan(ctx context.Context, p *principal, in planInput) 
 		if err != nil {
 			return api.ApprovalRequest{}, err
 		}
-		if need := planActions(steps); used+need > rules.DailyLimit {
+		if need := planActions(steps); vendor == nil && used+need > rules.DailyLimit {
 			h.audit(ctx, auditEntry{Action: "approval.request", ResourceType: "approval", ResourceName: title, Outcome: outcomeDenied,
 				Details: map[string]any{"reason": "daily_limit", "used": used, "limit": rules.DailyLimit, "need": need}})
 			h.limitReached(ctx, used, rules.DailyLimit, "Neuer Plan abgelehnt: "+title)
@@ -288,6 +292,10 @@ func (h *handlers) proposePlan(ctx context.Context, p *principal, in planInput) 
 	}
 	renumber(steps)
 	resolveRefMarks(steps)
+	if in.suggestion != nil {
+		*in.suggestion = h.suggestionOf(title, strings.TrimSpace(in.reason), steps)
+		return api.ApprovalRequest{}, nil
+	}
 	level, envs := planLevel(steps)
 	required := 1
 	conn := in.connection
@@ -295,6 +303,11 @@ func (h *handlers) proposePlan(ctx context.Context, p *principal, in planInput) 
 		conn = connAPI
 	}
 	fourEyes, rule := h.planFourEyes(ctx, kind, level, cfg, steps)
+	if vendor != nil {
+		// The support person decides the plans of their assistant; four eyes
+		// are for the customer's own people (0.8.0).
+		fourEyes, rule = false, ""
+	}
 	expiry := time.Duration(cfg.ExpiryMinutes) * time.Minute
 	if fourEyes {
 		required = fourEyesRequired(kind, conn)
@@ -313,6 +326,16 @@ func (h *handlers) proposePlan(ctx context.Context, p *principal, in planInput) 
 		CreatedAt: now, ExpiresAt: now.Add(expiry), FourEyes: fourEyes, Rule: rule}
 	if p.Token != nil {
 		r.TokenID = p.Token.ID
+	}
+	if vendor != nil {
+		// The person of record is who granted the remote support; only the
+		// support person's view sees the request.
+		creator, err := h.grantCreator(ctx, *vendor)
+		if err != nil {
+			return api.ApprovalRequest{}, errStatus(http.StatusConflict, "remote_ended", "Die Freigabe des Fernsupports gilt nicht mehr")
+		}
+		r.RequestedByID, r.ViewSessionID, r.Required = creator, vendor.ID, 1
+		r.TenantID = vendor.WorkTenant()
 	}
 	if err := h.opts.Store.CreateApproval(ctx, r); err != nil {
 		return api.ApprovalRequest{}, err
@@ -409,6 +432,16 @@ func canDecide(ctx context.Context, p *principal, r store.ApprovalRequest, steps
 	switch {
 	case r.Status != store.ApprovalPending || !time.Now().Before(r.ExpiresAt):
 		return false, "not_pending"
+	case r.ViewSessionID != "":
+		// A plan of the vendor's assistant: its support person decides it,
+		// in their view with "Ändern erlauben" (0.8.0).
+		if v := vendorView(p); v == nil || v.ID != r.ViewSessionID || v.Mode != store.ViewModeWrite {
+			return false, "forbidden"
+		}
+		if slices.ContainsFunc(decisions, func(d store.ApprovalDecision) bool { return d.UserID == p.User.ID }) {
+			return false, "already_decided"
+		}
+		return true, ""
 	case p.User.Kind == store.UserKindService:
 		return false, "service_account"
 	case p.Token != nil:
@@ -435,8 +468,23 @@ func canManageApprovals(p *principal) bool {
 	return p.Grants.Has(auth.PermAssistantManage) || p.Grants.Has(auth.PermApprovalManage)
 }
 
-// visibleApproval reports whether p may see r.
+// ownsApproval reports whether p asked for r: the requester, or for a plan
+// of the vendor's assistant its support person (0.8.0).
+func ownsApproval(p *principal, r store.ApprovalRequest) bool {
+	if r.ViewSessionID != "" {
+		v := vendorView(p)
+		return v != nil && v.ID == r.ViewSessionID
+	}
+	return r.RequestedByID == p.User.ID
+}
+
+// visibleApproval reports whether p may see r. The plans of the vendor's
+// assistant are seen only in the support person's view (0.8.0).
 func visibleApproval(p *principal, r store.ApprovalRequest) bool {
+	if r.ViewSessionID != "" {
+		v := vendorView(p)
+		return v != nil && v.ID == r.ViewSessionID
+	}
 	return r.RequestedByID == p.User.ID || p.Grants.HasAnyEnv(auth.PermApprovalDecide) || canManageApprovals(p)
 }
 
@@ -531,7 +579,7 @@ func (h *handlers) toAPIApproval(ctx context.Context, p *principal, r store.Appr
 	if v := h.approvalVault(ctx, steps); len(v) > 0 {
 		out.Vault = &v
 	}
-	out.CanCancel = status == store.ApprovalPending && (r.RequestedByID == p.User.ID || canManageApprovals(p))
+	out.CanCancel = status == store.ApprovalPending && (ownsApproval(p, r) || canManageApprovals(p))
 	out.Actions = ptr(planActions(steps))
 	if r.ScheduleMode != "" {
 		out.ScheduleMode = ptr(api.ApprovalRequestScheduleMode(r.ScheduleMode))
@@ -683,7 +731,7 @@ func (h *handlers) GetApprovalSummary(ctx context.Context, _ api.GetApprovalSumm
 	out.Scheduled = ptr(n)
 	selfChat := h.selfApproveChat(ctx)
 	for _, r := range list {
-		if !time.Now().Before(r.ExpiresAt) {
+		if !time.Now().Before(r.ExpiresAt) || !visibleApproval(p, r) && r.ViewSessionID != "" {
 			continue
 		}
 		if r.RequestedByID == p.User.ID {
@@ -888,7 +936,7 @@ func (h *handlers) CancelApproval(ctx context.Context, req api.CancelApprovalReq
 	case store.ApprovalWaiting:
 		steps := decodePlan(r)
 		w := waitingStep(steps)
-		if r.RequestedByID != p.User.ID && !canManageApprovals(p) && (w < 0 || !canCompleteHuman(ctx, p, r, steps[w])) {
+		if !ownsApproval(p, r) && !canManageApprovals(p) && (w < 0 || !canCompleteHuman(ctx, p, r, steps[w])) {
 			return nil, errForbidden
 		}
 		for j := range steps {
@@ -911,7 +959,7 @@ func (h *handlers) CancelApproval(ctx context.Context, req api.CancelApprovalReq
 			return nil, decideErrors["not_pending"]
 		}
 	default:
-		if r.RequestedByID != p.User.ID && !canManageApprovals(p) {
+		if !ownsApproval(p, r) && !canManageApprovals(p) {
 			return nil, errForbidden
 		}
 		ok, err := h.opts.Store.TransitionApproval(ctx, r.ID, store.ApprovalPending, store.ApprovalCancelled, time.Now().UTC(),
@@ -941,6 +989,9 @@ func (h *handlers) CancelApproval(ctx context.Context, req api.CancelApprovalReq
 // with the permissions they hold now – limited by the token they used, or
 // for the chat by the assistant role.
 func (h *handlers) requesterPrincipal(ctx context.Context, r store.ApprovalRequest) (*principal, error) {
+	if r.ViewSessionID != "" {
+		return h.vendorPlanPrincipal(ctx, r)
+	}
 	u, err := h.opts.Store.GetUser(store.Unscoped(ctx), r.RequestedByID)
 	if err != nil {
 		return nil, errStatus(http.StatusConflict, "requester_invalid", "Antragsteller nicht gefunden")
@@ -999,6 +1050,12 @@ func (h *handlers) executePlan(id string, scheduled bool) {
 	}
 	// The plan runs in the tenant it was requested in (M35).
 	ctx = store.WithTenant(ctx, r.TenantID)
+	acting := actingUser
+	if r.ViewSessionID != "" {
+		// A plan of the vendor's assistant: nothing about it reaches the
+		// customer's people but the changes themselves (0.8.0).
+		ctx, acting = withVendorPlan(ctx), actingRemoteSupport
+	}
 	steps := decodePlan(r)
 	decisions, _ := h.opts.Store.ListApprovalDecisions(ctx, r.ID)
 	save := func() {
@@ -1036,13 +1093,18 @@ func (h *handlers) executePlan(id string, scheduled bool) {
 	}
 	pctx := context.WithValue(ctx, ctxPrincipal, p)
 	pctx = withAssistant(pctx, assistantCtx{Assistant: r.ActorKind == "assistant", Connection: r.Connection,
-		Conversation: r.ConversationID, ApprovalID: r.ID, Approvers: approverNames(decisions), Scheduled: scheduled, FourEyes: r.FourEyes})
+		Conversation: r.ConversationID, ApprovalID: r.ID, Approvers: approverNames(decisions), Scheduled: scheduled, FourEyes: r.FourEyes,
+		Acting: acting})
 	for i := range steps {
 		if steps[i].Status == stepSucceeded {
 			continue // done before the plan waited for a person
 		}
 		if r.ActorKind == "assistant" && !h.assistantEnabled(ctx) {
 			fail(i, "Abgebrochen: Der KI-Assistent wurde per Not-Aus abgeschaltet")
+			return
+		}
+		if r.ViewSessionID != "" && !h.vendorViewOpen(ctx, r.ViewSessionID) {
+			fail(i, "Abgebrochen: Die Fernsupport-Sitzung wurde beendet")
 			return
 		}
 		if steps[i].Tool == toolHumanStep {

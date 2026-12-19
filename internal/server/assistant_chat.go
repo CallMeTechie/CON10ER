@@ -57,6 +57,12 @@ func toAPIConversation(c store.Conversation) api.Conversation {
 }
 
 func (h *handlers) ListConversations(ctx context.Context, _ api.ListConversationsRequestObject) (api.ListConversationsResponseObject, error) {
+	if _, vl, ok := h.vendorChat(ctx); ok {
+		if vl == nil {
+			return nil, errVendorGone
+		}
+		return api.ListConversations200JSONResponse(vl.chats.list()), nil
+	}
 	p, err := chatUser(ctx)
 	if err != nil {
 		return nil, err
@@ -73,16 +79,26 @@ func (h *handlers) ListConversations(ctx context.Context, _ api.ListConversation
 }
 
 func (h *handlers) CreateConversation(ctx context.Context, req api.CreateConversationRequestObject) (api.CreateConversationResponseObject, error) {
-	p, err := chatUser(ctx)
-	if err != nil {
-		return nil, err
-	}
 	title := ""
 	if req.Body != nil && req.Body.Title != nil {
 		title = strings.TrimSpace(*req.Body.Title)
 	}
 	if title == "" {
 		title = defaultConversationTitle
+	}
+	if _, vl, ok := h.vendorChat(ctx); ok {
+		if vl == nil {
+			return nil, errVendorGone
+		}
+		c, err := vl.chats.create(title)
+		if err != nil {
+			return nil, err
+		}
+		return api.CreateConversation201JSONResponse(toAPIConversation(c)), nil
+	}
+	p, err := chatUser(ctx)
+	if err != nil {
+		return nil, err
 	}
 	now := time.Now().UTC()
 	c := store.Conversation{ID: uuid.NewString(), UserID: p.User.ID, Title: truncRunes(title, 120), CreatedAt: now, UpdatedAt: now}
@@ -93,6 +109,17 @@ func (h *handlers) CreateConversation(ctx context.Context, req api.CreateConvers
 }
 
 func (h *handlers) GetConversation(ctx context.Context, req api.GetConversationRequestObject) (api.GetConversationResponseObject, error) {
+	if _, vl, ok := h.vendorChat(ctx); ok {
+		if vl == nil {
+			return nil, errVendorGone
+		}
+		c, msgs, busy, err := vl.chats.get(req.ConversationId)
+		if err != nil {
+			return nil, err
+		}
+		return api.GetConversation200JSONResponse{Id: c.ID, Title: c.Title, CreatedAt: c.CreatedAt, UpdatedAt: c.UpdatedAt,
+			Busy: busy, Messages: toAPIChatMessages(msgs, nil)}, nil
+	}
 	p, err := chatUser(ctx)
 	if err != nil {
 		return nil, err
@@ -113,6 +140,15 @@ func (h *handlers) GetConversation(ctx context.Context, req api.GetConversationR
 }
 
 func (h *handlers) DeleteConversation(ctx context.Context, req api.DeleteConversationRequestObject) (api.DeleteConversationResponseObject, error) {
+	if _, vl, ok := h.vendorChat(ctx); ok {
+		if vl == nil {
+			return nil, errVendorGone
+		}
+		if err := vl.chats.remove(req.ConversationId); err != nil {
+			return nil, err
+		}
+		return api.DeleteConversation204Response{}, nil
+	}
 	p, err := chatUser(ctx)
 	if err != nil {
 		return nil, err
@@ -153,6 +189,9 @@ Heute ist ` + time.Now().UTC().Format("2006-01-02") + `.`
 // and read tools until the model answers (at most maxChatRounds calls).
 // Returns the messages added by this turn.
 func (h *handlers) SendChatMessage(ctx context.Context, req api.SendChatMessageRequestObject) (api.SendChatMessageResponseObject, error) {
+	if vp, vl, ok := h.vendorChat(ctx); ok {
+		return h.sendVendorChat(ctx, vp, vl, req)
+	}
 	p, err := chatUser(ctx)
 	if err != nil {
 		return nil, err
@@ -178,6 +217,9 @@ func (h *handlers) SendChatMessage(ctx context.Context, req api.SendChatMessageR
 	conn, err := h.resolveProvider(ctx)
 	if err != nil {
 		return nil, err
+	}
+	if conn.Paused {
+		return nil, errAssistantPaused
 	}
 	if !conn.configured() {
 		return nil, errAssistantNotConfigured
@@ -235,7 +277,7 @@ func (h *handlers) SendChatMessage(ctx context.Context, req api.SendChatMessageR
 	if err := addWith("user", assistant.TextBlock(text), ctxJSON); err != nil {
 		return nil, err
 	}
-	rounds, err := h.chatRounds(actx, ts, h.backendFor(conn), chatSystemPrompt(p.User.Username)+contextPrompt(pageCtx), &msgs, add, c)
+	rounds, err := h.chatRounds(actx, ts, h.backendFor(conn, settingsTenant(ctx)), chatSystemPrompt(p.User.Username)+contextPrompt(pageCtx), &msgs, add, c)
 	if err != nil {
 		return nil, err
 	}
@@ -281,6 +323,12 @@ func (h *handlers) chatRounds(actx context.Context, ts *toolSession, backend mod
 		}
 		resp, err := backend.Create(actx, system, mergeRoles(*msgs), tools)
 		if err != nil {
+			if isVendorTurnError(err) {
+				return rounds, err
+			}
+			if errors.Is(err, errAssistantPaused) {
+				return rounds, err
+			}
 			entry := auditEntry{Action: "assistant.chat", ResourceType: "conversation", ResourceID: c.ID, ResourceName: c.Title,
 				Outcome: outcomeFailure, Details: map[string]any{"error": h.redact(ctx, err.Error()), "rounds": rounds}}
 			h.audit(actx, entry)
@@ -454,6 +502,10 @@ func truncRunes(s string, n int) string {
 // caller (its audit events, actor `assistant:<username>`). No audit:read
 // is needed: people only see the assistant's work on their own behalf.
 func (h *handlers) ListAssistantActivity(ctx context.Context, req api.ListAssistantActivityRequestObject) (api.ListAssistantActivityResponseObject, error) {
+	if _, _, ok := h.vendorChat(ctx); ok {
+		// The support person's assistant leaves no audit events of its own.
+		return api.ListAssistantActivity200JSONResponse{}, nil
+	}
 	p, err := require(ctx, auth.PermAssistantUse)
 	if err != nil {
 		return nil, err

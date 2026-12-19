@@ -113,6 +113,15 @@ type vendorLink struct {
 	email    string
 	customer string
 	since    time.Time
+
+	// The vendor's assistant (0.8.0): the assist token the shop signed for
+	// this support person (empty: the shop sent none), why it is missing
+	// or refused, and the conversations of the assistant panel, which live
+	// only in memory for this connection.
+	assist    string
+	assistExp time.Time
+	assistErr string
+	chats     *vendorChats
 }
 
 type ctxVendorKey struct{}
@@ -780,7 +789,8 @@ func (h *handlers) vendorConnect(ctx context.Context, c *rsConn, m supportlink.M
 		return reject("internal", "Interner Fehler")
 	}
 	vl := &vendorLink{conn: c, grantID: g.ID, viewID: v.ID, secret: randomSecret(), host: strings.ToLower(origin.Host), ip: m.IP,
-		name: cl.Name, email: cl.Sub, customer: customer, since: now.UTC()}
+		name: cl.Name, email: cl.Sub, customer: customer, since: now.UTC(), chats: newVendorChats()}
+	vl.assist, vl.assistExp, vl.assistErr = h.checkAssistToken(ctx, m.Assist, cl, g, now)
 	c.mu.Lock()
 	c.vendors[vl.secret] = vl
 	c.mu.Unlock()
@@ -829,6 +839,7 @@ func (h *handlers) vendorViewEnded(ctx context.Context, v store.ViewSession, rea
 		c.mu.Unlock()
 		if hit != nil {
 			_ = c.send(supportlink.Message{Type: supportlink.MsgVendorEnd, Session: hit.secret, Reason: reason})
+			h.endVendorAssist(hit)
 		}
 	}
 	end := time.Now()

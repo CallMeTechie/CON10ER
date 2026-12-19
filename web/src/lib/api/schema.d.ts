@@ -2770,6 +2770,62 @@ export interface paths {
 		patch?: never;
 		trace?: never;
 	};
+	'/assistant/sharing': {
+		parameters: {
+			query?: never;
+			header?: never;
+			path?: never;
+			cookie?: never;
+		};
+		/** The operator's provider connection shared with tenants, limits and usage (platform, settings:manage) */
+		get: operations['getAssistantSharing'];
+		/** Change prices, defaults for new tenants and per tenant sharing and limits (platform, settings:manage) */
+		put: operations['updateAssistantSharing'];
+		post?: never;
+		delete?: never;
+		options?: never;
+		head?: never;
+		patch?: never;
+		trace?: never;
+	};
+	'/assistant/provider': {
+		parameters: {
+			query?: never;
+			header?: never;
+			path?: never;
+			cookie?: never;
+		};
+		/** Whether the chat is set up for the tenant and its own provider (assistant:manage; the key is never returned) */
+		get: operations['getAssistantTenantProvider'];
+		/** Set the tenant's own provider (assistant:manage); an own key has precedence */
+		put: operations['updateAssistantTenantProvider'];
+		post?: never;
+		delete?: never;
+		options?: never;
+		head?: never;
+		patch?: never;
+		trace?: never;
+	};
+	'/assistant/provider/test': {
+		parameters: {
+			query?: never;
+			header?: never;
+			path?: never;
+			cookie?: never;
+		};
+		get?: never;
+		put?: never;
+		/**
+		 * Ask the tenant's own provider for its models (assistant:manage)
+		 * @description Without `apiKey` the stored key of the tenant is used.
+		 */
+		post: operations['testAssistantTenantProvider'];
+		delete?: never;
+		options?: never;
+		head?: never;
+		patch?: never;
+		trace?: never;
+	};
 	'/assistant/conversations': {
 		parameters: {
 			query?: never;
@@ -9784,6 +9840,133 @@ export interface components {
 			/** Format: date-time */
 			changedAt?: string;
 			changedBy?: string;
+			/**
+			 * @description The assistant pauses until `pausedUntil` (0.8.0): the tenant used up its monthly limit of the shared
+			 *     provider connection.
+			 */
+			paused?: boolean;
+			/** Format: date-time */
+			pausedUntil?: string;
+			vendor?: components['schemas']['AssistantVendor'];
+		};
+		/**
+		 * @description The vendor's assistant in remote support (0.8.0), only in a vendor view: the support person's own assistant
+		 *     (the vendor's provider through the shop), with the rights of the grant.
+		 */
+		AssistantVendor: {
+			/** @description The support person */
+			name: string;
+			customer: string;
+			/** @enum {string} */
+			mode: 'read' | 'write';
+			/** Format: date-time */
+			expiresAt: string;
+			/** @description The shop gave the support person an assistant for this session */
+			available: boolean;
+			/**
+			 * @description Why it is not available (missing: the shop has no provider or sent no token)
+			 * @enum {string}
+			 */
+			reason?: 'missing' | 'invalid' | 'expired' | 'rejected';
+		};
+		/** @description The operator's provider connection and which tenants share it (0.8.0, platform administrators) */
+		AssistantSharing: {
+			provider: components['schemas']['AssistantSharingProvider'];
+			/** @description Accounting month (UTC), YYYY-MM */
+			month: string;
+			daysLeft: number;
+			/**
+			 * Format: double
+			 * @description Estimated cost of the shared connection this month in euros (all tenants)
+			 */
+			totalCost: number;
+			prices: components['schemas']['AssistantPrices'];
+			defaults: components['schemas']['AssistantShareDefaults'];
+			tenants: components['schemas']['AssistantSharingTenant'][];
+		};
+		AssistantSharingProvider: {
+			providerUrl: string;
+			model: string;
+			apiKeySet: boolean;
+			/** @description The last four characters of the key ("…3f9a") */
+			apiKeyHint?: string;
+		};
+		/** @description Prices for the cost estimate in euros per 1000 tokens */
+		AssistantPrices: {
+			/** Format: double */
+			inputPer1k: number;
+			/** Format: double */
+			outputPer1k: number;
+		};
+		/** @description What new tenants get */
+		AssistantShareDefaults: {
+			share: boolean;
+			/**
+			 * Format: double
+			 * @description Monthly limit in euros (0 = none)
+			 */
+			limit: number;
+		};
+		AssistantSharingTenant: {
+			id: string;
+			name: string;
+			/** @description The operator's own tenant (always uses the connection, without a limit) */
+			operator: boolean;
+			provider: boolean;
+			/** @description A sub-tenant of a provider */
+			sub: boolean;
+			/** @description The tenant stored its own key (it has precedence) */
+			ownKey: boolean;
+			share: boolean;
+			/**
+			 * Format: double
+			 * @description Monthly limit in euros (0 = none)
+			 */
+			limit: number;
+			/**
+			 * Format: double
+			 * @description Estimated cost of the shared connection this month in euros
+			 */
+			used: number;
+			paused: boolean;
+		};
+		AssistantSharingUpdate: {
+			prices?: components['schemas']['AssistantPrices'];
+			defaults?: components['schemas']['AssistantShareDefaults'];
+			tenants?: {
+				id: string;
+				share: boolean;
+				/** Format: double */
+				limit: number;
+			}[];
+		};
+		/** @description The assistant's connection as a tenant sees it (0.8.0) */
+		AssistantTenantProvider: {
+			/** @description The built-in chat is set up for the tenant */
+			configured: boolean;
+			paused: boolean;
+			/** Format: date-time */
+			pausedUntil?: string;
+			own: components['schemas']['AssistantOwnProvider'];
+		};
+		AssistantOwnProvider: {
+			providerUrl: string;
+			model: string;
+			apiKeySet: boolean;
+		};
+		AssistantOwnProviderUpdate: {
+			providerUrl?: string;
+			model?: string;
+			/** @description Write-only; omitted or empty keeps the stored key */
+			apiKey?: string;
+			clearApiKey?: boolean;
+		};
+		AssistantProviderTestResult: {
+			ok: boolean;
+			/** @description Number of models the provider lists */
+			models: number;
+			/** Format: date-time */
+			checkedAt: string;
 		};
 		/**
 		 * @description approval: one person; four_eyes: two distinct people
@@ -20324,6 +20507,121 @@ export interface operations {
 				};
 				content: {
 					'application/json': components['schemas']['AssistantSettings'];
+				};
+			};
+		};
+	};
+	getAssistantSharing: {
+		parameters: {
+			query?: never;
+			header?: never;
+			path?: never;
+			cookie?: never;
+		};
+		requestBody?: never;
+		responses: {
+			/** @description Sharing */
+			200: {
+				headers: {
+					[name: string]: unknown;
+				};
+				content: {
+					'application/json': components['schemas']['AssistantSharing'];
+				};
+			};
+		};
+	};
+	updateAssistantSharing: {
+		parameters: {
+			query?: never;
+			header?: never;
+			path?: never;
+			cookie?: never;
+		};
+		requestBody: {
+			content: {
+				'application/json': components['schemas']['AssistantSharingUpdate'];
+			};
+		};
+		responses: {
+			/** @description Sharing */
+			200: {
+				headers: {
+					[name: string]: unknown;
+				};
+				content: {
+					'application/json': components['schemas']['AssistantSharing'];
+				};
+			};
+		};
+	};
+	getAssistantTenantProvider: {
+		parameters: {
+			query?: never;
+			header?: never;
+			path?: never;
+			cookie?: never;
+		};
+		requestBody?: never;
+		responses: {
+			/** @description Provider */
+			200: {
+				headers: {
+					[name: string]: unknown;
+				};
+				content: {
+					'application/json': components['schemas']['AssistantTenantProvider'];
+				};
+			};
+		};
+	};
+	updateAssistantTenantProvider: {
+		parameters: {
+			query?: never;
+			header?: never;
+			path?: never;
+			cookie?: never;
+		};
+		requestBody: {
+			content: {
+				'application/json': components['schemas']['AssistantOwnProviderUpdate'];
+			};
+		};
+		responses: {
+			/** @description Provider */
+			200: {
+				headers: {
+					[name: string]: unknown;
+				};
+				content: {
+					'application/json': components['schemas']['AssistantTenantProvider'];
+				};
+			};
+		};
+	};
+	testAssistantTenantProvider: {
+		parameters: {
+			query?: never;
+			header?: never;
+			path?: never;
+			cookie?: never;
+		};
+		requestBody?: {
+			content: {
+				'application/json': {
+					providerUrl?: string;
+					apiKey?: string;
+				};
+			};
+		};
+		responses: {
+			/** @description Result */
+			200: {
+				headers: {
+					[name: string]: unknown;
+				};
+				content: {
+					'application/json': components['schemas']['AssistantProviderTestResult'];
 				};
 			};
 		};

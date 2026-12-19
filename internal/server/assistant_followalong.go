@@ -412,7 +412,7 @@ func (h *handlers) PauseApproval(ctx context.Context, req api.PauseApprovalReque
 	if a, ok := assistantFrom(ctx); ok && a.Assistant {
 		return nil, errForbidden
 	}
-	if r.RequestedByID != p.User.ID && !canManageApprovals(p) {
+	if !ownsApproval(p, r) && !canManageApprovals(p) {
 		return nil, errForbidden
 	}
 	if r.Status != store.ApprovalApproved {
@@ -469,7 +469,8 @@ func (h *handlers) stopAfter(ctx context.Context, r store.ApprovalRequest, steps
 	child := store.ApprovalRequest{ID: uuid.NewString(), RequestedByID: r.RequestedByID, RequestedBy: r.RequestedBy, ActorKind: r.ActorKind,
 		Connection: r.Connection, TokenID: r.TokenID, ConversationID: r.ConversationID, Title: r.Title, Reason: r.Reason,
 		Plan: string(restPlan), Environments: string(restEnvJSON), Level: restLevel, Required: required, Status: store.ApprovalPending,
-		CreatedAt: now, ExpiresAt: now.Add(expiry), ParentID: r.ID, TenantID: r.TenantID, FourEyes: r.FourEyes, Rule: r.Rule}
+		CreatedAt: now, ExpiresAt: now.Add(expiry), ParentID: r.ID, TenantID: r.TenantID, FourEyes: r.FourEyes, Rule: r.Rule,
+		ViewSessionID: r.ViewSessionID}
 	if err := h.opts.Store.SplitApproval(ctx, r.ID, string(planJSON), string(envJSON), level, &child); err != nil {
 		h.log.ErrorContext(ctx, "stop plan after step", "error", err, "approval", r.ID)
 		return false

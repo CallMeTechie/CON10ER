@@ -112,3 +112,34 @@ func TestKeys(t *testing.T) {
 		t.Fatal("bad key accepted")
 	}
 }
+
+// TestAssistToken: assist tokens (0.8.0) carry a code and may live as long as
+// the longest grant, but no longer.
+func TestAssistToken(t *testing.T) {
+	pub, key, _ := ed25519.GenerateKey(rand.Reader)
+	keys := Keys{KeyID(pub): pub}
+	now := time.Unix(1_800_000_000, 0)
+	sign := func(life time.Duration, code string) string {
+		tok, err := Sign(key, Claims{Iss: Issuer, Aud: "support.con10er.com", Sub: "marc@con10er.com", Name: "Marc Backes", Scope: ScopeAssist,
+			Code: code, Iat: now.Unix(), Exp: now.Add(life).Unix(), Jti: "0123456789abcdef"})
+		if err != nil {
+			t.Fatal(err)
+		}
+		return tok
+	}
+	if c, err := Verify(sign(7*24*time.Hour, "c10-4827-kq"), keys, "support.con10er.com", ScopeAssist, now); err != nil || c.Code != "C10-4827-KQ" {
+		t.Fatalf("7 days: %+v %v", c, err)
+	}
+	for name, tok := range map[string]string{
+		"8 days":  sign(8*24*time.Hour, "C10-4827-KQ"),
+		"no code": sign(time.Hour, ""),
+	} {
+		if _, err := Verify(tok, keys, "support.con10er.com", ScopeAssist, now); !errors.Is(err, ErrClaims) {
+			t.Errorf("%s: %v", name, err)
+		}
+	}
+	// An assist token is no connect token.
+	if _, err := Verify(sign(time.Minute, "C10-4827-KQ"), keys, "support.con10er.com", ScopeConnect, now); !errors.Is(err, ErrClaims) {
+		t.Errorf("assist as connect: %v", err)
+	}
+}

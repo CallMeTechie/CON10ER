@@ -991,6 +991,10 @@ func (h *handlers) vaultFourEyes(ctx context.Context, s planStep) bool {
 // ListConversationVault lists the Tresor entries the assistant used in a
 // conversation of the caller.
 func (h *handlers) ListConversationVault(ctx context.Context, req api.ListConversationVaultRequestObject) (api.ListConversationVaultResponseObject, error) {
+	if _, _, ok := h.vendorChat(ctx); ok {
+		// Remote support never reaches the Tresor.
+		return api.ListConversationVault200JSONResponse{}, nil
+	}
 	p, err := chatUser(ctx)
 	if err != nil {
 		return nil, err

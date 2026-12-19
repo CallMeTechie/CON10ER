@@ -62,6 +62,14 @@ type Response struct {
 	Blocks     []Block
 	StopReason string
 	Model      string
+	// Usage counts the tokens of this request (from the provider's answer).
+	Usage Usage
+}
+
+// Usage is the token count of one request.
+type Usage struct {
+	InputTokens  int `json:"input_tokens"`
+	OutputTokens int `json:"output_tokens"`
 }
 
 // APIError is an error answer of the provider.
@@ -142,11 +150,12 @@ func (c *Client) Create(ctx context.Context, system string, messages []Message, 
 		Content    json.RawMessage `json:"content"`
 		StopReason string          `json:"stop_reason"`
 		Model      string          `json:"model"`
+		Usage      Usage           `json:"usage"`
 	}
 	if err := json.Unmarshal(data, &out); err != nil {
 		return Response{}, fmt.Errorf("antwort des Modellanbieters unlesbar (nach %s): %w", time.Since(start).Round(time.Millisecond), err)
 	}
-	r := Response{Content: out.Content, StopReason: out.StopReason, Model: out.Model}
+	r := Response{Content: out.Content, StopReason: out.StopReason, Model: out.Model, Usage: out.Usage}
 	if len(r.Content) == 0 || string(r.Content) == "null" {
 		r.Content = json.RawMessage("[]")
 	}

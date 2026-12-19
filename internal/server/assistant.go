@@ -277,6 +277,9 @@ func (h *handlers) assistantStatus(ctx context.Context) (api.AssistantStatus, er
 	}
 	st := api.AssistantStatus{Enabled: h.assistantEnabled(ctx), ChatConfigured: conn.configured(), McpUrl: h.mcpURL(ctx),
 		Model: ptr(model)}
+	if conn.Paused {
+		st.Paused, st.PausedUntil = ptr(true), ptr(monthEnd(time.Now()))
+	}
 	if v, ok, _ := h.tenantSetting(ctx, settingAssistantChanged); ok {
 		var c struct {
 			By string    `json:"by"`
@@ -292,6 +295,12 @@ func (h *handlers) assistantStatus(ctx context.Context) (api.AssistantStatus, er
 func (h *handlers) GetAssistantStatus(ctx context.Context, _ api.GetAssistantStatusRequestObject) (api.GetAssistantStatusResponseObject, error) {
 	if _, err := require(ctx, ""); err != nil {
 		return nil, err
+	}
+	if p, vl, ok := h.vendorChat(ctx); ok {
+		// The support person's own assistant: nothing of the customer's provider.
+		v := h.vendorAssistStatus(p, vl)
+		return api.GetAssistantStatus200JSONResponse{Enabled: h.assistantEnabled(ctx), ChatConfigured: v.Available,
+			McpUrl: "", Vendor: v}, nil
 	}
 	st, err := h.assistantStatus(ctx)
 	if err != nil {

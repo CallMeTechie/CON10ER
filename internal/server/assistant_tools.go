@@ -473,7 +473,7 @@ func assistantTools() []toolDef {
 					return nil, err
 				}
 				r, err := h.opts.Store.GetApproval(ctx, a.ApprovalID)
-				if err != nil || r.RequestedByID != p.User.ID {
+				if err != nil || !ownsApproval(p, r) {
 					return nil, errStatus(http.StatusNotFound, "not_found", "Freigabe-Anfrage nicht gefunden")
 				}
 				return h.toAPIApproval(ctx, p, r)
@@ -946,17 +946,25 @@ func (h *handlers) callTool(ctx context.Context, name string, args json.RawMessa
 	}
 	entry := auditEntry{Action: "assistant.tool.call", ResourceType: "tool", ResourceID: name, ResourceName: t.title,
 		Details: map[string]any{"category": t.category}}
+	// The vendor's assistant in a remote support with "Nur ansehen" only
+	// suggests plans (0.8.0).
+	var sugg *planSuggestion
+	if v := vendorView(p); v != nil && v.Mode != store.ViewModeWrite {
+		sugg = &planSuggestion{}
+	}
 	var out any
 	switch {
 	case t.name == toolProposePlan:
 		var a *proposePlanArgs
 		if a, err = decodeArgs[proposePlanArgs](args); err == nil {
-			in := planInput{title: a.Title, reason: a.Reason, connection: conn, conversationID: conversationID}
+			in := planInput{title: a.Title, reason: a.Reason, connection: conn, conversationID: conversationID, suggestion: sugg}
 			for _, st := range a.Steps {
 				in.steps = append(in.steps, stepInput{tool: st.Tool, args: st.Arguments})
 			}
 			var ap api.ApprovalRequest
-			if ap, err = h.proposePlan(ctx, p, in); err == nil {
+			if ap, err = h.proposePlan(ctx, p, in); err == nil && sugg != nil {
+				out = vendorSuggestionOut(*sugg)
+			} else if err == nil {
 				entry.Details["approvalId"] = ap.Id
 				out = map[string]any{"approvalId": ap.Id, "status": ap.Status, "level": ap.Level, "requiredApprovals": ap.RequiredApprovals,
 					"expiresAt": ap.ExpiresAt, "steps": stepLines(ap), "actions": deref(ap.Actions),
@@ -973,8 +981,10 @@ func (h *handlers) callTool(ctx context.Context, name string, args json.RawMessa
 			title = t.planTitle(args)
 		}
 		a, err = h.proposePlan(ctx, p, planInput{title: title, steps: []stepInput{{tool: name, args: args}}, connection: conn,
-			conversationID: conversationID, reason: reasonOf(args)})
-		if err == nil {
+			conversationID: conversationID, reason: reasonOf(args), suggestion: sugg})
+		if err == nil && sugg != nil {
+			out = vendorSuggestionOut(*sugg)
+		} else if err == nil {
 			entry.Details["approvalId"] = a.Id
 			m := map[string]any{"approvalId": a.Id, "status": a.Status, "level": a.Level, "requiredApprovals": a.RequiredApprovals,
 				"expiresAt": a.ExpiresAt, "summary": a.Steps[0].Summary,
