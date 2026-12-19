@@ -7,7 +7,7 @@ open_in: /help/remote
 open_in_label: Fernsupport
 keywords: [fernsupport, remote support, support-code, hersteller-support, fernwartung, sofort trennen, support.con10er.com, relay]
 questions: Wie gebe ich dem Support Zugriff?|Wie trenne ich den Support sofort?|Muss ich dafür einen Port öffnen?
-updated: 0.6.0
+updated: 0.8.0
 ---
 
 Manchmal ist es am schnellsten, wenn der CON10ER-Support selbst draufschaut. Mit **Fernsupport** gibst du dafür einen Zugang frei – für eine Stunde, einen Tag oder eine Woche, nur für die Mandanten, die du auswählst, und standardmäßig nur zum Ansehen.
@@ -39,8 +39,16 @@ Solange der Support verbunden ist, steht oben auf der Seite **Support ist verbun
 
 ## Was der Support nie kann {#grenzen}
 
-Auch mit „Ändern erlauben“ bleiben gesperrt: Benutzer, Rollen und API-Tokens, der Tresor und alle Werte von Secrets, dein Audit-Log und deine Benachrichtigungskanäle, das Support-Paket, der KI-Assistent, Domains und DNS, Host-Terminals und alles, was den ganzen Server betrifft.
+Auch mit „Ändern erlauben“ bleiben gesperrt: Benutzer, Rollen und API-Tokens, der Tresor und alle Werte von Secrets, dein Audit-Log und deine Benachrichtigungskanäle, das Support-Paket, Domains und DNS, Host-Terminals und alles, was den ganzen Server betrifft.
 
 ## Für Betreiber {#betreiber}
 
 Unter **Einstellungen › Server › Support-Zugänge** legst du fest, ob Fernsupport-Freigaben überhaupt möglich sind (Vorgabe: ja, aber nur durch Betreiber) und ob auch Mandanten-Admins für ihren eigenen Mandanten freigeben dürfen (Vorgabe: nein). Schaltest du Fernsupport aus, werden alle laufenden Verbindungen sofort getrennt. Die Zeile **Support-Verbindung** unter Status & Diagnose zeigt, ob support.con10er.com erreichbar ist.
+
+### Der Assistent des Supports {#support-assistent}
+
+Seit 0.8.0 kann die Support-Person im Fernsupport ihren eigenen KI-Assistenten nutzen – den des Herstellers, über dessen Anbieter und auf dessen Kosten. Dein Anbieter-Schlüssel und dein Assistent werden dafür nicht verwendet, und der Schlüssel des Herstellers kommt nie auf deinen Server.
+
+- Der Assistent hat **genau die Rechte der Freigabe**: dieselben Mandanten, mit „Nur ansehen“ liest und erklärt er nur, mit „Ändern erlauben“ schlägt er Änderungen vor, die die Support-Person freigibt. Deine Regeln „Was darf der Assistent?“ und der Not-Aus deines Mandanten gelten auch für ihn.
+- Seine Änderungen sind Änderungen des Supports: Du siehst sie im Live-Protokoll, bekommst dazu wie gewohnt eine Nachricht und findest sie im Audit-Log als „Hersteller-Support (Name)“.
+- Der Tresor, Benutzer, Rollen und alles Übrige aus [Was der Support nie kann](#grenzen) bleiben auch für ihn gesperrt.

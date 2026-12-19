@@ -114,12 +114,12 @@ abgelehnt):
 | `aud` | ja | Hostname des Relays, z. B. `support.con10er.com` |
 | `sub` | ja | E-Mail der Support-Person (reine Adresse, ≤ 254 Zeichen) |
 | `name` | ja | Anzeigename, z. B. `Marc Backes` (1–100 Zeichen, keine Steuerzeichen) |
-| `scope` | ja | `connect` (eine Person verbindet sich mit einem Code) oder `list` (Shop fragt Freigaben ab) |
-| `code` | bei `connect` | der Support-Code, wie der Support ihn eingegeben hat (Groß/klein, Leerzeichen und Bindestriche egal); bei `list` weglassen |
+| `scope` | ja | `connect` (eine Person verbindet sich mit einem Code), `list` (Shop fragt Freigaben ab) oder `assist` (Hersteller-Assistent, siehe unten) |
+| `code` | bei `connect` und `assist` | der Support-Code, wie der Support ihn eingegeben hat (Groß/klein, Leerzeichen und Bindestriche egal); bei `list` weglassen |
 | `customer` | nein | Name des Kunden im Shop (≤ 120 Zeichen); erscheint in der Leiste „Fernsupport bei …“ |
 | `ticket` | nein | Ticket-Referenz (≤ 64 Zeichen); steht im Audit-Log des Kunden |
 | `iat` | ja | Ausstellungszeit (Unix-Sekunden) |
-| `exp` | ja | Ablauf; `exp - iat` ≤ 300 s |
+| `exp` | ja | Ablauf; `exp - iat` ≤ 300 s (bei `assist` ≤ 7 Tage + 10 min) |
 | `jti` | ja | zufällige ID, 16–128 Zeichen, nie wiederverwenden |
 
 Geprüft wird mit 30 s Uhrentoleranz. Jedes Token gilt genau einmal (auch
@@ -250,6 +250,92 @@ Hinter **CON10ER Edge**:
 Der Relay-Container braucht keine Volumes und kein Secret außer den
 öffentlichen Schlüsseln. Ein Neustart trennt alle Verbindungen; die
 Installationen verbinden sich neu (neue Codes).
+
+## Hersteller-Assistent (0.8.0)
+
+Im Fernsupport hat die Support-Person die Seitenleiste des KI-Assistenten –
+als **Assistent des Herstellers**: Modell, Anbieter-Schlüssel und Kosten sind
+die des Herstellers. Der Schlüssel erreicht die Installation nie; sie schickt
+jede Modellrunde an den Shop, der sie an den Anbieter weiterreicht. Die
+Werkzeuge laufen weiter in der Installation.
+
+**Rechte.** Der Assistent handelt als die Support-Person (`actingPrincipal`
+mit `actingRemoteSupport`) mit genau den Rechten der Freigabe: Mandanten und
+Umfang der Freigabe, höchstens `vendorPermissions`, geschnitten mit der Rolle
+Assistent und begrenzt wie jeder Assistent („Was darf der Assistent?“ und
+Not-Aus des Mandanten). Tresor, Benutzer, Rollen und Server-Einstellungen sind
+wie im übrigen Fernsupport nicht erreichbar.
+
+- **Ändern erlauben:** Änderungen werden Pläne. Nur die Support-Person sieht
+  und entscheidet sie (ohne Vier-Augen-Prinzip; das gilt für die eigenen Leute
+  des Kunden). Die Anfrage gehört zur Ansicht (`approval_requests.view_session_id`);
+  ausgeführt wird nur, solange diese Ansicht offen ist.
+- **Nur ansehen:** Der Assistent liest und erklärt. Ein Plan wird nicht
+  gespeichert, sondern als **Vorschlag** angezeigt, den niemand ausführen kann
+  („Ändern anfragen“ schickt dem Kunden eine Notiz).
+
+**Was der Kunde sieht.** Die Änderungen stehen im Live-Protokoll der Freigabe
+und im Audit-Log wie jede andere Änderung des Fernsupports
+(„Hersteller-Support (Name)“). Chat, Werkzeugaufrufe und Freigaben des
+Assistenten stehen nicht im Audit-Log des Kunden und lösen keine
+Benachrichtigung aus; die Änderungen tragen in `details` nur `assistant: true`
+und `actingFor: remote_support` für die Nachvollziehbarkeit. Die Unterhaltungen
+liegen nur im Speicher der Installation, solange die Verbindung besteht.
+
+### Assist-Token
+
+Der Shop signiert beim „Verbinden“ zusätzlich zum `connect`-Token ein Token mit
+`scope: "assist"` – gleiches Format (`c10-support+jwt`, Ed25519, `iss`, `aud` =
+Relay-Host, `sub`, `name`, `code`, optional `customer`, `ticket`, `iat`, `exp`,
+`jti`). Unterschiede:
+
+| | `connect` | `assist` |
+|---|---|---|
+| Lebensdauer | ≤ 5 min | ≤ 7 Tage + 10 min, **nie länger als die Freigabe** (`exp` = Ende der Freigabe) |
+| Verwendung | einmal, beim Relay und der Installation | Bearer für jede Modellrunde beim Shop |
+| `code` | Pflicht | Pflicht |
+
+Das Formular des Shops schickt es als Feld `assist` mit an
+`POST /v1/vendor/connect`; das Relay reicht es unverändert in `vendor_connect`
+(Feld `assist`) an die Installation. Die Installation nimmt es nur, wenn
+Signatur, `scope`, `aud` stimmen, `sub` und `code` denen des `connect`-Tokens
+gleichen und `exp` nicht nach dem Ende der Freigabe liegt (30 s Toleranz).
+Fehlt es oder passt es nicht, verbindet sich der Support trotzdem – nur ohne
+Assistent (die Seitenleiste sagt es nur ihm). Ältere Relays ignorieren das
+Feld; ältere Installationen ignorieren das Nachrichtenfeld.
+
+### Endpunkte des Shops
+
+Die Installation erreicht den Shop unter `CON10ER_VENDOR_SUPPORT_URL`
+(Vorgabe `https://con10er.com`, dieselbe Adresse wie die Support-API).
+
+`POST /api/remote-assist/v1/messages` – eine Modellrunde:
+
+```http
+Authorization: Bearer <assist token>
+X-C10-Installation: <installationId>
+Content-Type: application/json
+
+{"system":"…","messages":[{"role":"user","content":[…]},…],"tools":[{"name":"…","description":"…","input_schema":{…}},…]}
+```
+
+`messages` und `tools` im Format der Messages-API (Inhaltsblöcke unverändert).
+Modell und Ausgabelänge wählt der Shop. Antwort `200`:
+
+```json
+{"content":[{"type":"text","text":"…"},{"type":"tool_use","id":"…","name":"…","input":{}}],"stop_reason":"tool_use","usage":{"input_tokens":1234,"output_tokens":210}}
+```
+
+Fehler als `{"error":"<code>","message":"…"}`: `400` Kopf
+`X-C10-Installation` oder Body ungültig · `401` Token ungültig, abgelaufen oder
+Sitzung im Shop beendet · `403` Token gehört zu einer anderen Installation ·
+`404` kein Anbieter im Shop eingerichtet · `413` Anfrage zu groß (> 4 MiB) ·
+`429` Rate-Limit (`Retry-After`) · `502` der Anbieter hat nicht geantwortet.
+Die Installation streamt nicht (der eingebaute Chat streamt auch nicht).
+
+`POST /api/remote-assist/v1/end` – die Ansicht der Support-Person ist beendet
+(gleiche Header, leerer Body, Antwort `204`). Best effort; der Shop schließt
+Sitzungen ohne Ende spätestens mit Ablauf des Tokens selbst.
 
 ## Offene Punkte für den Shop
 

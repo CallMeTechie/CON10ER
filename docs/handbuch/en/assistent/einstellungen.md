@@ -6,20 +6,21 @@ related: [assistent/freigaben, assistent/regeln, mcp/werkzeuge]
 open_in: /settings/server/ai
 open_in_label: AI connection
 keywords: [rights, read only, limit hosts, settings, kill switch, lock, tools, levels, connection, switch off assistant]
-updated: 0.6.0
+updated: 0.8.0
 ---
 
 Since 0.6.0 the assistant's settings are in three places under **Settings**: the connection of the server (provider, key, access) under **Server › AI connection**, what the assistant may do in the tenant under **Tenant › AI assistant** and the time windows under **Tenant › Maintenance windows**.
 
 ## The sections {#bereiche}
 
-- **AI connection** (server): the chat in CON10ER (provider, key, model), **Connect Claude, Codex & co.** with the connected clients and, at the bottom, **Advanced** for service accounts and tokens by hand.
+- **AI connection** (server): the chat in CON10ER (provider, key, model), **Share with tenants** (see [Share the provider connection with tenants](hb:assistent/anbieter-freigeben)), **Connect Claude, Codex & co.** with the connected clients and, at the bottom, **Advanced** for service accounts and tokens by hand.
+- **AI assistant › Connection** (tenant): whether the chat is set up and an optional own model provider, see [Connection of the assistant](hb:assistent/verbindung).
 - **AI assistant › Approval levels** (tenant): **What may the assistant do?** and which level needs how many approvals.
 - **Maintenance windows** (tenant): time windows, daily limit and safety nets, see [Rules](hb:assistent/regeln).
 - **AI assistant › Tools** (tenant): all tools with level and required permission.
 - **AI assistant › Kill switch** (tenant): lock the assistant right away.
 
-Approval levels, tools, the kill switch, “What may the assistant do?” and the maintenance windows apply per tenant: a tenant’s administrators set them for their tenant (permission `assistant:manage`) without touching other tenants. Only the AI connection (provider, model, key) applies to the whole server and belongs to the operator.
+Approval levels, tools, the kill switch, “What may the assistant do?” and the maintenance windows apply per tenant: a tenant’s administrators set them for their tenant (permission `assistant:manage`) without touching other tenants. The server's AI connection (provider, model, key) belongs to the operator; a tenant can add its own key as well, which then has precedence for it.
 
 ## What may the assistant do? {#rechte}
 

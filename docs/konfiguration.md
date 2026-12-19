@@ -99,7 +99,7 @@ Shop-Schlüssel und ruft nie die Admin-API von ACTIV.8 auf. Ablauf: Handbuch, Ka
 |---|---|---|
 | `CON10ER_LICENSE_URL` | `https://activ8.dev` | Basisadresse von ACTIV.8 für Prüfung, öffentliche Schlüssel und EOL-Datei. |
 | `CON10ER_SHOP_URL` | `https://con10er.com` | Basisadresse des Shops. „Upgrade“ öffnet `<Shop>/kaufen?plan=<Plan>&interval=<month\|year\|lifetime>&return=<Lizenzseite>`, „Abo verwalten“ `<Shop>/konto?return=<Lizenzseite>`. Der Rücksprung (`CON10ER_PUBLIC_URL` + `/settings?tab=license&license=return`) löst sofort eine Online-Prüfung aus. |
-| `CON10ER_VENDOR_SUPPORT_URL` | `https://con10er.com` | Support-API des Herstellers: Dorthin gibt der Betreiber Support-Anfragen weiter (Lizenzschlüssel als Bearer-Token, Installations-ID im Kopf `X-CON10ER-Installation`); Antworten holt der Server jede Minute ab. Nur mit Pro-, Provider- oder Betreiber-Lizenz und nicht offline. |
+| `CON10ER_VENDOR_SUPPORT_URL` | `https://con10er.com` | Support-API des Herstellers: Dorthin gibt der Betreiber Support-Anfragen weiter (Lizenzschlüssel als Bearer-Token, Installations-ID im Kopf `X-CON10ER-Installation`); Antworten holt der Server jede Minute ab. Nur mit Pro-, Provider- oder Betreiber-Lizenz und nicht offline. Im Fernsupport schickt der Server auch die Modellrunden des Hersteller-Assistenten dorthin (0.8.0, `/api/remote-assist/v1/…`, siehe [Fernsupport](fernsupport.md)). |
 
 Erreichbar sein muss `activ8.dev` (für Weitergaben an den Hersteller auch `con10er.com`). Server ohne Internet spielen Lizenzdatei, öffentliche Schlüssel und EOL-Datei unter
 **Einstellungen → Lizenz → Server ohne Internet** ein.
