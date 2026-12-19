@@ -1,7 +1,7 @@
 openapi: 3.0.3
 info:
   title: CON10ER API
-  version: 0.7.1
+  version: 0.7.2
   description: |
     API of the CON10ER server. Everything the web interface can do is available here.
 
@@ -2598,7 +2598,9 @@ paths:
       description: |
         Starts a `scan` job. The scanner (Grype or Trivy) runs as a container on the target host
         with the Docker socket mounted read-only; the image is read from the local daemon.
-        Without `scanner` the environment's setting (or `CON10ER_SCANNER`) is used. Agents
+        Without `scanner` the effective setting is used: the environment's scanner, else the
+        tenant's choice (if the operator allows it), else the server default
+        (`GET /settings/scanning`, falling back to `CON10ER_SCANNER`). Agents
         started with `CON10ER_AGENT_DENY_PRIVILEGED=true` refuse the socket mount; the job then
         fails with a clear message.
       requestBody:
@@ -2697,6 +2699,133 @@ paths:
       responses:
         "204":
           description: Deleted
+  /scans/{scanId}/export:
+    parameters:
+      - $ref: "#/components/parameters/ScanId"
+    get:
+      operationId: exportScan
+      tags: [scans]
+      summary: Export a scan run with its findings (needs `scan:read`), audited
+      description: |
+        Formats: `md` (Markdown for developers and AI assistants: scan facts, summary by
+        severity, what to do per package and every finding), `json` (schema `ScanExport`,
+        stable: `schemaVersion` changes only with incompatible changes), `csv` (one finding per
+        row, UTF-8, comma-separated, header row) and `sarif` (SARIF 2.1.0, e.g. for GitHub code
+        scanning). Without filter parameters every finding is exported; `severity`, `fixable`
+        and `q` select findings like `GET /scans/{scanId}`. The answer is an attachment named
+        like `con10er-0.7.1-scan-2026-12-19.md`. Audited as `scan.export`. 409 while the scan runs.
+      parameters:
+        - name: format
+          in: query
+          schema:
+            type: string
+            enum: [md, json, csv, sarif]
+            default: md
+        - name: lang
+          in: query
+          description: Language of the texts in Markdown, CSV and SARIF (headings, hints)
+          schema:
+            type: string
+            enum: [de, en]
+            default: de
+        - name: severity
+          in: query
+          description: Minimum severity
+          schema:
+            $ref: "#/components/schemas/VulnerabilitySeverity"
+        - name: fixable
+          in: query
+          description: Only findings with a known fixed version
+          schema:
+            type: boolean
+        - name: q
+          in: query
+          description: Search in vulnerability ID, package name and title
+          schema:
+            type: string
+      responses:
+        "200":
+          description: Export as attachment
+          headers:
+            Content-Disposition:
+              schema:
+                type: string
+          content:
+            text/markdown:
+              schema:
+                type: string
+                format: binary
+            application/json:
+              schema:
+                $ref: "#/components/schemas/ScanExport"
+            text/csv:
+              schema:
+                type: string
+                format: binary
+            application/sarif+json:
+              schema:
+                type: object
+                description: SARIF 2.1.0 log (https://json.schemastore.org/sarif-2.1.0.json)
+                additionalProperties: true
+  /settings/scanning:
+    get:
+      operationId: getScanSettings
+      tags: [scans]
+      summary: Server default of the vulnerability scanner and whether tenants may choose their own (needs `settings:manage`)
+      responses:
+        "200":
+          description: Settings
+          content:
+            application/json:
+              schema:
+                $ref: "#/components/schemas/ScanSettings"
+    put:
+      operationId: setScanSettings
+      tags: [scans]
+      summary: Set the server default of the scanner and the tenant override (needs `settings:manage`), audited
+      requestBody:
+        required: true
+        content:
+          application/json:
+            schema:
+              $ref: "#/components/schemas/ScanSettingsUpdate"
+      responses:
+        "200":
+          description: Settings
+          content:
+            application/json:
+              schema:
+                $ref: "#/components/schemas/ScanSettings"
+  /settings/scanning/tenant:
+    get:
+      operationId: getTenantScanSettings
+      tags: [scans]
+      summary: Scanner of the active tenant and the effective scanner for new scans
+      responses:
+        "200":
+          description: Settings
+          content:
+            application/json:
+              schema:
+                $ref: "#/components/schemas/TenantScanSettings"
+    put:
+      operationId: setTenantScanSettings
+      tags: [scans]
+      summary: Choose the scanner of the active tenant (needs `scan:run` for the whole tenant; only if the operator allows it), audited
+      description: 409 `not_allowed` while the operator does not allow tenants their own choice.
+      requestBody:
+        required: true
+        content:
+          application/json:
+            schema:
+              $ref: "#/components/schemas/TenantScanSettingsUpdate"
+      responses:
+        "200":
+          description: Settings
+          content:
+            application/json:
+              schema:
+                $ref: "#/components/schemas/TenantScanSettings"
   /environments/{envId}/image-updates:
     get:
       operationId: listImageUpdates
@@ -10274,7 +10403,7 @@ components:
         scanner:
           type: string
           enum: [grype, trivy]
-          description: Scanner used for this environment (the server default if not set explicitly)
+          description: Scanner used for this environment (the tenant's or server default if not set explicitly)
         scanAfterDeploy:
           type: boolean
           description: Scan the images of a stack after every successful deploy
@@ -10374,7 +10503,7 @@ components:
         scanner:
           type: string
           enum: ["", grype, trivy]
-          description: Vulnerability scanner of this environment ("" = server default `CON10ER_SCANNER`); needs `environment:manage`
+          description: Vulnerability scanner of this environment ("" = tenant or server default); needs `environment:manage`
         scanAfterDeploy:
           type: boolean
           description: Scan the images of a stack after every successful deploy (needs `environment:manage`)
@@ -12143,6 +12272,143 @@ components:
           type: string
         url:
           type: string
+        location:
+          type: string
+          description: Where the package sits in the image (file paths, comma-separated), e.g. the binary a Go module is compiled into
+    ScanSettings:
+      type: object
+      required: [defaultScanner, configured, envDefault, tenantOverride, grypeImage, trivyImage]
+      properties:
+        defaultScanner:
+          $ref: "#/components/schemas/ScannerName"
+        configured:
+          type: boolean
+          description: The default was chosen here; otherwise it comes from `CON10ER_SCANNER`
+        envDefault:
+          $ref: "#/components/schemas/ScannerName"
+        tenantOverride:
+          type: boolean
+          description: Tenant administrators may choose a different scanner for their tenant
+        grypeImage:
+          type: string
+          description: Scanner image used for Grype
+        trivyImage:
+          type: string
+          description: Scanner image used for Trivy
+    ScanSettingsUpdate:
+      type: object
+      required: [defaultScanner, tenantOverride]
+      properties:
+        defaultScanner:
+          type: string
+          enum: ["", grype, trivy]
+          description: '"" = back to `CON10ER_SCANNER`'
+        tenantOverride:
+          type: boolean
+    TenantScanSettings:
+      type: object
+      required: [scanner, allowed, serverDefault, effective, canEdit]
+      properties:
+        scanner:
+          type: string
+          enum: ["", grype, trivy]
+          description: Choice of the tenant ("" = server default); ignored while not allowed
+        allowed:
+          type: boolean
+          description: The operator allows tenants their own choice
+        serverDefault:
+          $ref: "#/components/schemas/ScannerName"
+        effective:
+          $ref: "#/components/schemas/ScannerName"
+        canEdit:
+          type: boolean
+          description: The caller may change the choice
+    TenantScanSettingsUpdate:
+      type: object
+      required: [scanner]
+      properties:
+        scanner:
+          type: string
+          enum: ["", grype, trivy]
+    ScannerName:
+      type: string
+      enum: [grype, trivy]
+    ScanExport:
+      type: object
+      description: Machine-readable export of a scan run (`GET /scans/{scanId}/export?format=json`)
+      required: [schemaVersion, generatedAt, generator, scan, filter, findings, remediation]
+      properties:
+        schemaVersion:
+          type: string
+          description: con10er.scan-export/v1; changes only with incompatible changes
+          example: con10er.scan-export/v1
+        generatedAt:
+          type: string
+          format: date-time
+        generator:
+          type: object
+          required: [name, version]
+          properties:
+            name:
+              type: string
+              example: CON10ER
+            version:
+              type: string
+        scan:
+          $ref: "#/components/schemas/ScanRun"
+        environmentName:
+          type: string
+        filter:
+          $ref: "#/components/schemas/ScanExportFilter"
+        findings:
+          type: array
+          items:
+            $ref: "#/components/schemas/Vulnerability"
+        remediation:
+          type: array
+          description: What to do, per package, version and location (most severe first)
+          items:
+            $ref: "#/components/schemas/ScanRemediation"
+    ScanExportFilter:
+      type: object
+      required: [filtered]
+      properties:
+        filtered:
+          type: boolean
+          description: Only part of the findings is exported
+        severity:
+          $ref: "#/components/schemas/VulnerabilitySeverity"
+        fixable:
+          type: boolean
+        q:
+          type: string
+    ScanRemediation:
+      type: object
+      required: [pkgName, pkgType, installedVersion, severity, vulnIds, hint]
+      properties:
+        pkgName:
+          type: string
+        pkgType:
+          type: string
+        installedVersion:
+          type: string
+        location:
+          type: string
+        fixedVersion:
+          type: string
+          description: Smallest version that fixes every finding of the group; absent if none is known
+        severity:
+          $ref: "#/components/schemas/VulnerabilitySeverity"
+        vulnIds:
+          type: array
+          items:
+            type: string
+        hint:
+          type: string
+          description: Suggested fix in the requested language
+        command:
+          type: string
+          description: A command that applies the fix, if there is a typical one (e.g. go get)
     ScanPage:
       type: object
       required: [items, total]

@@ -111,7 +111,7 @@ Erreichbar sein muss `activ8.dev` (für Weitergaben an den Hersteller auch `con1
 | `CON10ER_LOCAL_DOCKER` | `true` | Den Docker-Host des Servers als Umgebung „local“ einbinden. |
 | `CON10ER_DOCKER_HOST` | `unix:///var/run/docker.sock` | Adresse des lokalen Docker-Daemons (auch `tcp://…`). |
 | `CON10ER_AGENTS` | `true` | Entfernte Hosts über `con10er-agent` zulassen (Endpunkte `/agent/v1/*`, interne CA). |
-| `CON10ER_AGENT_IMAGE` | `ghcr.io/callmetechie/con10er-agent:<Serverversion>` | Image im angezeigten Registrierungsbefehl. Standard ist das Agent-Image derselben Version wie der Server, z. B. `ghcr.io/callmetechie/con10er-agent:0.7.1`. |
+| `CON10ER_AGENT_IMAGE` | `ghcr.io/callmetechie/con10er-agent:<Serverversion>` | Image im angezeigten Registrierungsbefehl. Standard ist das Agent-Image derselben Version wie der Server, z. B. `ghcr.io/callmetechie/con10er-agent:0.7.2`. |
 | `CON10ER_COMPOSE_BINARY` | Suche in üblichen Pfaden | Pfad zu `docker-compose` (im Server-Image enthalten). Ohne Fund sind Stacks abgeschaltet. |
 | `CON10ER_STACKS_HOST_DIR` | `/opt/con10er/stacks` | Relative Pfade in Compose-Dateien zeigen auf dem Ziel-Host auf `<dir>/<stack>`. |
 | `CON10ER_TERMINAL_RECORDING` | `true` | Container-Terminals als asciicast unter `<DATA_DIR>/recordings` aufzeichnen. Host-Terminals werden immer aufgezeichnet. |
@@ -142,7 +142,7 @@ Erreichbar sein muss `activ8.dev` (für Weitergaben an den Hersteller auch `con1
 | `CON10ER_JOBS` | `true` | Job-Runner, Zeitpläne und Aufräumen ausführen. `false`: Jobs lassen sich ansehen, aber nicht starten. |
 | `CON10ER_JOB_WORKERS` | `4` | Gleichzeitig laufende Jobs (1–64). |
 | `CON10ER_JOB_RETENTION_DAYS` | `30` | Fertige Jobs nach so vielen Tagen löschen (`0` = behalten). |
-| `CON10ER_SCANNER` | `grype` | Standard-Scanner: `grype` oder `trivy`. |
+| `CON10ER_SCANNER` | `grype` | Standard-Scanner: `grype` oder `trivy`; gilt, solange unter Einstellungen › Server › Schwachstellen-Scans nichts gewählt ist. |
 | `CON10ER_SCANNER_GRYPE_IMAGE` | `anchore/grype:v0.122.1` | Image des Grype-Scanners (z. B. Spiegel im eigenen Registry). |
 | `CON10ER_SCANNER_TRIVY_IMAGE` | `aquasec/trivy:0.77.0` | Image des Trivy-Scanners. |
 | `CON10ER_SCAN_RETENTION_DAYS` | `90` | Scan-Ergebnisse nach so vielen Tagen löschen; der neueste je Image bleibt (`0` = behalten). |

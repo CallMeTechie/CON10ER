@@ -121,6 +121,7 @@ export const SETTINGS = {
 	maintenance: `${S}/tenant/maintenance`,
 	assistant: `${S}/tenant/assistant`,
 	address: `${S}/tenant/address`,
+	tenantScanning: `${S}/tenant/scanning`,
 	tenantAudit: `${S}/tenant/audit`,
 	tenants: `${S}/server/tenants`,
 	login: `${S}/server/login`,
@@ -134,6 +135,7 @@ export const SETTINGS = {
 	supportAccess: `${S}/server/support-access`,
 	serverAudit: `${S}/server/audit`,
 	serverBackup: `${S}/server/backup`,
+	scanning: `${S}/server/scanning`,
 	tenantBackup: '/backups?tab=complete',
 	subTenants: `${S}/provider/sub-tenants`,
 	branding: `${S}/provider/branding`,
@@ -215,6 +217,12 @@ export const settingsGroups: SettingsGroup[] = [
 				hint: () => '↗',
 				visible: () => canAnywhere('backup:read')
 			},
+			{
+				// Scanner of the tenant (0.7.2); the operator decides whether tenants may choose.
+				href: SETTINGS.tenantScanning,
+				label: m.scanset_title,
+				visible: () => canAnywhere('scan:read')
+			},
 			{ href: SETTINGS.address, label: m.ia06_s_address, hint: m.ia06_s_address_hint },
 			{
 				href: SETTINGS.tenantAudit,
@@ -281,6 +289,11 @@ export const settingsGroups: SettingsGroup[] = [
 				href: SETTINGS.ai,
 				label: m.ia06_s_ai,
 				// The connection to the model provider is the operator's (0.6.0).
+				visible: () => isPlatformAdmin() && session.can('settings:manage')
+			},
+			{
+				href: SETTINGS.scanning,
+				label: m.scanset_title,
 				visible: () => isPlatformAdmin() && session.can('settings:manage')
 			},
 			{

@@ -6052,6 +6052,84 @@
   ]
  },
  {
+  "id": "exportScan",
+  "method": "GET",
+  "path": "/scans/{scanId}/export",
+  "summary": "Export a scan run with its findings (needs `scan:read`), audited",
+  "tags": [
+   "scans"
+  ],
+  "params": [
+   {
+    "name": "scanId",
+    "in": "path",
+    "required": true,
+    "schema": {
+     "type": "string"
+    }
+   },
+   {
+    "name": "format",
+    "in": "query",
+    "schema": {
+     "default": "md",
+     "enum": [
+      "md",
+      "json",
+      "csv",
+      "sarif"
+     ],
+     "type": "string"
+    }
+   },
+   {
+    "name": "lang",
+    "in": "query",
+    "schema": {
+     "default": "de",
+     "enum": [
+      "de",
+      "en"
+     ],
+     "type": "string"
+    },
+    "description": "Language of the texts in Markdown, CSV and SARIF (headings, hints)"
+   },
+   {
+    "name": "severity",
+    "in": "query",
+    "schema": {
+     "enum": [
+      "unknown",
+      "negligible",
+      "low",
+      "medium",
+      "high",
+      "critical"
+     ],
+     "type": "string"
+    },
+    "description": "Minimum severity"
+   },
+   {
+    "name": "fixable",
+    "in": "query",
+    "schema": {
+     "type": "boolean"
+    },
+    "description": "Only findings with a known fixed version"
+   },
+   {
+    "name": "q",
+    "in": "query",
+    "schema": {
+     "type": "string"
+    },
+    "description": "Search in vulnerability ID, package name and title"
+   }
+  ]
+ },
+ {
   "id": "extendCurrentViewSession",
   "method": "POST",
   "path": "/view-sessions/current/extend",
@@ -7469,6 +7547,15 @@
   ]
  },
  {
+  "id": "getScanSettings",
+  "method": "GET",
+  "path": "/settings/scanning",
+  "summary": "Server default of the vulnerability scanner and whether tenants may choose their own (needs `settings:manage`)",
+  "tags": [
+   "scans"
+  ]
+ },
+ {
   "id": "getSchedule",
   "method": "GET",
   "path": "/schedules/{scheduleId}",
@@ -7979,6 +8066,15 @@
      "type": "string"
     }
    }
+  ]
+ },
+ {
+  "id": "getTenantScanSettings",
+  "method": "GET",
+  "path": "/settings/scanning/tenant",
+  "summary": "Scanner of the active tenant and the effective scanner for new scans",
+  "tags": [
+   "scans"
   ]
  },
  {
@@ -13030,6 +13126,37 @@
   "bodyRequired": true
  },
  {
+  "id": "setScanSettings",
+  "method": "PUT",
+  "path": "/settings/scanning",
+  "summary": "Set the server default of the scanner and the tenant override (needs `settings:manage`), audited",
+  "tags": [
+   "scans"
+  ],
+  "body": {
+   "properties": {
+    "defaultScanner": {
+     "description": "\"\" = back to `CON10ER_SCANNER`",
+     "enum": [
+      "",
+      "grype",
+      "trivy"
+     ],
+     "type": "string"
+    },
+    "tenantOverride": {
+     "type": "boolean"
+    }
+   },
+   "required": [
+    "defaultScanner",
+    "tenantOverride"
+   ],
+   "type": "object"
+  },
+  "bodyRequired": true
+ },
+ {
   "id": "setStackDomainDNSRecords",
   "method": "POST",
   "path": "/stacks/{stackId}/domains/dns-records",
@@ -13297,6 +13424,32 @@
     "host",
     "tls",
     "from"
+   ],
+   "type": "object"
+  },
+  "bodyRequired": true
+ },
+ {
+  "id": "setTenantScanSettings",
+  "method": "PUT",
+  "path": "/settings/scanning/tenant",
+  "summary": "Choose the scanner of the active tenant (needs `scan:run` for the whole tenant; only if the operator allows it), audited",
+  "tags": [
+   "scans"
+  ],
+  "body": {
+   "properties": {
+    "scanner": {
+     "enum": [
+      "",
+      "grype",
+      "trivy"
+     ],
+     "type": "string"
+    }
+   },
+   "required": [
+    "scanner"
    ],
    "type": "object"
   },
@@ -15558,7 +15711,7 @@
      "type": "boolean"
     },
     "scanner": {
-     "description": "Vulnerability scanner of this environment (\"\" = server default `CON10ER_SCANNER`); needs `environment:manage`",
+     "description": "Vulnerability scanner of this environment (\"\" = tenant or server default); needs `environment:manage`",
      "enum": [
       "",
       "grype",

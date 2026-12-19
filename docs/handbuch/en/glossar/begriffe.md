@@ -4,7 +4,7 @@ summary: The most important terms around containers, stacks, backups and securit
 order: 10
 related: [erste-schritte/ueberblick]
 keywords: [glossary, terms, explanation, what is, meaning]
-updated: 0.3.0
+updated: 0.7.2
 ---
 
 Short explanations of the terms you meet in CON10ER and in this handbook.
@@ -36,6 +36,10 @@ A running program with everything it needs, isolated from the rest of the system
 ## CVE {#cve}
 
 Unique number of a known security hole, such as `CVE-2024-3094`. Vulnerability scans report findings with their CVE.
+
+## CVSS {#cvss}
+
+Rating of the severity of a vulnerability from 0 to 10 (Common Vulnerability Scoring System). It determines the severity of a finding, e.g. “High” from 7.0. More in [How a vulnerability scan works](hb:schwachstellen/funktionsweise#schweregrad).
 
 ## Deploy {#deploy}
 
@@ -136,6 +140,10 @@ A set of permissions, such as Operator or Viewer. Role bindings grant roles for 
 ## Route login {#routen-login}
 
 Login of GateControl in front of a page. In CON10ER you switch it on per route; you set the login method in GateControl.
+
+## SBOM {#sbom}
+
+Bill of materials of an image (software bill of materials): every package it contains with its version. A vulnerability scan creates it and matches it against known vulnerabilities, see [How a vulnerability scan works](hb:schwachstellen/funktionsweise#inventar).
 
 ## Secret {#secret}
 

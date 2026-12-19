@@ -4,7 +4,7 @@ summary: Die wichtigsten Begriffe rund um Container, Stacks, Backups und Sicherh
 order: 10
 related: [erste-schritte/ueberblick]
 keywords: [glossar, begriffe, erklärung, was ist, bedeutung]
-updated: 0.3.0
+updated: 0.7.2
 ---
 
 Kurze Erklärungen der Begriffe, die dir in CON10ER und in diesem Handbuch begegnen.
@@ -36,6 +36,10 @@ Ein laufendes Programm mit allem, was es braucht, abgeschottet vom Rest des Syst
 ## CVE {#cve}
 
 Eindeutige Nummer einer bekannten Sicherheitslücke, etwa `CVE-2024-3094`. Schwachstellen-Scans melden Befunde mit ihrer CVE.
+
+## CVSS {#cvss}
+
+Bewertung der Schwere einer Sicherheitslücke von 0 bis 10 (Common Vulnerability Scoring System). Daraus ergibt sich der Schweregrad eines Befunds, etwa „Hoch“ ab 7,0. Mehr unter [So funktioniert ein Schwachstellen-Scan](hb:schwachstellen/funktionsweise#schweregrad).
 
 ## Deploy {#deploy}
 
@@ -136,6 +140,10 @@ Eine Menge von Rechten, etwa Operator oder Betrachter. Rollenbindungen vergeben 
 ## Routen-Login {#routen-login}
 
 Anmeldung von GateControl vor einer Seite. In CON10ER schaltest du ihn pro Route ein; die Anmeldemethode stellst du in GateControl ein.
+
+## SBOM {#sbom}
+
+Stückliste eines Images (Software Bill of Materials): alle enthaltenen Pakete mit Version. Ein Schwachstellen-Scan erstellt sie und gleicht sie mit bekannten Lücken ab, siehe [So funktioniert ein Schwachstellen-Scan](hb:schwachstellen/funktionsweise#inventar).
 
 ## Secret {#secret}
 

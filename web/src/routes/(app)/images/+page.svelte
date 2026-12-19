@@ -11,6 +11,7 @@
 	import PullImageDialog from '#lib/components/PullImageDialog.svelte';
 	import RemoveResourceDialog from '#lib/components/RemoveResourceDialog.svelte';
 	import ScanBadge from '#lib/components/ScanBadge.svelte';
+	import ScanStartDialog from '#lib/components/ScanStartDialog.svelte';
 	import SearchField from '#lib/components/SearchField.svelte';
 	import Spinner from '#lib/components/Spinner.svelte';
 	import { api, call, errorMessage, type Environment, type ImageSummary } from '#lib/api/client.ts';
@@ -114,14 +115,18 @@
 	const controller = new AbortController();
 	$effect(() => () => controller.abort());
 
-	async function scan(i: ImageSummary) {
+	// The scan button opens a small dialog with the optional choice of the scanner (0.7.2).
+	let scanTarget = $state<ImageSummary | undefined>();
+	let scanOpen = $state(false);
+
+	async function scan(i: ImageSummary, scanner?: 'grype' | 'trivy') {
 		const host = envId;
 		const name = displayName(i);
 		try {
 			const job = await call(
 				api.POST('/environments/{envId}/scans', {
 					params: { path: { envId: host } },
-					body: { image: i.tags[0] ?? i.id }
+					body: { image: i.tags[0] ?? i.id, scanner }
 				})
 			);
 			scanning = { ...scanning, [i.id]: job.id };
@@ -306,7 +311,10 @@
 										aria-label={m.scans_scan_label({ name: displayName(i) })}
 										title={m.scans_scan()}
 										disabled={!online || !!scanning[i.id]}
-										onclick={() => scan(i)}
+										onclick={() => {
+											scanTarget = i;
+											scanOpen = true;
+										}}
 									>
 										<ShieldAlert class="size-4" aria-hidden="true" />
 									</button>
@@ -354,6 +362,14 @@
 		hostName={env.name}
 		preselect="images"
 		ondone={() => refresh()}
+	/>
+	<ScanStartDialog
+		bind:open={scanOpen}
+		name={scanTarget ? displayName(scanTarget) : ''}
+		defaultScanner={env.scanner}
+		onstart={(scanner) => {
+			if (scanTarget) void scan(scanTarget, scanner);
+		}}
 	/>
 {/if}
 

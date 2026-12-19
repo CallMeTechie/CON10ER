@@ -6,6 +6,7 @@ import (
 	"encoding/json"
 	"errors"
 	"fmt"
+	"io"
 	"net/http"
 	"slices"
 	"strings"
@@ -394,6 +395,36 @@ func assistantTools() []toolDef {
 					p.Severity = ptr(api.VulnerabilitySeverity(a.Severity))
 				}
 				return h.GetScan(ctx, api.GetScanRequestObject{ScanId: a.ScanID, Params: p})
+			}),
+		readOnly(toolDef{name: "export_scan_report", title: "Scan-Bericht für Entwickler", perm: auth.PermScanRead,
+			description: "Bericht eines Scans als Markdown: Eckdaten, Zusammenfassung, was pro Paket zu tun ist (mit Befehlen) und alle Befunde. " +
+				"Für Behebungsvorschläge; wie der Export auf der Ergebnisseite.",
+			schema: objSchema(map[string]any{"scanId": strProp("ID des Scans"),
+				"severity": map[string]any{"type": "string", "enum": []string{"critical", "high", "medium", "low"}, "description": "Mindestschwere"},
+				"fixable":  boolProp("Nur Befunde mit Fix"),
+				"lang":     map[string]any{"type": "string", "enum": []string{"de", "en"}, "description": "Sprache des Berichts (Standard de)"}}, "scanId")},
+			func(_ context.Context, a *scanReportArgs) error { return requireArg("scanId", a.ScanID) },
+			func(ctx context.Context, h *handlers, a *scanReportArgs) (any, error) {
+				p := api.ExportScanParams{Format: ptr(api.ExportScanParamsFormatMd), Fixable: a.Fixable}
+				if a.Lang == "en" {
+					p.Lang = ptr(api.ExportScanParamsLangEn)
+				}
+				if a.Severity != "" {
+					p.Severity = ptr(api.VulnerabilitySeverity(a.Severity))
+				}
+				res, err := h.ExportScan(ctx, api.ExportScanRequestObject{ScanId: a.ScanID, Params: p})
+				if err != nil {
+					return nil, err
+				}
+				md, ok := res.(api.ExportScan200TextmarkdownResponse)
+				if !ok {
+					return nil, errors.New("unerwartete Antwort des Exports")
+				}
+				b, err := io.ReadAll(md.Body)
+				if err != nil {
+					return nil, err
+				}
+				return map[string]any{"fileName": attachmentFileName(deref(md.Headers.ContentDisposition)), "markdown": string(b)}, nil
 			}),
 		readOnly(toolDef{name: "list_jobs", title: "Jobs auflisten", perm: auth.PermJobRead,
 			description: "Hintergrund-Jobs (Backups, Scans, Deploys …), neueste zuerst.",

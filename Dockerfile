@@ -10,9 +10,12 @@ COPY assets/ /src/assets/
 COPY web/ ./
 RUN npm run build
 
-FROM --platform=$BUILDPLATFORM golang:1.26-bookworm AS build
+# Exact, patched Go toolchain (must match the toolchain directive in go.mod); GOTOOLCHAIN=local
+# keeps go from switching to a different toolchain behind our back.
+FROM --platform=$BUILDPLATFORM golang:1.26.12-bookworm AS build
+ENV GOTOOLCHAIN=local
 ARG TARGETOS TARGETARCH
-ARG VERSION=0.7.1 COMMIT=unknown
+ARG VERSION=0.7.2 COMMIT=unknown
 WORKDIR /src
 COPY go.mod go.sum ./
 RUN --mount=type=cache,target=/go/pkg/mod go mod download
@@ -29,13 +32,33 @@ RUN --mount=type=cache,target=/go/pkg/mod --mount=type=cache,target=/root/.cache
       -o /out/con10er-server ./cmd/con10er-server \
  && mkdir -p /out/data
 
-# Official, statically linked Docker Compose for stacks.
-FROM docker/compose-bin:v5.8.1 AS compose
+# Docker Compose for stacks, built from the official v5.8.1 sources. The upstream binary
+# (docker/compose-bin:v5.8.1) is built with go1.27.4, golang.org/x/net v0.60.0 and OpenTelemetry
+# v1.46.0, all of which have known vulnerabilities. We rebuild the same release with our patched Go
+# toolchain and raise only these dependencies; the result stays a static binary.
+FROM --platform=$BUILDPLATFORM golang:1.26.12-bookworm AS compose
+ENV GOTOOLCHAIN=local GOFLAGS=-modcacherw
+ARG TARGETOS TARGETARCH
+ARG COMPOSE_VERSION=v5.8.1
+ARG XNET_VERSION=v0.64.0 OTEL_VERSION=v1.47.0
+RUN --mount=type=cache,target=/go/pkg/mod --mount=type=cache,target=/root/.cache/go-build <<EOS
+set -eu
+go mod download "github.com/docker/compose/v5@${COMPOSE_VERSION}"
+cp -r "$(go env GOMODCACHE)/github.com/docker/compose/v5@${COMPOSE_VERSION}" /src-compose
+cd /src-compose
+# Raise every OpenTelemetry v1 module that go.mod requires (they are released in lockstep) plus x/net.
+otel=$(grep -oE '^\s+go\.opentelemetry\.io/otel(/[^ ]+)? v1\.[^ ]+' go.mod | awk '{print $1"@'"${OTEL_VERSION}"'"}')
+go get "golang.org/x/net@${XNET_VERSION}" $otel
+go mod tidy
+CGO_ENABLED=0 GOOS=$TARGETOS GOARCH=$TARGETARCH go build -trimpath -tags e2e \
+  -ldflags "-s -w -X github.com/docker/compose/v5/internal.Version=${COMPOSE_VERSION}" \
+  -o /docker-compose ./cmd
+EOS
 
-# Static docker CLI for docker stack deploy on Swarm environments (M21).
-FROM docker:29-cli AS dockercli
+# Static docker CLI for docker stack deploy on Swarm environments (M21); exact tag for reproducible builds.
+FROM docker:29.10.2-cli AS dockercli
 
-FROM gcr.io/distroless/static-debian12:nonroot
+FROM gcr.io/distroless/static-debian13:nonroot
 LABEL org.opencontainers.image.title="CON10ER server" \
       org.opencontainers.image.description="Container management, simplified." \
       org.opencontainers.image.source="https://github.com/CallMeTechie/CON10ER" \

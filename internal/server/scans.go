@@ -89,16 +89,6 @@ func (h *handlers) scanEngine(c *client.Client) scan.Engine {
 	return scan.NewDockerEngine(c)
 }
 
-// scannerFor picks the scanner: explicit, environment setting, server default.
-func (h *handlers) scannerFor(explicit string, e store.Environment) string {
-	for _, s := range []string{explicit, e.Scanner, h.opts.DefaultScanner} {
-		if s == scan.Grype || s == scan.Trivy {
-			return s
-		}
-	}
-	return scan.Grype
-}
-
 func (h *handlers) runScanJob(ctx context.Context, run *jobs.Run) (any, error) {
 	var t scanTarget
 	if err := run.Target(&t); err != nil {
@@ -108,7 +98,7 @@ func (h *handlers) runScanJob(ctx context.Context, run *jobs.Run) (any, error) {
 	if err != nil {
 		return nil, errors.New(errMessage(err))
 	}
-	scanner := h.scannerFor(t.Scanner, e)
+	scanner := h.scannerFor(ctx, t.Scanner, e)
 	images := t.Images
 	if t.Image != "" {
 		images = append([]string{t.Image}, images...)
@@ -226,7 +216,7 @@ func (h *handlers) scanImageAs(ctx context.Context, jobID, by string, c *client.
 	for _, f := range rep.Findings {
 		findings = append(findings, store.Vulnerability{VulnID: f.VulnID, PkgName: f.PkgName, PkgType: f.PkgType,
 			InstalledVersion: f.InstalledVersion, FixedVersion: f.FixedVersion, Severity: string(f.Severity), SeverityRank: f.Severity.Rank(),
-			Title: truncate(f.Title, 500), URL: truncate(f.URL, 500)})
+			Title: truncate(f.Title, 500), URL: truncate(f.URL, 500), Location: truncate(f.Location, 500)})
 	}
 	sum, _ := json.Marshal(rep.Summary)
 	sr.Status, sr.Summary = store.ScanSucceeded, string(sum)
@@ -374,7 +364,7 @@ func (h *handlers) GetScan(ctx context.Context, req api.GetScanRequestObject) (a
 	for _, v := range list {
 		out.Findings = append(out.Findings, api.Vulnerability{VulnId: v.VulnID, PkgName: v.PkgName, PkgType: v.PkgType,
 			InstalledVersion: v.InstalledVersion, FixedVersion: nonEmpty(v.FixedVersion), Severity: api.VulnerabilitySeverity(v.Severity),
-			Title: nonEmpty(v.Title), Url: nonEmpty(v.URL)})
+			Title: nonEmpty(v.Title), Url: nonEmpty(v.URL), Location: nonEmpty(v.Location)})
 	}
 	return api.GetScan200JSONResponse(out), nil
 }

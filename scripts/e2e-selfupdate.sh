@@ -57,7 +57,7 @@ for v in 0.2.0-e2e.1 0.2.0-e2e.2 0.2.0-e2e.3; do
   extra=""
   [ "$v" = 0.2.0-e2e.3 ] && extra='ENV CON10ER_LOG_LEVEL=broken'
   cat > "$WORK/ctx/Dockerfile" <<EOF
-FROM gcr.io/distroless/static-debian12:nonroot
+FROM gcr.io/distroless/static-debian13:nonroot
 COPY con10er-server /usr/local/bin/con10er-server
 COPY --chown=nonroot:nonroot data /data
 ENV CON10ER_DATA_DIR=/data CON10ER_LISTEN=127.0.0.1:$PORT

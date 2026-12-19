@@ -165,6 +165,8 @@ jobs:
       - uses: actions/checkout@v5
       - uses: actions/setup-go@v6
         with:
+          # Installs the toolchain directive of go.mod (the exact, patched Go release),
+          # not the minimum language version of the go directive.
           go-version-file: go.mod
       - uses: actions/setup-node@v5
         with:
