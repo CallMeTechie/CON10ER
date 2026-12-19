@@ -13,6 +13,10 @@ Alle nennenswerten Änderungen an CON10ER stehen in dieser Datei. Das Format fol
 - **Scanner wählbar:** Der Betreiber legt unter Einstellungen › Server › Schwachstellen-Scans den Standard-Scanner (Grype oder Trivy) fest und kann Mandanten eine eigene Wahl erlauben (Einstellungen › Mandant › Schwachstellen-Scans). Beim Scannen eines Images fragt ein Dialog optional nach dem Scanner. Es gilt die genaueste Angabe: Scan, Host, Mandant, Server, `CON10ER_SCANNER`. Neue Endpunkte `/settings/scanning` und `/settings/scanning/tenant`, Audit-Einträge `settings.scanning.update` und `tenant.scanning.update`.
 - **Handbuch:** neue Artikel „So funktioniert ein Schwachstellen-Scan“ (Paketinventar, Datenbanken, Abgleich, Schweregrad, Grenzen, was auf dem Host passiert, kontaktierte Server, Beispiel mit einem Go-Binary), „Grype oder Trivy“ und „Ergebnisse lesen, exportieren und beheben“; Glossar um SBOM und CVSS ergänzt.
 
+### Geändert
+
+- **Backups:** Die Reiter Ziele, Richtlinien, Snapshots und Komplettsicherung stehen jetzt immer an derselben Stelle direkt unter der Überschrift; der Hinweis „neu“ am Reiter Komplettsicherung entfällt.
+
 ### Behoben
 
 - Der Scanner-Hinweis im Dialog „Host bearbeiten“ nannte als Standard nur `CON10ER_SCANNER`; er beschreibt jetzt die Wahl von Mandant bzw. Server.
