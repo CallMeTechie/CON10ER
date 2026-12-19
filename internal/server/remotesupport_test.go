@@ -37,7 +37,7 @@ type remoteFixture struct {
 	key      ed25519.PrivateKey
 }
 
-func newRemoteFixture(t *testing.T) *remoteFixture {
+func newRemoteFixture(t *testing.T, mods ...func(*Options)) *remoteFixture {
 	t.Helper()
 	pub, key, err := ed25519.GenerateKey(rand.Reader)
 	if err != nil {
@@ -57,6 +57,9 @@ func newRemoteFixture(t *testing.T) *remoteFixture {
 	f.tenantFixture = newTenantFixtureWith(t, func(o *Options) {
 		o.RemoteSupport = RemoteSupportOptions{RelayURL: "http://" + relayDomain, VendorKeys: keys, NoLoop: true,
 			Dial: f.dialRelay}
+		for _, mod := range mods {
+			mod(o)
+		}
 	})
 	return f
 }
@@ -99,8 +102,14 @@ func (f *remoteFixture) browser() *http.Client {
 // connect posts the token like the shop's form and follows the redirects.
 func (f *remoteFixture) connect(t *testing.T, tok string) (*vendor, int, string) {
 	t.Helper()
+	return f.connectForm(t, url.Values{"token": {tok}})
+}
+
+// connectForm posts the shop's form (token and, since 0.8.0, assist).
+func (f *remoteFixture) connectForm(t *testing.T, form url.Values) (*vendor, int, string) {
+	t.Helper()
 	b := f.browser()
-	res, err := b.PostForm("http://"+relayDomain+supportlink.VendorConnectPath, url.Values{"token": {tok}})
+	res, err := b.PostForm("http://"+relayDomain+supportlink.VendorConnectPath, form)
 	if err != nil {
 		t.Fatal(err)
 	}
@@ -225,11 +234,13 @@ func TestRemoteSupportEndToEnd(t *testing.T) {
 		t.Fatalf("vendor me: %+v %+v", me.View, me.Tenant)
 	}
 	for _, p := range me.Permissions {
-		if !slices.Contains(vendorPermissions, p) {
+		if !slices.Contains(vendorPermissions, p) && !slices.Contains(vendorVaultPermissions(store.ViewModeRead), p) {
 			t.Fatalf("vendor holds %s", p)
 		}
 	}
-	if slices.Contains(me.Permissions, "vault:read") || slices.Contains(me.Permissions, "user:manage") {
+	// "Nur ansehen": the Tresor's metadata, never vault:manage (0.8.0).
+	if !slices.Contains(me.Permissions, "vault:read") || slices.Contains(me.Permissions, "vault:manage") ||
+		slices.Contains(me.Permissions, "user:manage") {
 		t.Fatalf("permissions: %v", me.Permissions)
 	}
 	// Only the granted tenant's host exists.

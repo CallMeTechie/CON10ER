@@ -56,6 +56,20 @@ export function formatNumber(n: number, maxFractionDigits = 0): string {
 	return new Intl.NumberFormat(tag(), { maximumFractionDigits: maxFractionDigits }).format(n);
 }
 
+/** "12,80 €" (cost estimates of the assistant, 0.8.0). */
+export function formatEuro(n: number): string {
+	return new Intl.NumberFormat(tag(), { style: 'currency', currency: 'EUR' }).format(n);
+}
+
+/** "Dezember 2026" for an accounting month "2026-12". */
+export function formatMonth(month: string): string {
+	const [y, mo] = month.split('-').map(Number);
+	if (!y || !mo) return month;
+	return new Intl.DateTimeFormat(tag(), { month: 'long', year: 'numeric', timeZone: 'UTC' }).format(
+		new Date(Date.UTC(y, mo - 1, 1))
+	);
+}
+
 export function formatBytes(bytes: number | undefined | null): string {
 	if (bytes == null || bytes < 0) return '–';
 	const units = ['B', 'KB', 'MB', 'GB', 'TB', 'PB'];

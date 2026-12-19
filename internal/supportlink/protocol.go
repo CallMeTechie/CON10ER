@@ -69,8 +69,12 @@ type Message struct {
 	// registered
 	Code string `json:"code,omitempty"`
 	// vendor_connect / vendor_accept / vendor_reject (ID pairs them)
-	ID     string `json:"id,omitempty"`
-	Token  string `json:"token,omitempty"`
+	ID    string `json:"id,omitempty"`
+	Token string `json:"token,omitempty"`
+	// Assist is the assist token the shop signed with the connect token
+	// (optional, 0.8.0): the installation calls the shop's assistant
+	// endpoint with it for this support person.
+	Assist string `json:"assist,omitempty"`
 	Origin string `json:"origin,omitempty"` // the session host's origin, e.g. https://k3….support.con10er.com
 	IP     string `json:"ip,omitempty"`
 	// vendor_accept / vendor_end: the secret the relay adds as HeaderSession

@@ -24,6 +24,8 @@ type ChatMessage struct {
 	Role           string // user or assistant
 	Content        string
 	CreatedAt      time.Time
+	// Context is the page context of a user message (JSON, 0.8.0).
+	Context string
 }
 
 // CreateConversation stores a new conversation.
@@ -103,8 +105,8 @@ func (d *DB) AppendChatMessage(ctx context.Context, m ChatMessage) (int64, error
 			return err
 		}
 		seq = maxSeq.Int64 + 1
-		if _, err := tx.ExecContext(ctx, d.q(`INSERT INTO assistant_messages (conversation_id, seq, role, content, created_at)
-			VALUES (?, ?, ?, ?, ?)`), m.ConversationID, seq, m.Role, m.Content, micros(m.CreatedAt)); err != nil {
+		if _, err := tx.ExecContext(ctx, d.q(`INSERT INTO assistant_messages (conversation_id, seq, role, content, created_at, context)
+			VALUES (?, ?, ?, ?, ?, ?)`), m.ConversationID, seq, m.Role, m.Content, micros(m.CreatedAt), m.Context); err != nil {
 			return err
 		}
 		_, err := tx.ExecContext(ctx, d.q(`UPDATE assistant_conversations SET updated_at = ? WHERE id = ?`),
@@ -116,7 +118,7 @@ func (d *DB) AppendChatMessage(ctx context.Context, m ChatMessage) (int64, error
 
 // ListChatMessages returns the messages of a conversation in order.
 func (d *DB) ListChatMessages(ctx context.Context, conversationID string) ([]ChatMessage, error) {
-	rows, err := d.QueryContext(ctx, d.q(`SELECT conversation_id, seq, role, content, created_at FROM assistant_messages
+	rows, err := d.QueryContext(ctx, d.q(`SELECT conversation_id, seq, role, content, created_at, context FROM assistant_messages
 		WHERE conversation_id = ? ORDER BY seq`), conversationID)
 	if err != nil {
 		return nil, err
@@ -128,7 +130,7 @@ func (d *DB) ListChatMessages(ctx context.Context, conversationID string) ([]Cha
 			m  ChatMessage
 			at int64
 		)
-		if err := rows.Scan(&m.ConversationID, &m.Seq, &m.Role, &m.Content, &at); err != nil {
+		if err := rows.Scan(&m.ConversationID, &m.Seq, &m.Role, &m.Content, &at, &m.Context); err != nil {
 			return nil, err
 		}
 		m.CreatedAt = fromMicros(at)

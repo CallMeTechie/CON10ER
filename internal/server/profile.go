@@ -1282,6 +1282,19 @@ func (h *handlers) mailUsers(ctx context.Context, envID string, m message) {
 			}
 			send(u)
 		}
+	case eventAssistantShareLimit:
+		// To the operator: platform administrators who manage the settings.
+		users, err := h.opts.Store.ListUsersWithEmail(uctx)
+		if err != nil {
+			return
+		}
+		for _, u := range users {
+			g, err := h.opts.Auth.GrantsIn(uctx, u, nil, store.DefaultTenantID)
+			if err != nil || !g.PlatformAdmin() || !g.Has(auth.PermSettingsManage) {
+				continue
+			}
+			send(u)
+		}
 	case eventVaultExpiring:
 		// Tresor (0.5.0): to the people who manage the vault of the tenant and
 		// receive reminders of expiring certificates.

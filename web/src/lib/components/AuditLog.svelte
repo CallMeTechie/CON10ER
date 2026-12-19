@@ -167,9 +167,18 @@
 	}
 
 	// "Ansicht übernehmen" (0.6.0): the operator acted "für" the viewed person or tenant.
-	function viewAs(e: AuditEvent): { for: string; kind: string; mode: string } | undefined {
+	function viewAs(
+		e: AuditEvent
+	): { for: string; kind: string; mode: string; operator: string } | undefined {
 		const v = e.details?.['viewAs'] as Record<string, string> | undefined;
-		return v ? { for: v['for'] ?? '', kind: v['kind'] ?? '', mode: v['mode'] ?? '' } : undefined;
+		return v
+			? {
+					for: v['for'] ?? '',
+					kind: v['kind'] ?? '',
+					mode: v['mode'] ?? '',
+					operator: v['operator'] ?? ''
+				}
+			: undefined;
 	}
 	function duration(sec: number): string {
 		const min = Math.floor(sec / 60);
@@ -361,7 +370,10 @@
 												aria-hidden="true"
 											/>
 										{/if}
-										{#if (viewAs(e) || e.action.startsWith('viewas.')) && viewAs(e)?.kind !== 'vendor' && scope === 'tenant' && !isPlatformAdmin()}
+										{#if viewAs(e)?.kind === 'vendor' && viewAs(e)?.operator}
+											<!-- Fernsupport: the support person by name (0.8.0). -->
+											{viewAs(e)?.operator}
+										{:else if (viewAs(e) || e.action.startsWith('viewas.')) && viewAs(e)?.kind !== 'vendor' && scope === 'tenant' && !isPlatformAdmin()}
 											{m.vb06_audit_operator_support({ name: actor(e) })}
 										{:else}
 											{actor(e)}
@@ -379,6 +391,13 @@
 																		? m.vb06_role_provider()
 																		: m.vb06_role_tenant()
 															})}
+											</span>
+										{/if}
+										{#if e.actorType === 'assistant' && Array.isArray(e.details?.['approvedBy']) && (e.details['approvedBy'] as unknown[]).length}
+											<span class="block text-xs text-ink-muted" data-testid="audit-by-assistant">
+												{m.dock_audit_by_assistant({
+													users: (e.details['approvedBy'] as unknown[]).join(', ')
+												})}
 											</span>
 										{/if}
 										{#if e.sourceIp}<span class="block text-xs text-ink-faint">

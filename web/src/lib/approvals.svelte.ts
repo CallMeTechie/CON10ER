@@ -26,6 +26,10 @@ export interface DecideOptions {
 	/** 1-based positions of the approved steps; undefined: all. */
 	steps?: number[];
 	schedule?: ScheduleChoice;
+	/** Names typed for dangerous steps (0.8.0). */
+	confirmations?: string[];
+	/** Other sources for secret values (0.8.0). */
+	secrets?: Schemas['ApprovalSecretChoice'][];
 }
 export type ConversationDetail = Schemas['ConversationDetail'];
 export type ChatMessage = Schemas['ChatMessage'];

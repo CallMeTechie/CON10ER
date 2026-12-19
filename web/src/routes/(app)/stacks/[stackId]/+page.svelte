@@ -45,6 +45,9 @@
 		type ValidationResult
 	} from '#lib/api/client.ts';
 	import { useBreadcrumbs } from '#lib/breadcrumbs.svelte.ts';
+	import { assistantChanges, changedLines, touchesStack } from '#lib/assistantdock.svelte.ts';
+	import { dockChat } from '#lib/assistantdockchat.svelte.ts';
+	import { clockTime } from '#lib/approvals.svelte.ts';
 	import { composeChanges } from '#lib/compose-edit.ts';
 	import { envNames } from '#lib/compose-outline.ts';
 	import {
@@ -134,6 +137,35 @@
 	}
 
 	const refresh = usePolling(load, 5_000);
+
+	// The assistant changed this stack (0.8.0): follow at once and highlight.
+	/** "geändert durch Assistent, freigegeben von …" after the assistant's change. */
+	let assistantNote = $state('');
+	let secretsHighlight = $state('');
+	let seenChange = 0;
+	$effect(() => {
+		const c = assistantChanges.last;
+		if (!c || c.seq === seenChange || !touchesStack(c, stackId)) return;
+		seenChange = c.seq;
+		void refresh();
+		const a = dockChat.plans[c.approvalId];
+		assistantNote = m.dock_stack_changed_by({
+			users: a?.approvedBy ?? '',
+			time: clockTime(new Date(c.at).toISOString())
+		});
+		const section = c.target.section ?? '';
+		if (section === 'secrets') {
+			const name = (c.step.arguments as Record<string, unknown>)['name'];
+			secretsHighlight = typeof name === 'string' ? name : '';
+			if (c.reveal && tab !== 'secrets') showTab('secrets');
+			setTimeout(() => (secretsHighlight = ''), 6000);
+			return;
+		}
+		if (c.step.diff || c.step.tool.startsWith('stack_')) {
+			if (c.reveal && tab !== 'compose') showTab('compose');
+			void editorPanel?.followAssistant(changedLines(c.step.diff));
+		}
+	});
 
 	const canWrite = $derived(session.can('stack:write'));
 	const canDeploy = $derived(session.can('stack:deploy'));
@@ -480,6 +512,15 @@
 							: `${m.stack_host()} ${environment?.name ?? stack.environmentId} · ${m.stk_meta_never_deployed()}`}
 					</div>
 				{:else}
+					{#if assistantNote}
+						<span
+							class="inline-flex items-center gap-1.5 self-start rounded-full bg-[#eefaf2] px-2.5 py-0.5 text-[11.5px] font-semibold text-[#166534]"
+							role="status"
+							data-testid="stack-assistant-note"
+						>
+							<AssistantIcon class="size-3" />{assistantNote}
+						</span>
+					{/if}
 					<div class="flex flex-wrap gap-x-[18px] gap-y-1 text-[13px] text-ink-muted">
 						<span>{m.stack_host()} {environment?.name ?? stack.environmentId}</span>
 						<span>
@@ -733,6 +774,7 @@
 			<div id={ids.panel} role="tabpanel" aria-labelledby={ids.tab} tabindex="-1">
 				<StackSecretsPanel
 					{stackId}
+					highlight={secretsHighlight}
 					environmentId={envId}
 					onstarted={(op) => started(op)}
 					{canWrite}

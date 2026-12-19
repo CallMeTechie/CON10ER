@@ -456,6 +456,14 @@
      "maxLength": 2000,
      "type": "string"
     },
+    "confirmations": {
+     "description": "Names typed by the person for dangerous steps (`confirmName` of the steps, 0.8.0)",
+     "items": {
+      "maxLength": 200,
+      "type": "string"
+     },
+     "type": "array"
+    },
     "schedule": {
      "properties": {
       "at": {
@@ -481,6 +489,39 @@
       "mode"
      ],
      "type": "object"
+    },
+    "secrets": {
+     "description": "Other sources for the values of secret steps (first approver only, 0.8.0)",
+     "items": {
+      "properties": {
+       "source": {
+        "enum": [
+         "vault",
+         "generate",
+         "input"
+        ],
+        "type": "string"
+       },
+       "step": {
+        "description": "Position of the secret step (1-based)",
+        "type": "integer"
+       },
+       "value": {
+        "description": "The value for source input (sealed at once, never returned)",
+        "maxLength": 65536,
+        "type": "string"
+       },
+       "vaultEntryId": {
+        "type": "string"
+       }
+      },
+      "required": [
+       "step",
+       "source"
+      ],
+      "type": "object"
+     },
+     "type": "array"
     },
     "steps": {
      "description": "Approve only these steps (1-based positions in this request); omitted means all",
@@ -6292,10 +6333,28 @@
   ]
  },
  {
+  "id": "getAssistantSharing",
+  "method": "GET",
+  "path": "/assistant/sharing",
+  "summary": "The operator's provider connection shared with tenants, limits and usage (platform, settings:manage)",
+  "tags": [
+   "assistant"
+  ]
+ },
+ {
   "id": "getAssistantStatus",
   "method": "GET",
   "path": "/assistant/status",
   "summary": "Whether the assistant is switched on and the chat is set up",
+  "tags": [
+   "assistant"
+  ]
+ },
+ {
+  "id": "getAssistantTenantProvider",
+  "method": "GET",
+  "path": "/assistant/provider",
+  "summary": "Whether the chat is set up for the tenant and its own provider (assistant:manage; the key is never returned)",
   "tags": [
    "assistant"
   ]
@@ -10496,6 +10555,25 @@
   "bodyRequired": true
  },
  {
+  "id": "pauseApproval",
+  "method": "POST",
+  "path": "/approvals/{approvalId}/pause",
+  "summary": "Stop a running plan after the current step (0.8.0)",
+  "tags": [
+   "approvals"
+  ],
+  "params": [
+   {
+    "name": "approvalId",
+    "in": "path",
+    "required": true,
+    "schema": {
+     "type": "string"
+    }
+   }
+  ]
+ },
+ {
   "id": "planFullBackupImport",
   "method": "PUT",
   "path": "/full-backups/imports/{importId}/plan",
@@ -11454,6 +11532,14 @@
      "maxLength": 2000,
      "type": "string"
     },
+    "confirmations": {
+     "description": "Names typed by the person for dangerous steps (`confirmName` of the steps, 0.8.0)",
+     "items": {
+      "maxLength": 200,
+      "type": "string"
+     },
+     "type": "array"
+    },
     "schedule": {
      "properties": {
       "at": {
@@ -11479,6 +11565,39 @@
       "mode"
      ],
      "type": "object"
+    },
+    "secrets": {
+     "description": "Other sources for the values of secret steps (first approver only, 0.8.0)",
+     "items": {
+      "properties": {
+       "source": {
+        "enum": [
+         "vault",
+         "generate",
+         "input"
+        ],
+        "type": "string"
+       },
+       "step": {
+        "description": "Position of the secret step (1-based)",
+        "type": "integer"
+       },
+       "value": {
+        "description": "The value for source input (sealed at once, never returned)",
+        "maxLength": 65536,
+        "type": "string"
+       },
+       "vaultEntryId": {
+        "type": "string"
+       }
+      },
+      "required": [
+       "step",
+       "source"
+      ],
+      "type": "object"
+     },
+     "type": "array"
     },
     "steps": {
      "description": "Approve only these steps (1-based positions in this request); omitted means all",
@@ -12304,6 +12423,33 @@
   ]
  },
  {
+  "id": "revealApprovalSecret",
+  "method": "POST",
+  "path": "/approvals/{approvalId}/steps/{step}/secret",
+  "summary": "Show the sealed value of a secret step (audited, 0.8.0)",
+  "tags": [
+   "approvals"
+  ],
+  "params": [
+   {
+    "name": "approvalId",
+    "in": "path",
+    "required": true,
+    "schema": {
+     "type": "string"
+    }
+   },
+   {
+    "name": "step",
+    "in": "path",
+    "required": true,
+    "schema": {
+     "type": "integer"
+    }
+   }
+  ]
+ },
+ {
   "id": "revealDNSTsigKey",
   "method": "POST",
   "path": "/dns/zones/{zoneId}/tsig-key",
@@ -12805,6 +12951,52 @@
   ],
   "body": {
    "properties": {
+    "context": {
+     "description": "What the person looks at while writing (0.8.0, assistant panel): the page and the objects on it.\nSent to the model as context of this message and stored with it.\n",
+     "items": {
+      "description": "A page or object the person sees (0.8.0). `kind` names the type (page, stack, container, volume, image,\nnetwork, domains, domain, environment, backups, vault, scans, approval, settings …), `label` is the text of\nthe chip (\"Stack nextcloud · compose.yaml\").\n",
+      "properties": {
+       "environmentId": {
+        "maxLength": 100,
+        "type": "string"
+       },
+       "id": {
+        "maxLength": 200,
+        "type": "string"
+       },
+       "kind": {
+        "pattern": "^[a-z][a-z0-9_]{0,31}$",
+        "type": "string"
+       },
+       "label": {
+        "maxLength": 200,
+        "minLength": 1,
+        "type": "string"
+       },
+       "name": {
+        "maxLength": 200,
+        "type": "string"
+       },
+       "path": {
+        "description": "Path of the page in the web interface",
+        "maxLength": 500,
+        "type": "string"
+       },
+       "section": {
+        "description": "Part of the page (tab, file), e.g. compose.yaml or secrets",
+        "maxLength": 100,
+        "type": "string"
+       }
+      },
+      "required": [
+       "kind",
+       "label"
+      ],
+      "type": "object"
+     },
+     "maxItems": 4,
+     "type": "array"
+    },
     "text": {
      "maxLength": 20000,
      "minLength": 1,
@@ -13808,6 +14000,26 @@
   ]
  },
  {
+  "id": "testAssistantTenantProvider",
+  "method": "POST",
+  "path": "/assistant/provider/test",
+  "summary": "Ask the tenant's own provider for its models (assistant:manage)",
+  "tags": [
+   "assistant"
+  ],
+  "body": {
+   "properties": {
+    "apiKey": {
+     "type": "string"
+    },
+    "providerUrl": {
+     "type": "string"
+    }
+   },
+   "type": "object"
+  }
+ },
+ {
   "id": "testBackupRepository",
   "method": "POST",
   "path": "/backup-repositories/{repositoryId}/test",
@@ -14222,6 +14434,25 @@
   "params": [
    {
     "name": "entryId",
+    "in": "path",
+    "required": true,
+    "schema": {
+     "type": "string"
+    }
+   }
+  ]
+ },
+ {
+  "id": "undoApproval",
+  "method": "POST",
+  "path": "/approvals/{approvalId}/undo",
+  "summary": "Undo the changes of an executed plan of the assistant (0.8.0)",
+  "tags": [
+   "approvals"
+  ],
+  "params": [
+   {
+    "name": "approvalId",
     "in": "path",
     "required": true,
     "schema": {
@@ -14783,6 +15014,114 @@
      "type": "string"
     },
     "providerUrl": {
+     "type": "string"
+    }
+   },
+   "type": "object"
+  },
+  "bodyRequired": true
+ },
+ {
+  "id": "updateAssistantSharing",
+  "method": "PUT",
+  "path": "/assistant/sharing",
+  "summary": "Change prices, defaults for new tenants and per tenant sharing and limits (platform, settings:manage)",
+  "tags": [
+   "assistant"
+  ],
+  "body": {
+   "properties": {
+    "defaults": {
+     "description": "What new tenants get",
+     "properties": {
+      "limit": {
+       "description": "Monthly limit in euros (0 = none)",
+       "format": "double",
+       "minimum": 0,
+       "type": "number"
+      },
+      "share": {
+       "type": "boolean"
+      }
+     },
+     "required": [
+      "share",
+      "limit"
+     ],
+     "type": "object"
+    },
+    "prices": {
+     "description": "Prices for the cost estimate in euros per 1000 tokens",
+     "properties": {
+      "inputPer1k": {
+       "format": "double",
+       "minimum": 0,
+       "type": "number"
+      },
+      "outputPer1k": {
+       "format": "double",
+       "minimum": 0,
+       "type": "number"
+      }
+     },
+     "required": [
+      "inputPer1k",
+      "outputPer1k"
+     ],
+     "type": "object"
+    },
+    "tenants": {
+     "items": {
+      "properties": {
+       "id": {
+        "type": "string"
+       },
+       "limit": {
+        "format": "double",
+        "minimum": 0,
+        "type": "number"
+       },
+       "share": {
+        "type": "boolean"
+       }
+      },
+      "required": [
+       "id",
+       "share",
+       "limit"
+      ],
+      "type": "object"
+     },
+     "type": "array"
+    }
+   },
+   "type": "object"
+  },
+  "bodyRequired": true
+ },
+ {
+  "id": "updateAssistantTenantProvider",
+  "method": "PUT",
+  "path": "/assistant/provider",
+  "summary": "Set the tenant's own provider (assistant:manage); an own key has precedence",
+  "tags": [
+   "assistant"
+  ],
+  "body": {
+   "properties": {
+    "apiKey": {
+     "description": "Write-only; omitted or empty keeps the stored key",
+     "type": "string"
+    },
+    "clearApiKey": {
+     "type": "boolean"
+    },
+    "model": {
+     "maxLength": 200,
+     "type": "string"
+    },
+    "providerUrl": {
+     "maxLength": 500,
      "type": "string"
     }
    },

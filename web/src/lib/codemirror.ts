@@ -66,6 +66,8 @@ export interface CodeEditorHandle {
 	gotoLine(line: number): void;
 	openSearch(): void;
 	setReadOnly(readOnly: boolean): void;
+	/** Highlights lines for a moment (changed by the assistant) and scrolls to the first. */
+	flashLines(lines: number[], ms?: number): void;
 	focus(): void;
 	destroy(): void;
 }
@@ -158,7 +160,12 @@ const theme = EditorView.theme({
 	'.cm-diff-add': { backgroundColor: '#e6faf6' },
 	'.cm-diff-del': { backgroundColor: '#fdecec', padding: '0 14px' },
 	'.cm-diff-del-line': { color: '#b91c1c', textDecoration: 'line-through', whiteSpace: 'pre' },
-	'.cm-warn-line': { backgroundColor: '#fffaf0' }
+	'.cm-warn-line': { backgroundColor: '#fffaf0' },
+	// Lines the assistant just changed (0.8.0), shown for a few seconds.
+	'.cm-assistant-line': {
+		backgroundColor: '#ecfdf3',
+		boxShadow: 'inset 3px 0 0 #16a34a, inset 0 0 0 2px #16a34a'
+	}
 });
 
 /** Colours of the design (keys blue, values teal, comments grey). */
@@ -268,6 +275,29 @@ const warnField = StateField.define<DecorationSet>({
 	provide: (f) => EditorView.decorations.from(f)
 });
 
+// Lines the assistant changed --------------------------------------------------------------
+
+const setFlashEffect = StateEffect.define<number[]>();
+const flashLine = Decoration.line({ class: 'cm-assistant-line' });
+
+const flashField = StateField.define<DecorationSet>({
+	create: () => Decoration.none,
+	update(deco, tr) {
+		deco = deco.map(tr.changes);
+		for (const e of tr.effects) {
+			if (!e.is(setFlashEffect)) continue;
+			const builder = new RangeSetBuilder<Decoration>();
+			const doc = tr.state.doc;
+			for (const n of [...new Set(e.value)].sort((a, b) => a - b)) {
+				if (n >= 1 && n <= doc.lines) builder.add(doc.line(n).from, doc.line(n).from, flashLine);
+			}
+			deco = builder.finish();
+		}
+		return deco;
+	},
+	provide: (f) => EditorView.decorations.from(f)
+});
+
 /** Range of the value after "key:" on a line, else the whole line. */
 function valueRange(text: string, from: number): { from: number; to: number } {
 	const match = /^(\s*(?:-\s+)?[^\s:#][^:#]*:\s+)(\S.*?)\s*(?:#.*)?$/.exec(text);
@@ -310,6 +340,7 @@ export function createCodeEditor(parent: HTMLElement, o: CodeEditorOptions): Cod
 		indentUnit.of('  '),
 		diffField,
 		warnField,
+		flashField,
 		readOnly.of(EditorState.readOnly.of(isReadOnly)),
 		EditorView.contentAttributes.of({ 'aria-label': o.label }),
 		EditorView.updateListener.of((u) => {
@@ -391,6 +422,17 @@ export function createCodeEditor(parent: HTMLElement, o: CodeEditorOptions): Cod
 		setReadOnly(value) {
 			isReadOnly = value;
 			view.dispatch({ effects: readOnly.reconfigure(EditorState.readOnly.of(value)) });
+		},
+		flashLines(lines, ms = 6000) {
+			const doc = view.state.doc;
+			const first = lines.find((n) => n >= 1 && n <= doc.lines);
+			view.dispatch({
+				effects: [
+					setFlashEffect.of(lines),
+					...(first ? [EditorView.scrollIntoView(doc.line(first).from, { y: 'center' })] : [])
+				]
+			});
+			setTimeout(() => view.dispatch({ effects: setFlashEffect.of([]) }), ms);
 		},
 		focus: () => view.focus(),
 		destroy: () => view.destroy()

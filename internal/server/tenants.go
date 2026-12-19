@@ -450,6 +450,7 @@ func (h *handlers) CreateTenant(ctx context.Context, req api.CreateTenantRequest
 		}
 		return nil, err
 	}
+	h.applyShareDefaults(ctx, t.ID)
 	h.audit(ctx, auditEntry{Action: "tenant.create", ResourceType: "tenant", ResourceID: t.ID, ResourceName: t.Name, Outcome: outcomeSuccess,
 		TenantID: t.ID, Details: map[string]any{"slug": t.Slug, "provider": t.Provider,
 			"quota": map[string]any{"hosts": hosts, "stacks": stacks, "storageBytes": storage, "tenants": t.QuotaTenants}}})

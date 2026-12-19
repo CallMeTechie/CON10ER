@@ -47,7 +47,7 @@ Ziele sind Hosts oder Host:Port, etwa `api.github.com` oder `git.example.com:22`
 
 Pro Eintrag stellst du ein, ob der eingebaute Assistent und MCP-Verbindungen (z. B. Claude Code) ihn nutzen dürfen: **Aus**, **Nur lesen** oder **Lesen und schreiben**. Mit **Schreibaktionen brauchen Freigabe** wartet jede Schreibaktion, bis eine Person sie freigibt. Unter **Erlaubt für** wählst du, ob das für den eingebauten Assistenten, für MCP oder für beide gilt.
 
-Der Assistent sieht nur Name, Art, Zweck und Ziele – nie den Wert. Er kann die Einträge mit dem Werkzeug `list_vault_entries` auflisten; anlegen, ändern oder erneuern kann nur ein Mensch.
+Der Assistent sieht nur Name, Art, Zweck und Ziele – nie den Wert. Er kann die Einträge mit `list_vault_entries` und `vault_read` lesen. Der **eingebaute** Assistent legt seit 0.8.0 auch Einträge an und speichert neue Werte (von CON10ER erzeugt oder von dir eingetragen) – immer als Plan, den du freigibst, und nur, wenn du selbst `vault:manage` hast. **Löschen** kann ein Eintrag nur ein Mensch; Ziele und KI-Nutzung ändert nur ein Mensch. Siehe [Tresor und Secrets im Assistenten](hb:assistent/seitenleiste#tresor).
 
 Mit einem GitHub-Token liest der Assistent Repositories und Dateien und schlägt Pull Requests vor – Schritt für Schritt erklärt unter [GitHub-Token für den Assistenten](hb:tresor/ki-github). Jede Nutzung prüft genau diese Regeln und steht im Nutzungsprotokoll.
 
@@ -59,7 +59,7 @@ Die Seite eines Eintrags zeigt unter **Verwendet von** alle Stacks, deren Secret
 
 ## Mandanten und Rechte {#rechte}
 
-Jeder Mandant hat seinen eigenen Tresor. `vault:read` zeigt die Einträge (ohne Werte), ihre Verwendung und das Protokoll; `vault:manage` erlaubt Anlegen, Ändern, Erneuern, Löschen und das Verwenden in Stack-Secrets. Wer bisher Git-Zugangsdaten sehen oder verwalten durfte, hat diese Rechte automatisch; die Rolle Assistent hat nur `vault:read`.
+Jeder Mandant hat seinen eigenen Tresor. `vault:read` zeigt die Einträge (ohne Werte), ihre Verwendung und das Protokoll; `vault:manage` erlaubt Anlegen, Ändern, Erneuern, Löschen und das Verwenden in Stack-Secrets. Wer bisher Git-Zugangsdaten sehen oder verwalten durfte, hat diese Rechte automatisch; die Rolle Assistent hat nur `vault:read` (im eingebauten Assistenten kommt für die Person, die `vault:manage` hat, das Speichern von Werten dazu – nie das Löschen).
 
 ## Was 0.5.0 übernommen hat {#uebernommen}
 

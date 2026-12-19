@@ -64,6 +64,7 @@
 		type ConversationVaultEntry
 	} from '#lib/vaultai.ts';
 	import { toasts } from '#lib/toast.svelte.ts';
+	import { assistantDock } from '#lib/assistantdock.svelte.ts';
 	import { formatDateTime, formatRelative, getLocale, m, roleLabel } from '#lib/i18n.ts';
 
 	let status = $state<AssistantStatus | undefined>();
@@ -208,6 +209,15 @@
 	$effect(() => {
 		void loadConversation(selected);
 	});
+	// One conversation per person across pages (0.8.0): the full view and the dock
+	// continue the same one.
+	$effect(() => {
+		if (current?.id) assistantDock.setConversation(current.id);
+	});
+	$effect(() => {
+		if (!selected && assistantDock.conversationId && !page.url.searchParams.get('prompt'))
+			select(assistantDock.conversationId);
+	});
 
 	// Other pages hand over a prepared question via ?prompt=; it is only put into the
 	// input field, never sent without the user.
@@ -330,7 +340,12 @@
 				? await call(
 						api.POST('/approvals/{approvalId}/approve', {
 							params: { path: { approvalId: a.id } },
-							body: { steps: opts?.steps, schedule: opts?.schedule }
+							body: {
+								steps: opts?.steps,
+								schedule: opts?.schedule,
+								confirmations: opts?.confirmations,
+								secrets: opts?.secrets
+							}
 						})
 					)
 				: await call(
@@ -707,7 +722,7 @@
 											{/if}
 										{/each}
 									</div>
-								{:else}
+								{:else if seg.kind === 'plan'}
 									{@const a = plans[seg.approvalId]}
 									{#if a && isVaultPlan(a)}
 										<AssistantVaultCard

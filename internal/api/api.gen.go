@@ -497,6 +497,27 @@ func (e ApprovalScheduleChoiceMode) Valid() bool {
 	}
 }
 
+// Defines values for ApprovalSecretChoiceSource.
+const (
+	ApprovalSecretChoiceSourceGenerate ApprovalSecretChoiceSource = "generate"
+	ApprovalSecretChoiceSourceInput    ApprovalSecretChoiceSource = "input"
+	ApprovalSecretChoiceSourceVault    ApprovalSecretChoiceSource = "vault"
+)
+
+// Valid indicates whether the value is a known member of the ApprovalSecretChoiceSource enum.
+func (e ApprovalSecretChoiceSource) Valid() bool {
+	switch e {
+	case ApprovalSecretChoiceSourceGenerate:
+		return true
+	case ApprovalSecretChoiceSourceInput:
+		return true
+	case ApprovalSecretChoiceSourceVault:
+		return true
+	default:
+		return false
+	}
+}
+
 // Defines values for ApprovalStatus.
 const (
 	ApprovalStatusApproved  ApprovalStatus = "approved"
@@ -608,6 +629,48 @@ func (e AssistantRulesUpdateOnLimit) Valid() bool {
 	case AssistantRulesUpdateOnLimitFailNotify:
 		return true
 	case AssistantRulesUpdateOnLimitPauseNotify:
+		return true
+	default:
+		return false
+	}
+}
+
+// Defines values for AssistantVendorMode.
+const (
+	AssistantVendorModeRead  AssistantVendorMode = "read"
+	AssistantVendorModeWrite AssistantVendorMode = "write"
+)
+
+// Valid indicates whether the value is a known member of the AssistantVendorMode enum.
+func (e AssistantVendorMode) Valid() bool {
+	switch e {
+	case AssistantVendorModeRead:
+		return true
+	case AssistantVendorModeWrite:
+		return true
+	default:
+		return false
+	}
+}
+
+// Defines values for AssistantVendorReason.
+const (
+	AssistantVendorReasonExpired  AssistantVendorReason = "expired"
+	AssistantVendorReasonInvalid  AssistantVendorReason = "invalid"
+	AssistantVendorReasonMissing  AssistantVendorReason = "missing"
+	AssistantVendorReasonRejected AssistantVendorReason = "rejected"
+)
+
+// Valid indicates whether the value is a known member of the AssistantVendorReason enum.
+func (e AssistantVendorReason) Valid() bool {
+	switch e {
+	case AssistantVendorReasonExpired:
+		return true
+	case AssistantVendorReasonInvalid:
+		return true
+	case AssistantVendorReasonMissing:
+		return true
+	case AssistantVendorReasonRejected:
 		return true
 	default:
 		return false
@@ -3734,6 +3797,66 @@ func (e PlanStepHumanKind) Valid() bool {
 	case PlanStepHumanKindManual:
 		return true
 	case PlanStepHumanKindSecret:
+		return true
+	default:
+		return false
+	}
+}
+
+// Defines values for PlanStepSecretSource.
+const (
+	PlanStepSecretSourceGenerated PlanStepSecretSource = "generated"
+	PlanStepSecretSourceStep      PlanStepSecretSource = "step"
+	PlanStepSecretSourceValue     PlanStepSecretSource = "value"
+	PlanStepSecretSourceVault     PlanStepSecretSource = "vault"
+)
+
+// Valid indicates whether the value is a known member of the PlanStepSecretSource enum.
+func (e PlanStepSecretSource) Valid() bool {
+	switch e {
+	case PlanStepSecretSourceGenerated:
+		return true
+	case PlanStepSecretSourceStep:
+		return true
+	case PlanStepSecretSourceValue:
+		return true
+	case PlanStepSecretSourceVault:
+		return true
+	default:
+		return false
+	}
+}
+
+// Defines values for PlanStepTargetKind.
+const (
+	PlanStepTargetKindBackup      PlanStepTargetKind = "backup"
+	PlanStepTargetKindContainer   PlanStepTargetKind = "container"
+	PlanStepTargetKindDomain      PlanStepTargetKind = "domain"
+	PlanStepTargetKindEnvironment PlanStepTargetKind = "environment"
+	PlanStepTargetKindOther       PlanStepTargetKind = "other"
+	PlanStepTargetKindStack       PlanStepTargetKind = "stack"
+	PlanStepTargetKindVault       PlanStepTargetKind = "vault"
+	PlanStepTargetKindVolume      PlanStepTargetKind = "volume"
+)
+
+// Valid indicates whether the value is a known member of the PlanStepTargetKind enum.
+func (e PlanStepTargetKind) Valid() bool {
+	switch e {
+	case PlanStepTargetKindBackup:
+		return true
+	case PlanStepTargetKindContainer:
+		return true
+	case PlanStepTargetKindDomain:
+		return true
+	case PlanStepTargetKindEnvironment:
+		return true
+	case PlanStepTargetKindOther:
+		return true
+	case PlanStepTargetKindStack:
+		return true
+	case PlanStepTargetKindVault:
+		return true
+	case PlanStepTargetKindVolume:
 		return true
 	default:
 		return false
@@ -8604,8 +8727,14 @@ type ApprovalDecisionDecision string
 
 // ApprovalDecisionRequest defines model for ApprovalDecisionRequest.
 type ApprovalDecisionRequest struct {
-	Comment  *string                 `json:"comment,omitempty"`
-	Schedule *ApprovalScheduleChoice `json:"schedule,omitempty"`
+	Comment *string `json:"comment,omitempty"`
+
+	// Confirmations Names typed by the person for dangerous steps (`confirmName` of the steps, 0.8.0)
+	Confirmations *[]string               `json:"confirmations,omitempty"`
+	Schedule      *ApprovalScheduleChoice `json:"schedule,omitempty"`
+
+	// Secrets Other sources for the values of secret steps (first approver only, 0.8.0)
+	Secrets *[]ApprovalSecretChoice `json:"secrets,omitempty"`
 
 	// Steps Approve only these steps (1-based positions in this request); omitted means all
 	Steps *[]int `json:"steps,omitempty"`
@@ -8620,7 +8749,10 @@ type ApprovalRequest struct {
 	Actions       *int                     `json:"actions,omitempty"`
 	ActorKind     ApprovalRequestActorKind `json:"actorKind"`
 	ApprovalCount int                      `json:"approvalCount"`
-	CanCancel     bool                     `json:"canCancel"`
+
+	// ApprovedBy Who approved, for "durch Assistent, freigegeben von …"
+	ApprovedBy *string `json:"approvedBy,omitempty"`
+	CanCancel  bool    `json:"canCancel"`
 
 	// CanDecide Whether the caller may approve or reject now
 	CanDecide     bool  `json:"canDecide"`
@@ -8629,13 +8761,16 @@ type ApprovalRequest struct {
 	// CannotDecideReason Why not: own_request, already_decided, session_required, service_account, forbidden, not_pending, not_approver
 	CannotDecideReason *string                   `json:"cannotDecideReason,omitempty"`
 	Connection         ApprovalRequestConnection `json:"connection"`
-	ConversationId     *string                   `json:"conversationId,omitempty"`
-	CreatedAt          time.Time                 `json:"createdAt"`
-	DecidedAt          *time.Time                `json:"decidedAt,omitempty"`
-	Decisions          []ApprovalDecision        `json:"decisions"`
-	Error              *string                   `json:"error,omitempty"`
-	ExecutedAt         *time.Time                `json:"executedAt,omitempty"`
-	ExpiresAt          time.Time                 `json:"expiresAt"`
+
+	// ContinuationId The request with the steps left open when the plan was stopped after a step (0.8.0)
+	ContinuationId *string            `json:"continuationId,omitempty"`
+	ConversationId *string            `json:"conversationId,omitempty"`
+	CreatedAt      time.Time          `json:"createdAt"`
+	DecidedAt      *time.Time         `json:"decidedAt,omitempty"`
+	Decisions      []ApprovalDecision `json:"decisions"`
+	Error          *string            `json:"error,omitempty"`
+	ExecutedAt     *time.Time         `json:"executedAt,omitempty"`
+	ExpiresAt      time.Time          `json:"expiresAt"`
 
 	// FourEyes Only people allowed to grant four-eyes approvals decide (never the requester)
 	FourEyes *bool  `json:"fourEyes,omitempty"`
@@ -8646,9 +8781,12 @@ type ApprovalRequest struct {
 	Level ApprovalLevel `json:"level"`
 
 	// ParentId The request these steps were left open from (partial approval)
-	ParentId    *string `json:"parentId,omitempty"`
-	Reason      string  `json:"reason"`
-	RequestedBy string  `json:"requestedBy"`
+	ParentId *string `json:"parentId,omitempty"`
+
+	// PauseRequested Someone asked to stop after the running step (0.8.0)
+	PauseRequested *bool  `json:"pauseRequested,omitempty"`
+	Reason         string `json:"reason"`
+	RequestedBy    string `json:"requestedBy"`
 
 	// RequiredApprovals 1, or 2 distinct people (four-eyes)
 	RequiredApprovals int `json:"requiredApprovals"`
@@ -8669,6 +8807,10 @@ type ApprovalRequest struct {
 	Status ApprovalStatus `json:"status"`
 	Steps  []PlanStep     `json:"steps"`
 	Title  string         `json:"title"`
+
+	// Undo Whether the changes of an executed plan can be undone with one click (0.8.0): only while nothing else
+	// changed the same object since; compose changes go back to the revision before the plan.
+	Undo *ApprovalUndo `json:"undo,omitempty"`
 
 	// Vault Tresor entries the steps use (never their values)
 	Vault      *[]ApprovalVaultEntry `json:"vault,omitempty"`
@@ -8762,6 +8904,21 @@ type ApprovalScheduleOptions struct {
 	WindowsApply bool `json:"windowsApply"`
 }
 
+// ApprovalSecretChoice defines model for ApprovalSecretChoice.
+type ApprovalSecretChoice struct {
+	Source ApprovalSecretChoiceSource `json:"source"`
+
+	// Step Position of the secret step (1-based)
+	Step int `json:"step"`
+
+	// Value The value for source input (sealed at once, never returned)
+	Value        *string `json:"value,omitempty"`
+	VaultEntryId *string `json:"vaultEntryId,omitempty"`
+}
+
+// ApprovalSecretChoiceSource defines model for ApprovalSecretChoice.Source.
+type ApprovalSecretChoiceSource string
+
 // ApprovalStatus `scheduled`: approved, waits for its time (maintenance window); `approved`: enough approvals, the plan is being executed; `waiting`: the plan paused at a step for a person (`human`) and continues when it is done
 type ApprovalStatus string
 
@@ -8790,6 +8947,20 @@ type ApprovalSummary struct {
 	Scheduled *int `json:"scheduled,omitempty"`
 }
 
+// ApprovalUndo Whether the changes of an executed plan can be undone with one click (0.8.0): only while nothing else
+// changed the same object since; compose changes go back to the revision before the plan.
+type ApprovalUndo struct {
+	Available bool `json:"available"`
+
+	// Label What undoing does, e.g. "Revision 14"
+	Label *string `json:"label,omitempty"`
+
+	// Reason Why not (changed_since, not_supported, not_executed, done)
+	Reason   *string `json:"reason,omitempty"`
+	Revision *int    `json:"revision,omitempty"`
+	StackId  *string `json:"stackId,omitempty"`
+}
+
 // ApprovalVaultEntry defines model for ApprovalVaultEntry.
 type ApprovalVaultEntry struct {
 	AiAccess           VaultAIAccess `json:"aiAccess"`
@@ -8810,6 +8981,23 @@ type AssignmentSource = string
 
 // AssistantAccess What the assistant may do: read only, or read and propose changes (approval needed)
 type AssistantAccess string
+
+// AssistantContextItem A page or object the person sees (0.8.0). `kind` names the type (page, stack, container, volume, image,
+// network, domains, domain, environment, backups, vault, scans, approval, settings …), `label` is the text of
+// the chip ("Stack nextcloud · compose.yaml").
+type AssistantContextItem struct {
+	EnvironmentId *string `json:"environmentId,omitempty"`
+	Id            *string `json:"id,omitempty"`
+	Kind          string  `json:"kind"`
+	Label         string  `json:"label"`
+	Name          *string `json:"name,omitempty"`
+
+	// Path Path of the page in the web interface
+	Path *string `json:"path,omitempty"`
+
+	// Section Part of the page (tab, file), e.g. compose.yaml or secrets
+	Section *string `json:"section,omitempty"`
+}
 
 // AssistantLevels defines model for AssistantLevels.
 type AssistantLevels struct {
@@ -8846,6 +9034,28 @@ type AssistantModelsRequest struct {
 	Refresh *bool `json:"refresh,omitempty"`
 }
 
+// AssistantOwnProvider defines model for AssistantOwnProvider.
+type AssistantOwnProvider struct {
+	ApiKeySet   bool   `json:"apiKeySet"`
+	Model       string `json:"model"`
+	ProviderUrl string `json:"providerUrl"`
+}
+
+// AssistantOwnProviderUpdate defines model for AssistantOwnProviderUpdate.
+type AssistantOwnProviderUpdate struct {
+	// ApiKey Write-only; omitted or empty keeps the stored key
+	ApiKey      *string `json:"apiKey,omitempty"`
+	ClearApiKey *bool   `json:"clearApiKey,omitempty"`
+	Model       *string `json:"model,omitempty"`
+	ProviderUrl *string `json:"providerUrl,omitempty"`
+}
+
+// AssistantPrices Prices for the cost estimate in euros per 1000 tokens
+type AssistantPrices struct {
+	InputPer1k  float64 `json:"inputPer1k"`
+	OutputPer1k float64 `json:"outputPer1k"`
+}
+
 // AssistantProgram defines model for AssistantProgram.
 type AssistantProgram string
 
@@ -8875,6 +9085,15 @@ type AssistantProgramToken struct {
 	Name        string           `json:"name"`
 	Program     AssistantProgram `json:"program"`
 	TokenId     string           `json:"tokenId"`
+}
+
+// AssistantProviderTestResult defines model for AssistantProviderTestResult.
+type AssistantProviderTestResult struct {
+	CheckedAt time.Time `json:"checkedAt"`
+
+	// Models Number of models the provider lists
+	Models int  `json:"models"`
+	Ok     bool `json:"ok"`
 }
 
 // AssistantRules defines model for AssistantRules.
@@ -8960,6 +9179,79 @@ type AssistantSettingsUpdate struct {
 	ProviderUrl    *string          `json:"providerUrl,omitempty"`
 }
 
+// AssistantShareDefaults What new tenants get
+type AssistantShareDefaults struct {
+	// Limit Monthly limit in euros (0 = none)
+	Limit float64 `json:"limit"`
+	Share bool    `json:"share"`
+}
+
+// AssistantSharing The operator's provider connection and which tenants share it (0.8.0, platform administrators)
+type AssistantSharing struct {
+	DaysLeft int `json:"daysLeft"`
+
+	// Defaults What new tenants get
+	Defaults AssistantShareDefaults `json:"defaults"`
+
+	// Month Accounting month (UTC), YYYY-MM
+	Month string `json:"month"`
+
+	// Prices Prices for the cost estimate in euros per 1000 tokens
+	Prices   AssistantPrices          `json:"prices"`
+	Provider AssistantSharingProvider `json:"provider"`
+	Tenants  []AssistantSharingTenant `json:"tenants"`
+
+	// TotalCost Estimated cost of the shared connection this month in euros (all tenants)
+	TotalCost float64 `json:"totalCost"`
+}
+
+// AssistantSharingProvider defines model for AssistantSharingProvider.
+type AssistantSharingProvider struct {
+	// ApiKeyHint The last four characters of the key ("…3f9a")
+	ApiKeyHint  *string `json:"apiKeyHint,omitempty"`
+	ApiKeySet   bool    `json:"apiKeySet"`
+	Model       string  `json:"model"`
+	ProviderUrl string  `json:"providerUrl"`
+}
+
+// AssistantSharingTenant defines model for AssistantSharingTenant.
+type AssistantSharingTenant struct {
+	Id string `json:"id"`
+
+	// Limit Monthly limit in euros (0 = none)
+	Limit float64 `json:"limit"`
+	Name  string  `json:"name"`
+
+	// Operator The operator's own tenant (always uses the connection, without a limit)
+	Operator bool `json:"operator"`
+
+	// OwnKey The tenant stored its own key (it has precedence)
+	OwnKey   bool `json:"ownKey"`
+	Paused   bool `json:"paused"`
+	Provider bool `json:"provider"`
+	Share    bool `json:"share"`
+
+	// Sub A sub-tenant of a provider
+	Sub bool `json:"sub"`
+
+	// Used Estimated cost of the shared connection this month in euros
+	Used float64 `json:"used"`
+}
+
+// AssistantSharingUpdate defines model for AssistantSharingUpdate.
+type AssistantSharingUpdate struct {
+	// Defaults What new tenants get
+	Defaults *AssistantShareDefaults `json:"defaults,omitempty"`
+
+	// Prices Prices for the cost estimate in euros per 1000 tokens
+	Prices  *AssistantPrices `json:"prices,omitempty"`
+	Tenants *[]struct {
+		Id    string  `json:"id"`
+		Limit float64 `json:"limit"`
+		Share bool    `json:"share"`
+	} `json:"tenants,omitempty"`
+}
+
 // AssistantStatus defines model for AssistantStatus.
 type AssistantStatus struct {
 	ChangedAt *time.Time `json:"changedAt,omitempty"`
@@ -8974,6 +9266,24 @@ type AssistantStatus struct {
 	// McpUrl Endpoint for MCP clients (Streamable HTTP)
 	McpUrl string  `json:"mcpUrl"`
 	Model  *string `json:"model,omitempty"`
+
+	// Paused The assistant pauses until `pausedUntil` (0.8.0): the tenant used up its monthly limit of the shared
+	// provider connection.
+	Paused      *bool      `json:"paused,omitempty"`
+	PausedUntil *time.Time `json:"pausedUntil,omitempty"`
+
+	// Vendor The vendor's assistant in remote support (0.8.0), only in a vendor view: the support person's own assistant
+	// (the vendor's provider through the shop), with the rights of the grant.
+	Vendor *AssistantVendor `json:"vendor,omitempty"`
+}
+
+// AssistantTenantProvider The assistant's connection as a tenant sees it (0.8.0)
+type AssistantTenantProvider struct {
+	// Configured The built-in chat is set up for the tenant
+	Configured  bool                 `json:"configured"`
+	Own         AssistantOwnProvider `json:"own"`
+	Paused      bool                 `json:"paused"`
+	PausedUntil *time.Time           `json:"pausedUntil,omitempty"`
 }
 
 // AssistantTool defines model for AssistantTool.
@@ -9008,6 +9318,28 @@ type AssistantUsage struct {
 	Timezone string `json:"timezone"`
 	Used     int    `json:"used"`
 }
+
+// AssistantVendor The vendor's assistant in remote support (0.8.0), only in a vendor view: the support person's own assistant
+// (the vendor's provider through the shop), with the rights of the grant.
+type AssistantVendor struct {
+	// Available The shop gave the support person an assistant for this session
+	Available bool                `json:"available"`
+	Customer  string              `json:"customer"`
+	ExpiresAt time.Time           `json:"expiresAt"`
+	Mode      AssistantVendorMode `json:"mode"`
+
+	// Name The support person
+	Name string `json:"name"`
+
+	// Reason Why it is not available (missing: the shop has no provider or sent no token)
+	Reason *AssistantVendorReason `json:"reason,omitempty"`
+}
+
+// AssistantVendorMode defines model for AssistantVendor.Mode.
+type AssistantVendorMode string
+
+// AssistantVendorReason Why it is not available (missing: the shop has no provider or sent no token)
+type AssistantVendorReason string
 
 // AuditEvent defines model for AuditEvent.
 type AuditEvent struct {
@@ -9730,10 +10062,13 @@ type ChatBlockType string
 
 // ChatMessage defines model for ChatMessage.
 type ChatMessage struct {
-	Blocks    []ChatBlock     `json:"blocks"`
-	CreatedAt time.Time       `json:"createdAt"`
-	Role      ChatMessageRole `json:"role"`
-	Seq       int64           `json:"seq"`
+	Blocks []ChatBlock `json:"blocks"`
+
+	// Context Page context the message was written on (user messages, 0.8.0)
+	Context   *[]AssistantContextItem `json:"context,omitempty"`
+	CreatedAt time.Time               `json:"createdAt"`
+	Role      ChatMessageRole         `json:"role"`
+	Seq       int64                   `json:"seq"`
 }
 
 // ChatMessageRole defines model for ChatMessage.Role.
@@ -13744,6 +14079,13 @@ type PlanStep struct {
 	// Category `read` runs directly; `change` and `critical` only through an approved plan
 	Category ToolCategory `json:"category"`
 
+	// ConfirmName Dangerous step (0.8.0): to run it, the person types this name (stack, volume …) and sends it in
+	// `confirmations` of the approval
+	ConfirmName *string `json:"confirmName,omitempty"`
+
+	// Details Facts of the step for the people who decide (e.g. route, target service, certificate, DNS)
+	Details *[]PlanStepDetail `json:"details,omitempty"`
+
 	// Diff Unified diff for stack changes (secret values filtered)
 	Diff            *string `json:"diff,omitempty"`
 	EnvironmentId   *string `json:"environmentId,omitempty"`
@@ -13763,12 +14105,20 @@ type PlanStep struct {
 	// Risk Risk of the step, derived by the server from the tool: low (no running service is touched), medium, high (destructive), critical (hard to undo, e.g. restore or server update); human: a step a person does (shown as DU)
 	Risk *PlanStepRisk `json:"risk,omitempty"`
 
+	// Secret Where the value of a secret step comes from (0.8.0). Values never appear here: `vault` takes it from a
+	// Tresor entry, `value` is a sealed value (entered by a person or generated by CON10ER), `step` comes from
+	// a step for a person. The first person to approve may choose another source (`secrets` of the approval).
+	Secret *PlanStepSecret `json:"secret,omitempty"`
+
 	// Status `waiting`: a step for a person (tool `human_step`) is due; the plan continues when it is marked done
 	Status PlanStepStatus `json:"status"`
 
 	// Summary What the step does, written by the server (not by the requester)
 	Summary string `json:"summary"`
-	Tool    string `json:"tool"`
+
+	// Target The object a step changes (0.8.0): the panel opens its page ("Zeig mir") and highlights the change
+	Target *PlanStepTarget `json:"target,omitempty"`
+	Tool   string          `json:"tool"`
 
 	// Vault The Tresor entry a step uses; CON10ER sets the value server-side, the step never contains it
 	Vault *PlanStepVault `json:"vault,omitempty"`
@@ -13782,6 +14132,12 @@ type PlanStepRisk string
 
 // PlanStepStatus `waiting`: a step for a person (tool `human_step`) is due; the plan continues when it is marked done
 type PlanStepStatus string
+
+// PlanStepDetail defines model for PlanStepDetail.
+type PlanStepDetail struct {
+	Label string `json:"label"`
+	Value string `json:"value"`
+}
 
 // PlanStepHuman A step a person does (shown as "DU"); the plan pauses there
 type PlanStepHuman struct {
@@ -13828,6 +14184,38 @@ type PlanStepInput struct {
 	// Tool Example: container_restart
 	Tool string `json:"tool"`
 }
+
+// PlanStepSecret Where the value of a secret step comes from (0.8.0). Values never appear here: `vault` takes it from a
+// Tresor entry, `value` is a sealed value (entered by a person or generated by CON10ER), `step` comes from
+// a step for a person. The first person to approve may choose another source (`secrets` of the approval).
+type PlanStepSecret struct {
+	// CanReveal Whether the caller may show a sealed value of this step (revealApprovalSecret)
+	CanReveal      *bool                `json:"canReveal,omitempty"`
+	Name           string               `json:"name"`
+	Source         PlanStepSecretSource `json:"source"`
+	VaultEntryId   *string              `json:"vaultEntryId,omitempty"`
+	VaultEntryName *string              `json:"vaultEntryName,omitempty"`
+}
+
+// PlanStepSecretSource defines model for PlanStepSecret.Source.
+type PlanStepSecretSource string
+
+// PlanStepTarget The object a step changes (0.8.0): the panel opens its page ("Zeig mir") and highlights the change
+type PlanStepTarget struct {
+	EnvironmentId *string `json:"environmentId,omitempty"`
+
+	// Href Page of the object in the web interface
+	Href *string            `json:"href,omitempty"`
+	Id   string             `json:"id"`
+	Kind PlanStepTargetKind `json:"kind"`
+	Name *string            `json:"name,omitempty"`
+
+	// Section Part of the page (compose, secrets, domains)
+	Section *string `json:"section,omitempty"`
+}
+
+// PlanStepTargetKind defines model for PlanStepTarget.Kind.
+type PlanStepTargetKind string
 
 // PlanStepVault The Tresor entry a step uses; CON10ER sets the value server-side, the step never contains it
 type PlanStepVault struct {
@@ -18307,12 +18695,21 @@ type CreateConversationJSONBody struct {
 
 // SendChatMessageJSONBody defines body for SendChatMessage for application/json ContentType.
 type SendChatMessageJSONBody struct {
-	Text string `json:"text"`
+	// Context What the person looks at while writing (0.8.0, assistant panel): the page and the objects on it.
+	// Sent to the model as context of this message and stored with it.
+	Context *[]AssistantContextItem `json:"context,omitempty"`
+	Text    string                  `json:"text"`
 }
 
 // SetAssistantEnabledJSONBody defines body for SetAssistantEnabled for application/json ContentType.
 type SetAssistantEnabledJSONBody struct {
 	Enabled bool `json:"enabled"`
+}
+
+// TestAssistantTenantProviderJSONBody defines body for TestAssistantTenantProvider for application/json ContentType.
+type TestAssistantTenantProviderJSONBody struct {
+	ApiKey      *string `json:"apiKey,omitempty"`
+	ProviderUrl *string `json:"providerUrl,omitempty"`
 }
 
 // ListAuditEventsParams defines parameters for ListAuditEvents.
@@ -19137,11 +19534,20 @@ type SetAssistantEnabledJSONRequestBody SetAssistantEnabledJSONBody
 // ListAssistantModelsJSONRequestBody defines body for ListAssistantModels for application/json ContentType.
 type ListAssistantModelsJSONRequestBody = AssistantModelsRequest
 
+// UpdateAssistantTenantProviderJSONRequestBody defines body for UpdateAssistantTenantProvider for application/json ContentType.
+type UpdateAssistantTenantProviderJSONRequestBody = AssistantOwnProviderUpdate
+
+// TestAssistantTenantProviderJSONRequestBody defines body for TestAssistantTenantProvider for application/json ContentType.
+type TestAssistantTenantProviderJSONRequestBody TestAssistantTenantProviderJSONBody
+
 // UpdateAssistantRulesJSONRequestBody defines body for UpdateAssistantRules for application/json ContentType.
 type UpdateAssistantRulesJSONRequestBody = AssistantRulesUpdate
 
 // UpdateAssistantSettingsJSONRequestBody defines body for UpdateAssistantSettings for application/json ContentType.
 type UpdateAssistantSettingsJSONRequestBody = AssistantSettingsUpdate
+
+// UpdateAssistantSharingJSONRequestBody defines body for UpdateAssistantSharing for application/json ContentType.
+type UpdateAssistantSharingJSONRequestBody = AssistantSharingUpdate
 
 // CreateMaintenanceWindowJSONRequestBody defines body for CreateMaintenanceWindow for application/json ContentType.
 type CreateMaintenanceWindowJSONRequestBody = MaintenanceWindowRequest
@@ -19760,6 +20166,9 @@ type ServerInterface interface {
 	// CancelApproval Withdraw an own pending request or cancel a scheduled plan
 	// (POST /approvals/{approvalId}/cancel)
 	CancelApproval(w http.ResponseWriter, r *http.Request, approvalId ApprovalId)
+	// PauseApproval Stop a running plan after the current step (0.8.0)
+	// (POST /approvals/{approvalId}/pause)
+	PauseApproval(w http.ResponseWriter, r *http.Request, approvalId ApprovalId)
 	// RejectApproval Reject a pending request (same rules as approve; one rejection ends the request)
 	// (POST /approvals/{approvalId}/reject)
 	RejectApproval(w http.ResponseWriter, r *http.Request, approvalId ApprovalId)
@@ -19769,6 +20178,12 @@ type ServerInterface interface {
 	// CompleteApprovalStep Mark a step for a person (`human_step`) as done; the paused plan continues
 	// (POST /approvals/{approvalId}/steps/{stepNumber}/complete)
 	CompleteApprovalStep(w http.ResponseWriter, r *http.Request, approvalId ApprovalId, stepNumber int)
+	// RevealApprovalSecret Show the sealed value of a secret step (audited, 0.8.0)
+	// (POST /approvals/{approvalId}/steps/{step}/secret)
+	RevealApprovalSecret(w http.ResponseWriter, r *http.Request, approvalId ApprovalId, step int)
+	// UndoApproval Undo the changes of an executed plan of the assistant (0.8.0)
+	// (POST /approvals/{approvalId}/undo)
+	UndoApproval(w http.ResponseWriter, r *http.Request, approvalId ApprovalId)
 	// ListApps App templates of the official catalog and the tenant's own catalogs (signed in)
 	// (GET /apps)
 	ListApps(w http.ResponseWriter, r *http.Request, params ListAppsParams)
@@ -19817,6 +20232,15 @@ type ServerInterface interface {
 	// ListAssistantModels Models the chat provider offers (permission assistant:manage)
 	// (POST /assistant/models)
 	ListAssistantModels(w http.ResponseWriter, r *http.Request)
+	// GetAssistantTenantProvider Whether the chat is set up for the tenant and its own provider (assistant:manage; the key is never returned)
+	// (GET /assistant/provider)
+	GetAssistantTenantProvider(w http.ResponseWriter, r *http.Request)
+	// UpdateAssistantTenantProvider Set the tenant's own provider (assistant:manage); an own key has precedence
+	// (PUT /assistant/provider)
+	UpdateAssistantTenantProvider(w http.ResponseWriter, r *http.Request)
+	// TestAssistantTenantProvider Ask the tenant's own provider for its models (assistant:manage)
+	// (POST /assistant/provider/test)
+	TestAssistantTenantProvider(w http.ResponseWriter, r *http.Request)
 	// GetAssistantRules Execution rules of the assistant (needs `assistant:manage`)
 	// (GET /assistant/rules)
 	GetAssistantRules(w http.ResponseWriter, r *http.Request)
@@ -19829,6 +20253,12 @@ type ServerInterface interface {
 	// UpdateAssistantSettings Change the settings of the assistant (needs `assistant:manage`)
 	// (PUT /assistant/settings)
 	UpdateAssistantSettings(w http.ResponseWriter, r *http.Request)
+	// GetAssistantSharing The operator's provider connection shared with tenants, limits and usage (platform, settings:manage)
+	// (GET /assistant/sharing)
+	GetAssistantSharing(w http.ResponseWriter, r *http.Request)
+	// UpdateAssistantSharing Change prices, defaults for new tenants and per tenant sharing and limits (platform, settings:manage)
+	// (PUT /assistant/sharing)
+	UpdateAssistantSharing(w http.ResponseWriter, r *http.Request)
 	// GetAssistantStatus Whether the assistant is switched on and the chat is set up
 	// (GET /assistant/status)
 	GetAssistantStatus(w http.ResponseWriter, r *http.Request)
@@ -21388,6 +21818,12 @@ func (_ Unimplemented) CancelApproval(w http.ResponseWriter, r *http.Request, ap
 	w.WriteHeader(http.StatusNotImplemented)
 }
 
+// PauseApproval Stop a running plan after the current step (0.8.0)
+// (POST /approvals/{approvalId}/pause)
+func (_ Unimplemented) PauseApproval(w http.ResponseWriter, r *http.Request, approvalId ApprovalId) {
+	w.WriteHeader(http.StatusNotImplemented)
+}
+
 // RejectApproval Reject a pending request (same rules as approve; one rejection ends the request)
 // (POST /approvals/{approvalId}/reject)
 func (_ Unimplemented) RejectApproval(w http.ResponseWriter, r *http.Request, approvalId ApprovalId) {
@@ -21403,6 +21839,18 @@ func (_ Unimplemented) RescheduleApproval(w http.ResponseWriter, r *http.Request
 // CompleteApprovalStep Mark a step for a person (`human_step`) as done; the paused plan continues
 // (POST /approvals/{approvalId}/steps/{stepNumber}/complete)
 func (_ Unimplemented) CompleteApprovalStep(w http.ResponseWriter, r *http.Request, approvalId ApprovalId, stepNumber int) {
+	w.WriteHeader(http.StatusNotImplemented)
+}
+
+// RevealApprovalSecret Show the sealed value of a secret step (audited, 0.8.0)
+// (POST /approvals/{approvalId}/steps/{step}/secret)
+func (_ Unimplemented) RevealApprovalSecret(w http.ResponseWriter, r *http.Request, approvalId ApprovalId, step int) {
+	w.WriteHeader(http.StatusNotImplemented)
+}
+
+// UndoApproval Undo the changes of an executed plan of the assistant (0.8.0)
+// (POST /approvals/{approvalId}/undo)
+func (_ Unimplemented) UndoApproval(w http.ResponseWriter, r *http.Request, approvalId ApprovalId) {
 	w.WriteHeader(http.StatusNotImplemented)
 }
 
@@ -21502,6 +21950,24 @@ func (_ Unimplemented) ListAssistantModels(w http.ResponseWriter, r *http.Reques
 	w.WriteHeader(http.StatusNotImplemented)
 }
 
+// GetAssistantTenantProvider Whether the chat is set up for the tenant and its own provider (assistant:manage; the key is never returned)
+// (GET /assistant/provider)
+func (_ Unimplemented) GetAssistantTenantProvider(w http.ResponseWriter, r *http.Request) {
+	w.WriteHeader(http.StatusNotImplemented)
+}
+
+// UpdateAssistantTenantProvider Set the tenant's own provider (assistant:manage); an own key has precedence
+// (PUT /assistant/provider)
+func (_ Unimplemented) UpdateAssistantTenantProvider(w http.ResponseWriter, r *http.Request) {
+	w.WriteHeader(http.StatusNotImplemented)
+}
+
+// TestAssistantTenantProvider Ask the tenant's own provider for its models (assistant:manage)
+// (POST /assistant/provider/test)
+func (_ Unimplemented) TestAssistantTenantProvider(w http.ResponseWriter, r *http.Request) {
+	w.WriteHeader(http.StatusNotImplemented)
+}
+
 // GetAssistantRules Execution rules of the assistant (needs `assistant:manage`)
 // (GET /assistant/rules)
 func (_ Unimplemented) GetAssistantRules(w http.ResponseWriter, r *http.Request) {
@@ -21523,6 +21989,18 @@ func (_ Unimplemented) GetAssistantSettings(w http.ResponseWriter, r *http.Reque
 // UpdateAssistantSettings Change the settings of the assistant (needs `assistant:manage`)
 // (PUT /assistant/settings)
 func (_ Unimplemented) UpdateAssistantSettings(w http.ResponseWriter, r *http.Request) {
+	w.WriteHeader(http.StatusNotImplemented)
+}
+
+// GetAssistantSharing The operator's provider connection shared with tenants, limits and usage (platform, settings:manage)
+// (GET /assistant/sharing)
+func (_ Unimplemented) GetAssistantSharing(w http.ResponseWriter, r *http.Request) {
+	w.WriteHeader(http.StatusNotImplemented)
+}
+
+// UpdateAssistantSharing Change prices, defaults for new tenants and per tenant sharing and limits (platform, settings:manage)
+// (PUT /assistant/sharing)
+func (_ Unimplemented) UpdateAssistantSharing(w http.ResponseWriter, r *http.Request) {
 	w.WriteHeader(http.StatusNotImplemented)
 }
 
@@ -24816,6 +25294,32 @@ func (siw *ServerInterfaceWrapper) CancelApproval(w http.ResponseWriter, r *http
 	handler.ServeHTTP(w, r)
 }
 
+// PauseApproval operation middleware
+func (siw *ServerInterfaceWrapper) PauseApproval(w http.ResponseWriter, r *http.Request) {
+
+	var err error
+	_ = err
+
+	// ------------- Path parameter "approvalId" -------------
+	var approvalId ApprovalId
+
+	err = runtime.BindStyledParameterWithOptions("simple", "approvalId", chi.URLParam(r, "approvalId"), &approvalId, runtime.BindStyledParameterOptions{ParamLocation: runtime.ParamLocationPath, Explode: false, Required: true, Type: "string", Format: "", ValueIsUnescaped: r.URL.RawPath == ""})
+	if err != nil {
+		siw.ErrorHandlerFunc(w, r, &InvalidParamFormatError{ParamName: "approvalId", Err: err})
+		return
+	}
+
+	handler := http.Handler(http.HandlerFunc(func(w http.ResponseWriter, r *http.Request) {
+		siw.Handler.PauseApproval(w, r, approvalId)
+	}))
+
+	for _, middleware := range siw.HandlerMiddlewares {
+		handler = middleware(handler)
+	}
+
+	handler.ServeHTTP(w, r)
+}
+
 // RejectApproval operation middleware
 func (siw *ServerInterfaceWrapper) RejectApproval(w http.ResponseWriter, r *http.Request) {
 
@@ -24894,6 +25398,67 @@ func (siw *ServerInterfaceWrapper) CompleteApprovalStep(w http.ResponseWriter, r
 
 	handler := http.Handler(http.HandlerFunc(func(w http.ResponseWriter, r *http.Request) {
 		siw.Handler.CompleteApprovalStep(w, r, approvalId, stepNumber)
+	}))
+
+	for _, middleware := range siw.HandlerMiddlewares {
+		handler = middleware(handler)
+	}
+
+	handler.ServeHTTP(w, r)
+}
+
+// RevealApprovalSecret operation middleware
+func (siw *ServerInterfaceWrapper) RevealApprovalSecret(w http.ResponseWriter, r *http.Request) {
+
+	var err error
+	_ = err
+
+	// ------------- Path parameter "approvalId" -------------
+	var approvalId ApprovalId
+
+	err = runtime.BindStyledParameterWithOptions("simple", "approvalId", chi.URLParam(r, "approvalId"), &approvalId, runtime.BindStyledParameterOptions{ParamLocation: runtime.ParamLocationPath, Explode: false, Required: true, Type: "string", Format: "", ValueIsUnescaped: r.URL.RawPath == ""})
+	if err != nil {
+		siw.ErrorHandlerFunc(w, r, &InvalidParamFormatError{ParamName: "approvalId", Err: err})
+		return
+	}
+
+	// ------------- Path parameter "step" -------------
+	var step int
+
+	err = runtime.BindStyledParameterWithOptions("simple", "step", chi.URLParam(r, "step"), &step, runtime.BindStyledParameterOptions{ParamLocation: runtime.ParamLocationPath, Explode: false, Required: true, Type: "integer", Format: "", ValueIsUnescaped: r.URL.RawPath == ""})
+	if err != nil {
+		siw.ErrorHandlerFunc(w, r, &InvalidParamFormatError{ParamName: "step", Err: err})
+		return
+	}
+
+	handler := http.Handler(http.HandlerFunc(func(w http.ResponseWriter, r *http.Request) {
+		siw.Handler.RevealApprovalSecret(w, r, approvalId, step)
+	}))
+
+	for _, middleware := range siw.HandlerMiddlewares {
+		handler = middleware(handler)
+	}
+
+	handler.ServeHTTP(w, r)
+}
+
+// UndoApproval operation middleware
+func (siw *ServerInterfaceWrapper) UndoApproval(w http.ResponseWriter, r *http.Request) {
+
+	var err error
+	_ = err
+
+	// ------------- Path parameter "approvalId" -------------
+	var approvalId ApprovalId
+
+	err = runtime.BindStyledParameterWithOptions("simple", "approvalId", chi.URLParam(r, "approvalId"), &approvalId, runtime.BindStyledParameterOptions{ParamLocation: runtime.ParamLocationPath, Explode: false, Required: true, Type: "string", Format: "", ValueIsUnescaped: r.URL.RawPath == ""})
+	if err != nil {
+		siw.ErrorHandlerFunc(w, r, &InvalidParamFormatError{ParamName: "approvalId", Err: err})
+		return
+	}
+
+	handler := http.Handler(http.HandlerFunc(func(w http.ResponseWriter, r *http.Request) {
+		siw.Handler.UndoApproval(w, r, approvalId)
 	}))
 
 	for _, middleware := range siw.HandlerMiddlewares {
@@ -25351,6 +25916,48 @@ func (siw *ServerInterfaceWrapper) ListAssistantModels(w http.ResponseWriter, r 
 	handler.ServeHTTP(w, r)
 }
 
+// GetAssistantTenantProvider operation middleware
+func (siw *ServerInterfaceWrapper) GetAssistantTenantProvider(w http.ResponseWriter, r *http.Request) {
+
+	handler := http.Handler(http.HandlerFunc(func(w http.ResponseWriter, r *http.Request) {
+		siw.Handler.GetAssistantTenantProvider(w, r)
+	}))
+
+	for _, middleware := range siw.HandlerMiddlewares {
+		handler = middleware(handler)
+	}
+
+	handler.ServeHTTP(w, r)
+}
+
+// UpdateAssistantTenantProvider operation middleware
+func (siw *ServerInterfaceWrapper) UpdateAssistantTenantProvider(w http.ResponseWriter, r *http.Request) {
+
+	handler := http.Handler(http.HandlerFunc(func(w http.ResponseWriter, r *http.Request) {
+		siw.Handler.UpdateAssistantTenantProvider(w, r)
+	}))
+
+	for _, middleware := range siw.HandlerMiddlewares {
+		handler = middleware(handler)
+	}
+
+	handler.ServeHTTP(w, r)
+}
+
+// TestAssistantTenantProvider operation middleware
+func (siw *ServerInterfaceWrapper) TestAssistantTenantProvider(w http.ResponseWriter, r *http.Request) {
+
+	handler := http.Handler(http.HandlerFunc(func(w http.ResponseWriter, r *http.Request) {
+		siw.Handler.TestAssistantTenantProvider(w, r)
+	}))
+
+	for _, middleware := range siw.HandlerMiddlewares {
+		handler = middleware(handler)
+	}
+
+	handler.ServeHTTP(w, r)
+}
+
 // GetAssistantRules operation middleware
 func (siw *ServerInterfaceWrapper) GetAssistantRules(w http.ResponseWriter, r *http.Request) {
 
@@ -25398,6 +26005,34 @@ func (siw *ServerInterfaceWrapper) UpdateAssistantSettings(w http.ResponseWriter
 
 	handler := http.Handler(http.HandlerFunc(func(w http.ResponseWriter, r *http.Request) {
 		siw.Handler.UpdateAssistantSettings(w, r)
+	}))
+
+	for _, middleware := range siw.HandlerMiddlewares {
+		handler = middleware(handler)
+	}
+
+	handler.ServeHTTP(w, r)
+}
+
+// GetAssistantSharing operation middleware
+func (siw *ServerInterfaceWrapper) GetAssistantSharing(w http.ResponseWriter, r *http.Request) {
+
+	handler := http.Handler(http.HandlerFunc(func(w http.ResponseWriter, r *http.Request) {
+		siw.Handler.GetAssistantSharing(w, r)
+	}))
+
+	for _, middleware := range siw.HandlerMiddlewares {
+		handler = middleware(handler)
+	}
+
+	handler.ServeHTTP(w, r)
+}
+
+// UpdateAssistantSharing operation middleware
+func (siw *ServerInterfaceWrapper) UpdateAssistantSharing(w http.ResponseWriter, r *http.Request) {
+
+	handler := http.Handler(http.HandlerFunc(func(w http.ResponseWriter, r *http.Request) {
+		siw.Handler.UpdateAssistantSharing(w, r)
 	}))
 
 	for _, middleware := range siw.HandlerMiddlewares {
@@ -39091,6 +39726,15 @@ func HandlerWithOptions(si ServerInterface, options ChiServerOptions) http.Handl
 		r.Post(options.BaseURL+"/approvals/{approvalId}/reject", wrapper.RejectApproval)
 	})
 	r.Group(func(r chi.Router) {
+		r.Post(options.BaseURL+"/approvals/{approvalId}/pause", wrapper.PauseApproval)
+	})
+	r.Group(func(r chi.Router) {
+		r.Post(options.BaseURL+"/approvals/{approvalId}/undo", wrapper.UndoApproval)
+	})
+	r.Group(func(r chi.Router) {
+		r.Post(options.BaseURL+"/approvals/{approvalId}/steps/{step}/secret", wrapper.RevealApprovalSecret)
+	})
+	r.Group(func(r chi.Router) {
 		r.Post(options.BaseURL+"/approvals/{approvalId}/cancel", wrapper.CancelApproval)
 	})
 	r.Group(func(r chi.Router) {
@@ -39107,6 +39751,21 @@ func HandlerWithOptions(si ServerInterface, options ChiServerOptions) http.Handl
 	})
 	r.Group(func(r chi.Router) {
 		r.Put(options.BaseURL+"/assistant/settings", wrapper.UpdateAssistantSettings)
+	})
+	r.Group(func(r chi.Router) {
+		r.Get(options.BaseURL+"/assistant/sharing", wrapper.GetAssistantSharing)
+	})
+	r.Group(func(r chi.Router) {
+		r.Put(options.BaseURL+"/assistant/sharing", wrapper.UpdateAssistantSharing)
+	})
+	r.Group(func(r chi.Router) {
+		r.Get(options.BaseURL+"/assistant/provider", wrapper.GetAssistantTenantProvider)
+	})
+	r.Group(func(r chi.Router) {
+		r.Put(options.BaseURL+"/assistant/provider", wrapper.UpdateAssistantTenantProvider)
+	})
+	r.Group(func(r chi.Router) {
+		r.Post(options.BaseURL+"/assistant/provider/test", wrapper.TestAssistantTenantProvider)
 	})
 	r.Group(func(r chi.Router) {
 		r.Get(options.BaseURL+"/assistant/conversations", wrapper.ListConversations)
@@ -40439,6 +41098,28 @@ func (response CancelApproval200JSONResponse) VisitCancelApprovalResponse(w http
 	return err
 }
 
+type PauseApprovalRequestObject struct {
+	ApprovalId ApprovalId `json:"approvalId"`
+}
+
+type PauseApprovalResponseObject interface {
+	VisitPauseApprovalResponse(w http.ResponseWriter) error
+}
+
+type PauseApproval200JSONResponse ApprovalRequest
+
+func (response PauseApproval200JSONResponse) VisitPauseApprovalResponse(w http.ResponseWriter) error {
+
+	var buf bytes.Buffer
+	if err := runtime.JSONMarshalWrite(&buf, response); err != nil {
+		return err
+	}
+	w.Header().Set("Content-Type", "application/json")
+	w.WriteHeader(200)
+	_, err := buf.WriteTo(w)
+	return err
+}
+
 type RejectApprovalRequestObject struct {
 	ApprovalId ApprovalId `json:"approvalId"`
 	Body       *RejectApprovalJSONRequestBody
@@ -40498,6 +41179,51 @@ type CompleteApprovalStepResponseObject interface {
 type CompleteApprovalStep200JSONResponse ApprovalRequest
 
 func (response CompleteApprovalStep200JSONResponse) VisitCompleteApprovalStepResponse(w http.ResponseWriter) error {
+
+	var buf bytes.Buffer
+	if err := runtime.JSONMarshalWrite(&buf, response); err != nil {
+		return err
+	}
+	w.Header().Set("Content-Type", "application/json")
+	w.WriteHeader(200)
+	_, err := buf.WriteTo(w)
+	return err
+}
+
+type RevealApprovalSecretRequestObject struct {
+	ApprovalId ApprovalId `json:"approvalId"`
+	Step       int        `json:"step"`
+}
+
+type RevealApprovalSecretResponseObject interface {
+	VisitRevealApprovalSecretResponse(w http.ResponseWriter) error
+}
+
+type RevealApprovalSecret200JSONResponse SecretValue
+
+func (response RevealApprovalSecret200JSONResponse) VisitRevealApprovalSecretResponse(w http.ResponseWriter) error {
+
+	var buf bytes.Buffer
+	if err := runtime.JSONMarshalWrite(&buf, response); err != nil {
+		return err
+	}
+	w.Header().Set("Content-Type", "application/json")
+	w.WriteHeader(200)
+	_, err := buf.WriteTo(w)
+	return err
+}
+
+type UndoApprovalRequestObject struct {
+	ApprovalId ApprovalId `json:"approvalId"`
+}
+
+type UndoApprovalResponseObject interface {
+	VisitUndoApprovalResponse(w http.ResponseWriter) error
+}
+
+type UndoApproval200JSONResponse ApprovalUndo
+
+func (response UndoApproval200JSONResponse) VisitUndoApprovalResponse(w http.ResponseWriter) error {
 
 	var buf bytes.Buffer
 	if err := runtime.JSONMarshalWrite(&buf, response); err != nil {
@@ -40880,6 +41606,71 @@ func (response ListAssistantModels200JSONResponse) VisitListAssistantModelsRespo
 	return err
 }
 
+type GetAssistantTenantProviderRequestObject struct {
+}
+
+type GetAssistantTenantProviderResponseObject interface {
+	VisitGetAssistantTenantProviderResponse(w http.ResponseWriter) error
+}
+
+type GetAssistantTenantProvider200JSONResponse AssistantTenantProvider
+
+func (response GetAssistantTenantProvider200JSONResponse) VisitGetAssistantTenantProviderResponse(w http.ResponseWriter) error {
+
+	var buf bytes.Buffer
+	if err := runtime.JSONMarshalWrite(&buf, response); err != nil {
+		return err
+	}
+	w.Header().Set("Content-Type", "application/json")
+	w.WriteHeader(200)
+	_, err := buf.WriteTo(w)
+	return err
+}
+
+type UpdateAssistantTenantProviderRequestObject struct {
+	Body *UpdateAssistantTenantProviderJSONRequestBody
+}
+
+type UpdateAssistantTenantProviderResponseObject interface {
+	VisitUpdateAssistantTenantProviderResponse(w http.ResponseWriter) error
+}
+
+type UpdateAssistantTenantProvider200JSONResponse AssistantTenantProvider
+
+func (response UpdateAssistantTenantProvider200JSONResponse) VisitUpdateAssistantTenantProviderResponse(w http.ResponseWriter) error {
+
+	var buf bytes.Buffer
+	if err := runtime.JSONMarshalWrite(&buf, response); err != nil {
+		return err
+	}
+	w.Header().Set("Content-Type", "application/json")
+	w.WriteHeader(200)
+	_, err := buf.WriteTo(w)
+	return err
+}
+
+type TestAssistantTenantProviderRequestObject struct {
+	Body *TestAssistantTenantProviderJSONRequestBody
+}
+
+type TestAssistantTenantProviderResponseObject interface {
+	VisitTestAssistantTenantProviderResponse(w http.ResponseWriter) error
+}
+
+type TestAssistantTenantProvider200JSONResponse AssistantProviderTestResult
+
+func (response TestAssistantTenantProvider200JSONResponse) VisitTestAssistantTenantProviderResponse(w http.ResponseWriter) error {
+
+	var buf bytes.Buffer
+	if err := runtime.JSONMarshalWrite(&buf, response); err != nil {
+		return err
+	}
+	w.Header().Set("Content-Type", "application/json")
+	w.WriteHeader(200)
+	_, err := buf.WriteTo(w)
+	return err
+}
+
 type GetAssistantRulesRequestObject struct {
 }
 
@@ -40955,6 +41746,49 @@ type UpdateAssistantSettingsResponseObject interface {
 type UpdateAssistantSettings200JSONResponse AssistantSettings
 
 func (response UpdateAssistantSettings200JSONResponse) VisitUpdateAssistantSettingsResponse(w http.ResponseWriter) error {
+
+	var buf bytes.Buffer
+	if err := runtime.JSONMarshalWrite(&buf, response); err != nil {
+		return err
+	}
+	w.Header().Set("Content-Type", "application/json")
+	w.WriteHeader(200)
+	_, err := buf.WriteTo(w)
+	return err
+}
+
+type GetAssistantSharingRequestObject struct {
+}
+
+type GetAssistantSharingResponseObject interface {
+	VisitGetAssistantSharingResponse(w http.ResponseWriter) error
+}
+
+type GetAssistantSharing200JSONResponse AssistantSharing
+
+func (response GetAssistantSharing200JSONResponse) VisitGetAssistantSharingResponse(w http.ResponseWriter) error {
+
+	var buf bytes.Buffer
+	if err := runtime.JSONMarshalWrite(&buf, response); err != nil {
+		return err
+	}
+	w.Header().Set("Content-Type", "application/json")
+	w.WriteHeader(200)
+	_, err := buf.WriteTo(w)
+	return err
+}
+
+type UpdateAssistantSharingRequestObject struct {
+	Body *UpdateAssistantSharingJSONRequestBody
+}
+
+type UpdateAssistantSharingResponseObject interface {
+	VisitUpdateAssistantSharingResponse(w http.ResponseWriter) error
+}
+
+type UpdateAssistantSharing200JSONResponse AssistantSharing
+
+func (response UpdateAssistantSharing200JSONResponse) VisitUpdateAssistantSharingResponse(w http.ResponseWriter) error {
 
 	var buf bytes.Buffer
 	if err := runtime.JSONMarshalWrite(&buf, response); err != nil {
@@ -51657,6 +52491,9 @@ type StrictServerInterface interface {
 	// CancelApproval Withdraw an own pending request or cancel a scheduled plan
 	// (POST /approvals/{approvalId}/cancel)
 	CancelApproval(ctx context.Context, request CancelApprovalRequestObject) (CancelApprovalResponseObject, error)
+	// PauseApproval Stop a running plan after the current step (0.8.0)
+	// (POST /approvals/{approvalId}/pause)
+	PauseApproval(ctx context.Context, request PauseApprovalRequestObject) (PauseApprovalResponseObject, error)
 	// RejectApproval Reject a pending request (same rules as approve; one rejection ends the request)
 	// (POST /approvals/{approvalId}/reject)
 	RejectApproval(ctx context.Context, request RejectApprovalRequestObject) (RejectApprovalResponseObject, error)
@@ -51666,6 +52503,12 @@ type StrictServerInterface interface {
 	// CompleteApprovalStep Mark a step for a person (`human_step`) as done; the paused plan continues
 	// (POST /approvals/{approvalId}/steps/{stepNumber}/complete)
 	CompleteApprovalStep(ctx context.Context, request CompleteApprovalStepRequestObject) (CompleteApprovalStepResponseObject, error)
+	// RevealApprovalSecret Show the sealed value of a secret step (audited, 0.8.0)
+	// (POST /approvals/{approvalId}/steps/{step}/secret)
+	RevealApprovalSecret(ctx context.Context, request RevealApprovalSecretRequestObject) (RevealApprovalSecretResponseObject, error)
+	// UndoApproval Undo the changes of an executed plan of the assistant (0.8.0)
+	// (POST /approvals/{approvalId}/undo)
+	UndoApproval(ctx context.Context, request UndoApprovalRequestObject) (UndoApprovalResponseObject, error)
 	// ListApps App templates of the official catalog and the tenant's own catalogs (signed in)
 	// (GET /apps)
 	ListApps(ctx context.Context, request ListAppsRequestObject) (ListAppsResponseObject, error)
@@ -51714,6 +52557,15 @@ type StrictServerInterface interface {
 	// ListAssistantModels Models the chat provider offers (permission assistant:manage)
 	// (POST /assistant/models)
 	ListAssistantModels(ctx context.Context, request ListAssistantModelsRequestObject) (ListAssistantModelsResponseObject, error)
+	// GetAssistantTenantProvider Whether the chat is set up for the tenant and its own provider (assistant:manage; the key is never returned)
+	// (GET /assistant/provider)
+	GetAssistantTenantProvider(ctx context.Context, request GetAssistantTenantProviderRequestObject) (GetAssistantTenantProviderResponseObject, error)
+	// UpdateAssistantTenantProvider Set the tenant's own provider (assistant:manage); an own key has precedence
+	// (PUT /assistant/provider)
+	UpdateAssistantTenantProvider(ctx context.Context, request UpdateAssistantTenantProviderRequestObject) (UpdateAssistantTenantProviderResponseObject, error)
+	// TestAssistantTenantProvider Ask the tenant's own provider for its models (assistant:manage)
+	// (POST /assistant/provider/test)
+	TestAssistantTenantProvider(ctx context.Context, request TestAssistantTenantProviderRequestObject) (TestAssistantTenantProviderResponseObject, error)
 	// GetAssistantRules Execution rules of the assistant (needs `assistant:manage`)
 	// (GET /assistant/rules)
 	GetAssistantRules(ctx context.Context, request GetAssistantRulesRequestObject) (GetAssistantRulesResponseObject, error)
@@ -51726,6 +52578,12 @@ type StrictServerInterface interface {
 	// UpdateAssistantSettings Change the settings of the assistant (needs `assistant:manage`)
 	// (PUT /assistant/settings)
 	UpdateAssistantSettings(ctx context.Context, request UpdateAssistantSettingsRequestObject) (UpdateAssistantSettingsResponseObject, error)
+	// GetAssistantSharing The operator's provider connection shared with tenants, limits and usage (platform, settings:manage)
+	// (GET /assistant/sharing)
+	GetAssistantSharing(ctx context.Context, request GetAssistantSharingRequestObject) (GetAssistantSharingResponseObject, error)
+	// UpdateAssistantSharing Change prices, defaults for new tenants and per tenant sharing and limits (platform, settings:manage)
+	// (PUT /assistant/sharing)
+	UpdateAssistantSharing(ctx context.Context, request UpdateAssistantSharingRequestObject) (UpdateAssistantSharingResponseObject, error)
 	// GetAssistantStatus Whether the assistant is switched on and the chat is set up
 	// (GET /assistant/status)
 	GetAssistantStatus(ctx context.Context, request GetAssistantStatusRequestObject) (GetAssistantStatusResponseObject, error)
@@ -53668,6 +54526,32 @@ func (sh *strictHandler) CancelApproval(w http.ResponseWriter, r *http.Request, 
 	}
 }
 
+// PauseApproval operation middleware
+func (sh *strictHandler) PauseApproval(w http.ResponseWriter, r *http.Request, approvalId ApprovalId) {
+	var request PauseApprovalRequestObject
+
+	request.ApprovalId = approvalId
+
+	handler := func(ctx context.Context, w http.ResponseWriter, r *http.Request, request any) (any, error) {
+		return sh.ssi.PauseApproval(ctx, request.(PauseApprovalRequestObject))
+	}
+	for _, middleware := range sh.middlewares {
+		handler = middleware(handler, "PauseApproval")
+	}
+
+	response, err := handler(r.Context(), w, r, request)
+
+	if err != nil {
+		sh.options.ResponseErrorHandlerFunc(w, r, err)
+	} else if validResponse, ok := response.(PauseApprovalResponseObject); ok {
+		if err := validResponse.VisitPauseApprovalResponse(w); err != nil {
+			sh.options.ResponseErrorHandlerFunc(w, r, err)
+		}
+	} else if response != nil {
+		sh.options.ResponseErrorHandlerFunc(w, r, fmt.Errorf("unexpected response type: %T", response))
+	}
+}
+
 // RejectApproval operation middleware
 func (sh *strictHandler) RejectApproval(w http.ResponseWriter, r *http.Request, approvalId ApprovalId) {
 	var request RejectApprovalRequestObject
@@ -53767,6 +54651,59 @@ func (sh *strictHandler) CompleteApprovalStep(w http.ResponseWriter, r *http.Req
 		sh.options.ResponseErrorHandlerFunc(w, r, err)
 	} else if validResponse, ok := response.(CompleteApprovalStepResponseObject); ok {
 		if err := validResponse.VisitCompleteApprovalStepResponse(w); err != nil {
+			sh.options.ResponseErrorHandlerFunc(w, r, err)
+		}
+	} else if response != nil {
+		sh.options.ResponseErrorHandlerFunc(w, r, fmt.Errorf("unexpected response type: %T", response))
+	}
+}
+
+// RevealApprovalSecret operation middleware
+func (sh *strictHandler) RevealApprovalSecret(w http.ResponseWriter, r *http.Request, approvalId ApprovalId, step int) {
+	var request RevealApprovalSecretRequestObject
+
+	request.ApprovalId = approvalId
+	request.Step = step
+
+	handler := func(ctx context.Context, w http.ResponseWriter, r *http.Request, request any) (any, error) {
+		return sh.ssi.RevealApprovalSecret(ctx, request.(RevealApprovalSecretRequestObject))
+	}
+	for _, middleware := range sh.middlewares {
+		handler = middleware(handler, "RevealApprovalSecret")
+	}
+
+	response, err := handler(r.Context(), w, r, request)
+
+	if err != nil {
+		sh.options.ResponseErrorHandlerFunc(w, r, err)
+	} else if validResponse, ok := response.(RevealApprovalSecretResponseObject); ok {
+		if err := validResponse.VisitRevealApprovalSecretResponse(w); err != nil {
+			sh.options.ResponseErrorHandlerFunc(w, r, err)
+		}
+	} else if response != nil {
+		sh.options.ResponseErrorHandlerFunc(w, r, fmt.Errorf("unexpected response type: %T", response))
+	}
+}
+
+// UndoApproval operation middleware
+func (sh *strictHandler) UndoApproval(w http.ResponseWriter, r *http.Request, approvalId ApprovalId) {
+	var request UndoApprovalRequestObject
+
+	request.ApprovalId = approvalId
+
+	handler := func(ctx context.Context, w http.ResponseWriter, r *http.Request, request any) (any, error) {
+		return sh.ssi.UndoApproval(ctx, request.(UndoApprovalRequestObject))
+	}
+	for _, middleware := range sh.middlewares {
+		handler = middleware(handler, "UndoApproval")
+	}
+
+	response, err := handler(r.Context(), w, r, request)
+
+	if err != nil {
+		sh.options.ResponseErrorHandlerFunc(w, r, err)
+	} else if validResponse, ok := response.(UndoApprovalResponseObject); ok {
+		if err := validResponse.VisitUndoApprovalResponse(w); err != nil {
 			sh.options.ResponseErrorHandlerFunc(w, r, err)
 		}
 	} else if response != nil {
@@ -54234,6 +55171,95 @@ func (sh *strictHandler) ListAssistantModels(w http.ResponseWriter, r *http.Requ
 	}
 }
 
+// GetAssistantTenantProvider operation middleware
+func (sh *strictHandler) GetAssistantTenantProvider(w http.ResponseWriter, r *http.Request) {
+	var request GetAssistantTenantProviderRequestObject
+
+	handler := func(ctx context.Context, w http.ResponseWriter, r *http.Request, request any) (any, error) {
+		return sh.ssi.GetAssistantTenantProvider(ctx, request.(GetAssistantTenantProviderRequestObject))
+	}
+	for _, middleware := range sh.middlewares {
+		handler = middleware(handler, "GetAssistantTenantProvider")
+	}
+
+	response, err := handler(r.Context(), w, r, request)
+
+	if err != nil {
+		sh.options.ResponseErrorHandlerFunc(w, r, err)
+	} else if validResponse, ok := response.(GetAssistantTenantProviderResponseObject); ok {
+		if err := validResponse.VisitGetAssistantTenantProviderResponse(w); err != nil {
+			sh.options.ResponseErrorHandlerFunc(w, r, err)
+		}
+	} else if response != nil {
+		sh.options.ResponseErrorHandlerFunc(w, r, fmt.Errorf("unexpected response type: %T", response))
+	}
+}
+
+// UpdateAssistantTenantProvider operation middleware
+func (sh *strictHandler) UpdateAssistantTenantProvider(w http.ResponseWriter, r *http.Request) {
+	var request UpdateAssistantTenantProviderRequestObject
+
+	var body UpdateAssistantTenantProviderJSONRequestBody
+	if err := runtime.BindJSONBody(r, &body); err != nil {
+		sh.options.RequestErrorHandlerFunc(w, r, fmt.Errorf("can't decode JSON body: %w", err))
+		return
+	}
+	request.Body = &body
+
+	handler := func(ctx context.Context, w http.ResponseWriter, r *http.Request, request any) (any, error) {
+		return sh.ssi.UpdateAssistantTenantProvider(ctx, request.(UpdateAssistantTenantProviderRequestObject))
+	}
+	for _, middleware := range sh.middlewares {
+		handler = middleware(handler, "UpdateAssistantTenantProvider")
+	}
+
+	response, err := handler(r.Context(), w, r, request)
+
+	if err != nil {
+		sh.options.ResponseErrorHandlerFunc(w, r, err)
+	} else if validResponse, ok := response.(UpdateAssistantTenantProviderResponseObject); ok {
+		if err := validResponse.VisitUpdateAssistantTenantProviderResponse(w); err != nil {
+			sh.options.ResponseErrorHandlerFunc(w, r, err)
+		}
+	} else if response != nil {
+		sh.options.ResponseErrorHandlerFunc(w, r, fmt.Errorf("unexpected response type: %T", response))
+	}
+}
+
+// TestAssistantTenantProvider operation middleware
+func (sh *strictHandler) TestAssistantTenantProvider(w http.ResponseWriter, r *http.Request) {
+	var request TestAssistantTenantProviderRequestObject
+
+	var body TestAssistantTenantProviderJSONRequestBody
+	if err := runtime.BindJSONBody(r, &body); err != nil {
+		if !errors.Is(err, io.EOF) {
+			sh.options.RequestErrorHandlerFunc(w, r, fmt.Errorf("can't decode JSON body: %w", err))
+			return
+		}
+	} else {
+		request.Body = &body
+	}
+
+	handler := func(ctx context.Context, w http.ResponseWriter, r *http.Request, request any) (any, error) {
+		return sh.ssi.TestAssistantTenantProvider(ctx, request.(TestAssistantTenantProviderRequestObject))
+	}
+	for _, middleware := range sh.middlewares {
+		handler = middleware(handler, "TestAssistantTenantProvider")
+	}
+
+	response, err := handler(r.Context(), w, r, request)
+
+	if err != nil {
+		sh.options.ResponseErrorHandlerFunc(w, r, err)
+	} else if validResponse, ok := response.(TestAssistantTenantProviderResponseObject); ok {
+		if err := validResponse.VisitTestAssistantTenantProviderResponse(w); err != nil {
+			sh.options.ResponseErrorHandlerFunc(w, r, err)
+		}
+	} else if response != nil {
+		sh.options.ResponseErrorHandlerFunc(w, r, fmt.Errorf("unexpected response type: %T", response))
+	}
+}
+
 // GetAssistantRules operation middleware
 func (sh *strictHandler) GetAssistantRules(w http.ResponseWriter, r *http.Request) {
 	var request GetAssistantRulesRequestObject
@@ -54337,6 +55363,61 @@ func (sh *strictHandler) UpdateAssistantSettings(w http.ResponseWriter, r *http.
 		sh.options.ResponseErrorHandlerFunc(w, r, err)
 	} else if validResponse, ok := response.(UpdateAssistantSettingsResponseObject); ok {
 		if err := validResponse.VisitUpdateAssistantSettingsResponse(w); err != nil {
+			sh.options.ResponseErrorHandlerFunc(w, r, err)
+		}
+	} else if response != nil {
+		sh.options.ResponseErrorHandlerFunc(w, r, fmt.Errorf("unexpected response type: %T", response))
+	}
+}
+
+// GetAssistantSharing operation middleware
+func (sh *strictHandler) GetAssistantSharing(w http.ResponseWriter, r *http.Request) {
+	var request GetAssistantSharingRequestObject
+
+	handler := func(ctx context.Context, w http.ResponseWriter, r *http.Request, request any) (any, error) {
+		return sh.ssi.GetAssistantSharing(ctx, request.(GetAssistantSharingRequestObject))
+	}
+	for _, middleware := range sh.middlewares {
+		handler = middleware(handler, "GetAssistantSharing")
+	}
+
+	response, err := handler(r.Context(), w, r, request)
+
+	if err != nil {
+		sh.options.ResponseErrorHandlerFunc(w, r, err)
+	} else if validResponse, ok := response.(GetAssistantSharingResponseObject); ok {
+		if err := validResponse.VisitGetAssistantSharingResponse(w); err != nil {
+			sh.options.ResponseErrorHandlerFunc(w, r, err)
+		}
+	} else if response != nil {
+		sh.options.ResponseErrorHandlerFunc(w, r, fmt.Errorf("unexpected response type: %T", response))
+	}
+}
+
+// UpdateAssistantSharing operation middleware
+func (sh *strictHandler) UpdateAssistantSharing(w http.ResponseWriter, r *http.Request) {
+	var request UpdateAssistantSharingRequestObject
+
+	var body UpdateAssistantSharingJSONRequestBody
+	if err := runtime.BindJSONBody(r, &body); err != nil {
+		sh.options.RequestErrorHandlerFunc(w, r, fmt.Errorf("can't decode JSON body: %w", err))
+		return
+	}
+	request.Body = &body
+
+	handler := func(ctx context.Context, w http.ResponseWriter, r *http.Request, request any) (any, error) {
+		return sh.ssi.UpdateAssistantSharing(ctx, request.(UpdateAssistantSharingRequestObject))
+	}
+	for _, middleware := range sh.middlewares {
+		handler = middleware(handler, "UpdateAssistantSharing")
+	}
+
+	response, err := handler(r.Context(), w, r, request)
+
+	if err != nil {
+		sh.options.ResponseErrorHandlerFunc(w, r, err)
+	} else if validResponse, ok := response.(UpdateAssistantSharingResponseObject); ok {
+		if err := validResponse.VisitUpdateAssistantSharingResponse(w); err != nil {
 			sh.options.ResponseErrorHandlerFunc(w, r, err)
 		}
 	} else if response != nil {

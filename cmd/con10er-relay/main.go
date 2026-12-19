@@ -153,13 +153,13 @@ func keygen() int {
 
 func sign(args []string) int {
 	fs := flag.NewFlagSet("sign", flag.ContinueOnError)
-	scope := fs.String("scope", supportlink.ScopeConnect, "connect or list")
+	scope := fs.String("scope", supportlink.ScopeConnect, "connect, list or assist")
 	aud := fs.String("aud", "support.con10er.com", "audience: the relay's host name")
 	email := fs.String("email", "", "e-mail address of the support person")
 	name := fs.String("name", "", "name of the support person")
-	code := fs.String("code", "", "support code (scope connect)")
+	code := fs.String("code", "", "support code (scopes connect and assist)")
 	customer := fs.String("customer", "", "customer name (optional)")
-	ttl := fs.Duration("ttl", 2*time.Minute, "lifetime, at most 5m")
+	ttl := fs.Duration("ttl", 2*time.Minute, "lifetime, at most 5m (assist: at most 7 days)")
 	if err := fs.Parse(args); err != nil {
 		return 2
 	}

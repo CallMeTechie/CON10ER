@@ -20,8 +20,6 @@ import (
 	"sync"
 	"time"
 
-	"github.com/moby/moby/client"
-
 	"github.com/callmetechie/con10er/internal/agent"
 	"github.com/callmetechie/con10er/internal/auth"
 	"github.com/callmetechie/con10er/internal/edge"
@@ -76,6 +74,12 @@ type EdgeOptions struct {
 	// SwarmDirect lets Edge dial the tasks of a swarm on the local engine
 	// although CON10ER does not run in a container (tests).
 	SwarmDirect bool
+	// SelfContainer is the container attached to the project networks of
+	// local routes (tests; default: the own container, when CON10ER runs in one).
+	SelfContainer string
+	// ReadyTimeout bounds how long /readyz waits for the first round of
+	// Edge (default 60 seconds).
+	ReadyTimeout time.Duration
 }
 
 // edgeSettings is stored as JSON under edge.settings.
@@ -104,7 +108,10 @@ type edgeState struct {
 	active    bool
 	problems  map[string]string
 	reachable map[string]bool
-	joined    map[string]bool // networks the own container joined
+	joined    map[string]bool   // networks the own container joined
+	joinErr   map[string]string // networks that could not be attached, with the reason
+	self      string            // the own container ("" while unknown or not in one)
+	selfKnown bool
 	verified  map[string]time.Time
 	// ui is the root handler (routes to the web interface).
 	ui http.Handler
@@ -289,10 +296,11 @@ func (h *handlers) startEdge(ui http.Handler) {
 	b := make([]byte, 12)
 	_, _ = rand.Read(b)
 	st := &edgeState{probeID: hex.EncodeToString(b), kick: make(chan struct{}, 1), logCh: make(chan edge.Access, 4096),
-		problems: map[string]string{}, reachable: map[string]bool{}, joined: map[string]bool{}, verified: map[string]time.Time{}, ui: ui,
-		ports: map[netip.Addr]portCheck{}}
+		problems: map[string]string{}, reachable: map[string]bool{}, joined: map[string]bool{}, joinErr: map[string]string{},
+		verified: map[string]time.Time{}, ui: ui, ports: map[netip.Addr]portCheck{}}
 	h.edge = st
 	if h.opts.Store == nil {
+		h.ready.done()
 		return
 	}
 	ctx := withActor(h.bg, actor{Type: "system", Name: "edge"})
@@ -333,7 +341,15 @@ func (h *handlers) startEdge(ui http.Handler) {
 	if interval <= 0 {
 		interval = time.Minute
 	}
-	h.loops.Add(3)
+	readyIn := h.opts.Edge.ReadyTimeout
+	if readyIn <= 0 {
+		readyIn = edgeReadyTimeout
+	}
+	h.loops.Add(4)
+	go func() {
+		defer h.loops.Done()
+		h.readyWithin(ctx, readyIn)
+	}()
 	go func() {
 		defer h.loops.Done()
 		st.certs.Run(ctx)
@@ -349,6 +365,8 @@ func (h *handlers) startEdge(ui http.Handler) {
 		defer t.Stop()
 		for {
 			h.edgeRound(ctx)
+			// The first round (networks attached, routes applied) makes the server ready.
+			h.ready.done()
 			select {
 			case <-ctx.Done():
 				return
@@ -453,6 +471,15 @@ func (h *handlers) edgeRound(ctx context.Context) {
 	// Wildcards before the hosts: their certificates decide which hosts
 	// need one of their own.
 	st.certs.SetWildcards(uctx, h.edgeWildcards(uctx))
+	// The project networks before the routes (and, in the first round,
+	// before Edge listens at all): only missing ones are connected.
+	if failed := h.edgeJoinNetworks(uctx, cfg); len(failed) > 0 {
+		for _, r := range cfg.Routes {
+			if why, ok := failed[r.Target.Network]; ok && r.Target.Kind == edge.TargetLocal && problems[r.ID] == "" {
+				problems[r.ID] = "Netzwerk " + r.Target.Network + " lässt sich nicht mit CON10ER verbinden: " + why
+			}
+		}
+	}
 	status := st.srv.Apply(uctx, cfg)
 	for id, p := range status.Problems {
 		problems[id] = p
@@ -717,7 +744,7 @@ func (d edgeDialer) DialTarget(ctx context.Context, t edge.Target) (net.Conn, er
 		if err != nil {
 			return nil, err
 		}
-		h.edgeJoinNetwork(ctx, c, t.Network)
+		h.edgeJoinNetwork(ctx, t.EnvID, t.Network)
 		var nd net.Dialer
 		return nd.DialContext(ctx, "tcp", netip.AddrPortFrom(ip, uint16(t.Port)).String()) //nolint:gosec // port 1–65535 (validated)
 	case edge.TargetAgent:
@@ -739,10 +766,10 @@ func (d edgeDialer) DialTarget(ctx context.Context, t edge.Target) (net.Conn, er
 	return nil, errors.New("unknown target")
 }
 
-// edgeJoinNetwork connects the own container to a project network so that
-// Edge reaches the containers in it (only when CON10ER runs in a
-// container on that engine).
-func (h *handlers) edgeJoinNetwork(ctx context.Context, c *client.Client, network string) {
+// edgeJoinNetwork attaches the own container to a project network the
+// rounds of Edge have not attached yet (a stack deployed since the last
+// round); see edgeJoinNetworks.
+func (h *handlers) edgeJoinNetwork(ctx context.Context, envID, network string) {
 	st := h.edge
 	st.mu.Lock()
 	done := st.joined[network]
@@ -750,32 +777,7 @@ func (h *handlers) edgeJoinNetwork(ctx context.Context, c *client.Client, networ
 	if done {
 		return
 	}
-	self := h.detectInstall(ctx)
-	if self.containerID == "" {
-		st.mu.Lock()
-		st.joined[network] = true
-		st.mu.Unlock()
-		return
-	}
-	res, err := c.ContainerInspect(ctx, self.containerID, client.ContainerInspectOptions{})
-	if err != nil {
-		return
-	}
-	if res.Container.NetworkSettings != nil {
-		if _, ok := res.Container.NetworkSettings.Networks[network]; ok {
-			st.mu.Lock()
-			st.joined[network] = true
-			st.mu.Unlock()
-			return
-		}
-	}
-	if _, err := c.NetworkConnect(ctx, network, client.NetworkConnectOptions{Container: self.containerID}); err != nil {
-		h.log.Warn("edge: joining project network failed", "network", network, "error", err)
-		return
-	}
-	st.mu.Lock()
-	st.joined[network] = true
-	st.mu.Unlock()
+	h.edgeJoinNetworks(ctx, edge.Config{Routes: []edge.Route{{Target: edge.Target{Kind: edge.TargetLocal, EnvID: envID, Network: network}}}})
 }
 
 // ---- route login ----

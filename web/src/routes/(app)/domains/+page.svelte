@@ -15,6 +15,8 @@
 	import { canAnywhere } from '#lib/git.ts';
 	import { m } from '#lib/i18n.ts';
 	import { usePolling } from '#lib/polling.svelte.ts';
+	import { assistantChanges } from '#lib/assistantdock.svelte.ts';
+	import AssistantIcon from '#lib/components/icons/AssistantIcon.svelte';
 	import {
 		baseDomain,
 		certServed,
@@ -76,6 +78,21 @@
 		}
 	}
 	const refresh = usePolling(load, 20_000);
+
+	// Routes the assistant just added or changed (0.8.0): reload at once and mark them.
+	let assistantStacks = $state<string[]>([]);
+	let seenChange = 0;
+	$effect(() => {
+		const c = assistantChanges.last;
+		if (!c || c.seq === seenChange || c.target.kind !== 'domain') return;
+		seenChange = c.seq;
+		const stackId = (c.step.arguments as Record<string, unknown>)['stackId'];
+		if (typeof stackId === 'string' && !assistantStacks.includes(stackId))
+			assistantStacks = [...assistantStacks, stackId];
+		void refresh();
+	});
+	const byAssistant = (r: { stackId?: string }) =>
+		!!r.stackId && assistantStacks.includes(r.stackId);
 
 	// Order of the overview: conflicts with GateControl first, then the CON10ER interface, then by
 	// creation, so the hostnames of one project stay together in the order of its services.
@@ -373,7 +390,14 @@
 						{@const warn = routeWarning(r, eh)}
 						{@const hint = routeHint(r, lastSeen.get(r.environmentId), eh)}
 						{@const conflict = routeConflict(r)}
-						<tr class={warn ? 'bg-[#fffaf0]' : ''}>
+						<tr
+							class={byAssistant(r)
+								? 'bg-[#eefaf2] shadow-[inset_3px_0_0_#16a34a]'
+								: warn
+									? 'bg-[#fffaf0]'
+									: ''}
+							data-assistant-highlight={byAssistant(r) || undefined}
+						>
 							<th scope="row" class="font-normal">
 								{#if canManage}
 									<button
@@ -385,6 +409,13 @@
 									</button>
 								{:else}
 									<span class="font-mono text-[13px] font-medium break-all">{routeName(r)}</span>
+								{/if}
+								{#if byAssistant(r)}
+									<span
+										class="mt-1 inline-flex items-center gap-1 rounded-full bg-[#d3f0dd] px-2 py-px text-[11px] font-semibold text-[#166534]"
+									>
+										<AssistantIcon class="size-3" />{m.dock_route_by_assistant()}
+									</span>
 								{/if}
 							</th>
 							<td>

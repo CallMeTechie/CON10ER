@@ -250,6 +250,17 @@ func viewRefusal(v store.ViewSession, method, path string) (string, string) {
 			return blocked, blockedMsg
 		case path == "/auth/me/tenant" && method == http.MethodPut:
 			return "", ""
+		// The vendor's assistant (0.8.0): its panel works in every vendor view
+		// (reading only with "Nur ansehen"); its plans are decided by the
+		// support person (the handlers allow only their own).
+		case strings.HasPrefix(path, "/assistant/conversations"),
+			(path == "/assistant/status" || path == "/assistant/activity") && safe:
+			return "", ""
+		case strings.HasPrefix(path, "/approvals/") && method == http.MethodPost && vendorDecision(path):
+			if v.Mode != store.ViewModeWrite {
+				return readOnly, readOnlyMsg
+			}
+			return "", ""
 		}
 	}
 	// The view itself, sign-out and the own status always work.
@@ -292,6 +303,13 @@ func viewRefusal(v store.ViewSession, method, path string) (string, string) {
 		return readOnly, readOnlyMsg
 	}
 	return "", ""
+}
+
+// vendorDecision reports whether path decides or steers an approval
+// (approve, reject, pause, undo, cancel).
+func vendorDecision(path string) bool {
+	parts := strings.Split(strings.TrimPrefix(path, "/approvals/"), "/")
+	return len(parts) == 2 && parts[0] != "" && slices.Contains([]string{"approve", "reject", "pause", "undo", "cancel"}, parts[1])
 }
 
 // finishView ends a view once and records it; ender is who ended it (nil: the server).

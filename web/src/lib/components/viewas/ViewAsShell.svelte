@@ -14,6 +14,7 @@
 		minutesLeft,
 		recordViewPage,
 		sendVendorNote,
+		vendorNotes,
 		viewClock,
 		viewLevel,
 		viewRoleLabel
@@ -47,9 +48,15 @@
 		return () => clearTimeout(t);
 	});
 
-	// "Notiz an Kunden" (Fernsupport).
+	// "Notiz an Kunden" (Fernsupport); the assistant's suggestions open it too (0.8.0).
 	let noteOpen = $state(false);
 	let note = $state('');
+	$effect(() => {
+		if (!vendorNotes.open) return;
+		note = vendorNotes.draft;
+		noteOpen = true;
+		vendorNotes.open = false;
+	});
 	let noteBusy = $state(false);
 	async function sendNote() {
 		const text = note.trim();

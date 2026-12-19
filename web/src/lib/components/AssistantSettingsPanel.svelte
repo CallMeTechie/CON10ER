@@ -12,6 +12,9 @@
 	import Notice from './Notice.svelte';
 	import AssistantConnectPanel from './AssistantConnectPanel.svelte';
 	import AssistantRightsPanel from './AssistantRightsPanel.svelte';
+	import AssistantSharingPanel from './AssistantSharingPanel.svelte';
+	import AssistantTenantConnection from './AssistantTenantConnection.svelte';
+	import { isPlatformAdmin } from '#lib/tenants.ts';
 	import ServiceAccountDialog from './ServiceAccountDialog.svelte';
 	import ServiceAccountTokensDialog from './ServiceAccountTokensDialog.svelte';
 	import Spinner from './Spinner.svelte';
@@ -91,7 +94,9 @@
 	];
 	const subs = $derived(
 		allSubs.filter((x) =>
-			scope === 'server' ? x.id === 'connection' : ['levels', 'tools', 'kill'].includes(x.id)
+			scope === 'server'
+				? x.id === 'connection'
+				: ['connection', 'levels', 'tools', 'kill'].includes(x.id)
 		)
 	);
 	const sub = $derived.by((): Sub => {
@@ -408,7 +413,10 @@
 	{#if !failure}<Spinner label={m.common_loading()} />{/if}
 {:else}
 	<div class="flex flex-col gap-5">
-		{#if sub === 'connection'}
+		{#if sub === 'connection' && scope === 'tenant'}
+			<!-- 0.8.0: whether the chat is set up, and an own provider of the tenant. -->
+			<AssistantTenantConnection />
+		{:else if sub === 'connection'}
 			<div class="flex flex-wrap items-end justify-between gap-4">
 				<div class="min-w-0">
 					<h2
@@ -597,6 +605,9 @@
 							</p>
 							<p class="text-[13px]">{m.asst_auto_chat_info()}</p>
 						</section>
+					{/if}
+					{#if canManage && isPlatformAdmin() && session.can('settings:manage')}
+						<AssistantSharingPanel />
 					{/if}
 				</div>
 			</div>

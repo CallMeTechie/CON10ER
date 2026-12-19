@@ -1,4 +1,5 @@
 <script lang="ts">
+	import { ChevronDown } from '@lucide/svelte';
 	import logo from '#lib/assets/brand/logo-white.svg';
 	import AssistantCard from './AssistantCard.svelte';
 	import EnvSwitcher from './EnvSwitcher.svelte';
@@ -38,12 +39,30 @@
 	$effect(() => {
 		if (kubeEnv?.id && kubeEnv.id !== kubeNav.envId) void kubeNav.refresh();
 	});
+
+	// On low screens the main list scrolls inside the sidebar (0.8.0): its entries keep their
+	// height, a thin scrollbar and a button under the list show that more entries follow.
+	let list: HTMLElement | undefined = $state();
+	let more = $state(false);
+	function measure() {
+		if (list) more = list.scrollTop + list.clientHeight < list.scrollHeight - 2;
+	}
+	$effect(() => {
+		if (!list) return;
+		measure();
+		const ro = new ResizeObserver(measure);
+		ro.observe(list);
+		for (const c of list.children) ro.observe(c);
+		return () => ro.disconnect();
+	});
 </script>
 
-<div class="on-dark flex h-full flex-col bg-nav px-3.5 pt-5 pb-[18px] text-nav-ink">
+<div
+	class="on-dark flex h-full min-h-0 flex-col bg-nav px-3.5 pt-5 pb-[18px] text-nav-ink [@media(max-height:960px)]:pt-4 [@media(max-height:960px)]:pb-3"
+>
 	<a
 		href="/"
-		class="block px-2 pt-1 pb-[18px]"
+		class="block shrink-0 px-2 pt-1 pb-[18px] [@media(max-height:960px)]:pb-3"
 		aria-label={m.nav_home_label()}
 		onclick={onnavigate}
 	>
@@ -57,29 +76,52 @@
 		<EnvSwitcher {onnavigate} />
 	{/if}
 	<nav
-		class="-mx-1 flex flex-1 flex-col gap-1 overflow-y-auto px-1"
+		bind:this={list}
+		class="nav-scroll -mx-1 flex min-h-0 flex-1 flex-col gap-1 overflow-y-auto overscroll-contain px-1 [@media(max-height:960px)]:gap-0.5"
 		aria-label={m.nav_main_label()}
+		onscroll={measure}
 	>
 		{#each primary as item (item.href)}
 			<NavLink {item} {onnavigate} />
 		{/each}
-		<div class="mx-1 my-3 h-px shrink-0 bg-nav-line" role="presentation"></div>
+		<div
+			class="mx-1 my-3 h-px shrink-0 bg-nav-line [@media(max-height:960px)]:my-2"
+			role="presentation"
+		></div>
 		{#each visibleNav(secondaryNav) as item (item.href)}
 			<NavLink {item} {onnavigate} dimmed={!!item.dockerOnly && runtime !== 'docker'} />
 		{/each}
-		<!-- Fades out the entries below the visible area while the list can still scroll. -->
-		<div
-			class="pointer-events-none sticky bottom-0 -mb-1 h-5 shrink-0 bg-linear-to-t from-nav to-transparent"
-			aria-hidden="true"
-		></div>
 	</nav>
-	<div class="mx-1 mt-1 h-px shrink-0 bg-nav-line" role="presentation"></div>
-	<nav class="flex flex-col gap-1 pt-3" aria-label={m.ia06_nav_bottom()}>
+	<!-- Below the list: while entries are hidden below, the line carries a button that scrolls
+	     on (0.8.0); nothing lies over the entries themselves. -->
+	{#if more}
+		<div class="mx-1 mt-1 flex h-5 shrink-0 items-center gap-2" data-testid="nav-more">
+			<span class="h-px flex-1 bg-nav-line" aria-hidden="true"></span>
+			<button
+				type="button"
+				class="grid h-5 w-9 place-items-center rounded-full border border-nav-line bg-nav-raised text-nav-muted hover:text-white"
+				aria-label={m.nav_more()}
+				title={m.nav_more()}
+				onclick={() => list?.scrollBy({ top: 160, behavior: 'smooth' })}
+			>
+				<ChevronDown class="size-3.5" aria-hidden="true" />
+			</button>
+			<span class="h-px flex-1 bg-nav-line" aria-hidden="true"></span>
+		</div>
+	{:else}
+		<div class="mx-1 mt-1 h-px shrink-0 bg-nav-line" role="presentation"></div>
+	{/if}
+	<nav
+		class="flex shrink-0 flex-col gap-1 pt-3 [@media(max-height:960px)]:gap-0.5 [@media(max-height:960px)]:pt-2"
+		aria-label={m.ia06_nav_bottom()}
+	>
 		{#each bottom as item (item.href)}
 			<NavLink {item} {onnavigate} />
 		{/each}
 	</nav>
-	<div class="flex flex-col gap-2.5 pt-3">
+	<div
+		class="flex shrink-0 flex-col gap-2.5 pt-3 [@media(max-height:960px)]:gap-2 [@media(max-height:960px)]:pt-2"
+	>
 		{#if session.view}
 			<!-- A borrowed view (0.6.0): no assistant, no own user menu, the way back instead. -->
 			<ViewAsSidebarCard view={session.view} />

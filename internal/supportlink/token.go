@@ -38,10 +38,26 @@ const (
 	ScopeConnect = "connect"
 	// ScopeList lets the shop list and look up the grants registered at the relay.
 	ScopeList = "list"
+	// ScopeAssist lets an installation call the shop's assistant endpoint
+	// for the vendor's support person (0.8.0, claim code). The shop signs it
+	// together with the connect token; it lives as long as the grant.
+	ScopeAssist = "assist"
 )
 
-// MaxLifetime is the longest a token may live (exp - iat).
+// MaxLifetime is the longest a connect or list token may live (exp - iat).
 const MaxLifetime = 5 * time.Minute
+
+// MaxAssistLifetime is the longest an assist token may live: the longest
+// grant (7 days) and a little room for the time the shop needs to sign it.
+const MaxAssistLifetime = 7*24*time.Hour + 10*time.Minute
+
+// maxLifetime returns the longest lifetime of a token of scope.
+func maxLifetime(scope string) time.Duration {
+	if scope == ScopeAssist {
+		return MaxAssistLifetime
+	}
+	return MaxLifetime
+}
 
 // ClockSkew is tolerated between the shop, the relay and the installation.
 const ClockSkew = 30 * time.Second
@@ -156,7 +172,8 @@ var (
 const MaxTokenSize = 4096
 
 // Verify checks a token for audience aud and scope: signature by one of
-// keys, issuer, audience, scope, lifetime (at most MaxLifetime, not
+// keys, issuer, audience, scope, lifetime (at most MaxLifetime, for assist
+// tokens MaxAssistLifetime; not
 // expired) and the form of every claim. It does not check that the jti is
 // unused; callers remember the jti until exp.
 func Verify(tok string, keys Keys, aud, scope string, now time.Time) (Claims, error) {
@@ -192,7 +209,7 @@ func Verify(tok string, keys Keys, aud, scope string, now time.Time) (Claims, er
 	switch {
 	case c.Iss != Issuer, c.Aud != aud, c.Scope != scope:
 		return Claims{}, ErrClaims
-	case c.Exp <= c.Iat, exp.Sub(iat) > MaxLifetime:
+	case c.Exp <= c.Iat, exp.Sub(iat) > maxLifetime(scope):
 		return Claims{}, ErrClaims
 	case iat.After(now.Add(ClockSkew)):
 		return Claims{}, ErrClaims
@@ -216,7 +233,7 @@ func checkClaims(c *Claims, scope string) error {
 		return fmt.Errorf("%w: name, customer or ticket", ErrClaims)
 	}
 	switch scope {
-	case ScopeConnect:
+	case ScopeConnect, ScopeAssist:
 		code, ok := NormalizeCode(c.Code)
 		if !ok {
 			return fmt.Errorf("%w: code", ErrClaims)

@@ -102,6 +102,11 @@
 		editor?.openSearch();
 	}
 
+	/** Highlights lines for a moment (changed by the assistant, 0.8.0). */
+	export function flashLines(lines: number[]) {
+		editor?.flashLines(lines);
+	}
+
 	export function focus() {
 		editor?.focus();
 	}

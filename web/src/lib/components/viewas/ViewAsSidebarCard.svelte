@@ -1,12 +1,14 @@
 <script lang="ts">
 	import { ArrowLeft, Sparkles } from '@lucide/svelte';
+	import { assistantDock } from '#lib/assistantdock.svelte.ts';
 	import { LEVELS } from '#lib/settings-nav.ts';
 	import { tenantInitials } from '#lib/tenants.ts';
 	import { m } from '#lib/i18n.ts';
 	import { endView, VIEW_LIGHT, viewLevel, type ViewSession } from '#lib/viewas.svelte.ts';
 
-	// Bottom of the sidebar in a borrowed view (0.6.0): the assistant is off, and whose view it
-	// is with the way back, in place of the operator's own user menu.
+	// Bottom of the sidebar in a borrowed view (0.6.0): the assistant is off (in remote support the
+	// vendor's own assistant, 0.8.0), and whose view it is with the way back, in place of the
+	// operator's own user menu.
 	let { view }: { view: ViewSession } = $props();
 	const level = $derived(viewLevel(view));
 	const title = $derived(
@@ -39,12 +41,34 @@
 	let busy = $state(false);
 </script>
 
-<div
-	class="flex items-center gap-2.5 rounded-[10px] border border-dashed border-[#344563] bg-[#162238] px-3 py-2.5 text-xs leading-snug text-nav-muted"
->
-	<Sparkles class="size-[18px] shrink-0" strokeWidth={1.8} aria-hidden="true" />
-	{m.vb06_assistant_off()}
-</div>
+{#if view.kind === 'vendor'}
+	<!-- Remote support (0.8.0): the vendor's own assistant, with the rights of the grant. -->
+	<button
+		type="button"
+		class="flex w-full items-center gap-2.5 rounded-[10px] border-2 border-[#be123c] bg-[#1a1020] px-3 py-2.5 text-left leading-snug"
+		onclick={() => assistantDock.show('assistant')}
+		data-testid="vendor-assistant-card"
+	>
+		<Sparkles class="size-[18px] shrink-0 text-brand-cyan" strokeWidth={1.8} aria-hidden="true" />
+		<span class="flex min-w-0 flex-col">
+			<span class="truncate text-[13px] font-semibold text-brand-light">
+				{m.dock_vendor_card_title()}
+			</span>
+			<span class="truncate text-xs text-nav-muted">
+				{view.mode === 'read'
+					? m.dock_vendor_card_read()
+					: m.dock_vendor_card_write({ name: view.remote?.vendorName ?? view.operatorName })}
+			</span>
+		</span>
+	</button>
+{:else}
+	<div
+		class="flex items-center gap-2.5 rounded-[10px] border border-dashed border-[#344563] bg-[#162238] px-3 py-2.5 text-xs leading-snug text-nav-muted"
+	>
+		<Sparkles class="size-[18px] shrink-0" strokeWidth={1.8} aria-hidden="true" />
+		{m.vb06_assistant_off()}
+	</div>
+{/if}
 <div class="flex flex-col gap-2 rounded-[10px] border-2 bg-[#0b1220] p-3 {LEVELS[level].frame}">
 	<span class="text-[10.5px] font-bold tracking-[.08em] {VIEW_LIGHT[level]}">
 		{m.vb06_card_label()}

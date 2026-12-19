@@ -1,6 +1,20 @@
 <script lang="ts">
-	import { Archive, ExternalLink, HeartPulse } from '@lucide/svelte';
+	import {
+		Archive,
+		ExternalLink,
+		HeartPulse,
+		LocateFixed,
+		Lock,
+		Pause,
+		Pencil,
+		Play,
+		Undo2
+	} from '@lucide/svelte';
 	import HumanStepPanel from './HumanStepPanel.svelte';
+	import ComposeDiff from './assistant/ComposeDiff.svelte';
+	import DangerConfirmDialog from './assistant/DangerConfirmDialog.svelte';
+	import StepSecretBox, { type SecretSource } from './assistant/StepSecretBox.svelte';
+	import Spinner from './Spinner.svelte';
 	import PlanTimeChoice, { type TimeChoice } from './PlanTimeChoice.svelte';
 	import StatusChip from './StatusChip.svelte';
 	import UnifiedDiffText from './UnifiedDiffText.svelte';
@@ -13,6 +27,7 @@
 		stepStatusLabel,
 		stepStatusTone,
 		atText,
+		clockTime,
 		stepsText,
 		waitingStep,
 		whenText,
@@ -21,6 +36,7 @@
 		type PlanStep
 	} from '#lib/approvals.svelte.ts';
 	import { inlineMarkdown } from '#lib/assistantchat.ts';
+	import { session } from '#lib/session.svelte.ts';
 	import { m } from '#lib/i18n.ts';
 
 	let {
@@ -30,7 +46,12 @@
 		manageWindows = false,
 		ondecide,
 		oncancel,
-		onupdated
+		onupdated,
+		dock = false,
+		onadjust,
+		onpause,
+		onundo,
+		onshow
 	}: {
 		approval: ApprovalRequest;
 		/** Current time in ms, ticking, for countdowns. */
@@ -42,11 +63,46 @@
 		oncancel?: () => void;
 		/** A step for a person was completed (the request as it is now). */
 		onupdated?: (a: ApprovalRequest) => void;
+		/** Compact form of the assistant dock (0.8.0): diffs open, live footers. */
+		dock?: boolean;
+		/** "Anpassen": the person describes what the plan should do instead. */
+		onadjust?: () => void;
+		/** "Nach diesem Schritt anhalten" while the plan runs. */
+		onpause?: () => void;
+		/** "Rückgängig" of an executed plan. */
+		onundo?: () => void;
+		/** "Zeig mir": open the page of what a step changed. */
+		onshow?: (s: PlanStep) => void;
 	} = $props();
 
 	const titleId = $props.id();
 	let openDiff = $state<number | undefined>();
 	let time = $state<TimeChoice | undefined>();
+	/** Other sources for secret values, by step index (first approver). */
+	let secretSrc = $state<Record<number, SecretSource>>({});
+	let secretVal = $state<Record<number, string>>({});
+	let dangerOpen = $state(false);
+	/** The dock shows the time choice only on request ("Sofort" is the default). */
+	let showTime = $state(false);
+	let diffFor = '';
+	$effect.pre(() => {
+		// The dock shows the first compose change right away.
+		if (!dock || diffFor === a.id) return;
+		diffFor = a.id;
+		const i = a.steps.findIndex((st) => st.diff && st.target?.section === 'compose');
+		openDiff = i >= 0 && a.status === 'pending' ? i : undefined;
+	});
+	const diffStats = (d: string) => {
+		let add = 0;
+		let del = 0;
+		for (const l of d.split('\n')) {
+			if (l.startsWith('+') && !l.startsWith('+++')) add++;
+			else if (l.startsWith('-') && !l.startsWith('---')) del++;
+		}
+		return `+${add} −${del}`;
+	};
+	const diffFile = (st: PlanStep) =>
+		st.target?.section === 'compose' || st.tool.startsWith('stack_') ? 'compose.yaml' : st.tool;
 
 	type Risk = NonNullable<PlanStep['risk']>;
 	const riskOf = (s: PlanStep): Risk =>
@@ -143,6 +199,11 @@
 	});
 
 	const footerText = $derived.by(() => {
+		const v = session.vendorView;
+		if (dock && v && deciding) {
+			// Remote support (0.8.0): the support person decides; the customer follows it live.
+			return m.dock_vendor_decide({ customer: v.remote?.customer ?? v.tenantName });
+		}
 		if (!deciding) {
 			return a.cannotDecideReason === 'own_request'
 				? m.asst_plan_waiting_own()
@@ -175,20 +236,59 @@
 		return run + rest + duText + second;
 	});
 
-	function decide(approve: boolean, upto?: number) {
+	let pendingUpto = $state<number | undefined>();
+	/** Dangerous steps among the first c steps: they need the typed name. */
+	const dangerIn = (c: number) => a.steps.slice(0, c).filter((st) => !!st.confirmName);
+	const dangerSteps = $derived(dangerIn(count));
+
+	function decide(approve: boolean, upto?: number, confirmations?: string[]) {
 		if (!ondecide) return;
 		if (!approve) {
 			ondecide(false);
 			return;
 		}
 		const c = upto ?? count;
+		if (!confirmations && dangerIn(c).length) {
+			pendingUpto = c;
+			dangerOpen = true;
+			return;
+		}
 		const opts: DecideOptions = {};
 		if (!locked) {
 			if (c < n) opts.steps = Array.from({ length: c }, (_, i) => i + 1);
 			if (time) opts.schedule = time.choice;
+			const secrets: NonNullable<DecideOptions['secrets']> = [];
+			for (let i = 0; i < c; i++) {
+				const src = secretSrc[i];
+				if (!src || src === 'keep') continue;
+				secrets.push(
+					src === 'generate'
+						? { step: i + 1, source: 'generate' }
+						: { step: i + 1, source: 'input', value: secretVal[i] ?? '' }
+				);
+			}
+			if (secrets.length) opts.secrets = secrets;
 		}
+		if (confirmations) opts.confirmations = confirmations;
 		ondecide(true, opts);
 	}
+	const secretsReady = $derived(
+		a.steps
+			.slice(0, count)
+			.every((_, i) => secretSrc[i] !== 'input' || (secretVal[i] ?? '').trim() !== '')
+	);
+	const running = $derived(a.status === 'approved');
+	const doneSteps = $derived(a.steps.filter((st) => st.status === 'succeeded').length);
+	const runningIdx = $derived(a.steps.findIndex((st) => st.status === 'running'));
+	const showTarget = $derived(
+		a.steps[runningIdx]?.target ??
+			[...a.steps].reverse().find((st) => st.status === 'succeeded' && st.target)?.target ??
+			a.steps.find((st) => st.target)?.target
+	);
+	const showStep = $derived(a.steps.find((st) => st.target === showTarget));
+	const details = $derived(a.steps.flatMap((st) => st.details ?? []));
+	const decidedAt = $derived(a.decidedAt ? clockTime(a.decidedAt) : '');
+	const executedAt = $derived(a.executedAt ? clockTime(a.executedAt) : '');
 
 	const scheduledText = $derived(
 		a.scheduledAt ? whenText(a.scheduledAt, now, tz) : m.asst2_at_now()
@@ -220,18 +320,31 @@
 			{m.asst2_plan_title({ title: a.title })}
 		</h3>
 		<span class="text-xs whitespace-nowrap text-ink-muted tabular-nums">
-			{[
-				n === 1 ? m.asst2_steps_count_one() : m.asst2_steps_count({ count: n }),
-				m.asst2_actions_count({ count: a.actions ?? n }),
-				pending ? m.asst_plan_expires({ time: countdown(a.expiresAt, now) }) : ''
-			]
-				.filter(Boolean)
-				.join(' · ')}
+			{running
+				? m.dock_step_of({ n: Math.min(doneSteps + 1, n), count: n })
+				: [
+						n === 1 ? m.asst2_steps_count_one() : m.asst2_steps_count({ count: n }),
+						dock ? '' : m.asst2_actions_count({ count: a.actions ?? n }),
+						pending ? m.asst_plan_expires({ time: countdown(a.expiresAt, now) }) : ''
+					]
+						.filter(Boolean)
+						.join(' · ')}
 		</span>
 		{#if !pending}
 			<StatusChip small tone={approvalStatusTone(a.status)} label={approvalStatusLabel(a.status)} />
 		{/if}
 	</div>
+	{#if details.length}
+		<dl
+			class="grid grid-cols-[auto_1fr] gap-x-4 gap-y-1 border-b border-line-soft bg-[#fbfcfe] px-4 py-2.5 text-[12.5px]"
+			data-testid="plan-details"
+		>
+			{#each details as d, k (k)}
+				<dt class="text-ink-muted">{d.label}</dt>
+				<dd class="min-w-0 font-semibold break-words">{d.value}</dd>
+			{/each}
+		</dl>
+	{/if}
 	<ol>
 		{#each a.steps as s, i (i)}
 			{@const risk = riskOf(s)}
@@ -280,8 +393,23 @@
 							>
 								{openDiff === i ? m.asst_plan_hide_diff() : m.asst_plan_show_diff()}
 							</button>
+							{#if dock && openDiff !== i}
+								<span class="text-xs text-ink-muted tabular-nums">{diffStats(s.diff)}</span>
+							{/if}
 						{/if}
 					</span>
+					{#if s.secret}
+						<StepSecretBox
+							approvalId={a.id}
+							step={s}
+							number={i + 1}
+							editable={deciding && on && !locked && !busy}
+							bind:source={
+								() => secretSrc[i] ?? 'keep', (v) => (secretSrc = { ...secretSrc, [i]: v })
+							}
+							bind:value={() => secretVal[i] ?? '', (v) => (secretVal = { ...secretVal, [i]: v })}
+						/>
+					{/if}
 					{#if s.human}
 						<HumanStepPanel approvalId={a.id} step={s} number={i + 1} {onupdated} />
 					{/if}
@@ -302,13 +430,25 @@
 						<span class="text-xs">{m.asst2_not_selected()}</span>
 					{/if}
 					{#if s.diff && openDiff === i}
-						<UnifiedDiffText diff={s.diff} label={m.approval_step_diff({ n: num })} />
+						{#if dock}
+							<ComposeDiff
+								diff={s.diff}
+								file={diffFile(s)}
+								label={m.approval_step_diff({ n: num })}
+							/>
+						{:else}
+							<UnifiedDiffText diff={s.diff} label={m.approval_step_diff({ n: num })} />
+						{/if}
 					{/if}
 					{#if s.error}
 						<span class="text-xs text-danger-ink">{s.error}</span>
 					{/if}
 				</span>
-				{#if (s.status !== 'pending' || !pending) && !(s.human && s.status === 'waiting')}
+				{#if running && s.status === 'running'}
+					<span class="flex-none" data-testid="step-running">
+						<Spinner label={stepStatusLabel(s.status)} />
+					</span>
+				{:else if (s.status !== 'pending' || !pending) && !(s.human && s.status === 'waiting')}
 					<StatusChip small tone={stepStatusTone(s.status)} label={stepStatusLabel(s.status)} />
 				{/if}
 				<span
@@ -322,17 +462,31 @@
 		{/each}
 	</ol>
 
+	{#if deciding && a.scheduleOptions && dock && !showTime}
+		<div class="flex items-center gap-2 border-t border-line-soft px-4 py-2 text-xs text-ink-muted">
+			<span>{m.dock_time_now()}</span>
+			<button
+				type="button"
+				class="font-semibold text-brand-blue hover:underline"
+				onclick={() => (showTime = true)}
+			>
+				{m.dock_time_change()}
+			</button>
+		</div>
+	{/if}
 	{#if deciding && a.scheduleOptions}
-		<PlanTimeChoice
-			options={a.scheduleOptions}
-			{now}
-			{manageWindows}
-			disabled={busy}
-			locked={locked
-				? { mode: a.scheduleMode ?? 'immediate', windowId: a.windowId, at: a.scheduledAt }
-				: undefined}
-			bind:value={time}
-		/>
+		<div class={dock && !showTime ? 'hidden' : ''}>
+			<PlanTimeChoice
+				options={a.scheduleOptions}
+				{now}
+				{manageWindows}
+				disabled={busy}
+				locked={locked
+					? { mode: a.scheduleMode ?? 'immediate', windowId: a.windowId, at: a.scheduledAt }
+					: undefined}
+				bind:value={time}
+			/>
+		</div>
 	{/if}
 
 	{#if pending}
@@ -341,6 +495,11 @@
 		>
 			<span class="flex-[1_1_100%] text-[13px] text-[#92400e]" data-testid="plan-footer">
 				{footerText}
+				{#if dock && a.steps.some((st) => st.secret?.source === 'vault' || st.tool.startsWith('vault_'))}
+					<span class="mt-0.5 flex items-center gap-1 text-xs text-ink-muted">
+						<Lock class="size-3" aria-hidden="true" />{m.dock_vault_note()}
+					</span>
+				{/if}
 			</span>
 			<span class="flex-1"></span>
 			{#if !deciding}
@@ -367,6 +526,12 @@
 				>
 					{m.asst_plan_reject()}
 				</button>
+				{#if onadjust}
+					<button type="button" class={secondaryBtn} disabled={busy} onclick={onadjust}>
+						<Pencil class="size-3.5" aria-hidden="true" />
+						{m.dock_adjust()}
+					</button>
+				{/if}
 				{#if locked}
 					<button
 						type="button"
@@ -377,7 +542,7 @@
 						{m.asst2_approve_second()}
 					</button>
 				{:else if allSelected}
-					{#if n > 1 && firstOnly < n}
+					{#if n > 1 && firstOnly < n && !dock}
 						<button
 							type="button"
 							class={secondaryBtn}
@@ -390,9 +555,11 @@
 					<button
 						type="button"
 						class="btn btn-primary btn-sm h-9 px-4"
-						disabled={busy || !time?.valid}
+						disabled={busy || !time?.valid || !secretsReady}
 						onclick={() => decide(true)}
+						data-testid="plan-run"
 					>
+						<Play class="size-3.5" aria-hidden="true" />
 						{n > 1 ? m.asst2_approve_all() : m.asst_plan_approve()}
 					</button>
 				{:else}
@@ -413,6 +580,77 @@
 						{onlyStepsText(selectedNums)}
 					</button>
 				{/if}
+			{/if}
+		</div>
+	{:else if running}
+		<div
+			class="flex flex-wrap items-center gap-2 border-t border-line bg-[#f8fafc] px-4 py-3 text-[13px] text-ink-muted"
+			data-testid="plan-footer"
+		>
+			<span class="flex-[1_1_100%]">
+				{a.pauseRequested
+					? m.dock_running_pausing()
+					: m.dock_running_text({ users: a.approvedBy ?? '', time: decidedAt })}
+			</span>
+			<span class="flex-1"></span>
+			{#if onpause && !a.pauseRequested && runningIdx < n - 1}
+				<button type="button" class={secondaryBtn} onclick={onpause} data-testid="plan-pause">
+					<Pause class="size-3.5" aria-hidden="true" />
+					{m.dock_pause_after()}
+				</button>
+			{/if}
+			{#if onshow && showStep}
+				<button
+					type="button"
+					class="btn btn-primary btn-sm h-9 px-3.5"
+					onclick={() => showStep && onshow(showStep)}
+					data-testid="plan-show"
+				>
+					<LocateFixed class="size-3.5" aria-hidden="true" />
+					{m.dock_show_me()}
+				</button>
+			{/if}
+		</div>
+	{:else if a.status === 'executed' && dock}
+		<div
+			class="flex flex-wrap items-center gap-2 border-t border-[#b7e4c7] bg-[#eefaf2] px-4 py-3 text-[13px] text-[#166534]"
+			data-testid="plan-footer"
+		>
+			<span class="flex-[1_1_100%]">
+				{a.continuationId
+					? m.dock_stopped_text({ n: n })
+					: m.dock_done_text({ users: a.approvedBy ?? '', time: executedAt })}
+				{#if a.continuationId}
+					<a href={approvalHref(a.continuationId)} class="font-semibold underline">
+						{m.dock_stopped_rest()}
+					</a>
+				{/if}
+			</span>
+			<span class="flex-1"></span>
+			{#if onundo && a.undo?.available}
+				<button
+					type="button"
+					class={secondaryBtn}
+					disabled={busy}
+					onclick={onundo}
+					data-testid="plan-undo"
+				>
+					<Undo2 class="size-3.5" aria-hidden="true" />
+					{m.dock_undo({ label: a.undo.label ?? '' })}
+				</button>
+			{:else if a.undo?.reason === 'done'}
+				<span class="text-xs">{m.dock_undone()}</span>
+			{/if}
+			{#if onshow && showStep}
+				<button
+					type="button"
+					class="btn btn-primary btn-sm h-9 px-3.5"
+					onclick={() => showStep && onshow(showStep)}
+					data-testid="plan-show"
+				>
+					<LocateFixed class="size-3.5" aria-hidden="true" />
+					{m.dock_show_me()}
+				</button>
 			{/if}
 		</div>
 	{:else if due}
@@ -459,3 +697,16 @@
 		</div>
 	{/if}
 </article>
+
+{#if dangerSteps.length || dangerOpen}
+	<DangerConfirmDialog
+		bind:open={dangerOpen}
+		approval={a}
+		steps={dangerIn(pendingUpto ?? count)}
+		{busy}
+		onconfirm={(names) => {
+			dangerOpen = false;
+			decide(true, pendingUpto, names);
+		}}
+	/>
+{/if}

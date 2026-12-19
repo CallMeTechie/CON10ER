@@ -2680,6 +2680,70 @@ export interface paths {
 		patch?: never;
 		trace?: never;
 	};
+	'/approvals/{approvalId}/pause': {
+		parameters: {
+			query?: never;
+			header?: never;
+			path?: never;
+			cookie?: never;
+		};
+		get?: never;
+		put?: never;
+		/**
+		 * Stop a running plan after the current step (0.8.0)
+		 * @description Session only; the requester or a person who manages approvals. The step that runs now finishes, the
+		 *     steps after it stay open as a new pending request (`continuationId`). Errors: `not_running`.
+		 */
+		post: operations['pauseApproval'];
+		delete?: never;
+		options?: never;
+		head?: never;
+		patch?: never;
+		trace?: never;
+	};
+	'/approvals/{approvalId}/undo': {
+		parameters: {
+			query?: never;
+			header?: never;
+			path?: never;
+			cookie?: never;
+		};
+		get?: never;
+		put?: never;
+		/**
+		 * Undo the changes of an executed plan of the assistant (0.8.0)
+		 * @description Session only; needs the permissions to deploy the stack. Compose changes go back to the revision before
+		 *     the plan (a new deploy of that revision, audited as the caller's action). Only while nothing else changed
+		 *     the stack since. Errors: `changed_since` (let the assistant plan anew), `not_supported`, `not_executed`.
+		 */
+		post: operations['undoApproval'];
+		delete?: never;
+		options?: never;
+		head?: never;
+		patch?: never;
+		trace?: never;
+	};
+	'/approvals/{approvalId}/steps/{step}/secret': {
+		parameters: {
+			query?: never;
+			header?: never;
+			path?: never;
+			cookie?: never;
+		};
+		get?: never;
+		put?: never;
+		/**
+		 * Show the sealed value of a secret step (audited, 0.8.0)
+		 * @description Session only. Needs the right to read the secrets of the stack (`stack:secrets.read`). Values from Tresor
+		 *     entries cannot be shown (the Tresor has no readable values). Errors: `not_revealable`.
+		 */
+		post: operations['revealApprovalSecret'];
+		delete?: never;
+		options?: never;
+		head?: never;
+		patch?: never;
+		trace?: never;
+	};
 	'/approvals/{approvalId}/cancel': {
 		parameters: {
 			query?: never;
@@ -2769,6 +2833,62 @@ export interface paths {
 		/** Change the settings of the assistant (needs `assistant:manage`) */
 		put: operations['updateAssistantSettings'];
 		post?: never;
+		delete?: never;
+		options?: never;
+		head?: never;
+		patch?: never;
+		trace?: never;
+	};
+	'/assistant/sharing': {
+		parameters: {
+			query?: never;
+			header?: never;
+			path?: never;
+			cookie?: never;
+		};
+		/** The operator's provider connection shared with tenants, limits and usage (platform, settings:manage) */
+		get: operations['getAssistantSharing'];
+		/** Change prices, defaults for new tenants and per tenant sharing and limits (platform, settings:manage) */
+		put: operations['updateAssistantSharing'];
+		post?: never;
+		delete?: never;
+		options?: never;
+		head?: never;
+		patch?: never;
+		trace?: never;
+	};
+	'/assistant/provider': {
+		parameters: {
+			query?: never;
+			header?: never;
+			path?: never;
+			cookie?: never;
+		};
+		/** Whether the chat is set up for the tenant and its own provider (assistant:manage; the key is never returned) */
+		get: operations['getAssistantTenantProvider'];
+		/** Set the tenant's own provider (assistant:manage); an own key has precedence */
+		put: operations['updateAssistantTenantProvider'];
+		post?: never;
+		delete?: never;
+		options?: never;
+		head?: never;
+		patch?: never;
+		trace?: never;
+	};
+	'/assistant/provider/test': {
+		parameters: {
+			query?: never;
+			header?: never;
+			path?: never;
+			cookie?: never;
+		};
+		get?: never;
+		put?: never;
+		/**
+		 * Ask the tenant's own provider for its models (assistant:manage)
+		 * @description Without `apiKey` the stored key of the tenant is used.
+		 */
+		post: operations['testAssistantTenantProvider'];
 		delete?: never;
 		options?: never;
 		head?: never;
@@ -9693,6 +9813,68 @@ export interface components {
 			actions?: number;
 			human?: components['schemas']['PlanStepHuman'];
 			vault?: components['schemas']['PlanStepVault'];
+			target?: components['schemas']['PlanStepTarget'];
+			/** @description Facts of the step for the people who decide (e.g. route, target service, certificate, DNS) */
+			details?: components['schemas']['PlanStepDetail'][];
+			/**
+			 * @description Dangerous step (0.8.0): to run it, the person types this name (stack, volume …) and sends it in
+			 *     `confirmations` of the approval
+			 */
+			confirmName?: string;
+			secret?: components['schemas']['PlanStepSecret'];
+		};
+		/** @description The object a step changes (0.8.0): the panel opens its page ("Zeig mir") and highlights the change */
+		PlanStepTarget: {
+			/** @enum {string} */
+			kind:
+				'stack' | 'domain' | 'container' | 'volume' | 'environment' | 'vault' | 'backup' | 'other';
+			id: string;
+			name?: string;
+			environmentId?: string;
+			/** @description Part of the page (compose, secrets, domains) */
+			section?: string;
+			/** @description Page of the object in the web interface */
+			href?: string;
+		};
+		PlanStepDetail: {
+			label: string;
+			value: string;
+		};
+		/**
+		 * @description Where the value of a secret step comes from (0.8.0). Values never appear here: `vault` takes it from a
+		 *     Tresor entry, `value` is a sealed value (entered by a person or generated by CON10ER), `step` comes from
+		 *     a step for a person. The first person to approve may choose another source (`secrets` of the approval).
+		 */
+		PlanStepSecret: {
+			name: string;
+			/** @enum {string} */
+			source: 'vault' | 'value' | 'step' | 'generated';
+			vaultEntryId?: string;
+			vaultEntryName?: string;
+			/** @description Whether the caller may show a sealed value of this step (revealApprovalSecret) */
+			canReveal?: boolean;
+		};
+		/**
+		 * @description Whether the changes of an executed plan can be undone with one click (0.8.0): only while nothing else
+		 *     changed the same object since; compose changes go back to the revision before the plan.
+		 */
+		ApprovalUndo: {
+			available: boolean;
+			/** @description What undoing does, e.g. "Revision 14" */
+			label?: string;
+			/** @description Why not (changed_since, not_supported, not_executed, done) */
+			reason?: string;
+			stackId?: string;
+			revision?: number;
+		};
+		ApprovalSecretChoice: {
+			/** @description Position of the secret step (1-based) */
+			step: number;
+			/** @enum {string} */
+			source: 'vault' | 'generate' | 'input';
+			vaultEntryId?: string;
+			/** @description The value for source input (sealed at once, never returned) */
+			value?: string;
 		};
 		ApprovalDecision: {
 			username: string;
@@ -9707,6 +9889,10 @@ export interface components {
 			/** @description Approve only these steps (1-based positions in this request); omitted means all */
 			steps?: number[];
 			schedule?: components['schemas']['ApprovalScheduleChoice'];
+			/** @description Names typed by the person for dangerous steps (`confirmName` of the steps, 0.8.0) */
+			confirmations?: string[];
+			/** @description Other sources for the values of secret steps (first approver only, 0.8.0) */
+			secrets?: components['schemas']['ApprovalSecretChoice'][];
 		};
 		ApprovalRequest: {
 			id: string;
@@ -9766,6 +9952,13 @@ export interface components {
 			scheduleOptions?: components['schemas']['ApprovalScheduleOptions'];
 			/** @description Tresor entries the steps use (never their values) */
 			vault?: components['schemas']['ApprovalVaultEntry'][];
+			undo?: components['schemas']['ApprovalUndo'];
+			/** @description Someone asked to stop after the running step (0.8.0) */
+			pauseRequested?: boolean;
+			/** @description The request with the steps left open when the plan was stopped after a step (0.8.0) */
+			continuationId?: string;
+			/** @description Who approved, for "durch Assistent, freigegeben von …" */
+			approvedBy?: string;
 		};
 		ApprovalSummary: {
 			/** @description Pending requests the caller may decide */
@@ -9799,6 +9992,133 @@ export interface components {
 			/** Format: date-time */
 			changedAt?: string;
 			changedBy?: string;
+			/**
+			 * @description The assistant pauses until `pausedUntil` (0.8.0): the tenant used up its monthly limit of the shared
+			 *     provider connection.
+			 */
+			paused?: boolean;
+			/** Format: date-time */
+			pausedUntil?: string;
+			vendor?: components['schemas']['AssistantVendor'];
+		};
+		/**
+		 * @description The vendor's assistant in remote support (0.8.0), only in a vendor view: the support person's own assistant
+		 *     (the vendor's provider through the shop), with the rights of the grant.
+		 */
+		AssistantVendor: {
+			/** @description The support person */
+			name: string;
+			customer: string;
+			/** @enum {string} */
+			mode: 'read' | 'write';
+			/** Format: date-time */
+			expiresAt: string;
+			/** @description The shop gave the support person an assistant for this session */
+			available: boolean;
+			/**
+			 * @description Why it is not available (missing: the shop has no provider or sent no token)
+			 * @enum {string}
+			 */
+			reason?: 'missing' | 'invalid' | 'expired' | 'rejected';
+		};
+		/** @description The operator's provider connection and which tenants share it (0.8.0, platform administrators) */
+		AssistantSharing: {
+			provider: components['schemas']['AssistantSharingProvider'];
+			/** @description Accounting month (UTC), YYYY-MM */
+			month: string;
+			daysLeft: number;
+			/**
+			 * Format: double
+			 * @description Estimated cost of the shared connection this month in euros (all tenants)
+			 */
+			totalCost: number;
+			prices: components['schemas']['AssistantPrices'];
+			defaults: components['schemas']['AssistantShareDefaults'];
+			tenants: components['schemas']['AssistantSharingTenant'][];
+		};
+		AssistantSharingProvider: {
+			providerUrl: string;
+			model: string;
+			apiKeySet: boolean;
+			/** @description The last four characters of the key ("…3f9a") */
+			apiKeyHint?: string;
+		};
+		/** @description Prices for the cost estimate in euros per 1000 tokens */
+		AssistantPrices: {
+			/** Format: double */
+			inputPer1k: number;
+			/** Format: double */
+			outputPer1k: number;
+		};
+		/** @description What new tenants get */
+		AssistantShareDefaults: {
+			share: boolean;
+			/**
+			 * Format: double
+			 * @description Monthly limit in euros (0 = none)
+			 */
+			limit: number;
+		};
+		AssistantSharingTenant: {
+			id: string;
+			name: string;
+			/** @description The operator's own tenant (always uses the connection, without a limit) */
+			operator: boolean;
+			provider: boolean;
+			/** @description A sub-tenant of a provider */
+			sub: boolean;
+			/** @description The tenant stored its own key (it has precedence) */
+			ownKey: boolean;
+			share: boolean;
+			/**
+			 * Format: double
+			 * @description Monthly limit in euros (0 = none)
+			 */
+			limit: number;
+			/**
+			 * Format: double
+			 * @description Estimated cost of the shared connection this month in euros
+			 */
+			used: number;
+			paused: boolean;
+		};
+		AssistantSharingUpdate: {
+			prices?: components['schemas']['AssistantPrices'];
+			defaults?: components['schemas']['AssistantShareDefaults'];
+			tenants?: {
+				id: string;
+				share: boolean;
+				/** Format: double */
+				limit: number;
+			}[];
+		};
+		/** @description The assistant's connection as a tenant sees it (0.8.0) */
+		AssistantTenantProvider: {
+			/** @description The built-in chat is set up for the tenant */
+			configured: boolean;
+			paused: boolean;
+			/** Format: date-time */
+			pausedUntil?: string;
+			own: components['schemas']['AssistantOwnProvider'];
+		};
+		AssistantOwnProvider: {
+			providerUrl: string;
+			model: string;
+			apiKeySet: boolean;
+		};
+		AssistantOwnProviderUpdate: {
+			providerUrl?: string;
+			model?: string;
+			/** @description Write-only; omitted or empty keeps the stored key */
+			apiKey?: string;
+			clearApiKey?: boolean;
+		};
+		AssistantProviderTestResult: {
+			ok: boolean;
+			/** @description Number of models the provider lists */
+			models: number;
+			/** Format: date-time */
+			checkedAt: string;
 		};
 		/**
 		 * @description approval: one person; four_eyes: two distinct people
@@ -9859,6 +10179,24 @@ export interface components {
 			/** Format: date-time */
 			createdAt: string;
 			blocks: components['schemas']['ChatBlock'][];
+			/** @description Page context the message was written on (user messages, 0.8.0) */
+			context?: components['schemas']['AssistantContextItem'][];
+		};
+		/**
+		 * @description A page or object the person sees (0.8.0). `kind` names the type (page, stack, container, volume, image,
+		 *     network, domains, domain, environment, backups, vault, scans, approval, settings …), `label` is the text of
+		 *     the chip ("Stack nextcloud · compose.yaml").
+		 */
+		AssistantContextItem: {
+			kind: string;
+			label: string;
+			id?: string;
+			name?: string;
+			environmentId?: string;
+			/** @description Part of the page (tab, file), e.g. compose.yaml or secrets */
+			section?: string;
+			/** @description Path of the page in the web interface */
+			path?: string;
 		};
 		ChatBlock: {
 			/** @enum {string} */
@@ -20252,6 +20590,73 @@ export interface operations {
 			};
 		};
 	};
+	pauseApproval: {
+		parameters: {
+			query?: never;
+			header?: never;
+			path: {
+				approvalId: components['parameters']['ApprovalId'];
+			};
+			cookie?: never;
+		};
+		requestBody?: never;
+		responses: {
+			/** @description Stop requested */
+			200: {
+				headers: {
+					[name: string]: unknown;
+				};
+				content: {
+					'application/json': components['schemas']['ApprovalRequest'];
+				};
+			};
+		};
+	};
+	undoApproval: {
+		parameters: {
+			query?: never;
+			header?: never;
+			path: {
+				approvalId: components['parameters']['ApprovalId'];
+			};
+			cookie?: never;
+		};
+		requestBody?: never;
+		responses: {
+			/** @description Undone */
+			200: {
+				headers: {
+					[name: string]: unknown;
+				};
+				content: {
+					'application/json': components['schemas']['ApprovalUndo'];
+				};
+			};
+		};
+	};
+	revealApprovalSecret: {
+		parameters: {
+			query?: never;
+			header?: never;
+			path: {
+				approvalId: components['parameters']['ApprovalId'];
+				step: number;
+			};
+			cookie?: never;
+		};
+		requestBody?: never;
+		responses: {
+			/** @description Value */
+			200: {
+				headers: {
+					[name: string]: unknown;
+				};
+				content: {
+					'application/json': components['schemas']['SecretValue'];
+				};
+			};
+		};
+	};
 	cancelApproval: {
 		parameters: {
 			query?: never;
@@ -20384,6 +20789,121 @@ export interface operations {
 			};
 		};
 	};
+	getAssistantSharing: {
+		parameters: {
+			query?: never;
+			header?: never;
+			path?: never;
+			cookie?: never;
+		};
+		requestBody?: never;
+		responses: {
+			/** @description Sharing */
+			200: {
+				headers: {
+					[name: string]: unknown;
+				};
+				content: {
+					'application/json': components['schemas']['AssistantSharing'];
+				};
+			};
+		};
+	};
+	updateAssistantSharing: {
+		parameters: {
+			query?: never;
+			header?: never;
+			path?: never;
+			cookie?: never;
+		};
+		requestBody: {
+			content: {
+				'application/json': components['schemas']['AssistantSharingUpdate'];
+			};
+		};
+		responses: {
+			/** @description Sharing */
+			200: {
+				headers: {
+					[name: string]: unknown;
+				};
+				content: {
+					'application/json': components['schemas']['AssistantSharing'];
+				};
+			};
+		};
+	};
+	getAssistantTenantProvider: {
+		parameters: {
+			query?: never;
+			header?: never;
+			path?: never;
+			cookie?: never;
+		};
+		requestBody?: never;
+		responses: {
+			/** @description Provider */
+			200: {
+				headers: {
+					[name: string]: unknown;
+				};
+				content: {
+					'application/json': components['schemas']['AssistantTenantProvider'];
+				};
+			};
+		};
+	};
+	updateAssistantTenantProvider: {
+		parameters: {
+			query?: never;
+			header?: never;
+			path?: never;
+			cookie?: never;
+		};
+		requestBody: {
+			content: {
+				'application/json': components['schemas']['AssistantOwnProviderUpdate'];
+			};
+		};
+		responses: {
+			/** @description Provider */
+			200: {
+				headers: {
+					[name: string]: unknown;
+				};
+				content: {
+					'application/json': components['schemas']['AssistantTenantProvider'];
+				};
+			};
+		};
+	};
+	testAssistantTenantProvider: {
+		parameters: {
+			query?: never;
+			header?: never;
+			path?: never;
+			cookie?: never;
+		};
+		requestBody?: {
+			content: {
+				'application/json': {
+					providerUrl?: string;
+					apiKey?: string;
+				};
+			};
+		};
+		responses: {
+			/** @description Result */
+			200: {
+				headers: {
+					[name: string]: unknown;
+				};
+				content: {
+					'application/json': components['schemas']['AssistantProviderTestResult'];
+				};
+			};
+		};
+	};
 	listConversations: {
 		parameters: {
 			query?: never;
@@ -20485,6 +21005,11 @@ export interface operations {
 			content: {
 				'application/json': {
 					text: string;
+					/**
+					 * @description What the person looks at while writing (0.8.0, assistant panel): the page and the objects on it.
+					 *     Sent to the model as context of this message and stored with it.
+					 */
+					context?: components['schemas']['AssistantContextItem'][];
 				};
 			};
 		};

@@ -2,6 +2,8 @@
 	import { goto } from '$app/navigation';
 	import { page } from '$app/state';
 	import HelpPanel from '#lib/components/HelpPanel.svelte';
+	import AssistantDock from '#lib/components/assistant/AssistantDock.svelte';
+	import AssistantWorkingBanner from '#lib/components/assistant/AssistantWorkingBanner.svelte';
 	import AssistantOffBanner from '#lib/components/AssistantOffBanner.svelte';
 	import EmailMissingBanner from '#lib/components/EmailMissingBanner.svelte';
 	import LicenseBanner from '#lib/components/LicenseBanner.svelte';
@@ -19,6 +21,7 @@
 	import { usePolling } from '#lib/polling.svelte.ts';
 	import { helpForPath } from '#lib/help.ts';
 	import { helpPanel } from '#lib/helppanel.svelte.ts';
+	import { assistantDock } from '#lib/assistantdock.svelte.ts';
 	import { assistantState, environmentSelection, isEnvPage, shellData } from '#lib/shell.svelte.ts';
 	import { m } from '#lib/i18n.ts';
 	import { rememberPage } from '#lib/supportrequests.ts';
@@ -27,7 +30,13 @@
 	let { children }: LayoutProps = $props();
 
 	let mobileNav = $state(false);
-	let helpDocked = $state(false);
+	/** The dock (assistant and help) takes room next to the page from 1280 px on (0.8.0). */
+	const docked = $derived(
+		assistantDock.open &&
+			!assistantDock.collapsed &&
+			!page.url.pathname.startsWith('/assistant') &&
+			(assistantDock.tab === 'help' ? !!helpPanel.ref : session.canAssistant)
+	);
 	let drawer: HTMLDialogElement | undefined = $state();
 
 	$effect(() => {
@@ -56,11 +65,22 @@
 		return () => clearTimeout(t);
 	});
 
-	// Close the mobile navigation and the help after every navigation.
+	// Close the mobile navigation after every navigation. The dock stays open
+	// (0.8.0); the help of a page follows to the next page.
+	let lastPath = '';
 	$effect(() => {
-		void page.url.pathname;
+		const path = page.url.pathname;
 		mobileNav = false;
-		helpPanel.close();
+		if (path === lastPath) return;
+		lastPath = path;
+		if (helpPanel.modal) helpPanel.close();
+		if (helpPanel.source.startsWith('page:')) {
+			const ref = helpForPath(path);
+			if (ref) {
+				helpPanel.ref = ref;
+				helpPanel.source = `page:${ref}`;
+			} else if (assistantDock.tab === 'help') helpPanel.close();
+		}
 	});
 
 	// "?" opens the help for the current page (or the handbook when there is none).
@@ -119,8 +139,8 @@
 			<Topbar menuOpen={mobileNav} onmenu={() => (mobileNav = !mobileNav)} />
 			<main
 				id="main"
-				class="mx-auto w-full max-w-[1600px] flex-1 p-4 sm:p-6 lg:px-8 lg:pt-7 lg:pb-8 {helpDocked
-					? 'lg:pr-[472px]'
+				class="mx-auto w-full max-w-[1600px] flex-1 p-4 sm:p-6 lg:px-8 lg:pt-7 lg:pb-8 {docked
+					? 'xl:pr-[calc(var(--dock-w,440px)+2rem)]'
 					: ''}"
 				tabindex="-1"
 			>
@@ -139,6 +159,7 @@
 				<ViewAsBanner />
 				<!-- The operator's own banners stay out of a borrowed view (0.6.0). -->
 				{#if !session.view}
+					<AssistantWorkingBanner />
 					<AssistantOffBanner />
 					<LicenseBanner />
 					<EmailMissingBanner />
@@ -154,4 +175,5 @@
 
 <ViewAsShell />
 <StepUpDialog />
-<HelpPanel bind:docked={helpDocked} />
+<HelpPanel />
+<AssistantDock />

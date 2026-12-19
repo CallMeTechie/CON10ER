@@ -48,6 +48,8 @@ type toolPrep struct {
 	// human are steps for a person inserted before (and after) this step,
 	// e.g. confirming an SSH host key before an SFTP target is created.
 	humanBefore, humanAfter []humanArgs
+	// details are facts of the step for the people who decide (0.8.0).
+	details []planDetail
 }
 
 type toolDef struct {
@@ -225,7 +227,7 @@ func envRead(field string) func(ctx context.Context, a *envArgs) error {
 // assistantTools returns the catalog.
 func assistantTools() []toolDef {
 	envSchema := objSchema(map[string]any{"environmentId": strProp("ID der Umgebung (aus list_environments)")}, "environmentId")
-	out := append(append(append(handbookTools(), kubernetesTools()...), githubTools()...), []toolDef{
+	out := append(append(append(append(handbookTools(), kubernetesTools()...), githubTools()...), vaultTools()...), []toolDef{
 		readOnly(toolDef{name: "list_environments", title: "Umgebungen auflisten", perm: auth.PermEnvironmentRead,
 			description: "Listet die Umgebungen (Docker- und Podman-Hosts, Swarms, Kubernetes-Cluster) mit Status, Laufzeit (runtime), Verbindung (connection: socket, agent, tcp-tls, token, kubeconfig) und verfügbaren Funktionen (features), die du sehen darfst. " +
 				"Alle Container- und Stack-Werkzeuge arbeiten auf jeder Docker-Laufzeit gleich; host_stats und Host-Terminal gibt es nur, wenn features sie nennt. " +
@@ -502,7 +504,7 @@ func assistantTools() []toolDef {
 					return nil, err
 				}
 				r, err := h.opts.Store.GetApproval(ctx, a.ApprovalID)
-				if err != nil || r.RequestedByID != p.User.ID {
+				if err != nil || !ownsApproval(p, r) {
 					return nil, errStatus(http.StatusNotFound, "not_found", "Freigabe-Anfrage nicht gefunden")
 				}
 				return h.toAPIApproval(ctx, p, r)
@@ -663,8 +665,17 @@ func assistantTools() []toolDef {
 				if comment == "" {
 					comment = "Deploy nach Freigabe"
 				}
-				return h.deployAndWait(ctx, api.DeployStackRequestObject{StackId: a.StackID,
+				op, err := h.deployAndWait(ctx, api.DeployStackRequestObject{StackId: a.StackID,
 					Body: &api.DeployStackJSONRequestBody{Pull: ptr(a.Pull), Comment: ptr(comment)}})
+				if err != nil {
+					return op, err
+				}
+				// The revision before is what "Rückgängig" goes back to (0.8.0).
+				res := deployResult{StackOperation: op, PreviousRevision: deref(s.ActiveRevision), StackName: s.Name}
+				if now, err := h.opts.Store.GetStack(ctx, s.ID); err == nil && now.ActiveRevision != nil {
+					res.NewRevision = *now.ActiveRevision
+				}
+				return res, nil
 			}),
 		tool(toolDef{name: "stack_redeploy", title: "Stack neu ausrollen", category: catChange, perm: auth.PermStackDeploy,
 			description: "Rollt die aktive Revision eines Stacks erneut aus, standardmäßig mit frischen Images.",
@@ -953,6 +964,15 @@ func (h *handlers) callTool(ctx context.Context, name string, args json.RawMessa
 	}
 	t, ok := h.toolByName(name)
 	if !ok {
+		if isAssistantVaultDelete(name) {
+			// Refused with its reason (0.8.0), not as an unknown tool.
+			h.audit(ctx, auditEntry{Action: "assistant.tool.call", ResourceType: "tool", ResourceID: name, ResourceName: name,
+				Outcome: outcomeDenied, Details: map[string]any{"reason": "assistant_vault_delete"}})
+			if vendorView(p) != nil {
+				return toolError(errRemoteVaultDelete), true, nil
+			}
+			return toolError(errAssistantVaultDelete), true, nil
+		}
 		return "", true, errUnknownTool
 	}
 	if len(args) == 0 || string(args) == "null" {
@@ -960,17 +980,25 @@ func (h *handlers) callTool(ctx context.Context, name string, args json.RawMessa
 	}
 	entry := auditEntry{Action: "assistant.tool.call", ResourceType: "tool", ResourceID: name, ResourceName: t.title,
 		Details: map[string]any{"category": t.category}}
+	// The vendor's assistant in a remote support with "Nur ansehen" only
+	// suggests plans (0.8.0).
+	var sugg *planSuggestion
+	if v := vendorView(p); v != nil && v.Mode != store.ViewModeWrite {
+		sugg = &planSuggestion{}
+	}
 	var out any
 	switch {
 	case t.name == toolProposePlan:
 		var a *proposePlanArgs
 		if a, err = decodeArgs[proposePlanArgs](args); err == nil {
-			in := planInput{title: a.Title, reason: a.Reason, connection: conn, conversationID: conversationID}
+			in := planInput{title: a.Title, reason: a.Reason, connection: conn, conversationID: conversationID, suggestion: sugg}
 			for _, st := range a.Steps {
 				in.steps = append(in.steps, stepInput{tool: st.Tool, args: st.Arguments})
 			}
 			var ap api.ApprovalRequest
-			if ap, err = h.proposePlan(ctx, p, in); err == nil {
+			if ap, err = h.proposePlan(ctx, p, in); err == nil && sugg != nil {
+				out = vendorSuggestionOut(*sugg)
+			} else if err == nil {
 				entry.Details["approvalId"] = ap.Id
 				out = map[string]any{"approvalId": ap.Id, "status": ap.Status, "level": ap.Level, "requiredApprovals": ap.RequiredApprovals,
 					"expiresAt": ap.ExpiresAt, "steps": stepLines(ap), "actions": deref(ap.Actions),
@@ -987,8 +1015,10 @@ func (h *handlers) callTool(ctx context.Context, name string, args json.RawMessa
 			title = t.planTitle(args)
 		}
 		a, err = h.proposePlan(ctx, p, planInput{title: title, steps: []stepInput{{tool: name, args: args}}, connection: conn,
-			conversationID: conversationID, reason: reasonOf(args)})
-		if err == nil {
+			conversationID: conversationID, reason: reasonOf(args), suggestion: sugg})
+		if err == nil && sugg != nil {
+			out = vendorSuggestionOut(*sugg)
+		} else if err == nil {
 			entry.Details["approvalId"] = a.Id
 			m := map[string]any{"approvalId": a.Id, "status": a.Status, "level": a.Level, "requiredApprovals": a.RequiredApprovals,
 				"expiresAt": a.ExpiresAt, "summary": a.Steps[0].Summary,

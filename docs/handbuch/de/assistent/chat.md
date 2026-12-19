@@ -28,6 +28,8 @@ Modell-Anbieter in privaten Netzen, etwa ein eigener Proxy im LAN, erlaubst du m
 - Lass dir Bedienung erklären. Der Assistent sucht im Handbuch und nennt Quellen.
 - Bitte um Änderungen. Der Assistent schlägt einen **Plan** vor, den du im Chat freigibst, siehe [Freigaben und Pläne](hb:assistent/freigaben).
 
+Den Chat gibt es auch als Seitenleiste neben jeder Seite – mit derselben Unterhaltung, dem Kontext der Seite und Plänen, die du live mitverfolgst: [Der Assistent auf jeder Seite](hb:assistent/seitenleiste).
+
 Über dem Antworttext siehst du, welche Werkzeuge der Assistent gelesen hat. Ein Klick zeigt die Ausgabe.
 
 ## Deine Rechte {#rechte}

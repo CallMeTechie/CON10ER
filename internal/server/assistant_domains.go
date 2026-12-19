@@ -171,7 +171,8 @@ func domainsTools() []toolDef {
 					return toolPrep{}, err
 				}
 				a.Services = ptr(toSavedChoices(cs))
-				return toolPrep{envID: dc.env.ID, stackID: dc.stack.ID, summary: h.routesPlanText(ctx, dc, in.domain, cs)}, nil
+				return toolPrep{envID: dc.env.ID, stackID: dc.stack.ID, summary: h.routesPlanText(ctx, dc, in.domain, cs),
+					details: routeDetails(in.domain, dc.stack.Name, cs)}, nil
 			},
 			func(ctx context.Context, h *handlers, a *domainApplyArgs) (any, error) {
 				in, err := a.input(ctx)
@@ -323,6 +324,31 @@ func (h *handlers) routesPlanText(ctx context.Context, dc *domainContext, domain
 		return "Routen speichern (keine GateControl-Verbindung, nur intern erreichbar): " + routeSummary(domain, cs)
 	}
 	return "Routen in GateControl über Gateway " + dc.env.Name + ": " + routeSummary(domain, cs)
+}
+
+// routeDetails lists the routes of a domain step for the plan card
+// (0.8.0): "cloud.example.de → Stack nextcloud" and the target service.
+func routeDetails(domain, stack string, cs []domains.Choice) []planDetail {
+	var out []planDetail
+	for _, c := range cs {
+		if c.Mode == domains.ModeInternal {
+			continue
+		}
+		addr := domains.Hostname(domain, c)
+		switch c.Mode {
+		case domains.ModePath:
+			addr += c.Path
+		case domains.ModeTCP:
+			addr += ":" + strconv.Itoa(c.EntryPort)
+		}
+		out = append(out, planDetail{Label: "Neue Route", Value: addr + " → Stack " + stack})
+		target := "Dienst " + c.Service
+		if c.Port > 0 {
+			target += ", Port " + strconv.Itoa(c.Port)
+		}
+		out = append(out, planDetail{Label: "Ziel", Value: target})
+	}
+	return out
 }
 
 // routeSummary describes the public services: "nextshop.de → web, api.nextshop.de → api".

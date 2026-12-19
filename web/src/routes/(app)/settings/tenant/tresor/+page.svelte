@@ -23,7 +23,8 @@
 		type VaultAIAccess,
 		type VaultEntry,
 		type VaultKind,
-		type VaultOverview
+		type VaultOverview,
+		VENDOR_VAULT_KINDS
 	} from '#lib/vault.ts';
 	import { m } from '#lib/i18n.ts';
 	import '#lib/vault.css';
@@ -75,7 +76,7 @@
 
 	function menu(e: VaultEntry): MenuEntry[] {
 		const items: MenuEntry[] = [{ label: m.v050_open(), href: `/settings/tenant/tresor/${e.id}` }];
-		if (canManage) {
+		if (canManage && (!session.vendorView || VENDOR_VAULT_KINDS.includes(e.kind))) {
 			items.push(
 				{ label: m.v050_edit(), href: `/settings/tenant/tresor/${e.id}/bearbeiten` },
 				{ label: m.v050_rotate(), href: `/settings/tenant/tresor/${e.id}?erneuern=1` }

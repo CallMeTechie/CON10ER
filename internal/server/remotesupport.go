@@ -61,8 +61,9 @@ const DefaultRelayURL = "https://support.con10er.com"
 var remoteDurations = []int{60, 1440, 10080}
 
 // vendorPermissions are all a vendor view can ever hold, intersected with
-// the administrators' permissions of the tenant. Missing on purpose: users,
-// roles, tokens, settings, the vault, secret values, the customer's audit
+// the administrators' permissions of the tenant (the Tresor is added by
+// vendorVaultPermissions). Missing on purpose: users,
+// roles, tokens, settings, secret values, the customer's audit
 // log and notification channels, the assistant,
 // approvals, restores, Git and registry credentials, domains and DNS,
 // host terminals and everything of the platform.
@@ -74,6 +75,19 @@ var vendorPermissions = []string{
 	auth.PermJobManage, auth.PermScanRead, auth.PermScanRun, auth.PermFileRead, auth.PermFileWrite,
 	auth.PermBackupRead, auth.PermBackupRun, auth.PermSwarmRead, auth.PermProxyRead, auth.PermDNSRead, auth.PermMonitoringRead,
 	auth.PermMonitoringManage,
+}
+
+// vendorVaultPermissions is the Tresor of a vendor view (0.8.0, the owner's
+// rule): "Nur ansehen" reads the entries' metadata (names, purpose, where
+// they are used; values never), "Ändern erlauben" also stores values
+// (create entries, set values, link stack secrets). Nobody deletes a Tresor
+// entry in remote support, and clear text never leaves the server
+// (vendorVaultWrite, errRemoteVaultDelete).
+func vendorVaultPermissions(mode string) []string {
+	if mode == store.ViewModeWrite {
+		return []string{auth.PermVaultRead, auth.PermVaultManage}
+	}
+	return []string{auth.PermVaultRead}
 }
 
 type rsState struct {
@@ -113,6 +127,15 @@ type vendorLink struct {
 	email    string
 	customer string
 	since    time.Time
+
+	// The vendor's assistant (0.8.0): the assist token the shop signed for
+	// this support person (empty: the shop sent none), why it is missing
+	// or refused, and the conversations of the assistant panel, which live
+	// only in memory for this connection.
+	assist    string
+	assistExp time.Time
+	assistErr string
+	chats     *vendorChats
 }
 
 type ctxVendorKey struct{}
@@ -780,7 +803,8 @@ func (h *handlers) vendorConnect(ctx context.Context, c *rsConn, m supportlink.M
 		return reject("internal", "Interner Fehler")
 	}
 	vl := &vendorLink{conn: c, grantID: g.ID, viewID: v.ID, secret: randomSecret(), host: strings.ToLower(origin.Host), ip: m.IP,
-		name: cl.Name, email: cl.Sub, customer: customer, since: now.UTC()}
+		name: cl.Name, email: cl.Sub, customer: customer, since: now.UTC(), chats: newVendorChats()}
+	vl.assist, vl.assistExp, vl.assistErr = h.checkAssistToken(ctx, m.Assist, cl, g, now)
 	c.mu.Lock()
 	c.vendors[vl.secret] = vl
 	c.mu.Unlock()
@@ -829,6 +853,7 @@ func (h *handlers) vendorViewEnded(ctx context.Context, v store.ViewSession, rea
 		c.mu.Unlock()
 		if hit != nil {
 			_ = c.send(supportlink.Message{Type: supportlink.MsgVendorEnd, Session: hit.secret, Reason: reason})
+			h.endVendorAssist(hit)
 		}
 	}
 	end := time.Now()
@@ -1044,7 +1069,7 @@ func (h *handlers) vendorViewGrants(ctx context.Context, v store.ViewSession) (*
 		return nil, store.User{}, err
 	}
 	tg = tg.ForView()
-	tg.Restrict(vendorPermissions)
+	tg.Restrict(append(slices.Clone(vendorPermissions), vendorVaultPermissions(v.Mode)...))
 	vu := vendorOperator(v)
 	vu.TenantID, vu.Role = work, auth.RoleAdministrator
 	return tg, vu, nil

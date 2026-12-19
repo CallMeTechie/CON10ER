@@ -7,7 +7,7 @@ open_in: /help/remote
 open_in_label: Remote support
 keywords: [remote support, fernsupport, support code, vendor support, remote maintenance, disconnect now, support.con10er.com, relay]
 questions: How do I give support access?|How do I disconnect support at once?|Do I have to open a port?
-updated: 0.6.0
+updated: 0.8.0
 ---
 
 Sometimes the fastest way is for CON10ER support to take a look themselves. With **remote support** you grant access for that – for an hour, a day or a week, only for the tenants you choose, and view only by default.
@@ -39,8 +39,18 @@ While support is connected, the top of the page says **Support is connected** wi
 
 ## What support can never do {#grenzen}
 
-Even with “Allow changes” these stay blocked: users, roles and API tokens, the vault and every secret value, your audit log and notification channels, the support bundle, the AI assistant, domains and DNS, host terminals and everything that concerns the whole server.
+Even with “Allow changes” these stay blocked: users, roles and API tokens, every secret value in clear text, your audit log and notification channels, the support bundle, domains and DNS, host terminals and everything that concerns the whole server.
+
+**Vault:** With “View only” support sees just the names, purpose and usage of your vault entries. With “Allow changes” it can also create entries of the kinds token, username/password and secret, store new values (value, username and description only) and link stack secrets to entries. It never sees values in clear text, Git and registry credentials, targets and AI use stay with you, and **nothing is ever deleted in remote support** – not by its assistant either. Every change is in the audit log as “Hersteller-Support (name)”.
 
 ## For operators {#betreiber}
 
 Under **Settings › Server › Support access** you decide whether remote support grants are possible at all (default: yes, but by operators only) and whether tenant administrators may grant it for their own tenant too (default: no). Switching remote support off disconnects every running connection at once. The row **Support connection** under Status & Diagnosis shows whether support.con10er.com is reachable.
+
+### Support's assistant {#support-assistent}
+
+Since 0.8.0 the support person can use their own AI assistant in remote support – the vendor's, through the vendor's provider and at the vendor's cost. Your provider key and your assistant are not used for it, and the vendor's key never reaches your server.
+
+- The assistant has **exactly the rights of the grant**: the same tenants; with "View only" it only reads and explains, with "Allow changes" it proposes changes that the support person approves. Your rules "What may the assistant do?" and your tenant's kill switch apply to it too.
+- Its changes are changes of support: you see them in the live log, get a message as usual and find them in the audit log as "Hersteller-Support (name)".
+- It uses the vault like the support person (see [What support can never do](#grenzen)): values stay masked, it never deletes. Users, roles and everything else from there stay blocked for it as well.

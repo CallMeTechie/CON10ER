@@ -35,15 +35,19 @@
 		kindLabel,
 		type VaultEntry,
 		type VaultReferences,
-		type VaultUsageLine
+		type VaultUsageLine,
+		VENDOR_VAULT_KINDS
 	} from '#lib/vault.ts';
 	import { formatDateTime, formatRelative, getLocale, m } from '#lib/i18n.ts';
 	import '#lib/vault.css';
 
 	const entryId = $derived(page.params.entryId ?? '');
-	const canManage = $derived(session.can('vault:manage'));
-
 	let entry = $state<VaultEntry | undefined>();
+	// Remote support changes only the kinds of VENDOR_VAULT_KINDS (0.8.0).
+	const canManage = $derived(
+		session.can('vault:manage') &&
+			(!session.vendorView || !entry || VENDOR_VAULT_KINDS.includes(entry.kind))
+	);
 	let refs = $state<VaultReferences | undefined>();
 	let usage = $state<VaultUsageLine[] | undefined>();
 	let failure = $state('');
@@ -125,7 +129,9 @@
 		const items: MenuEntry[] = [];
 		if (entry.kind === 'registry')
 			items.push({ label: m.v050_test(), onselect: test, disabled: testing });
-		items.push({ label: m.v050_delete(), danger: true, onselect: () => (deleteOpen = true) });
+		// Nobody deletes a Tresor entry in remote support (0.8.0).
+		if (!session.vendorView)
+			items.push({ label: m.v050_delete(), danger: true, onselect: () => (deleteOpen = true) });
 		return items;
 	});
 
@@ -234,16 +240,18 @@
 					>
 						<RefreshCw class="size-4" aria-hidden="true" />{m.v050_rotate()}
 					</button>
-					<Menu
-						label={m.v050_more({ name: entry.name })}
-						items={menu}
-						triggerClass="btn btn-neutral h-[38px] px-[9px]"
-					>
-						{#snippet trigger()}<Ellipsis
-								class="size-[18px] text-ink-muted"
-								aria-hidden="true"
-							/>{/snippet}
-					</Menu>
+					{#if menu.length}
+						<Menu
+							label={m.v050_more({ name: entry.name })}
+							items={menu}
+							triggerClass="btn btn-neutral h-[38px] px-[9px]"
+						>
+							{#snippet trigger()}<Ellipsis
+									class="size-[18px] text-ink-muted"
+									aria-hidden="true"
+								/>{/snippet}
+						</Menu>
+					{/if}
 				</div>
 			{/if}
 		</div>

@@ -487,6 +487,17 @@ func (h *handlers) sealSecrets(ctx context.Context, args map[string]any, paths [
 		if strings.HasPrefix(v, secretRefPrefix) {
 			return badRequest(path + ": ungültiger Verweis")
 		}
+		if v == generateMarker {
+			// CON10ER makes the value (0.8.0): the model never knows it.
+			gen, err := generateSecretValue(generatedSecretLen)
+			if err != nil {
+				return err
+			}
+			if m[k], err = h.sealedValue(gen, originGenerated); err != nil {
+				return err
+			}
+			continue
+		}
 		if h.opts.Secrets == nil {
 			return errSecretsMissing
 		}
@@ -533,7 +544,7 @@ func (h *handlers) openSecrets(ctx context.Context, args map[string]any, paths [
 func redactArgs(v any) any {
 	switch t := v.(type) {
 	case map[string]any:
-		if _, ok := t[sealedArgKey]; ok && len(t) == 1 {
+		if _, ok := t[sealedArgKey]; ok && (len(t) == 1 || (len(t) == 2 && t[sealedOriginKey] != nil)) {
 			return "[versiegelt]"
 		}
 		for k, x := range t {

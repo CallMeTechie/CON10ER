@@ -103,7 +103,9 @@
 					body: {
 						comment: comment.trim() || undefined,
 						steps: approve ? opts?.steps : undefined,
-						schedule: approve ? opts?.schedule : undefined
+						schedule: approve ? opts?.schedule : undefined,
+						confirmations: approve ? opts?.confirmations : undefined,
+						secrets: approve ? opts?.secrets : undefined
 					}
 				})
 			);
