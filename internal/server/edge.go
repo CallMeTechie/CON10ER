@@ -22,6 +22,7 @@ import (
 
 	"github.com/callmetechie/con10er/internal/agent"
 	"github.com/callmetechie/con10er/internal/auth"
+	"github.com/callmetechie/con10er/internal/docker"
 	"github.com/callmetechie/con10er/internal/edge"
 	"github.com/callmetechie/con10er/internal/edgeproxy"
 	"github.com/callmetechie/con10er/internal/gatecontrol"
@@ -112,6 +113,7 @@ type edgeState struct {
 	joinErr   map[string]string // networks that could not be attached, with the reason
 	self      string            // the own container ("" while unknown or not in one)
 	selfKnown bool
+	selfErr   string // why the own container could not be inspected (logged once)
 	verified  map[string]time.Time
 	// ui is the root handler (routes to the web interface).
 	ui http.Handler
@@ -135,19 +137,31 @@ func (h *handlers) ingressMode(ctx context.Context) string {
 }
 
 func (h *handlers) readIngressMode(ctx context.Context) string {
+	m, _ := h.readIngressModeChecked(ctx)
+	return m
+}
+
+// readIngressModeChecked is readIngressMode with the error of the database:
+// the mode it returns with an error is a guess.
+func (h *handlers) readIngressModeChecked(ctx context.Context) (string, error) {
 	if h.opts.Store == nil {
-		return IngressNone
+		return IngressNone, nil
 	}
-	if v, ok, err := h.opts.Store.LookupSetting(ctx, settingIngress); err == nil && ok {
+	v, ok, err := h.opts.Store.LookupSetting(ctx, settingIngress)
+	if err != nil {
+		return IngressNone, err
+	}
+	if ok {
 		switch v {
 		case IngressGateControl, IngressEdge, IngressNone:
-			return v
+			return v, nil
 		}
 	}
-	if _, ok, _ := h.loadGCConnection(ctx); ok {
-		return IngressGateControl
+	_, ok, err = h.loadGCConnection(ctx)
+	if ok {
+		return IngressGateControl, nil
 	}
-	return IngressNone
+	return IngressNone, err
 }
 
 // lastIngress is the entrance read last (for places without a context).
@@ -361,18 +375,41 @@ func (h *handlers) startEdge(ui http.Handler) {
 	go func() {
 		defer h.loops.Done()
 		defer st.srv.Stop()
-		t := time.NewTicker(interval)
-		defer t.Stop()
+		start := time.Now()
+		lastErr := "" // logged once until it changes
 		for {
-			h.edgeRound(ctx)
-			// The first round (networks attached, routes applied) makes the server ready.
-			h.ready.done()
+			wait := interval
+			err := h.edgeRound(ctx)
+			switch {
+			case err == nil:
+				// The first complete round (networks attached, routes
+				// applied) makes the server ready.
+				if !h.ready.ok() {
+					h.log.Info("edge: first round done, ready", "took", time.Since(start).Round(time.Millisecond))
+				}
+				h.ready.done()
+				lastErr = ""
+			case !h.ready.ok():
+				// Not ready yet: try again soon, not only after the interval
+				// (readyWithin bounds the wait).
+				wait = edgeReadyRetry
+				if err.Error() != lastErr {
+					h.log.Info("edge: first round incomplete, retrying", "error", err)
+					lastErr = err.Error()
+				}
+			case err.Error() != lastErr:
+				h.log.Warn("edge: round incomplete", "error", err)
+				lastErr = err.Error()
+			}
+			t := time.NewTimer(wait)
 			select {
 			case <-ctx.Done():
+				t.Stop()
 				return
 			case <-st.kick:
 			case <-t.C:
 			}
+			t.Stop()
 		}
 	}()
 }
@@ -421,11 +458,21 @@ func (h *handlers) edgeServerAddrs() []netip.Addr {
 	return out
 }
 
-// edgeRound starts, updates or stops Edge according to the entrance.
-func (h *handlers) edgeRound(ctx context.Context) {
+// edgeRound starts, updates or stops Edge according to the entrance. It
+// returns why the round is incomplete (nil: complete): the entrance or the
+// routes could not be read, the targets of a host could not be resolved or
+// a project network could not be attached yet. Only a complete round makes
+// the server ready.
+func (h *handlers) edgeRound(ctx context.Context) error {
 	st := h.edge
 	uctx := store.Unscoped(ctx)
-	mode := h.ingressMode(uctx)
+	mode, err := h.readIngressModeChecked(uctx)
+	if err != nil {
+		// A guessed entrance would stop Edge (or mark every route as
+		// skipped) because of a database hiccup: keep the last state.
+		return fmt.Errorf("reading the entrance: %w", err)
+	}
+	h.ingressSeen.Store(&mode)
 	if h.opts.TLS != nil {
 		hp, sp := st.srv.Ports()
 		if mode == IngressEdge {
@@ -448,15 +495,14 @@ func (h *handlers) edgeRound(ctx context.Context) {
 		if mode == IngressNone {
 			h.markRoutes(uctx, "skipped", "not_connected", "Kein Eingang gewählt (Domains › Eingang): nur intern erreichbar")
 		}
-		return
+		return nil
 	}
 	s := h.loadEdgeSettings(uctx)
 	dir, _ := h.acmeDirectory(s)
 	st.certs.Configure(uctx, edge.ACMEConfig{DirectoryURL: dir, Email: s.ACMEEmail, HTTPClient: h.opts.Edge.ACMEClient})
-	cfg, problems, reachable, err := h.buildEdgeConfig(uctx, s)
+	cfg, problems, reachable, unresolved, err := h.buildEdgeConfig(uctx, s)
 	if err != nil {
-		h.log.Warn("edge config", "error", err)
-		return
+		return fmt.Errorf("edge config: %w", err)
 	}
 	st.mu.Lock()
 	first := !st.active
@@ -473,7 +519,8 @@ func (h *handlers) edgeRound(ctx context.Context) {
 	st.certs.SetWildcards(uctx, h.edgeWildcards(uctx))
 	// The project networks before the routes (and, in the first round,
 	// before Edge listens at all): only missing ones are connected.
-	if failed := h.edgeJoinNetworks(uctx, cfg); len(failed) > 0 {
+	failed, pending := h.edgeJoinNetworks(uctx, cfg)
+	if len(failed) > 0 {
 		for _, r := range cfg.Routes {
 			if why, ok := failed[r.Target.Network]; ok && r.Target.Kind == edge.TargetLocal && problems[r.ID] == "" {
 				problems[r.ID] = "Netzwerk " + r.Target.Network + " lässt sich nicht mit CON10ER verbinden: " + why
@@ -492,6 +539,7 @@ func (h *handlers) edgeRound(ctx context.Context) {
 	h.gc.mu.Unlock()
 	h.edgeRouteSync(uctx, problems)
 	h.pruneEdgeLog(uctx, s)
+	return errors.Join(unresolved, pending)
 }
 
 // serverTLSNames are the names of the server's own Let's Encrypt
@@ -583,28 +631,39 @@ func (h *handlers) edgeTargetState(env store.Environment) (state, problem string
 }
 
 // buildEdgeConfig turns the routes into the configuration of Edge.
-func (h *handlers) buildEdgeConfig(ctx context.Context, s edgeSettings) (edge.Config, map[string]string, map[string]bool, error) {
-	problems, reachable := map[string]string{}, map[string]bool{}
+//
+// unresolved names the hosts whose containers could not be listed: their
+// routes use the default network of the project, a guess that can miss the
+// network the service really is in.
+func (h *handlers) buildEdgeConfig(ctx context.Context, s edgeSettings) (cfg edge.Config, problems map[string]string, reachable map[string]bool,
+	unresolved, err error) {
+	problems, reachable = map[string]string{}, map[string]bool{}
 	rows, err := h.opts.Store.ListProxyRoutes(ctx, "")
 	if err != nil {
-		return edge.Config{}, nil, nil, err
+		return edge.Config{}, nil, nil, nil, err
 	}
 	ps, err := h.loadProxySettings(ctx)
 	if err != nil {
-		return edge.Config{}, nil, nil, err
+		return edge.Config{}, nil, nil, nil, err
+	}
+	// Without the hosts every route would be dropped, without the tenant
+	// addresses routes would answer on the wrong addresses: no config.
+	list, err := h.opts.Store.ListEnvironments(ctx)
+	if err != nil {
+		return edge.Config{}, nil, nil, nil, err
 	}
 	envs := map[string]store.Environment{}
-	if list, err := h.opts.Store.ListEnvironments(ctx); err == nil {
-		for _, e := range list {
-			envs[e.ID] = e
-		}
+	for _, e := range list {
+		envs[e.ID] = e
 	}
-	cfg := edge.Config{TenantAddrs: map[string][]netip.Addr{}, HSTSMaxAge: s.HSTSMaxAge, SessionHours: s.SessionHours}
-	if addrs, err := h.opts.Store.ListTenantAddresses(ctx, ""); err == nil {
-		for _, a := range addrs {
-			if ip, err := netip.ParseAddr(a.IP); err == nil {
-				cfg.TenantAddrs[a.TenantID] = append(cfg.TenantAddrs[a.TenantID], ip.Unmap())
-			}
+	addrs, err := h.opts.Store.ListTenantAddresses(ctx, "")
+	if err != nil {
+		return edge.Config{}, nil, nil, nil, err
+	}
+	cfg = edge.Config{TenantAddrs: map[string][]netip.Addr{}, HSTSMaxAge: s.HSTSMaxAge, SessionHours: s.SessionHours}
+	for _, a := range addrs {
+		if ip, err := netip.ParseAddr(a.IP); err == nil {
+			cfg.TenantAddrs[a.TenantID] = append(cfg.TenantAddrs[a.TenantID], ip.Unmap())
 		}
 	}
 	// Networks of the targets per host (Docker DNS names of the routes).
@@ -618,11 +677,17 @@ func (h *handlers) buildEdgeConfig(ctx context.Context, s edgeSettings) (edge.Co
 		if !ok || env.Runtime == string(runtimes.Kubernetes) {
 			continue
 		}
-		if st, _ := h.edgeTargetState(env); st != "edge_direct" && st != "edge_agent" && st != "edge_agent_manager" {
+		state, _ := h.edgeTargetState(env)
+		if state != "edge_direct" && state != "edge_agent" && state != "edge_agent_manager" {
 			continue
 		}
 		ht, err := h.resolveHostTargets(ctx, env, rows)
 		if err != nil {
+			// Only local targets need a network attached here; agent hosts
+			// reconnect on their own, an unknown engine stays offline.
+			if state == "edge_direct" && !errors.Is(err, docker.ErrUnknownEnvironment) {
+				unresolved = errors.Join(unresolved, fmt.Errorf("targets on %s: %w", env.Name, err))
+			}
 			continue
 		}
 		for id, t := range ht.targets {
@@ -718,7 +783,7 @@ func (h *handlers) buildEdgeConfig(ctx context.Context, s edgeSettings) (edge.Co
 		er.Target.BackendHTTPS = rr.Options.BackendHTTPS
 		cfg.Routes = append(cfg.Routes, er)
 	}
-	return cfg, problems, reachable, nil
+	return cfg, problems, reachable, unresolved, nil
 }
 
 // ---- dialer ----
@@ -777,7 +842,7 @@ func (h *handlers) edgeJoinNetwork(ctx context.Context, envID, network string) {
 	if done {
 		return
 	}
-	h.edgeJoinNetworks(ctx, edge.Config{Routes: []edge.Route{{Target: edge.Target{Kind: edge.TargetLocal, EnvID: envID, Network: network}}}})
+	_, _ = h.edgeJoinNetworks(ctx, edge.Config{Routes: []edge.Route{{Target: edge.Target{Kind: edge.TargetLocal, EnvID: envID, Network: network}}}})
 }
 
 // ---- route login ----

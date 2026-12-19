@@ -3,6 +3,7 @@ package server
 import (
 	"context"
 	"errors"
+	"fmt"
 	"net/http"
 	"slices"
 	"sort"
@@ -37,6 +38,9 @@ const (
 	edgeReadyTimeout = 60 * time.Second
 	// edgeJoinTimeout bounds one network connect.
 	edgeJoinTimeout = 15 * time.Second
+	// edgeReadyRetry is the pause before the next try while the first round
+	// of Edge is incomplete (e.g. the engine does not answer yet).
+	edgeReadyRetry = 400 * time.Millisecond
 )
 
 // readiness is the gate of /readyz besides the database: closed once the
@@ -77,27 +81,29 @@ func (h *handlers) readyWithin(ctx context.Context, d time.Duration) {
 }
 
 // edgeSelf returns the own container ID on c ("" when CON10ER does not
-// run in a container there). The answer is remembered once known.
-func (h *handlers) edgeSelf(ctx context.Context, c *client.Client) string {
+// run in a container there). known is false while that cannot be said yet
+// (the engine does not answer): the caller tries again. The answer is
+// remembered once known.
+func (h *handlers) edgeSelf(ctx context.Context, c *client.Client) (id string, known bool) {
 	st := h.edge
 	if id := h.opts.Edge.SelfContainer; id != "" {
-		return id
+		return id, true
 	}
 	st.mu.Lock()
-	id, known := st.self, st.selfKnown
+	id, known = st.self, st.selfKnown
 	st.mu.Unlock()
 	if known {
-		return id
+		return id, true
 	}
 	if !selfInContainer() {
 		st.mu.Lock()
 		st.selfKnown = true
 		st.mu.Unlock()
-		return ""
+		return "", true
 	}
 	self := h.detectInstall(ctx)
 	if self.containerID == "" {
-		return "" // try again next time (the engine may not answer yet)
+		return "", false // try again next time (the engine may not answer yet)
 	}
 	if c != nil {
 		// The container must be on this engine.
@@ -105,13 +111,13 @@ func (h *handlers) edgeSelf(ctx context.Context, c *client.Client) string {
 		_, err := c.ContainerInspect(ictx, self.containerID, client.ContainerInspectOptions{})
 		cancel()
 		if err != nil {
-			return ""
+			return "", false
 		}
 	}
 	st.mu.Lock()
 	st.self, st.selfKnown = self.containerID, true
 	st.mu.Unlock()
-	return self.containerID
+	return self.containerID, true
 }
 
 // edgeLocalNetworks returns the project networks the local routes of cfg
@@ -135,25 +141,40 @@ func edgeLocalNetworks(cfg edge.Config) map[string][]string {
 
 // edgeJoinNetworks attaches the own container to every network the local
 // routes of cfg need that it is not attached to yet. It returns the
-// networks that could not be attached, with the reason. A network that
-// fails is logged when it starts failing or its reason changes, not every
-// round.
-func (h *handlers) edgeJoinNetworks(ctx context.Context, cfg edge.Config) map[string]string {
-	failed := map[string]string{}
+// networks that could not be attached, with the reason, and why attaching
+// is not finished (nil: every network is attached or cannot be attached
+// for good, such as a network that is gone). A network that fails is
+// logged when it starts failing or its reason changes, not every round.
+func (h *handlers) edgeJoinNetworks(ctx context.Context, cfg edge.Config) (failed map[string]string, pending error) {
+	failed = map[string]string{}
 	for envID, want := range edgeLocalNetworks(cfg) {
 		c, err := h.opts.Docker.Get(envID)
 		if err != nil {
 			continue // the host is offline; the dial reports it
 		}
-		self := h.edgeSelf(ctx, c)
+		self, known := h.edgeSelf(ctx, c)
+		if !known {
+			pending = errors.Join(pending, errors.New("own container not identified yet"))
+			continue
+		}
 		if self == "" {
 			continue // not in a container: Edge reaches the networks directly
 		}
 		ictx, cancel := context.WithTimeout(ctx, edgeJoinTimeout)
 		res, err := c.ContainerInspect(ictx, self, client.ContainerInspectOptions{})
 		cancel()
+		h.edge.mu.Lock()
+		logIt := err != nil && h.edge.selfErr != err.Error()
+		h.edge.selfErr = ""
 		if err != nil {
+			h.edge.selfErr = err.Error()
+		}
+		h.edge.mu.Unlock()
+		if logIt {
 			h.log.Warn("edge: own container not found, project networks not attached", "container", self, "error", err)
+		}
+		if err != nil {
+			pending = errors.Join(pending, fmt.Errorf("inspecting own container: %w", err))
 			continue
 		}
 		have := map[string]bool{}
@@ -174,13 +195,24 @@ func (h *handlers) edgeJoinNetworks(ctx context.Context, cfg edge.Config) map[st
 			if err != nil && !alreadyAttached(err) {
 				failed[n] = err.Error()
 				h.edgeJoined(n, err.Error())
+				if !joinFailedForGood(err) {
+					pending = errors.Join(pending, fmt.Errorf("attaching %s: %w", n, err))
+				}
 				continue
 			}
 			h.log.Info("edge: project network attached", "network", n, "took", time.Since(start).Round(time.Millisecond))
 			h.edgeJoined(n, "")
 		}
 	}
-	return failed
+	return failed, pending
+}
+
+// joinFailedForGood reports whether attaching a network failed for a reason
+// that another try does not change (the network is gone, the engine refuses
+// it), unlike a timeout or an engine that does not answer yet.
+func joinFailedForGood(err error) bool {
+	return cerrdefs.IsNotFound(err) || cerrdefs.IsInvalidArgument(err) || cerrdefs.IsPermissionDenied(err) ||
+		cerrdefs.IsNotImplemented(err)
 }
 
 // alreadyAttached reports whether a connect failed only because the
