@@ -393,3 +393,83 @@ func TestScanModuleRuns(t *testing.T) {
 		t.Fatal("no unchecked run recorded")
 	}
 }
+
+// TestScanModuleAssistantTools: the assistant names the price in the plan
+// step, its scans count with source assistant, and it cannot set module
+// exceptions.
+func TestScanModuleAssistantTools(t *testing.T) {
+	lic := testModuleLicence(map[string]int{license.ScanConfig: 1, license.ScanConfigQuota: -1})
+	e := newEnvWith(t, func(o *Options) {
+		o.ScanEngine = func(*client.Client) scan.Engine { return &fakeModuleEngine{} }
+		o.License = LicenseOptions{Limits: lic, NoLoop: true}
+	})
+	admin := e.admin()
+	var st api.StackDetail
+	if code := admin.do("POST", "/environments/"+e.envID+"/stacks", api.CreateStackRequest{Name: uniqueName("c10modai"),
+		Compose: "services:\n  app:\n    image: busybox:1.37\n    privileged: true\n"}, &st); code != 201 {
+		t.Fatalf("create stack: %d", code)
+	}
+	ctx := context.Background()
+	u, err := e.db.GetUserByUsername(ctx, "admin")
+	if err != nil {
+		t.Fatal(err)
+	}
+	g, err := e.auth.Grants(ctx, u, nil)
+	if err != nil {
+		t.Fatal(err)
+	}
+	actx := withAssistant(store.WithTenant(context.WithValue(ctx, ctxPrincipal, &principal{User: u, Grants: g}), store.DefaultTenantID),
+		assistantCtx{Assistant: true, Connection: connChat})
+	tl, ok := e.h.toolByName("scan_config")
+	if !ok {
+		t.Fatal("scan_config missing")
+	}
+	args := []byte(`{"environmentId":"` + e.envID + `","stackId":"` + deref(st.Id) + `"}`)
+	prep, err := tl.prepare(actx, e.h, args)
+	if err != nil || !strings.Contains(prep.summary, "Konfigurations-Prüfung") || !strings.Contains(prep.summary, "1 Scan") {
+		t.Fatalf("prepare: %+v %v", prep, err)
+	}
+	if _, ok := e.h.toolByName("scan_sbom"); !ok {
+		t.Fatal("scan_sbom missing")
+	}
+	if prep, err := mustTool(t, e.h, "scan_sbom").prepare(actx, e.h, args); err == nil {
+		t.Fatalf("sbom without licence: %+v", prep)
+	}
+	out, err := tl.run(actx, e.h, args)
+	if err != nil {
+		t.Fatalf("run: %v", err)
+	}
+	j, ok := out.(api.StartModuleScan202JSONResponse)
+	if !ok {
+		t.Fatalf("run output %T", out)
+	}
+	if d := admin.waitJob(j.Id); d.Job.Status != api.JobStatusSucceeded {
+		t.Fatalf("job: %+v", d)
+	}
+	us, err := e.db.ListModuleUsage(ctx, store.ModuleUsageFilter{Module: scanmods.Config, Since: time.Now().Add(-time.Hour)})
+	if err != nil || len(us) != 1 || us[0].Source != scanmods.SourceAssistant {
+		t.Fatalf("usage: %+v %v", us, err)
+	}
+	// Module exceptions are not offered to the assistant.
+	exc := mustTool(t, e.h, "scan_exception_create")
+	if _, err := exc.prepare(actx, e.h, []byte(`{"vulnId":"privileged","image":"`+deref(st.Id)+`","module":"config","reason":"x","expiresAt":"2030-01-01T00:00:00Z"}`)); err == nil {
+		t.Fatal("assistant set a module exception")
+	}
+	read := mustTool(t, e.h, "get_scan_modules")
+	res, err := read.run(actx, e.h, []byte(`{"module":"config","environmentId":"`+e.envID+`"}`))
+	if err != nil {
+		t.Fatal(err)
+	}
+	if m, ok := res.(map[string]any); !ok || m["quote"] == nil || m["configRules"] == nil {
+		t.Fatalf("get_scan_modules: %+v", res)
+	}
+}
+
+func mustTool(t *testing.T, h *handlers, name string) toolDef {
+	t.Helper()
+	tl, ok := h.toolByName(name)
+	if !ok {
+		t.Fatalf("tool %s missing", name)
+	}
+	return tl
+}

@@ -4,8 +4,8 @@ summary: The two scanners compared, when to use which and where to set it for th
 order: 12
 runtimes: [docker]
 related: [schwachstellen/funktionsweise, schwachstellen/scans, mandanten/ueberblick, zugriff/audit-log]
-open_in: /settings/server/scanning
-open_in_label: Settings › Server › Vulnerability scans
+open_in: /settings/server/scan-modules?tab=scanner
+open_in_label: Settings › Server › Scanner modules › Scanner choice
 keywords: [grype, trivy, choose scanner, default scanner, con10er_scanner, tenant scanner, host scanner, comparison, anchore, aqua security]
 updated: 0.7.2
 questions: Should I use Grype or Trivy? | Where do I set the scanner? | May a tenant choose a different scanner?
@@ -35,8 +35,8 @@ Both detect operating system packages (Debian, Ubuntu, Alpine, Red Hat …) and 
 
 ## Where to set the scanner {#einstellen}
 
-- **Server (operator):** [Settings › Server › Vulnerability scans](app:/settings/server/scanning) sets the default scanner for everyone. Without a choice the environment variable `CON10ER_SCANNER` applies (default `grype`). This is also where you allow tenants to choose themselves.
-- **Tenant:** if allowed, a tenant administrator chooses a scanner for the tenant's hosts under [Settings › Tenant › Vulnerability scans](app:/settings/tenant/scanning). Whoever holds `scan:run` for the whole tenant may change it.
+- **Server (operator):** [Settings › Server › Scanner modules › Scanner choice](app:/settings/server/scan-modules?tab=scanner) sets the default scanner for everyone. Without a choice the environment variable `CON10ER_SCANNER` applies (default `grype`). This is also where you allow tenants to choose themselves.
+- **Tenant:** if allowed, a tenant administrator chooses a scanner for the tenant's hosts under [Settings › Tenant › Scanner › Scanner choice](app:/settings/tenant/scanning?tab=scanner). Whoever holds `scan:run` for the whole tenant may change it.
 - **Host:** under **Hosts › Edit** an administrator can set a scanner for a single host.
 - **Single scan:** a click on **Scan** at an image opens a small dialog; “Default” uses the setting, but you can choose Grype or Trivy for this one scan. Schedules and the API (`scanner` in the job) can name it too.
 

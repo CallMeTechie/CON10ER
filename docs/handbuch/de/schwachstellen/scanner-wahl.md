@@ -4,8 +4,8 @@ summary: Die beiden Scanner im Vergleich, wann du welchen nimmst und wo du ihn f
 order: 12
 runtimes: [docker]
 related: [schwachstellen/funktionsweise, schwachstellen/scans, mandanten/ueberblick, zugriff/audit-log]
-open_in: /settings/server/scanning
-open_in_label: Einstellungen › Server › Schwachstellen-Scans
+open_in: /settings/server/scan-modules?tab=scanner
+open_in_label: Einstellungen › Server › Scanner-Module › Scanner-Auswahl
 keywords: [grype, trivy, scanner wählen, standard-scanner, con10er_scanner, scanner mandant, scanner host, vergleich, anchore, aqua security]
 updated: 0.7.2
 questions: Soll ich Grype oder Trivy verwenden? | Wo stelle ich den Scanner ein? | Darf ein Mandant einen anderen Scanner wählen?
@@ -35,8 +35,8 @@ Beide erkennen Betriebssystem-Pakete (Debian, Ubuntu, Alpine, Red Hat …) und S
 
 ## Wo du den Scanner einstellst {#einstellen}
 
-- **Server (Betreiber):** [Einstellungen › Server › Schwachstellen-Scans](app:/settings/server/scanning) legt den Standard-Scanner für alle fest. Ohne Auswahl gilt die Umgebungsvariable `CON10ER_SCANNER` (Standard `grype`). Hier erlaubst du auch, dass Mandanten selbst wählen.
-- **Mandant:** Ist es erlaubt, wählt ein Mandanten-Admin unter [Einstellungen › Mandant › Schwachstellen-Scans](app:/settings/tenant/scanning) einen eigenen Scanner für die Hosts des Mandanten. Ändern darf, wer `scan:run` für den ganzen Mandanten hat.
+- **Server (Betreiber):** [Einstellungen › Server › Scanner-Module › Scanner-Auswahl](app:/settings/server/scan-modules?tab=scanner) legt den Standard-Scanner für alle fest. Ohne Auswahl gilt die Umgebungsvariable `CON10ER_SCANNER` (Standard `grype`). Hier erlaubst du auch, dass Mandanten selbst wählen.
+- **Mandant:** Ist es erlaubt, wählt ein Mandanten-Admin unter [Einstellungen › Mandant › Scanner › Scanner-Auswahl](app:/settings/tenant/scanning?tab=scanner) einen eigenen Scanner für die Hosts des Mandanten. Ändern darf, wer `scan:run` für den ganzen Mandanten hat.
 - **Host:** Unter **Hosts › Bearbeiten** kann ein Admin für einen einzelnen Host einen Scanner festlegen.
 - **Einzelner Scan:** Ein Klick auf **Scannen** bei einem Image öffnet einen kleinen Dialog; „Standard“ übernimmt die Einstellung, du kannst aber für diesen einen Scan Grype oder Trivy wählen. Auch Zeitpläne und die API (`scanner` im Auftrag) können ihn angeben.
 

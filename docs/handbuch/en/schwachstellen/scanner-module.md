@@ -1,0 +1,68 @@
+---
+title: Scanner modules
+summary: Besides the image scan there are four checks you can book – what they cost, how quotas count and who unlocks them for whom.
+order: 60
+runtimes: [docker]
+related: [schwachstellen/secret-scan, schwachstellen/konfiguration, schwachstellen/host-check, schwachstellen/sbom, schwachstellen/richtlinien, lizenz/eintragen]
+open_in: /settings/server/scan-modules
+open_in_label: Settings › Server › Scanner modules
+keywords: [scanner modules, book module, quota, scan pack, flat rate, per scan, billing, tenant prices, overdraft, not checked, scan_secrets, scan_config, scan_host_cis, scan_sbom]
+updated: 0.9.0
+questions: Which scanner modules are there? | What happens when the quota is empty? | How do I pass modules on to tenants? | What does a scan of the assistant cost?
+---
+
+The **vulnerability scan of images** (Grype or Trivy) is always included. Four checks come as **scanner modules**:
+
+| Module | Checks | Runs |
+|---|---|---|
+| [Secret scan](hb:schwachstellen/secret-scan) | passwords, tokens, private keys in compose.yaml, .env and image layers | by hand, by schedule, on every deploy (stack files) |
+| [Configuration check](hb:schwachstellen/konfiguration) | risky settings in compose stacks | by hand, by schedule, on every deploy |
+| [Host check](hb:schwachstellen/host-check) | the Docker host against the CIS Docker Benchmark | by hand, weekly by schedule |
+| [SBOM & licences](hb:schwachstellen/sbom) | packages and licences of the images | by hand, by schedule |
+
+**Kubernetes check** and **External scan** are announced ("Soon") and not built yet.
+
+## Licence and quota {#lizenz}
+
+Which modules an installation has is part of its licence (ACTIV.8): per module a switch (`scan_secrets`, `scan_config`, `scan_host_cis`, `scan_sbom`) and a quota (`…_quota`). A quota of −1 means **flat rate** (unlimited), a number means **scan packs**: that many scans, valid for 12 months. You buy them in the CON10ER shop; the next online check of the licence unlocks the module, no new key needed.
+
+CON10ER counts every scan itself – the scans of all tenants together against the quota of the installation. At **80 %** and **100 %** a notification is sent (`scan.module.quota`).
+
+## When the quota is empty {#leer}
+
+- **Scans by hand, by schedule and by the assistant** no longer start.
+- **Checks on deploy** continue up to **+10 %** ("overdraft", marked in the export). Then the deploy goes on **without this check**, with the note "not checked" in the log and a notification (`scan.module.unchecked`).
+- Under [Settings › Server › Scanner modules](app:/settings/server/scan-modules) the operator can also let deploys go on without a check at once.
+- A scan policy with **"Do not deploy without a check"** blocks instead (see [Scan policies](hb:schwachstellen/richtlinien#module)).
+
+## Unlock for tenants (operator) {#betreiber}
+
+Under **Settings › Server › Scanner modules** you set per tenant and module how it may be used:
+
+- **free** – the tenant books without paying,
+- **flat rate** – price per month,
+- **per scan** – price per scan,
+- **no access** – the tenant does not see the module as a tab, only greyed out in the settings.
+
+You can only pass on what your licence contains. Your own tenant uses all modules of the licence without booking and free of charge. The **template for new tenants** gives new tenants offers; nothing is booked by that.
+
+For your invoices you export per month **bookings, flat rates and single scans per tenant** as CSV or JSON. CON10ER collects no money. A flat rate counts fully in a month in which the module was booked.
+
+## Booking (tenant) {#buchen}
+
+Under [Settings › Tenant › Scanner](app:/settings/tenant/scanning) a tenant sees the modules offered, with price, booking and usage of the month:
+
+- **Book** takes effect at once, needs the permission `scan:book` (tenant admins) and a confirmation of the price; the booking is written to the audit log.
+- **Cancel** takes effect at the end of the month; results stay readable.
+- For modules **per scan** you set a monthly **cap**. Once reached, only the checks on deploy run (at no further cost).
+
+CON10ER shows the price before every paid scan.
+
+## The assistant {#assistent}
+
+The assistant starts booked modules (`scan_secrets`, `scan_config`, `scan_host`, `scan_sbom`) as a plan like any other change; the plan says what the scan costs. Each of its scans counts like your own. The **re-check right after its fix** of the same stack is free. The assistant never creates exceptions or false alarms – a person decides those.
+
+## Limits {#grenzen}
+
+- ACTIV.8 does not take usage reports (yet): CON10ER counts locally and takes the quota of the licence as the cap for 12 months from when the quota first appeared.
+- Reselling with a margin by providers is not possible yet; the operator sets the prices.

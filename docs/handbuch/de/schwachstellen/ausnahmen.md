@@ -7,7 +7,7 @@ related: [schwachstellen/richtlinien, schwachstellen/scans, zugriff/audit-log]
 open_in: /scans?tab=policies
 open_in_label: Schwachstellen › Richtlinien
 keywords: [ausnahme, exception, cve ignorieren, begründung, ablaufdatum, false positive]
-updated: 0.2.0
+updated: 0.9.0
 ---
 
 Nicht jede Lücke betrifft dich. Steckt sie zum Beispiel in einem Teil, den dein Container nie nutzt, legst du eine **Ausnahme** an. Dann zählt der Befund bei Richtlinien nicht mehr.
@@ -26,3 +26,14 @@ Nicht jede Lücke betrifft dich. Steckt sie zum Beispiel in einem Teil, den dein
 ## Wer Ausnahmen verwaltet {#rechte}
 
 Ausnahmen und Richtlinien verwalten braucht das Recht `scan:policy`. Jede Änderung steht im Audit-Log.
+
+## Ausnahmen und Fehlalarme der Module {#module}
+
+Auch Befunde der [Scanner-Module](hb:schwachstellen/scanner-module) lassen sich ausnehmen – immer mit Begründung und Ablaufdatum:
+
+- **Konfiguration:** eine Regel in einem Stack, auf Wunsch nur für einen Dienst.
+- **Host-Check:** eine Prüfung auf einem Host.
+- **Secret-Scan:** ein Fund als **Fehlalarm** (z. B. ein Testschlüssel).
+
+Diese Ausnahmen gelten nur für den einen Stack bzw. Host. Anlegen darf sie, wer `scan:policy` hat oder auf dem Host scannen darf (`scan:run`), also z. B. der Admin eines Mandanten. Der KI-Assistent legt nie Ausnahmen oder Fehlalarme an.
+

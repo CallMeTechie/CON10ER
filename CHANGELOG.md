@@ -4,6 +4,21 @@ Alle nennenswerten Änderungen an CON10ER stehen in dieser Datei. Das Format fol
 [Keep a Changelog](https://keepachangelog.com/de/1.1.0/), die Versionen folgen
 [Semantic Versioning](https://semver.org/lang/de/).
 
+## [Unreleased]
+
+### Hinzugefügt
+
+- **Scanner-Module:** Neben dem Schwachstellen-Scan der Images (immer dabei) gibt es vier zubuchbare Prüfungen. **Secret-Scan** findet Passwörter, Tokens und private Schlüssel in compose.yaml, .env und Image-Ebenen (Trivy) und speichert davon nur Anfang, Ende und Länge; „In Tresor verschieben“ legt ein Secret des Stacks an und ersetzt die Zeile durch `${NAME}`. **Konfigurations-Prüfung** prüft Compose-Stacks bei jedem Deploy (privilegiert, Docker-Socket, gefährliche Capabilities, root, fehlende Limits, Ports auf 0.0.0.0, latest, Host-Netzwerk/-PID, Healthcheck, schreibbares Dateisystem, Secrets in der Umgebung). **Host-Check** prüft Docker-Hosts nach dem CIS Docker Benchmark 1.6 (eigene Umsetzung: Docker-API plus kurzlebiger, nur lesender Prüf-Container), mit Ergebnis in Prozent und Korrekturen als daemon.json-Zeilen. **SBOM & Lizenzen** listet die Pakete der Images (Trivy) mit Lizenzübersicht und Hinweisen zu AGPL, SSPL, RSAL, BUSL; Export als SPDX 2.3 und CycloneDX 1.6. Kubernetes-Prüfung und Externer Scan sind angekündigt.
+- **Lizenz und Kontingent:** Lizenzwerte `scan_secrets`, `scan_config`, `scan_host_cis`, `scan_sbom` und `…_quota` (−1 Pauschale, sonst Scans der Pakete, 12 Monate). CON10ER zählt jeden Scan (Migration 00074), meldet 80 % und 100 % (`scan.module.quota`); bei leerem Kontingent laufen Prüfungen beim Deploy bis +10 % weiter, danach mit „nicht geprüft“ (`scan.module.unchecked`) – oder blockiert mit „Ohne Prüfung nicht deployen“ in der Scan-Richtlinie.
+- **Schwachstellen** mit Reitern Übersicht (Handlungsbedarf über alle Scanner, „Zuerst angehen“, Scanner des Mandanten mit Preisen), Images, Secrets, Konfiguration, Host, SBOM & Lizenzen und Richtlinien & Ausnahmen; nicht gebuchte Module zeigen, was sie können, und führen zum Shop (Betreiber) oder zur Buchung beim Betreiber (Mandant). „Jetzt scannen“ nennt den Preis vor jedem kostenpflichtigen Scan; Berichte als Markdown, JSON, CSV und SARIF.
+- **Einstellungen › Server › Scanner-Module:** Lizenzstand je Modul, Preise je Mandant (kostenlos, Pauschale, pro Scan, kein Zugriff), Vorlage für neue Mandanten, Verhalten bei leerem Kontingent, Verbrauch je Monat und Export der Abrechnung als CSV/JSON (CON10ER zieht kein Geld ein). Der eigene Mandant nutzt alle Module der Lizenz kostenlos. Die Scanner-Auswahl des Servers ist ein Reiter dieser Seite.
+- **Einstellungen › Mandant › Scanner** (vorher „Schwachstellen-Scans“) mit den Reitern Module (Buchen mit Bestätigung, Kündigen zum Monatsende, Obergrenze für Module pro Scan, neues Recht `scan:book`), Scanner-Auswahl und Zeitplan.
+- **Deploy-Richtlinie:** Aktionen je Regel der Konfigurations-Prüfung, eine Aktion für Secrets in Stack-Dateien, „Ohne Prüfung nicht deployen“. Ausnahmen gibt es jetzt auch für Module (Regel in einem Stack, Prüfung auf einem Host, Fehlalarm eines Secrets); sie gelten je Stack bzw. Host und dürfen auch Personen mit `scan:run` auf dem Host setzen.
+- **Stack-Seite:** Reiter „Prüfung“ mit Konfigurations-Prüfung und Secret-Scan des Stacks.
+- **KI-Assistent:** Werkzeuge `scan_secrets`, `scan_config`, `scan_host`, `scan_sbom` (Preis im Plan, die Nachprüfung direkt nach einer Korrektur ist kostenlos), `get_scan_modules`, `get_scan_overview`, `list_module_findings`, `get_module_run`, `list_sbom_packages` und `secret_to_vault`. Ausnahmen und Fehlalarme der Module legt der Assistent nie an.
+- **API:** Endpunkte unter `/scan-modules` (Status, Angebot, Scans, Befunde, SBOM, Export, Buchung, Betreiber, Abrechnung), Job-Typ `module_scan`.
+- **Handbuch:** neue Artikel Scanner-Module, Secret-Scan, Konfigurations-Prüfung, Host-Check und SBOM & Lizenzen; Richtlinien, Ausnahmen und Scanner-Wahl ergänzt.
+
 ## [0.8.0] – 2026-12-19
 
 ### Hinzugefügt
