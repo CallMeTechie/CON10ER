@@ -15,7 +15,7 @@ RUN npm run build
 FROM --platform=$BUILDPLATFORM golang:1.26.12-bookworm AS build
 ENV GOTOOLCHAIN=local
 ARG TARGETOS TARGETARCH
-ARG VERSION=0.8.0 COMMIT=unknown
+ARG VERSION=0.8.1 COMMIT=unknown
 WORKDIR /src
 COPY go.mod go.sum ./
 RUN --mount=type=cache,target=/go/pkg/mod go mod download
