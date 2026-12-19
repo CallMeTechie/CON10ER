@@ -6,7 +6,7 @@ related: [gatecontrol/anbinden, gatecontrol/gateway, gatecontrol/zertifikate, ga
 open_in: /stacks
 open_in_label: Stacks
 keywords: [additional name, alias, www, redirect, 301, edge, domain, project, stack, service, subdomain, main domain, path, tcp, internal only, host port, ports, database, wildcard, dns, a record, aaaa, proposal, assign domain, mqtt, nextcloud, adminer, route login, gateway, gatecontrol]
-updated: 0.4.1
+updated: 0.8.1
 questions: How do I give my project a domain? | Which services become public and which stay internal? | Why is my database not reachable from outside? | Path or subdomain? | Which DNS records do I need?
 ---
 
@@ -133,6 +133,14 @@ The gateway joins the network of the project (usually `<stack>_default`). Only s
 ## When the services change {#nachziehen}
 
 If a service is added or removed, the **Domains** tab shows a notice. **Propose again** gives you the proposal for the current state; check it and apply it. Routes of services that no longer exist are removed.
+
+## Take over existing routes {#bestehende-routen}
+
+If a service of the stack already has a route – created under **Domains › Routes** or with the routes API (`POST /proxy/routes`) –, the stack list shows its hostname as the domain (e.g. `support.example.com +5` with five aliases), and the **Domains** tab shows these routes as the current state: hostname, aliases, target, DNS and certificate. The domain field is filled in instead of empty.
+
+As long as the routes are not saved as the stack’s domain, **Take over existing route** does that. CON10ER saves the decision from the routes (domain = hostname of the main route, kind, port, aliases and redirect per service) and leaves everything else as it is: no new route, no new certificate, no change to compose.yaml, all host ports stay. If you apply the domain afterwards, CON10ER builds exactly the same routes. Settings the domain wizard does not know (HTTPS redirect, HSTS, upload limit, WAF, login method, rate limit) are kept when applying, too.
+
+If the routes do not form one domain – for example two hostnames of different domains or two routes for the same service –, the tab names the reason; then set up the domain as usual. If you type a different domain, the tab warns that applying replaces the existing routes or adds new ones next to them. The assistant uses the tool `domains_adopt`, the REST API `POST /stacks/{stackId}/domains/adopt`.
 
 ## With the assistant, over MCP and the REST API {#assistent}
 

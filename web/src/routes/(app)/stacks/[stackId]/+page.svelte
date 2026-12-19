@@ -4,6 +4,7 @@
 	import {
 		ArrowDownToLine,
 		EllipsisVertical,
+		Layers,
 		Play,
 		PowerOff,
 		RotateCw,
@@ -499,6 +500,18 @@
 							tone={stackStatusTone(stack.status)}
 							label={stackStatusLabel(stack.status)}
 						/>
+					{/if}
+					{#if stack.group}
+						<a
+							href="/stacks?{new URLSearchParams({
+								env: stack.environmentId,
+								group: stack.group.id
+							})}"
+							class="inline-flex items-center gap-1.5 rounded-full border border-line bg-card px-2.5 py-1 text-xs font-semibold text-ink-muted hover:border-select-line hover:text-brand-blue"
+							title={m.sg_chip_title({ name: stack.group.name })}
+						>
+							<Layers class="size-3.5" aria-hidden="true" />{stack.group.name}
+						</a>
 					{/if}
 				</div>
 				{#if tab === 'domains'}

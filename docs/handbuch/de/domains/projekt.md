@@ -6,7 +6,7 @@ related: [gatecontrol/anbinden, gatecontrol/gateway, gatecontrol/zertifikate, ga
 open_in: /stacks
 open_in_label: Stacks
 keywords: [zusatzname, alias, www, weiterleitung, 301, edge, domain, projekt, stack, dienst, subdomain, hauptdomain, pfad, tcp, nur intern, host-port, ports, datenbank, wildcard, dns, a-eintrag, aaaa, vorschlag, domain zuweisen, mqtt, nextcloud, adminer, routen-login, gateway, gatecontrol]
-updated: 0.4.1
+updated: 0.8.1
 questions: Wie gebe ich meinem Projekt eine Domain? | Welche Dienste werden öffentlich, welche bleiben intern? | Warum ist meine Datenbank nicht von außen erreichbar? | Pfad oder Subdomain? | Welche DNS-Einträge brauche ich?
 ---
 
@@ -133,6 +133,14 @@ Das Gateway tritt dem Netz des Projekts bei (meist `<stack>_default`). Neu erste
 ## Wenn sich die Dienste ändern {#nachziehen}
 
 Kommt ein Dienst dazu oder fällt einer weg, zeigt der Tab **Domains** einen Hinweis. Mit **Neu vorschlagen** bekommst du den Vorschlag für den aktuellen Stand, prüfst ihn und übernimmst ihn. Routen von Diensten, die es nicht mehr gibt, entfallen dabei.
+
+## Bestehende Routen übernehmen {#bestehende-routen}
+
+Hat ein Dienst des Stacks schon eine Route – angelegt unter **Domains › Routen** oder über die Routen-API (`POST /proxy/routes`) –, zeigt die Stack-Liste deren Hostnamen als Domain (z. B. `support.example.com +5` mit fünf Zusatznamen), und der Tab **Domains** zeigt diese Routen als aktuellen Stand: Hostname, Zusatznamen, Ziel, DNS und Zertifikat. Die Domain ist dann schon eingetragen, statt leer zu sein.
+
+Solange die Routen nicht als Domain des Stacks gespeichert sind, übernimmst du sie mit **Bestehende Route übernehmen**. CON10ER speichert die Entscheidung aus den Routen (Domain = Hostname der Hauptroute, Art, Port, Zusatznamen und Weiterleitung pro Dienst) und lässt alles andere, wie es ist: keine neue Route, kein neues Zertifikat, keine Änderung an compose.yaml, alle Host-Ports bleiben. Wendest du die Domain danach an, baut CON10ER genau dieselben Routen. Einstellungen, die der Domain-Assistent nicht kennt (HTTPS-Weiterleitung, HSTS, Upload-Grenze, WAF, Login-Art, Rate-Limit), bleiben beim Anwenden ebenfalls erhalten.
+
+Passen die Routen nicht zu einer Domain – etwa zwei Hostnamen unterschiedlicher Domains oder zwei Routen für denselben Dienst –, nennt der Tab den Grund; dann richtest du die Domain wie gewohnt ein. Tippst du eine andere Domain ein, warnt der Tab, dass das Anwenden die bestehenden Routen ersetzt oder neue daneben anlegt. Der Assistent nutzt dafür das Werkzeug `domains_adopt`, die REST-API `POST /stacks/{stackId}/domains/adopt`.
 
 ## Mit dem Assistenten, über MCP und die REST-API {#assistent}
 
