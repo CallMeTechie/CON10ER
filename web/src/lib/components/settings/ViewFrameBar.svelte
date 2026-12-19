@@ -33,7 +33,7 @@
 
 {#if f}
 	<div
-		class="view-stripes sticky top-0 z-40 flex min-h-[52px] flex-wrap items-center gap-x-3.5 gap-y-2 px-[18px] py-2.5 text-sm text-white {LEVELS[
+		class="view-stripes sticky top-0 z-40 flex min-h-[52px] shrink-0 flex-wrap items-center gap-x-3.5 gap-y-2 px-[18px] py-2.5 text-sm text-white {LEVELS[
 			f.level
 		].fill}"
 		role="status"

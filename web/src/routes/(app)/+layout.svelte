@@ -89,12 +89,20 @@
 </a>
 
 <!-- A borrowed view (waves B and C) gets a frame in the colour of its level. -->
-<div class={viewFrame.current ? `border-[6px] ${LEVELS[viewFrame.current.level].frame}` : ''}>
+<!-- In a borrowed view the frame fills exactly the window: the bar stays on
+     top, sidebar and page scroll inside it (no page taller than the screen). -->
+<div
+	class={viewFrame.current
+		? `flex h-dvh flex-col overflow-hidden border-[6px] ${LEVELS[viewFrame.current.level].frame}`
+		: ''}
+>
 	<ViewFrameBar />
-	<div class="flex min-h-screen bg-page">
+	<div class={viewFrame.current ? 'flex min-h-0 flex-1 bg-page' : 'flex min-h-screen bg-page'}>
 		<!-- The dark column runs the full page height; the sidebar itself stays in view. -->
-		<aside class="hidden w-62 shrink-0 bg-nav md:block">
-			<div class="sticky top-0 h-screen"><Sidebar /></div>
+		<aside
+			class="hidden w-62 shrink-0 bg-nav md:block {viewFrame.current ? 'overflow-y-auto' : ''}"
+		>
+			<div class={viewFrame.current ? 'h-full' : 'sticky top-0 h-screen'}><Sidebar /></div>
 		</aside>
 
 		<dialog
@@ -107,7 +115,7 @@
 			<Sidebar onnavigate={() => (mobileNav = false)} />
 		</dialog>
 
-		<div class="flex min-w-0 flex-1 flex-col">
+		<div class="flex min-w-0 flex-1 flex-col {viewFrame.current ? 'overflow-y-auto' : ''}">
 			<Topbar menuOpen={mobileNav} onmenu={() => (mobileNav = !mobileNav)} />
 			<main
 				id="main"
