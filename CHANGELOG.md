@@ -4,6 +4,12 @@ Alle nennenswerten Änderungen an CON10ER stehen in dieser Datei. Das Format fol
 [Keep a Changelog](https://keepachangelog.com/de/1.1.0/), die Versionen folgen
 [Semantic Versioning](https://semver.org/lang/de/).
 
+## [Unreleased]
+
+### Behoben
+
+- **Seiten neben der Assistenten-Leiste:** Mit offener Leiste werden Karten und Tabellen nicht mehr gequetscht oder abgeschnitten. Die Seiten richten ihre Spalten nach der Breite des Inhaltsbereichs statt nach der Fensterbreite (Container-Abfragen) und verhalten sich neben der Leiste wie in einem schmaleren Fenster; die Einstellungs-Navigation wird dann zur Auswahl über der Seite. Die Leiste schiebt die Seite nur, solange ihr 760 px bleiben – sonst wird sie bis 360 px schmaler oder legt sich über die Seite; die gewählte Breite bleibt gemerkt. Breite Tabellen scrollen seitlich mit einem Schatten am Rand, abgeschnittene Texte zeigen den vollen Text als Tooltip. Im Chat erscheinen Markdown-Tabellen, Aufgabenlisten, Überschriften und Codeblöcke formatiert statt als Rohtext (Tabellen scrollen in der Antwort, HTML bleibt Text).
+
 ## [0.8.0] – 2026-12-19
 
 ### Hinzugefügt

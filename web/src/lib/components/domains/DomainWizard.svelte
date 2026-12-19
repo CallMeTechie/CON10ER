@@ -473,84 +473,89 @@
 		<div class="flex flex-col gap-3.5">
 			<p class="text-sm">{m.dom_wz_services_intro({ count: services.length })}</p>
 			<div class="overflow-hidden rounded-[10px] border border-line">
-				<table class="w-full text-[13px]">
-					<caption class="sr-only">{m.dom_wz_step_services()}</caption>
-					<thead class="bg-brand-light text-left text-xs font-semibold text-ink-muted">
-						<tr>
-							<th scope="col" class="w-[18%] px-3 py-2.5">{m.dom_col_service()}</th>
-							<th scope="col" class="w-[22%] px-3 py-2.5">{m.dom_col_mode()}</th>
-							<th scope="col" class="px-3 py-2.5">{m.dom_wz_col_address()}</th>
-						</tr>
-					</thead>
-					<tbody>
-						{#each services as s (s.service)}
-							<tr class="border-t border-line-soft">
-								<th scope="row" class="px-3 py-2 text-left font-bold">{s.service}</th>
-								<td class="px-3 py-2">
-									<ModeSelect
-										wide
-										value={s.mode}
-										label={m.dom_mode_for({ service: s.service })}
-										onchange={(mo) => setMode(s, mo)}
-									/>
-								</td>
-								<td class="px-3 py-2">
-									<span class="block font-mono text-xs">
-										{s.mode === 'internal' ? '–' : bareAddress(s)}
-									</span>
-									<span class="block text-[11px] text-ink-muted">{shortReason(s)}</span>
-									{#if s.mode === 'main' || s.mode === 'subdomain'}
-										{@const aliasId = `${uid}-alias-${s.service}`}
-										<label
-											for={aliasId}
-											class="mt-1.5 block text-[11px] font-semibold text-ink-muted"
-										>
-											{m.v041_aliases_label()}
-										</label>
-										<input
-											id={aliasId}
-											class="input mt-0.5 h-8 w-full font-mono text-xs"
-											value={aliasText(s)}
-											placeholder={m.v041_aliases_placeholder({
-												host: (s.hostname ?? proposal?.domain ?? 'example.de').replace(/^www\./, '')
-											})}
-											spellcheck="false"
-											autocomplete="off"
-											onchange={(e) => setAliases(s, e.currentTarget.value)}
+				<div class="overflow-x-auto">
+					<table class="w-full text-[13px]">
+						<caption class="sr-only">{m.dom_wz_step_services()}</caption>
+						<thead class="bg-brand-light text-left text-xs font-semibold text-ink-muted">
+							<tr>
+								<th scope="col" class="w-[18%] px-3 py-2.5">{m.dom_col_service()}</th>
+								<th scope="col" class="w-[22%] px-3 py-2.5">{m.dom_col_mode()}</th>
+								<th scope="col" class="px-3 py-2.5">{m.dom_wz_col_address()}</th>
+							</tr>
+						</thead>
+						<tbody>
+							{#each services as s (s.service)}
+								<tr class="border-t border-line-soft">
+									<th scope="row" class="px-3 py-2 text-left font-bold">{s.service}</th>
+									<td class="px-3 py-2">
+										<ModeSelect
+											wide
+											value={s.mode}
+											label={m.dom_mode_for({ service: s.service })}
+											onchange={(mo) => setMode(s, mo)}
 										/>
-										{#if (s.aliases?.length ?? 0) > 0}
+									</td>
+									<td class="px-3 py-2">
+										<span class="block font-mono text-xs">
+											{s.mode === 'internal' ? '–' : bareAddress(s)}
+										</span>
+										<span class="block text-[11px] text-ink-muted">{shortReason(s)}</span>
+										{#if s.mode === 'main' || s.mode === 'subdomain'}
+											{@const aliasId = `${uid}-alias-${s.service}`}
+											<label
+												for={aliasId}
+												class="mt-1.5 block text-[11px] font-semibold text-ink-muted"
+											>
+												{m.v041_aliases_label()}
+											</label>
+											<input
+												id={aliasId}
+												class="input mt-0.5 h-8 w-full font-mono text-xs"
+												value={aliasText(s)}
+												placeholder={m.v041_aliases_placeholder({
+													host: (s.hostname ?? proposal?.domain ?? 'example.de').replace(
+														/^www\./,
+														''
+													)
+												})}
+												spellcheck="false"
+												autocomplete="off"
+												onchange={(e) => setAliases(s, e.currentTarget.value)}
+											/>
+											{#if (s.aliases?.length ?? 0) > 0}
+												<label class="mt-1 flex items-center gap-1.5 text-[11px] text-ink-muted">
+													<input
+														type="checkbox"
+														class="accent-brand-blue"
+														checked={!!s.redirectAliases}
+														onchange={(e) => setAliases(s, aliasText(s), e.currentTarget.checked)}
+													/>
+													{m.v041_aliases_redirect({ host: s.hostname ?? '' })}
+												</label>
+												{#if viaGC}
+													<span class="mt-0.5 block text-[11px] text-warning-ink">
+														{m.v041_aliases_edge_only()}
+													</span>
+												{/if}
+											{/if}
+										{/if}
+										{#if s.mode === 'path'}
 											<label class="mt-1 flex items-center gap-1.5 text-[11px] text-ink-muted">
 												<input
 													type="checkbox"
 													class="accent-brand-blue"
-													checked={!!s.redirectAliases}
-													onchange={(e) => setAliases(s, aliasText(s), e.currentTarget.checked)}
+													checked={!!s.stripPrefix}
+													onchange={(e) => setStrip(s, e.currentTarget.checked)}
 												/>
-												{m.v041_aliases_redirect({ host: s.hostname ?? '' })}
+												{m.gc_strip_prefix()}
 											</label>
-											{#if viaGC}
-												<span class="mt-0.5 block text-[11px] text-warning-ink">
-													{m.v041_aliases_edge_only()}
-												</span>
-											{/if}
 										{/if}
-									{/if}
-									{#if s.mode === 'path'}
-										<label class="mt-1 flex items-center gap-1.5 text-[11px] text-ink-muted">
-											<input
-												type="checkbox"
-												class="accent-brand-blue"
-												checked={!!s.stripPrefix}
-												onchange={(e) => setStrip(s, e.currentTarget.checked)}
-											/>
-											{m.gc_strip_prefix()}
-										</label>
-									{/if}
-								</td>
-							</tr>
-						{/each}
-					</tbody>
-				</table>
+									</td>
+								</tr>
+							{/each}
+						</tbody>
+					</table>
+				</div>
 			</div>
 			{#each routeLogin as s (s.service)}
 				<p class="rounded-lg bg-page px-3 py-2.5 text-[13px] text-ink-muted">

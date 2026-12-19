@@ -218,7 +218,7 @@
 	{#if !overview}
 		{#if !failure}<Spinner label={m.common_loading()} />{/if}
 	{:else}
-		<div class="grid gap-4 xl:grid-cols-[minmax(0,1.85fr)_minmax(0,1fr)]">
+		<div class="grid gap-4 @main-xl:grid-cols-[minmax(0,1.85fr)_minmax(0,1fr)]">
 			<div class="flex min-w-0 flex-col gap-4">
 				<section class="card flex flex-col gap-4 p-5" aria-labelledby="fb-when-title">
 					<h2 id="fb-when-title" class="font-display text-base font-bold">{m.fb_when_title()}</h2>

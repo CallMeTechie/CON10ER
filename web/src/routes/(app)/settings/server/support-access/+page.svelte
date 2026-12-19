@@ -200,7 +200,7 @@
 		{#if !rules}
 			<Spinner label={m.common_loading()} />
 		{:else}
-			<div class="grid gap-5 lg:grid-cols-2">
+			<div class="grid gap-5 @main-lg:grid-cols-2">
 				<fieldset class="flex flex-col gap-2">
 					<legend class="mb-2 text-sm font-semibold">{m.vb06_sa_who_may()}</legend>
 					{#each [false, true] as providers (providers)}

@@ -14,7 +14,7 @@
 
 <svelte:head><title>{m.ia06_nav_help()} · CON10ER</title></svelte:head>
 
-<div class="grid items-start gap-4 lg:grid-cols-2">
+<div class="grid items-start gap-4 @main-lg:grid-cols-2">
 	<div class="flex flex-col gap-4">
 		<HandbookCard />
 		{#if canBundle()}<PackageCard />{/if}

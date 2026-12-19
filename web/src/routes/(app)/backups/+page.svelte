@@ -473,7 +473,7 @@
 <svelte:head><title>{m.nav_backups()} · CON10ER</title></svelte:head>
 
 <div class="flex min-w-0 flex-col gap-5">
-	<div class="flex flex-wrap items-end justify-between gap-4 xl:flex-nowrap">
+	<div class="flex flex-wrap items-end justify-between gap-4 @main-xl:flex-nowrap">
 		<div class="min-w-0">
 			<h1 class="font-display text-[28px] leading-tight font-bold">{m.nav_backups()}</h1>
 			<p class="mt-1.5 text-sm text-ink-muted">{m.bkp2_subtitle()}</p>
@@ -509,7 +509,7 @@
 	<Tabs items={tabs} bind:value={tab} prefix="bk" label={m.backup_sections()} onchange={onTab} />
 
 	{#if tab !== 'complete'}
-		<section aria-label={m.bkp2_kpis()} class="grid gap-4 sm:grid-cols-2 xl:grid-cols-4">
+		<section aria-label={m.bkp2_kpis()} class="grid gap-4 sm:grid-cols-2 @main-xl:grid-cols-4">
 			<div class="bkp2-kpi">
 				<span class="bkp2-kpi-label">{m.backup_tab_policies()}</span>
 				<span class="bkp2-kpi-value">{overview?.policies ?? '–'}</span>
@@ -719,7 +719,7 @@
 				{/if}
 			</section>
 
-			<div class="grid items-start gap-4 xl:grid-cols-[minmax(0,1.55fr)_minmax(320px,1fr)]">
+			<div class="grid items-start gap-4 @main-xl:grid-cols-[minmax(0,1.55fr)_minmax(320px,1fr)]">
 				<div class="flex min-w-0 flex-col gap-4">
 					{#if selected}
 						{@const repo = repoById(selected.repositoryId)}

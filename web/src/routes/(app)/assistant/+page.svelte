@@ -18,6 +18,7 @@
 	import AssistantVaultSide from '#lib/components/vault/AssistantVaultSide.svelte';
 	import HandbookSources from '#lib/components/HandbookSources.svelte';
 	import ConfirmDialog from '#lib/components/ConfirmDialog.svelte';
+	import ChatText from '#lib/components/assistant/ChatText.svelte';
 	import Menu, { type MenuEntry } from '#lib/components/Menu.svelte';
 	import Notice from '#lib/components/Notice.svelte';
 	import Spinner from '#lib/components/Spinner.svelte';
@@ -41,19 +42,11 @@
 		activityText,
 		activityTime,
 		buildTurns,
-		inlineMarkdown,
-		textBlocks,
 		showActivity,
 		type ToolCall
 	} from '#lib/assistantchat.ts';
 	import { useBreadcrumbs } from '#lib/breadcrumbs.svelte.ts';
-	import {
-		citations,
-		handbookHref,
-		loadHandbookIndex,
-		splitCitations,
-		type HandbookIndex
-	} from '#lib/handbook.ts';
+	import { citations, loadHandbookIndex, type HandbookIndex } from '#lib/handbook.ts';
 	import { session } from '#lib/session.svelte.ts';
 	import {
 		githubPlan,
@@ -541,32 +534,12 @@
 
 <svelte:head><title>{m.ai_chat_title()} · CON10ER</title></svelte:head>
 
-{#snippet md(text: string)}{#each inlineMarkdown(text) as p, i (i)}{#if p.kind === 'bold'}<b
-				class="font-semibold"
-			>
-				{p.text}
-			</b>{:else if p.kind === 'italic'}<i>{p.text}</i>{:else if p.kind === 'code'}<code
-				class="rounded bg-page px-[5px] py-px font-mono text-[13px]"
-			>
-				{p.text}
-			</code>{:else}{p.text}{/if}{/each}{/snippet}
-{#snippet rich(
-	text: string,
-	refs: string[]
-)}{#each splitCitations(text, refs) as c, i (i)}{#if c.kind === 'cite'}<a
-				href={handbookHref(c.ref)}
-				class="mx-0.5 inline-grid h-[18px] min-w-[18px] place-items-center rounded bg-select px-1 align-[1px] text-[11px] leading-none font-bold text-brand-blue hover:bg-line-strong"
-				aria-label={m.hb_source_n({ n: c.n })}
-			>
-				{c.n}
-			</a>{:else}{@render md(c.text)}{/if}{/each}{/snippet}
-
 {#if failure}
 	<div class="mb-4"><Notice kind="error" title={m.ai_chat_load_failed()}>{failure}</Notice></div>
 {/if}
 
 <h1 class="sr-only">{m.ai_chat_title()}</h1>
-<div class="grid items-start gap-5 xl:grid-cols-[minmax(0,1.7fr)_minmax(300px,1fr)]">
+<div class="grid items-start gap-5 @main-xl:grid-cols-[minmax(0,1.7fr)_minmax(300px,1fr)]">
 	<section
 		class="card flex h-[calc(100dvh-9.5rem)] min-h-[560px] flex-col"
 		aria-label={m.ai_chat_messages()}
@@ -662,17 +635,7 @@
 										class="flex max-w-[86%] flex-col gap-2.5 text-sm leading-[1.6] break-words"
 										data-testid="chat-assistant-text"
 									>
-										{#each textBlocks(seg.text) as b, bi (bi)}
-											{#if b.kind === 'ol'}
-												<ol class="flex list-decimal flex-col gap-1 pl-5">
-													{#each b.items as item, ii (ii)}
-														<li>{@render rich(item, refs)}</li>
-													{/each}
-												</ol>
-											{:else}
-												<p class="whitespace-pre-wrap">{@render rich(b.text, refs)}</p>
-											{/if}
-										{/each}
+										<ChatText text={seg.text} {refs} size="page" />
 									</div>
 								{:else if seg.kind === 'tools'}
 									{@const reads = readsText(seg.calls)}

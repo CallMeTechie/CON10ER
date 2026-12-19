@@ -292,7 +292,7 @@
 {:else if !rules || !windows}
 	<Spinner label={m.common_loading()} />
 {:else}
-	<div class="grid items-start gap-4 lg:grid-cols-[minmax(0,1.6fr)_minmax(320px,1fr)]">
+	<div class="grid items-start gap-4 @main-lg:grid-cols-[minmax(0,1.6fr)_minmax(320px,1fr)]">
 		<section class="card overflow-hidden" aria-labelledby="asst2-windows">
 			<div class="flex items-start justify-between gap-4 px-5 pt-[18px] pb-3.5">
 				<div>

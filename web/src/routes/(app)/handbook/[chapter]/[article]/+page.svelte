@@ -111,9 +111,9 @@
 <svelte:head><title>{article?.title ?? m.hb_nav()} · CON10ER</title></svelte:head>
 
 <div
-	class="grid items-start gap-6 lg:grid-cols-[220px_minmax(0,1fr)] xl:grid-cols-[220px_minmax(0,1fr)_250px]"
+	class="grid items-start gap-6 @main-lg:grid-cols-[220px_minmax(0,1fr)] @main-xl:grid-cols-[220px_minmax(0,1fr)_250px]"
 >
-	<div class="hidden lg:block"><HandbookNav {index} current={slug} /></div>
+	<div class="hidden @main-lg:block"><HandbookNav {index} current={slug} /></div>
 	<article
 		class="hb-print-article card flex min-w-0 flex-col gap-4 px-6 pt-7 pb-8 sm:px-9"
 		aria-labelledby="hb-title"
@@ -194,7 +194,7 @@
 		{/if}
 	</article>
 	{#if article}
-		<div class="no-print flex flex-col gap-4 lg:col-span-2 xl:col-span-1">
+		<div class="no-print flex flex-col gap-4 @main-lg:col-span-2 @main-xl:col-span-1">
 			{#if sections.length}
 				<nav aria-label={m.hb_on_this_page()} class="flex flex-col gap-1.5 pt-1">
 					<span class="text-[11px] font-semibold tracking-[0.06em] text-ink-muted uppercase">

@@ -53,81 +53,83 @@
 			</a>
 		{/if}
 	</div>
-	<table class="plat-table w-full">
-		<thead>
-			<tr>
-				<th scope="col" class="w-[18%]">{m.plat_col_host()}</th>
-				<th scope="col" class="w-[28%]">{m.plat_col_runtime()}</th>
-				{#if showTenants}<th scope="col" class="w-[9%]">{m.plat_col_tenant()}</th>{/if}
-				<th scope="col" class="w-[25%]">{m.edge_col_ingress()}</th>
-				<th scope="col" class="w-[20%]">{m.rt_col_status()}</th>
-				<th scope="col" class="w-[48px]"><span class="sr-only">{m.rt_col_actions()}</span></th>
-			</tr>
-		</thead>
-		<tbody>
-			{#each environments as env (env.id)}
-				{@const ih = ingressHosts[env.id]}
-				{@const st = platformStatus(env, ih)}
-				{@const menu = hostMenuEntries(env, {
-					canManage,
-					onenroll: () => onenroll(env),
-					onrename: () => onrename(env),
-					onscansettings: () => onscansettings(env),
-					ondelete: () => ondelete(env),
-					onhostshell: (on) => onhostshell(env, on)
-				})}
+	<div class="overflow-x-auto">
+		<table class="plat-table w-full">
+			<thead>
 				<tr>
-					<th scope="row">
-						<span class="font-display text-sm font-bold break-all">{env.name}</span>
-					</th>
-					<td>
-						<span class="flex flex-col items-start gap-[3px]">
-							<RuntimeBadge {env} plain />
-							<span class="text-xs text-ink-muted">{platformLine(env, ih)}</span>
-						</span>
-					</td>
-					{#if showTenants}
+					<th scope="col" class="w-[18%]">{m.plat_col_host()}</th>
+					<th scope="col" class="w-[28%]">{m.plat_col_runtime()}</th>
+					{#if showTenants}<th scope="col" class="w-[9%]">{m.plat_col_tenant()}</th>{/if}
+					<th scope="col" class="w-[25%]">{m.edge_col_ingress()}</th>
+					<th scope="col" class="w-[20%]">{m.rt_col_status()}</th>
+					<th scope="col" class="w-[48px]"><span class="sr-only">{m.rt_col_actions()}</span></th>
+				</tr>
+			</thead>
+			<tbody>
+				{#each environments as env (env.id)}
+					{@const ih = ingressHosts[env.id]}
+					{@const st = platformStatus(env, ih)}
+					{@const menu = hostMenuEntries(env, {
+						canManage,
+						onenroll: () => onenroll(env),
+						onrename: () => onrename(env),
+						onscansettings: () => onscansettings(env),
+						ondelete: () => ondelete(env),
+						onhostshell: (on) => onhostshell(env, on)
+					})}
+					<tr>
+						<th scope="row">
+							<span class="font-display text-sm font-bold break-all">{env.name}</span>
+						</th>
 						<td>
-							{#if env.tenantId}
-								<span title={env.tenantName}>
-									<TenantBadge id={env.tenantId} name={env.tenantName ?? ''} size="sm" />
-								</span>
-								<span class="sr-only">{env.tenantName}</span>
+							<span class="flex flex-col items-start gap-[3px]">
+								<RuntimeBadge {env} plain />
+								<span class="text-xs text-ink-muted">{platformLine(env, ih)}</span>
+							</span>
+						</td>
+						{#if showTenants}
+							<td>
+								{#if env.tenantId}
+									<span title={env.tenantName}>
+										<TenantBadge id={env.tenantId} name={env.tenantName ?? ''} size="sm" />
+									</span>
+									<span class="sr-only">{env.tenantName}</span>
+								{/if}
+							</td>
+						{/if}
+						<td>
+							<span class="text-[12.5px]" title={ih?.message ?? undefined}>{ingressText(ih)}</span>
+						</td>
+						<td>
+							<span
+								class="inline-flex items-center gap-1.5 text-xs font-semibold whitespace-nowrap {TONE_CLASS[
+									st.tone
+								].text}"
+								title={st.title}
+							>
+								<span class="size-[7px] shrink-0 rounded-full {TONE_CLASS[st.tone].dot}"></span>
+								{st.text}
+							</span>
+						</td>
+						<td class="text-right">
+							{#if menu.length}
+								<Menu
+									label={m.hosts_actions_for({ name: env.name })}
+									items={menu}
+									triggerClass="inline-grid size-7 place-items-center rounded-lg hover:bg-page"
+								>
+									{#snippet trigger()}<MoreHorizontal
+											class="size-4 text-ink-faint"
+											aria-hidden="true"
+										/>{/snippet}
+								</Menu>
 							{/if}
 						</td>
-					{/if}
-					<td>
-						<span class="text-[12.5px]" title={ih?.message ?? undefined}>{ingressText(ih)}</span>
-					</td>
-					<td>
-						<span
-							class="inline-flex items-center gap-1.5 text-xs font-semibold whitespace-nowrap {TONE_CLASS[
-								st.tone
-							].text}"
-							title={st.title}
-						>
-							<span class="size-[7px] shrink-0 rounded-full {TONE_CLASS[st.tone].dot}"></span>
-							{st.text}
-						</span>
-					</td>
-					<td class="text-right">
-						{#if menu.length}
-							<Menu
-								label={m.hosts_actions_for({ name: env.name })}
-								items={menu}
-								triggerClass="inline-grid size-7 place-items-center rounded-lg hover:bg-page"
-							>
-								{#snippet trigger()}<MoreHorizontal
-										class="size-4 text-ink-faint"
-										aria-hidden="true"
-									/>{/snippet}
-							</Menu>
-						{/if}
-					</td>
-				</tr>
-			{/each}
-		</tbody>
-	</table>
+					</tr>
+				{/each}
+			</tbody>
+		</table>
+	</div>
 </section>
 
 <style>

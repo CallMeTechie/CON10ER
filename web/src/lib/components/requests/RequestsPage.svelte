@@ -49,7 +49,7 @@
 </script>
 
 {#if failure}<Notice kind="error">{failure}</Notice>{/if}
-<div class="grid items-start gap-5 xl:grid-cols-[minmax(0,1fr)_380px]">
+<div class="grid items-start gap-5 @main-xl:grid-cols-[minmax(0,1fr)_380px]">
 	<div class="flex min-w-0 flex-col gap-4">
 		{#if number}
 			{#if current}

@@ -713,7 +713,7 @@
 	{#if failure}<Notice kind="error">{failure}</Notice>{/if}
 
 	{#if step <= 1}
-		<div class="grid gap-4 xl:grid-cols-[minmax(0,1.62fr)_minmax(0,1fr)]">
+		<div class="grid gap-4 @main-xl:grid-cols-[minmax(0,1.62fr)_minmax(0,1fr)]">
 			<div class="flex min-w-0 flex-col gap-4">
 				<section class="card flex flex-col gap-4 p-5" aria-labelledby="fb-src-title">
 					<div class="flex flex-wrap items-center justify-between gap-3">
@@ -1056,7 +1056,7 @@
 			</div>
 		</div>
 	{:else if step === 2 && plan && settings && summary}
-		<section class="grid gap-3 sm:grid-cols-3 xl:grid-cols-5" aria-label={m.fb_preview()}>
+		<section class="grid gap-3 sm:grid-cols-3 @main-xl:grid-cols-5" aria-label={m.fb_preview()}>
 			<div class="fb-kpi">
 				<span class="fb-kpi-label">{m.fb_dry_run()}</span>
 				<span class="fb-kpi-value text-xl">
@@ -1121,7 +1121,7 @@
 			</div>
 		</section>
 
-		<div class="grid gap-4 xl:grid-cols-[minmax(0,1.98fr)_minmax(0,1fr)]">
+		<div class="grid gap-4 @main-xl:grid-cols-[minmax(0,1.98fr)_minmax(0,1fr)]">
 			<section class="card overflow-hidden" aria-labelledby="fb-what-title">
 				<div
 					class="flex flex-wrap items-center justify-between gap-3 border-b border-line px-5 py-3.5"
@@ -1564,7 +1564,7 @@
 			</p>
 		{/if}
 	{:else if step >= 3 && imp}
-		<div class="grid gap-4 xl:grid-cols-[minmax(0,1.5fr)_minmax(0,1fr)]">
+		<div class="grid gap-4 @main-xl:grid-cols-[minmax(0,1.5fr)_minmax(0,1fr)]">
 			<section class="card overflow-hidden" aria-labelledby="fb-steps-title">
 				<div class="flex items-center justify-between border-b border-line px-5 py-3.5">
 					<h2 id="fb-steps-title" class="font-display text-base font-bold">{m.fb_steps_title()}</h2>
@@ -1648,7 +1648,7 @@
 				{#if imp.error}<Notice kind="error" title={m.fb_import_failed_title()}>
 						{imp.error}
 					</Notice>{/if}
-				<div class="grid gap-3 sm:grid-cols-2 xl:grid-cols-4">
+				<div class="grid gap-3 sm:grid-cols-2 @main-xl:grid-cols-4">
 					<div class="rounded-lg bg-chip-ok p-4">
 						<span class="text-xs font-semibold text-success-ink">{m.fb_r_created()}</span><b
 							class="block font-display text-2xl text-success-ink"
@@ -1757,43 +1757,47 @@
 				{#if (report.notified ?? []).length}
 					<div class="flex flex-col gap-2">
 						<b class="text-sm">{m.fb_who_told()}</b>
-						<table class="w-full text-[13px]">
-							<thead>
-								<tr
-									class="bg-brand-light text-left text-[11px] tracking-wide text-ink-muted uppercase"
-								>
-									<th class="w-[25%] px-3 py-2">{m.fb_col_who()}</th><th class="w-[18%] px-3 py-2">
-										{m.fb_col_where()}
-									</th><th class="px-3 py-2">{m.fb_entry()}</th>
-								</tr>
-							</thead>
-							<tbody>
-								{#each report.notified ?? [] as n, i (i)}
-									<tr class="border-b border-line-soft">
-										<td class="px-3 py-2.5">
-											<span
-												class="inline-flex rounded-full border px-2.5 py-1 text-xs font-semibold {n.kind ===
-												'admins'
-													? 'border-lv-tenant-line bg-lv-tenant-bg text-lv-tenant'
-													: n.kind === 'provider'
-														? 'border-lv-provider-line bg-lv-provider-bg text-lv-provider'
-														: 'border-lv-me-line bg-lv-me-bg text-lv-me'}"
-											>
-												{n.kind === 'admins' ? m.fb_admins_of({ name: n.name }) : n.name}
-											</span>
-										</td>
-										<td class="px-3 py-2.5">
-											{n.where === 'inbox+mail'
-												? m.fb_inbox_mail()
-												: n.where === 'mail'
-													? m.fb_mail()
-													: m.fb_audit_log()}
-										</td>
-										<td class="px-3 py-2.5">{n.what}</td>
+						<div class="overflow-x-auto">
+							<table class="w-full text-[13px]">
+								<thead>
+									<tr
+										class="bg-brand-light text-left text-[11px] tracking-wide text-ink-muted uppercase"
+									>
+										<th class="w-[25%] px-3 py-2">{m.fb_col_who()}</th><th
+											class="w-[18%] px-3 py-2"
+										>
+											{m.fb_col_where()}
+										</th><th class="px-3 py-2">{m.fb_entry()}</th>
 									</tr>
-								{/each}
-							</tbody>
-						</table>
+								</thead>
+								<tbody>
+									{#each report.notified ?? [] as n, i (i)}
+										<tr class="border-b border-line-soft">
+											<td class="px-3 py-2.5">
+												<span
+													class="inline-flex rounded-full border px-2.5 py-1 text-xs font-semibold {n.kind ===
+													'admins'
+														? 'border-lv-tenant-line bg-lv-tenant-bg text-lv-tenant'
+														: n.kind === 'provider'
+															? 'border-lv-provider-line bg-lv-provider-bg text-lv-provider'
+															: 'border-lv-me-line bg-lv-me-bg text-lv-me'}"
+												>
+													{n.kind === 'admins' ? m.fb_admins_of({ name: n.name }) : n.name}
+												</span>
+											</td>
+											<td class="px-3 py-2.5">
+												{n.where === 'inbox+mail'
+													? m.fb_inbox_mail()
+													: n.where === 'mail'
+														? m.fb_mail()
+														: m.fb_audit_log()}
+											</td>
+											<td class="px-3 py-2.5">{n.what}</td>
+										</tr>
+									{/each}
+								</tbody>
+							</table>
+						</div>
 					</div>
 				{/if}
 			</section>

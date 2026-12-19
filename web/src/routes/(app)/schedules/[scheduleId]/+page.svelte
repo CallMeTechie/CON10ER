@@ -161,7 +161,7 @@
 		{/if}
 
 		<section class="card p-5" aria-label={m.schedules_section_timing()}>
-			<dl class="grid gap-x-6 gap-y-3 text-sm sm:grid-cols-2 lg:grid-cols-4">
+			<dl class="grid gap-x-6 gap-y-3 text-sm sm:grid-cols-2 @main-lg:grid-cols-4">
 				<div class="sm:col-span-2">
 					<dt class="label-caps">{m.schedules_col_when()}</dt>
 					<dd class="mt-1">

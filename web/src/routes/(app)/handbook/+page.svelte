@@ -25,9 +25,9 @@
 <svelte:head><title>{m.hb_nav()} · CON10ER</title></svelte:head>
 
 <div
-	class="grid items-start gap-6 lg:grid-cols-[220px_minmax(0,1fr)] xl:grid-cols-[220px_minmax(0,1fr)_250px]"
+	class="grid items-start gap-6 @main-lg:grid-cols-[220px_minmax(0,1fr)] @main-xl:grid-cols-[220px_minmax(0,1fr)_250px]"
 >
-	<div class="hidden lg:block"><HandbookNav {index} /></div>
+	<div class="hidden @main-lg:block"><HandbookNav {index} /></div>
 	<div class="card flex min-w-0 flex-col gap-5 px-6 pt-7 pb-8 sm:px-9">
 		<div class="flex flex-col gap-2">
 			<h1 class="font-display text-[30px] leading-tight font-bold">{m.hb_home_title()}</h1>
@@ -70,7 +70,7 @@
 		{/if}
 	</div>
 	{#if session.can('assistant:use')}
-		<div class="lg:col-span-2 xl:col-span-1">
+		<div class="@main-lg:col-span-2 @main-xl:col-span-1">
 			<HandbookAsk
 				title={m.hb_ask_short()}
 				text={m.hb_ask_text()}

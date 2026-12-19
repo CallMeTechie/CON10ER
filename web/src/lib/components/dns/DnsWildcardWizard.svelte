@@ -228,7 +228,7 @@
 		</a>
 	</div>
 
-	<div class="grid items-start gap-4 lg:grid-cols-[minmax(0,1fr)_330px]">
+	<div class="grid items-start gap-4 @main-lg:grid-cols-[minmax(0,1fr)_330px]">
 		<div class="flex min-w-0 flex-col gap-3.5">
 			<div class="flex gap-4">
 				{@render marker(badge(stage > 1, stage === 1, 1))}
@@ -360,51 +360,53 @@
 							: m.dns_ww3_text_manual()}
 					</p>
 					<div class="overflow-hidden rounded-[10px] border border-line">
-						<table class="w-full text-[13px]">
-							<thead>
-								<tr class="text-left text-xs font-semibold text-ink-muted">
-									<th class="border-b border-line px-3 py-2.5">{m.dns_col_name()}</th>
-									<th class="border-b border-line px-3 py-2.5">{m.dns_col_type()}</th>
-									<th class="border-b border-line px-3 py-2.5">{m.dns_col_should()}</th>
-									<th class="border-b border-line px-3 py-2.5">{m.dns_col_found()}</th>
-									<th class="border-b border-line px-3 py-2.5">
-										<span class="sr-only">{m.dns_col_state()}</span>
-									</th>
-								</tr>
-							</thead>
-							<tbody>
-								{#each check?.rows ?? [] as r (r.name + r.type)}
-									{@const ok = r.cells[r.cells.length - 1]?.state === 'ok'}
-									{@const found = r.cells.find((c) => c.values?.length)?.values ?? []}
-									<tr class="border-b border-line-soft">
-										<td class="px-3 py-2.5 font-mono text-xs">{r.name}</td>
-										<td class="px-3 py-2.5 text-xs font-bold">{r.type}</td>
-										<td class="px-3 py-2.5 font-mono text-xs">{r.values.join(', ')}</td>
-										<td class="px-3 py-2.5 font-mono text-xs">
-											{found.join(', ') || m.dns_nothing_yet()}
-										</td>
-										<td class="px-3 py-2.5 text-right text-xs font-semibold whitespace-nowrap">
-											<span
-												class="inline-flex items-center gap-1.5 {ok
-													? 'text-success-ink'
-													: 'text-brand-blue'}"
-											>
+						<div class="overflow-x-auto">
+							<table class="w-full text-[13px]">
+								<thead>
+									<tr class="text-left text-xs font-semibold text-ink-muted">
+										<th class="border-b border-line px-3 py-2.5">{m.dns_col_name()}</th>
+										<th class="border-b border-line px-3 py-2.5">{m.dns_col_type()}</th>
+										<th class="border-b border-line px-3 py-2.5">{m.dns_col_should()}</th>
+										<th class="border-b border-line px-3 py-2.5">{m.dns_col_found()}</th>
+										<th class="border-b border-line px-3 py-2.5">
+											<span class="sr-only">{m.dns_col_state()}</span>
+										</th>
+									</tr>
+								</thead>
+								<tbody>
+									{#each check?.rows ?? [] as r (r.name + r.type)}
+										{@const ok = r.cells[r.cells.length - 1]?.state === 'ok'}
+										{@const found = r.cells.find((c) => c.values?.length)?.values ?? []}
+										<tr class="border-b border-line-soft">
+											<td class="px-3 py-2.5 font-mono text-xs">{r.name}</td>
+											<td class="px-3 py-2.5 text-xs font-bold">{r.type}</td>
+											<td class="px-3 py-2.5 font-mono text-xs">{r.values.join(', ')}</td>
+											<td class="px-3 py-2.5 font-mono text-xs">
+												{found.join(', ') || m.dns_nothing_yet()}
+											</td>
+											<td class="px-3 py-2.5 text-right text-xs font-semibold whitespace-nowrap">
 												<span
-													class="size-[7px] rounded-full {ok ? 'bg-dot-ok' : 'bg-brand-blue'}"
-													aria-hidden="true"
-												></span>{ok ? m.dns_ok() : m.dns_waiting()}
-											</span>
-										</td>
-									</tr>
-								{:else}
-									<tr>
-										<td colspan="5" class="px-3 py-3 text-ink-muted">
-											{zone ? m.dns_checking() : m.dns_ww3_first()}
-										</td>
-									</tr>
-								{/each}
-							</tbody>
-						</table>
+													class="inline-flex items-center gap-1.5 {ok
+														? 'text-success-ink'
+														: 'text-brand-blue'}"
+												>
+													<span
+														class="size-[7px] rounded-full {ok ? 'bg-dot-ok' : 'bg-brand-blue'}"
+														aria-hidden="true"
+													></span>{ok ? m.dns_ok() : m.dns_waiting()}
+												</span>
+											</td>
+										</tr>
+									{:else}
+										<tr>
+											<td colspan="5" class="px-3 py-3 text-ink-muted">
+												{zone ? m.dns_checking() : m.dns_ww3_first()}
+											</td>
+										</tr>
+									{/each}
+								</tbody>
+							</table>
+						</div>
 						<div
 							class="flex flex-wrap items-center justify-between gap-2 bg-brand-light px-3 py-2.5 text-xs text-ink-muted"
 						>

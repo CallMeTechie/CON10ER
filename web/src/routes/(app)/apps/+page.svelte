@@ -124,7 +124,7 @@
 
 	{#if failure}<Notice kind="error" title={m.app_load_failed()}>{failure}</Notice>{/if}
 
-	<div class="grid items-start gap-4 xl:grid-cols-[minmax(0,1fr)_300px]">
+	<div class="grid items-start gap-4 @main-xl:grid-cols-[minmax(0,1fr)_300px]">
 		<div class="flex min-w-0 flex-col gap-4">
 			<div
 				class="flex items-start gap-2.5 rounded-[10px] border border-[#A5E3F8] bg-[#E8F7FD] px-3.5 py-3 text-[13px] leading-[1.55]"
@@ -193,7 +193,7 @@
 			{:else if shown.length === 0}
 				<div class="card p-6 text-sm text-ink-muted">{m.app_none()}</div>
 			{:else}
-				<div class="grid grid-cols-1 gap-4 sm:grid-cols-2 lg:grid-cols-4">
+				<div class="grid grid-cols-1 gap-4 sm:grid-cols-2 @main-lg:grid-cols-4">
 					{#each shown as a (a.sourceId + '/' + a.id)}<AppTile app={a} />{/each}
 				</div>
 			{/if}

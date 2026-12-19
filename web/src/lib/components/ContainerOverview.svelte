@@ -40,7 +40,7 @@
 	</div>
 {/snippet}
 
-<div class="grid gap-5 {section === 'env' ? '' : 'xl:grid-cols-2'}">
+<div class="grid gap-5 {section === 'env' ? '' : '@main-xl:grid-cols-2'}">
 	{#if section === 'overview'}
 		<section class="card p-6" aria-labelledby="ov-general">
 			<h2 id="ov-general" class="font-display text-base font-semibold">{m.ov_general()}</h2>
@@ -116,7 +116,7 @@
 			{/if}
 		</section>
 
-		<section class="card overflow-hidden xl:col-span-2" aria-labelledby="ov-mounts">
+		<section class="card overflow-hidden @main-xl:col-span-2" aria-labelledby="ov-mounts">
 			<h2 id="ov-mounts" class="px-6 pt-5 pb-2 font-display text-base font-semibold">
 				{m.ov_mounts()}
 			</h2>

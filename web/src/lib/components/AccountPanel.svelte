@@ -343,8 +343,8 @@
 			<section class="card p-6" aria-labelledby="acc-profile">
 				<h2 id="acc-profile" class="font-display text-base font-semibold">{m.account_profile()}</h2>
 				<p class="mt-1 text-sm text-ink-muted">{m.prof_profile_hint()}</p>
-				<div class="mt-5 grid gap-6 lg:grid-cols-[200px_1fr]">
-					<div class="flex flex-col items-center gap-3 lg:items-start">
+				<div class="mt-5 grid gap-6 @main-lg:grid-cols-[200px_1fr]">
+					<div class="flex flex-col items-center gap-3 @main-lg:items-start">
 						<UserAvatar {user} size="lg" />
 						<div class="flex flex-wrap gap-2">
 							<label class="btn btn-secondary btn-sm cursor-pointer" class:opacity-50={avatarBusy}>
@@ -371,7 +371,9 @@
 								</button>
 							{/if}
 						</div>
-						<p class="text-center text-xs text-ink-faint lg:text-left">{m.prof_avatar_hint()}</p>
+						<p class="text-center text-xs text-ink-faint @main-lg:text-left">
+							{m.prof_avatar_hint()}
+						</p>
 						{#if avatarFailure}<Notice kind="error">{avatarFailure}</Notice>{/if}
 					</div>
 					<form class="grid content-start gap-4 sm:grid-cols-2" onsubmit={saveProfile}>

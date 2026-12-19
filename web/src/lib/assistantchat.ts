@@ -121,45 +121,8 @@ export function buildTurns(messages: ChatMessage[]): Turn[] {
 	return turns;
 }
 
-export type TextBlock = { kind: 'p'; text: string } | { kind: 'ol'; items: string[] };
-
-/**
- * Splits a chat text into paragraphs and numbered lists ("1. …" lines); a
- * list item may continue on the following lines until the next number.
- */
-export function textBlocks(text: string): TextBlock[] {
-	const blocks: TextBlock[] = [];
-	let para: string[] = [];
-	let list: string[] | null = null;
-	const flushPara = () => {
-		const t = para.join('\n').trim();
-		if (t) blocks.push({ kind: 'p', text: t });
-		para = [];
-	};
-	const flushList = () => {
-		if (list?.length) blocks.push({ kind: 'ol', items: list });
-		list = null;
-	};
-	for (const line of text.split('\n')) {
-		const item = /^\s*\d+[.)]\s+(.*)$/.exec(line);
-		if (item) {
-			flushPara();
-			list ??= [];
-			list.push(item[1] ?? '');
-		} else if (list && line.trim() && /^\s/.test(line)) {
-			list[list.length - 1] += ' ' + line.trim();
-		} else if (!line.trim()) {
-			flushList();
-			flushPara();
-		} else {
-			flushList();
-			para.push(line);
-		}
-	}
-	flushList();
-	flushPara();
-	return blocks;
-}
+// Blocks of an answer (paragraphs, lists, tables, code …): see chatmarkdown.ts.
+export { textBlocks, type TextBlock } from './chatmarkdown.ts';
 
 export type InlinePart = { kind: 'text' | 'bold' | 'italic' | 'code'; text: string };
 

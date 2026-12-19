@@ -290,7 +290,7 @@
 	<PageHeader title={m.px_title()} subtitle={m.rl_subtitle()} />
 	<DomainsNav />
 
-	<div class="grid items-start gap-4 xl:grid-cols-[minmax(0,1fr)_300px]">
+	<div class="grid items-start gap-4 @main-xl:grid-cols-[minmax(0,1fr)_300px]">
 		<div class="flex min-w-0 flex-col gap-4">
 			{#if failure}<Notice kind="error" title={m.edge_load_failed()}>{failure}</Notice>{/if}
 			{#if ingress.value && !edge}<Notice kind="info">{m.rl_not_edge()}</Notice>{/if}
@@ -485,40 +485,42 @@
 				{:else if !routes.length}
 					<p class="px-[18px] py-4 text-sm text-ink-muted">{m.rl_empty()}</p>
 				{:else}
-					<table class="data-table w-full">
-						<caption class="sr-only">{m.rl_table_title()}</caption>
-						<thead>
-							<tr>
-								<th scope="col" class="w-[34%]">{m.rl_col_route()}</th>
-								<th scope="col" class="w-[28%]">{m.rl_col_kind()}</th>
-								<th scope="col" class="w-[38%]">{m.rl_col_who()}</th>
-							</tr>
-						</thead>
-						<tbody>
-							{#each routes as r (r.id)}
-								<tr class={editing?.id === r.id ? 'bg-[#f4f7fc]' : ''}>
-									<th
-										scope="row"
-										class="border-b border-line-soft text-sm font-normal tracking-normal normal-case"
-									>
-										{#if canManage}
-											<button
-												type="button"
-												class="font-mono text-xs text-ink hover:text-brand-blue"
-												onclick={() => edit(r)}
-											>
-												{routeLabel(r)}
-											</button>
-										{:else}
-											<span class="font-mono text-xs">{routeLabel(r)}</span>
-										{/if}
-									</th>
-									<td class="text-[13px]">{kindText(r)}</td>
-									<td class="text-xs text-ink-muted">{whoText(r)}</td>
+					<div class="overflow-x-auto">
+						<table class="data-table w-full">
+							<caption class="sr-only">{m.rl_table_title()}</caption>
+							<thead>
+								<tr>
+									<th scope="col" class="w-[34%]">{m.rl_col_route()}</th>
+									<th scope="col" class="w-[28%]">{m.rl_col_kind()}</th>
+									<th scope="col" class="w-[38%]">{m.rl_col_who()}</th>
 								</tr>
-							{/each}
-						</tbody>
-					</table>
+							</thead>
+							<tbody>
+								{#each routes as r (r.id)}
+									<tr class={editing?.id === r.id ? 'bg-[#f4f7fc]' : ''}>
+										<th
+											scope="row"
+											class="border-b border-line-soft text-sm font-normal tracking-normal normal-case"
+										>
+											{#if canManage}
+												<button
+													type="button"
+													class="font-mono text-xs text-ink hover:text-brand-blue"
+													onclick={() => edit(r)}
+												>
+													{routeLabel(r)}
+												</button>
+											{:else}
+												<span class="font-mono text-xs">{routeLabel(r)}</span>
+											{/if}
+										</th>
+										<td class="text-[13px]">{kindText(r)}</td>
+										<td class="text-xs text-ink-muted">{whoText(r)}</td>
+									</tr>
+								{/each}
+							</tbody>
+						</table>
+					</div>
 				{/if}
 			</section>
 
@@ -541,49 +543,51 @@
 				{#if !users.length}
 					<p class="px-[18px] py-4 text-sm text-ink-muted">{m.rl_no_users()}</p>
 				{:else}
-					<table class="data-table w-full">
-						<caption class="sr-only">{m.rl_users_title()}</caption>
-						<thead>
-							<tr>
-								<th scope="col" class="w-[32%]">{m.rl_col_user()}</th>
-								<th scope="col" class="w-[14%]">{m.rl_col_routes()}</th>
-								<th scope="col" class="w-[18%]">{m.rl_col_last()}</th>
-								<th scope="col" class="w-[18%]">{m.rl_col_valid()}</th>
-								<th scope="col" class="w-[18%]"><span class="sr-only">{m.rl_change()}</span></th>
-							</tr>
-						</thead>
-						<tbody>
-							{#each users as u (u.id)}
+					<div class="overflow-x-auto">
+						<table class="data-table w-full">
+							<caption class="sr-only">{m.rl_users_title()}</caption>
+							<thead>
 								<tr>
-									<th
-										scope="row"
-										class="border-b border-line-soft text-sm font-normal tracking-normal normal-case"
-									>
-										<span class="flex flex-col">
-											<b class="text-[13px]">{u.username}</b>
-											{#if u.note}<span class="text-xs text-ink-muted">{u.note}</span>{/if}
-										</span>
-									</th>
-									<td class="text-xs">
-										{u.routes.map((r) => r.hostname.split('.')[0]).join(', ')}
-									</td>
-									<td class="text-xs text-ink-muted">{lastText(u)}</td>
-									<td class="text-xs">{validText(u)}</td>
-									<td class="text-right">
-										{#if canManage}
-											<button
-												type="button"
-												class="text-[13px] font-semibold text-brand-blue"
-												onclick={() => openUser(u)}
-											>
-												{m.rl_change()}
-											</button>
-										{/if}
-									</td>
+									<th scope="col" class="w-[32%]">{m.rl_col_user()}</th>
+									<th scope="col" class="w-[14%]">{m.rl_col_routes()}</th>
+									<th scope="col" class="w-[18%]">{m.rl_col_last()}</th>
+									<th scope="col" class="w-[18%]">{m.rl_col_valid()}</th>
+									<th scope="col" class="w-[18%]"><span class="sr-only">{m.rl_change()}</span></th>
 								</tr>
-							{/each}
-						</tbody>
-					</table>
+							</thead>
+							<tbody>
+								{#each users as u (u.id)}
+									<tr>
+										<th
+											scope="row"
+											class="border-b border-line-soft text-sm font-normal tracking-normal normal-case"
+										>
+											<span class="flex flex-col">
+												<b class="text-[13px]">{u.username}</b>
+												{#if u.note}<span class="text-xs text-ink-muted">{u.note}</span>{/if}
+											</span>
+										</th>
+										<td class="text-xs">
+											{u.routes.map((r) => r.hostname.split('.')[0]).join(', ')}
+										</td>
+										<td class="text-xs text-ink-muted">{lastText(u)}</td>
+										<td class="text-xs">{validText(u)}</td>
+										<td class="text-right">
+											{#if canManage}
+												<button
+													type="button"
+													class="text-[13px] font-semibold text-brand-blue"
+													onclick={() => openUser(u)}
+												>
+													{m.rl_change()}
+												</button>
+											{/if}
+										</td>
+									</tr>
+								{/each}
+							</tbody>
+						</table>
+					</div>
 				{/if}
 			</section>
 		</div>
