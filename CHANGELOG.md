@@ -4,12 +4,13 @@ Alle nennenswerten Änderungen an CON10ER stehen in dieser Datei. Das Format fol
 [Keep a Changelog](https://keepachangelog.com/de/1.1.0/), die Versionen folgen
 [Semantic Versioning](https://semver.org/lang/de/).
 
-## [Unreleased]
+## [0.7.1] – 2026-12-19
 
 ### Behoben
 
 - **Edge-Rate-Limit zählt keine statischen Dateien mehr:** `GET`- und `HEAD`-Anfragen auf Skripte, Stylesheets, Schriften, Bilder, Symbole und Manifeste (`.js`, `.css`, `.woff2`, `.png`, `.svg`, `.ico`, `.webmanifest` u. a.) sowie unter `/_app/immutable/`, `/assets/` und `/static/` laufen nicht mehr ins Limit der Route. Bisher bekam eine Web-App hinter Edge beim ersten Aufruf Hunderte 429-Antworten und blieb leer, etwa die Oberfläche einer Fernsupport-Sitzung über das Relay. Seiten, API-Aufrufe und alle anderen Methoden zählen weiter; Handbuch und Fernsupport-Anleitung erklären die Regel und empfehlen für die Relay-Routen kein eigenes Limit.
 - **Fernsupport und „Ansicht übernehmen“:** Der farbige Rahmen mit der Leiste oben passt jetzt genau ins Fenster; Seitenleiste und Inhalt scrollen darin, statt die Seite höher als den Bildschirm zu machen.
+- **Komplettsicherung:** Die Statusabfrage eines laufenden Imports las den Fortschritt gleichzeitig mit dem Einspielen; sie liest ihn jetzt nur noch geschützt oder aus der Datenbank. Alte Import-Sitzungen werden nicht mehr aufgeräumt, solange sie einspielen.
 
 ## [0.7.0] – 2026-12-19
 
@@ -464,7 +465,8 @@ Konfiguration, API und Datenbankschema noch inkompatibel ändern; Hinweise dazu 
 
 - Siehe [Threat-Model](docs/threat-model.md) für Vertrauensgrenzen, Gegenmaßnahmen und bekannte Grenzen.
 
-[Unreleased]: https://github.com/CallMeTechie/CON10ER/compare/v0.7.0...HEAD
+[Unreleased]: https://github.com/CallMeTechie/CON10ER/compare/v0.7.1...HEAD
+[0.7.1]: https://github.com/CallMeTechie/CON10ER/compare/v0.7.0...v0.7.1
 [0.7.0]: https://github.com/CallMeTechie/CON10ER/compare/v0.6.1...v0.7.0
 [0.6.1]: https://github.com/CallMeTechie/CON10ER/compare/v0.6.0...v0.6.1
 [0.6.0]: https://github.com/CallMeTechie/CON10ER/compare/v0.5.0...v0.6.0
