@@ -41,7 +41,8 @@ func watchConnects(t *testing.T, dc *client.Client, container string) *connectWa
 	ctx, cancel := context.WithCancel(context.Background())
 	t.Cleanup(cancel)
 	w := &connectWatch{at: map[string]time.Time{}}
-	f := client.Filters{}.Add("type", "network").Add("event", "connect").Add("container", container)
+	// The filter "container" does not match network events: compare below.
+	f := client.Filters{}.Add("type", "network").Add("event", "connect")
 	res := dc.Events(ctx, client.EventsListOptions{Filters: f})
 	go func() {
 		for {
@@ -52,6 +53,9 @@ func watchConnects(t *testing.T, dc *client.Client, container string) *connectWa
 				_ = err // the stream ended (the test is over)
 				return
 			case m := <-res.Messages:
+				if m.Actor.Attributes["container"] != container {
+					continue
+				}
 				w.mu.Lock()
 				if _, ok := w.at[m.Actor.Attributes["name"]]; !ok {
 					w.at[m.Actor.Attributes["name"]] = time.Unix(0, m.TimeNano)
@@ -87,6 +91,7 @@ func (w *connectWatch) when(network string, wait time.Duration) (time.Time, bool
 func pollReady(t *testing.T, base string, dc *client.Client, self string, w *connectWatch, start time.Time, limit time.Duration,
 	logs *syncBuffer, want ...string) (attachedAt, readyAt time.Duration) {
 	t.Helper()
+	seenMissing := map[string]bool{}
 	for attachedAt == 0 || readyAt == 0 {
 		if time.Since(start) > limit {
 			t.Fatalf("not ready: attached after %v, ready after %v; log:\n%s", attachedAt, readyAt, logs.String())
@@ -96,6 +101,7 @@ func pollReady(t *testing.T, base string, dc *client.Client, self string, w *con
 		for _, n := range want {
 			if _, ok := nets[n]; !ok {
 				missing = append(missing, n)
+				seenMissing[n] = true
 			}
 		}
 		res, err := http.Get(base + "/readyz")
@@ -122,6 +128,12 @@ func pollReady(t *testing.T, base string, dc *client.Client, self string, w *con
 			attachedAt = time.Since(start)
 		}
 		time.Sleep(5 * time.Millisecond)
+	}
+	// The watch itself works: every network attached meanwhile has its event.
+	for n := range seenMissing {
+		if _, ok := w.when(n, 3*time.Second); !ok {
+			t.Fatalf("no connect event for %s", n)
+		}
 	}
 	return attachedAt, readyAt
 }
