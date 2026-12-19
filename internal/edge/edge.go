@@ -515,7 +515,7 @@ func (s *Server) serve(w http.ResponseWriter, r *http.Request, secure bool) {
 		writePage(rec, http.StatusForbidden, "Kein Zugriff", "Deine Adresse ist für diese Route nicht freigegeben.")
 		return
 	}
-	if rt.RateLimit > 0 && !s.limit.allow(rt.ID+"|"+ip, rt.RateLimit) {
+	if rt.RateLimit > 0 && !staticAsset(r) && !s.limit.allow(rt.ID+"|"+ip, rt.RateLimit) {
 		note = "rate_limited"
 		rec.Header().Set("Retry-After", "60")
 		writePage(rec, http.StatusTooManyRequests, "Zu viele Anfragen", "Bitte warte einen Moment.")

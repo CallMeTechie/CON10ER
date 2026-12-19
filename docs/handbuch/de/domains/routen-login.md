@@ -30,4 +30,6 @@ Ohne Sitzung leitet Edge zur Anmeldung von CON10ER weiter (lokal, OIDC, mit 2FA)
 
 ## IP-Freigabe und Rate-Limit {#weitere}
 
-Im selben Dialog stellst du die IP-Freigabe (Adressen oder Netze) und ein eigenes Rate-Limit der Route ein. Leer bleibt der Standard des Eingangs.
+Im selben Dialog stellst du die IP-Freigabe (Adressen oder Netze) und ein eigenes Rate-Limit der Route ein. Leer bleibt der Standard des Eingangs, `-1` schaltet das Limit für die Route ab.
+
+Das Rate-Limit zählt Anfragen pro Route und IP-Adresse. **Statische Dateien zählen nicht:** `GET`- und `HEAD`-Anfragen auf Pfade mit den Endungen `.js`, `.mjs`, `.css`, `.map`, `.woff`, `.woff2`, `.ttf`, `.otf`, `.png`, `.jpg`, `.jpeg`, `.gif`, `.webp`, `.avif`, `.svg`, `.ico` und `.webmanifest` sowie unter `/_app/immutable/`, `/assets/` und `/static/`. Eine Web-App, die beim ersten Aufruf Hunderte Skripte, Schriften und Symbole lädt, läuft so nicht ins Limit. Seiten, API-Aufrufe und alle anderen Methoden (`POST`, `PUT`, `DELETE` …) zählen immer. Wird das Limit überschritten, antwortet Edge mit 429 „Zu viele Anfragen“.

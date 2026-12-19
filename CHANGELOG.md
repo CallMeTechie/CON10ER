@@ -4,6 +4,12 @@ Alle nennenswerten Änderungen an CON10ER stehen in dieser Datei. Das Format fol
 [Keep a Changelog](https://keepachangelog.com/de/1.1.0/), die Versionen folgen
 [Semantic Versioning](https://semver.org/lang/de/).
 
+## [Unreleased]
+
+### Behoben
+
+- **Edge-Rate-Limit zählt keine statischen Dateien mehr:** `GET`- und `HEAD`-Anfragen auf Skripte, Stylesheets, Schriften, Bilder, Symbole und Manifeste (`.js`, `.css`, `.woff2`, `.png`, `.svg`, `.ico`, `.webmanifest` u. a.) sowie unter `/_app/immutable/`, `/assets/` und `/static/` laufen nicht mehr ins Limit der Route. Bisher bekam eine Web-App hinter Edge beim ersten Aufruf Hunderte 429-Antworten und blieb leer, etwa die Oberfläche einer Fernsupport-Sitzung über das Relay. Seiten, API-Aufrufe und alle anderen Methoden zählen weiter; Handbuch und Fernsupport-Anleitung erklären die Regel und empfehlen für die Relay-Routen kein eigenes Limit.
+
 ## [0.7.0] – 2026-12-19
 
 ### Hinzugefügt

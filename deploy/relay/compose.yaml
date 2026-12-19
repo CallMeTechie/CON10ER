@@ -1,6 +1,8 @@
 # CON10ER relay for remote support – stack for con10er-prod (docs/fernsupport.md).
 # CON10ER Edge terminates TLS for support.con10er.com and the session hosts
 # and forwards to this service on port 8080 in the stack network.
+# Set the rate limit of these Edge routes to -1 (no limit): the relay limits
+# registrations, connections and requests per address and session itself.
 services:
   relay:
     image: ghcr.io/callmetechie/con10er-relay:0.7

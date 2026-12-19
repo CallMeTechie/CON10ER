@@ -45,7 +45,7 @@ Edge holt pro Hostname ein Zertifikat bei Let’s Encrypt (ACME HTTP-01) und ern
 
 ## Schutz und Zugriffslog {#schutz}
 
-Pro Route: Weiterleitung auf HTTPS, HSTS (Standard max-age 6 Monate), maximale Upload-Größe, IP-Freigaben, Rate-Limit (Standard 100 Anfragen pro Minute und IP, pro Route änderbar) und der [Routen-Login](hb:domains/routen-login). Edge hat **keine WAF**. Das Zugriffslog speichert Anfragen und TCP-Verbindungen; die Aufbewahrung stellst du ein (Standard 14 Tage).
+Pro Route: Weiterleitung auf HTTPS, HSTS (Standard max-age 6 Monate), maximale Upload-Größe, IP-Freigaben, Rate-Limit (Standard 100 Anfragen pro Minute und IP, pro Route änderbar; statische Dateien zählen nicht, siehe [IP-Freigabe und Rate-Limit](hb:domains/routen-login#weitere)) und der [Routen-Login](hb:domains/routen-login). Edge hat **keine WAF**. Das Zugriffslog speichert Anfragen und TCP-Verbindungen; die Aufbewahrung stellst du ein (Standard 14 Tage).
 
 ## Fehlersuche {#fehlersuche}
 

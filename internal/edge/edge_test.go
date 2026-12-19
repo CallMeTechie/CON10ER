@@ -350,6 +350,23 @@ func TestEdgeRoutingIsolationAndTLS(t *testing.T) {
 	if !limited {
 		t.Fatal("rate limit not applied")
 	}
+	// Static assets do not count and still load while the client is limited;
+	// pages and other methods stay limited.
+	for _, p := range []string{"/_app/immutable/chunks/a.js", "/assets/app.css", "/fonts/x.woff2", "/favicon.ico", "/manifest.webmanifest"} {
+		for range 5 {
+			if code, _, _ := get(t, srv, "http://plain.example.de"+p); code != 200 {
+				t.Fatalf("static %s: %d", p, code)
+			}
+		}
+	}
+	if code, _, _ := get(t, srv, "http://plain.example.de/index.html"); code != http.StatusTooManyRequests {
+		t.Fatalf("html page not limited: %d", code)
+	}
+	req, _ = http.NewRequest(http.MethodPost, "http://plain.example.de/_app/immutable/chunks/a.js", nil)
+	if res, err = srv.Do(req); err != nil || res.StatusCode != http.StatusTooManyRequests {
+		t.Fatalf("post not limited: %v %v", res, err)
+	}
+	_ = res.Body.Close()
 	// The web interface in-process; a missing backend is a 502 with note offline.
 	if code, body, _ := get(t, srv, "http://con10er.example.de/"); code != 200 || body != "CON10ER UI" {
 		t.Fatalf("ui: %d %q", code, body)
