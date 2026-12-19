@@ -4,6 +4,26 @@ Alle nennenswerten Änderungen an CON10ER stehen in dieser Datei. Das Format fol
 [Keep a Changelog](https://keepachangelog.com/de/1.1.0/), die Versionen folgen
 [Semantic Versioning](https://semver.org/lang/de/).
 
+## [Unreleased]
+
+### Hinzugefügt
+
+- **Stack-Gruppen:** Zusammengehörige Stacks – auch nicht verwaltete Compose-Projekte wie „CON10ER selbst“ – lassen sich einer Gruppe zuordnen, z. B. `con10er`, `con10er-relay` und `con10er-shop` als „CON10ER-Plattform“ (in der Stack-Liste über **Gruppe** › **Zu Gruppe hinzufügen…**, mit Vorschlägen vorhandener Gruppen). Die Gruppierung ist nur eine Anzeige: Stacks bleiben getrennte Projekte, Deploys, Dashboard-Zahlen und Lizenzgrenzen ändern sich nicht.
+- Die Stack-Liste gliedert sich nach Gruppen: Kopfzeile mit Name, Anzahl und Gesamtstatus (der schlechteste Zustand zählt, z. B. „1 Fehler“ oder „alle laufen“), zuklappbar (pro Konto gemerkt), Stacks ohne Gruppe unter „Ohne Gruppe“, Filter „Gruppe: …“, Umbenennen und Auflösen über das Menü der Kopfzeile. Eine Gruppe gilt für den Mandanten und kann Stacks mehrerer Hosts enthalten.
+- Container-Liste: **Gruppieren: Gruppe** zeigt Gruppe › Stack › Container (Voreinstellung bleibt „Stack“, die Wahl wird gemerkt). Im Stack steht die Gruppe als Chip, der zur gefilterten Stack-Liste führt.
+- API und Assistent: `GET /stack-groups`, `PUT`/`DELETE /environments/{envId}/compose-projects/{project}/group`, `PATCH`/`DELETE /stack-groups/{groupId}` (lesen mit `stack:read`, ändern mit `stack:write`), Audit-Einträge `stack.group.set`, `stack.group.clear`, `stack.group.rename`, `stack.group.delete`, Werkzeuge `list_stack_groups`, `stack_group_set`, `stack_group_clear`, `stack_group_rename`, `stack_group_delete`. Datenbank-Migration 00073.
+- **Bestehende Routen übernehmen:** Hat ein Stack schon Routen, die nicht über seinen Domains-Tab entstanden sind (Domains › Routen oder Routen-API), zeigt der Tab **Domains** sie als aktuellen Stand (Hostname, Zusatznamen, Ziel, DNS, Zertifikat) mit vorausgefüllter Domain. **Bestehende Route übernehmen** speichert daraus die Domain-Entscheidung, ohne Routen, Zertifikate oder compose.yaml zu ändern; Anwenden baut danach genau dieselben Routen. Eine andere Domain löst eine Warnung aus. Endpunkt `POST /stacks/{stackId}/domains/adopt`, Audit-Eintrag `stack.domain.adopt`, Werkzeug `domains_adopt`.
+- **Handbuch:** neuer Artikel „Stack-Gruppen“; „Einem Projekt eine Domain geben“ um „Bestehende Routen übernehmen“ ergänzt.
+
+### Geändert
+
+- **Stack-Liste unter 1536 px:** Die Revision steht unter „Deployt“ statt in einer eigenen Spalte, lange Domains werden gekürzt (voller Name im Tooltip), Gruppen-Menü und Aktion dürfen umbrechen – die Tabelle passt bei 1440 × 900 ohne seitliches Scrollen.
+
+### Behoben
+
+- **Domain-Spalte der Stack-Liste:** Sie zeigte „Domain zuweisen“, obwohl Routen auf den Stack zeigten, wenn diese nicht über den Domain-Assistenten angelegt waren (z. B. `support.con10er.com` mit Zusatznamen für `con10er-relay`). Die Spalte zeigt jetzt jede Route, deren Ziel das Projekt ist, gleich welcher Herkunft, mit der Zahl weiterer Hostnamen (z. B. „support.con10er.com +5“); „Domain zuweisen“ erscheint nur noch ohne Routen. Auch im Stack fehlt dann der Hinweis „Domain-Vorschlag nicht übernommen“ und das Angebot „Domains einrichten“ nach dem ersten Deploy.
+- Erneutes Anwenden einer Domain setzte Einstellungen einer Route zurück, die der Domain-Assistent nicht verwaltet (HTTPS-Weiterleitung, HSTS, Upload-Grenze, WAF, Login-Art und -Gruppen, Rate-Limit, TLS-Modus von HTTP-Routen, Backend-HTTPS); sie bleiben jetzt erhalten.
+
 ## [0.8.0] – 2026-12-19
 
 ### Hinzugefügt
