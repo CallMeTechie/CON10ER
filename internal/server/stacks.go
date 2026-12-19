@@ -272,9 +272,12 @@ func (h *handlers) ListStacks(ctx context.Context, req api.ListStacksRequestObje
 			doms[d.StackID] = d.Domain
 		}
 	}
+	envRoutes, _ := h.opts.Store.ListProxyRoutes(ctx, req.EnvId)
+	groups := h.stackGroupRefs(ctx, req.EnvId)
 	for _, s := range stacks {
 		sum := h.summary(ctx, s, byProject[s.Name])
-		sum.Domain = nonEmpty(doms[s.ID])
+		setSummaryDomain(&sum, doms[s.ID], projectRoutes(envRoutes, s.Name))
+		sum.Group = groups[s.Name]
 		out = append(out, sum)
 		delete(byProject, s.Name)
 	}
@@ -284,6 +287,9 @@ func (h *handlers) ListStacks(ctx context.Context, req api.ListStacksRequestObje
 		if selfProject(cs) {
 			sum.Self = ptr(true)
 		}
+		setSummaryDomain(&sum, "", projectRoutes(envRoutes, p))
+		sum.DomainAdoptable = nil
+		sum.Group = groups[p]
 		out = append(out, sum)
 	}
 	sort.Slice(out, func(i, j int) bool { return out[i].Name < out[j].Name })
@@ -330,6 +336,18 @@ func (h *handlers) stackDetail(ctx context.Context, s store.Stack) (api.StackDet
 	for _, n := range names {
 		det.ServicesDetail = append(det.ServicesDetail, api.StackService{Name: n, Containers: services[n]})
 	}
+	saved := ""
+	if sd, err := h.opts.Store.GetStackDomain(ctx, s.ID); err == nil {
+		saved = sd.Domain
+	}
+	if rs, err := h.opts.Store.ListProxyRoutes(ctx, s.EnvironmentID); err == nil {
+		var sum api.StackSummary
+		setSummaryDomain(&sum, saved, projectRoutes(rs, s.Name))
+		det.Domain, det.DomainMore, det.DomainAdoptable = sum.Domain, sum.DomainMore, sum.DomainAdoptable
+	} else if saved != "" {
+		det.Domain = ptr(saved)
+	}
+	det.Group = h.stackGroupRefs(ctx, s.EnvironmentID)[s.Name]
 	return det, nil
 }
 
@@ -1056,6 +1074,14 @@ func (h *handlers) DeleteStack(ctx context.Context, req api.DeleteStackRequestOb
 	}
 	if err := h.opts.Store.DeleteStack(ctx, s.ID); err != nil {
 		return nil, err
+	}
+	if down {
+		// The project is gone with its containers: so is its place in a
+		// stack group. Without down it stays as an unmanaged project and
+		// keeps its group.
+		if _, err := h.opts.Store.ClearStackGroup(ctx, e.ID, s.Name); err != nil && !isStoreNotFound(err) {
+			h.log.Warn("stack group of deleted stack", "stack", s.Name, "err", err)
+		}
 	}
 	h.audit(ctx, auditEntry{Action: "stack.delete", ResourceType: "stack", ResourceID: s.ID, ResourceName: s.Name, EnvironmentID: e.ID,
 		Outcome: "success", Details: map[string]any{"down": down, "volumes": deref(req.Params.Volumes)}})

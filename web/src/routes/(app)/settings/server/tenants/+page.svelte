@@ -93,7 +93,7 @@
 
 	{#if failure}<Notice kind="error" title={m.ten_load_failed()}>{failure}</Notice>{/if}
 
-	<div class="grid gap-4 sm:grid-cols-2 xl:grid-cols-4">
+	<div class="grid gap-4 sm:grid-cols-2 @main-xl:grid-cols-4">
 		<div class="card flex flex-col gap-1 px-4 py-3.5">
 			<span class="text-[11px] font-semibold tracking-[.06em] text-ink-muted uppercase">
 				{m.ten_nav()}

@@ -122,7 +122,7 @@
 			{#if loading}<Spinner />{/if}
 		</span>
 	</div>
-	<div class="grid items-start gap-6 xl:grid-cols-[minmax(0,1fr)_320px]">
+	<div class="grid items-start gap-6 @main-xl:grid-cols-[minmax(0,1fr)_320px]">
 		<div class="flex min-w-0 flex-col gap-[22px]">
 			{#if showArticles}
 				{#each groups as g (g.chapter)}

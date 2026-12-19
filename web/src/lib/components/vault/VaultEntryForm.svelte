@@ -1,4 +1,5 @@
 <script lang="ts">
+	import { IGNORE_MANAGERS } from '#lib/autofill.ts';
 	import { goto } from '$app/navigation';
 	import { ArrowLeft, Clock, EyeOff, Info, X } from '@lucide/svelte';
 	import Notice from '#lib/components/Notice.svelte';
@@ -184,7 +185,7 @@
 		<p class="text-sm text-ink-muted">{m.v050_new_subtitle()}</p>
 	</div>
 
-	<div class="grid grid-cols-1 items-start gap-4 xl:grid-cols-[minmax(0,1fr)_340px]">
+	<div class="grid grid-cols-1 items-start gap-4 @main-xl:grid-cols-[minmax(0,1fr)_340px]">
 		<div class="flex flex-col gap-4">
 			{#if failure}<Notice kind="error">{failure}</Notice>{/if}
 			{#if vendor}<Notice kind="info">{m.v080_vault_vendor_hint()}</Notice>{/if}
@@ -200,6 +201,7 @@
 						disabled={locked}
 						required
 						autocomplete="off"
+						{...IGNORE_MANAGERS}
 					/>
 					<span class="vt-hint">{m.v050_form_name_hint()}</span>
 				</div>
@@ -257,6 +259,7 @@
 									bind:value={host}
 									placeholder="ghcr.io"
 									autocomplete="off"
+									{...IGNORE_MANAGERS}
 								/>
 								<span class="vt-hint">{m.v050_form_registry_hint()}</span>
 							</div>
@@ -272,6 +275,7 @@
 									bind:value={username}
 									placeholder={kind === 'git' ? 'git' : ''}
 									autocomplete="off"
+									{...IGNORE_MANAGERS}
 								/>
 								{#if kind === 'git'}<span class="vt-hint">{m.v050_form_user_hint()}</span>{/if}
 							</div>
@@ -316,6 +320,8 @@
 								type={reveal ? 'text' : 'password'}
 								bind:value
 								autocomplete="new-password"
+								name="vault-value"
+								{...IGNORE_MANAGERS}
 								spellcheck="false"
 								placeholder={editing ? m.v050_form_value_keep() : ''}
 							/>
@@ -415,6 +421,7 @@
 							onblur={addTarget}
 							placeholder={m.v050_form_target_placeholder()}
 							autocomplete="off"
+							{...IGNORE_MANAGERS}
 						/>
 					</label>
 				</div>
@@ -445,6 +452,7 @@
 							bind:value={hostLabel}
 							placeholder="env=prod"
 							autocomplete="off"
+							{...IGNORE_MANAGERS}
 						/>
 						<span class="vt-hint">{m.v050_form_registry_scope_hint()}</span>
 					</div>

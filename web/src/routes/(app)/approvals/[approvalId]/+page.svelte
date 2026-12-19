@@ -296,7 +296,7 @@
 
 		<section class="card p-5" aria-labelledby="approval-facts">
 			<h2 id="approval-facts" class="sr-only">{m.approval_facts()}</h2>
-			<dl class="grid gap-x-6 gap-y-3 text-sm sm:grid-cols-2 lg:grid-cols-4">
+			<dl class="grid gap-x-6 gap-y-3 text-sm sm:grid-cols-2 @main-lg:grid-cols-4">
 				<div>
 					<dt class="label-caps">{m.approval_progress_label()}</dt>
 					<dd class="mt-1 flex items-center gap-2" data-testid="approval-progress">

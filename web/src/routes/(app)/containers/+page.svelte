@@ -18,7 +18,8 @@
 		type ContainerAction,
 		type ContainerSummary,
 		type ContainerUsage,
-		type Environment
+		type Environment,
+		type StackGroupRef
 	} from '#lib/api/client.ts';
 	import { useBreadcrumbs } from '#lib/breadcrumbs.svelte.ts';
 	import { composeService, recreateServices, runAction } from '#lib/container-ops.ts';
@@ -51,7 +52,7 @@
 		/** ID of the managed stack the container belongs to. */
 		stackId?: string;
 	}
-	type Group = 'stack' | 'host' | 'none';
+	type Group = 'stack' | 'group' | 'host' | 'none';
 
 	const NO_STACK = '\u0000';
 
@@ -60,6 +61,8 @@
 	let envErrors = $state<Record<string, string>>({});
 	/** envId → stack name → managed stack ID. */
 	let managed = $state<Record<string, Record<string, string>>>({});
+	/** envId → Compose project → stack group (0.8.1). */
+	let stackGroups = $state<Record<string, Record<string, StackGroupRef>>>({});
 	let usage = $state<Record<string, ContainerUsage>>({});
 	let loaded = $state(false);
 	let failure = $state('');
@@ -85,7 +88,7 @@
 	function readGroup(): Group {
 		const v =
 			typeof localStorage === 'undefined' ? null : localStorage.getItem('c10.containers.group');
-		return v === 'host' || v === 'none' ? v : 'stack';
+		return v === 'host' || v === 'none' || v === 'group' ? v : 'stack';
 	}
 	$effect(() => {
 		try {
@@ -110,6 +113,9 @@
 		const nextErrors: Record<string, string> = {};
 		const next: Record<string, ContainerSummary[]> = {};
 		const nextManaged: Record<string, Record<string, string>> = withStacks ? {} : { ...managed };
+		const nextGroups: Record<string, Record<string, StackGroupRef>> = withStacks
+			? {}
+			: { ...stackGroups };
 		await Promise.all(
 			envs.map(async (e) => {
 				try {
@@ -131,8 +137,12 @@
 						nextManaged[e.id] = Object.fromEntries(
 							stacks.filter((s) => s.managed && s.id).map((s) => [s.name, s.id!])
 						);
+						nextGroups[e.id] = Object.fromEntries(
+							stacks.filter((s) => s.group).map((s) => [s.name, s.group!])
+						);
 					} catch {
 						nextManaged[e.id] = managed[e.id] ?? {};
+						nextGroups[e.id] = stackGroups[e.id] ?? {};
 					}
 				}
 			})
@@ -141,6 +151,7 @@
 		byEnv = next;
 		envErrors = nextErrors;
 		managed = nextManaged;
+		stackGroups = nextGroups;
 		loaded = true;
 		// Drop selections of containers that are gone.
 		const keys = new Set(rows.map((r) => r.key));
@@ -234,22 +245,51 @@
 			.sort((a, b) => a.localeCompare(b))
 	);
 
-	const groups = $derived.by(() => {
-		const sorted = [...visible].sort(
-			(a, b) => a.c.name.localeCompare(b.c.name) || a.env.name.localeCompare(b.env.name)
-		);
-		if (group === 'none') return [{ key: '', label: '', rows: sorted }];
+	interface RowGroup {
+		key: string;
+		label: string;
+		rows: Row[];
+		/** Group by stack group: the stacks inside (group → stack → containers). */
+		stacks?: { key: string; label: string; rows: Row[] }[];
+	}
+
+	function byKey(rows: Row[], keyOf: (r: Row) => [string, string]) {
 		const map = new Map<string, { key: string; label: string; rows: Row[] }>();
-		for (const r of sorted) {
-			const key = group === 'host' ? r.env.id : (r.c.stack ?? NO_STACK);
-			const label = group === 'host' ? r.env.name : (r.c.stack ?? m.ctr_list_no_stack());
+		for (const r of rows) {
+			const [key, label] = keyOf(r);
 			let g = map.get(key);
 			if (!g) map.set(key, (g = { key, label, rows: [] }));
 			g.rows.push(r);
 		}
 		return [...map.values()].sort((a, b) =>
-			a.key === NO_STACK ? 1 : b.key === NO_STACK ? -1 : a.label.localeCompare(b.label)
+			a.key.endsWith(NO_STACK) ? 1 : b.key.endsWith(NO_STACK) ? -1 : a.label.localeCompare(b.label)
 		);
+	}
+
+	const stackKey = (r: Row): [string, string] => [
+		r.c.stack ?? NO_STACK,
+		r.c.stack ?? m.ctr_list_no_stack()
+	];
+
+	const groups = $derived.by<RowGroup[]>(() => {
+		const sorted = [...visible].sort(
+			(a, b) => a.c.name.localeCompare(b.c.name) || a.env.name.localeCompare(b.env.name)
+		);
+		if (group === 'none') return [{ key: '', label: '', rows: sorted }];
+		if (group === 'group') {
+			return byKey(sorted, (r) => {
+				const g = r.c.stack ? stackGroups[r.env.id]?.[r.c.stack] : undefined;
+				return g ? [g.id, g.name] : [NO_STACK, m.sg_none()];
+			}).map((g) => ({
+				...g,
+				// Stacks of several hosts can share a name: the host is part of the key.
+				stacks: byKey(g.rows, (r) => {
+					const [k, l] = stackKey(r);
+					return [`${r.env.id}/${k}`, multiHost && r.c.stack ? `${l} · ${r.env.name}` : l];
+				})
+			}));
+		}
+		return byKey(sorted, (r) => (group === 'host' ? [r.env.id, r.env.name] : stackKey(r)));
 	});
 
 	const multiHost = $derived(online.length > 1);
@@ -508,6 +548,7 @@
 		</select>
 		<select class={selectClass} aria-label={m.ctr_list_group_label()} bind:value={group}>
 			<option value="stack">{m.ctr_list_group({ by: m.col_stack() })}</option>
+			<option value="group">{m.ctr_list_group({ by: m.sg_dialog_field() })}</option>
 			<option value="host">{m.ctr_list_group({ by: m.containers_host() })}</option>
 			<option value="none">{m.ctr_list_group({ by: m.ctr_list_group_none() })}</option>
 		</select>
@@ -624,7 +665,35 @@
 				</thead>
 				{#each groups as g (g.key)}
 					<tbody>
-						{#if group !== 'none'}
+						{#if group === 'group'}
+							<tr class="bg-page">
+								<th
+									scope="colgroup"
+									colspan={selectable ? 9 : 8}
+									class="py-2 text-left text-xs font-semibold text-ink"
+								>
+									{g.label}
+									<span class="ml-1 font-normal text-ink-muted tabular-nums">
+										· {g.rows.length}
+									</span>
+								</th>
+							</tr>
+							{#each g.stacks ?? [] as st (st.key)}
+								<tr class="bg-page/60">
+									<th
+										scope="colgroup"
+										colspan={selectable ? 9 : 8}
+										class="py-1.5 pl-8 text-left text-xs font-semibold text-ink-muted"
+									>
+										{st.label}
+										<span class="ml-1 font-normal tabular-nums">· {st.rows.length}</span>
+									</th>
+								</tr>
+								{#each st.rows as r (r.key)}
+									{@render containerRow(r)}
+								{/each}
+							{/each}
+						{:else if group !== 'none'}
 							<tr class="bg-page">
 								<th
 									scope="colgroup"
@@ -636,79 +705,11 @@
 								</th>
 							</tr>
 						{/if}
-						{#each g.rows as r (r.key)}
-							{@const c = r.c}
-							{@const ports = formatPorts(c.ports)}
-							{@const u = c.state === 'running' ? usage[r.key] : undefined}
-							{@const href = `/containers/${encodeURIComponent(r.env.id)}/${encodeURIComponent(c.id)}`}
-							<tr class={selected.has(r.key) ? 'bg-[#f3f7fe]' : ''}>
-								{#if selectable}
-									<td>
-										<input
-											type="checkbox"
-											class="size-4 accent-brand-blue"
-											checked={selected.has(r.key)}
-											aria-label={m.containers_select_one({ name: c.name })}
-											onchange={() => toggle(r.key)}
-										/>
-									</td>
-								{/if}
-								<td class="max-w-80">
-									<div class="flex items-center gap-2">
-										<a
-											{href}
-											class="truncate font-semibold text-ink hover:text-brand-blue hover:underline"
-										>
-											{c.name}
-										</a>
-										{#if c.protected}
-											<span
-												class="inline-flex shrink-0 items-center gap-1 rounded-full bg-select px-2 py-0.5 text-[11px] font-semibold text-brand-blue"
-												title={m.container_protected_hint()}
-											>
-												<Lock class="size-3" aria-hidden="true" />
-												{m.container_protected()}
-											</span>
-										{/if}
-									</div>
-									<div class="truncate font-mono text-xs text-ink-faint" title={c.image}>
-										{c.image}
-									</div>
-								</td>
-								<td>
-									{#if c.stack && r.stackId && session.can('stack:read')}
-										<a
-											href={stackHref(r.stackId)}
-											class="text-ink hover:text-brand-blue hover:underline"
-										>
-											{c.stack}
-										</a>
-									{:else}
-										{c.stack ?? '–'}
-									{/if}
-								</td>
-								<td class="whitespace-nowrap text-ink-muted">{r.env.name}</td>
-								<td title={c.status}>
-									<StatusChip tone={rowTone(c)} label={rowLabel(c)} />
-								</td>
-								<td class="tabular-nums">{u ? pct(u.cpuPercent) : '–'}</td>
-								<td class="tabular-nums">{u ? formatBytes(u.memoryUsedBytes) : '–'}</td>
-								<td class="font-mono text-xs text-ink-muted">
-									{#if ports.length === 0}–{:else}
-										{ports.slice(0, 2).join(', ')}{#if ports.length > 2}
-											<span title={ports.join(', ')}> +{ports.length - 2}</span>{/if}
-									{/if}
-								</td>
-								<td class="text-right">
-									<ContainerActionsMenu
-										envId={r.env.id}
-										container={c}
-										onaction={(a) => single(r, a)}
-										onremove={() => askRemove(r)}
-									/>
-								</td>
-							</tr>
-						{/each}
+						{#if group !== 'group'}
+							{#each g.rows as r (r.key)}
+								{@render containerRow(r)}
+							{/each}
+						{/if}
 					</tbody>
 				{:else}
 					<tbody>
@@ -759,3 +760,71 @@
 		ondone={() => refresh()}
 	/>
 {/if}
+
+{#snippet containerRow(r: Row)}
+	{@const c = r.c}
+	{@const ports = formatPorts(c.ports)}
+	{@const u = c.state === 'running' ? usage[r.key] : undefined}
+	{@const href = `/containers/${encodeURIComponent(r.env.id)}/${encodeURIComponent(c.id)}`}
+	<tr class={selected.has(r.key) ? 'bg-[#f3f7fe]' : ''}>
+		{#if selectable}
+			<td>
+				<input
+					type="checkbox"
+					class="size-4 accent-brand-blue"
+					checked={selected.has(r.key)}
+					aria-label={m.containers_select_one({ name: c.name })}
+					onchange={() => toggle(r.key)}
+				/>
+			</td>
+		{/if}
+		<td class="max-w-80">
+			<div class="flex items-center gap-2">
+				<a {href} class="truncate font-semibold text-ink hover:text-brand-blue hover:underline">
+					{c.name}
+				</a>
+				{#if c.protected}
+					<span
+						class="inline-flex shrink-0 items-center gap-1 rounded-full bg-select px-2 py-0.5 text-[11px] font-semibold text-brand-blue"
+						title={m.container_protected_hint()}
+					>
+						<Lock class="size-3" aria-hidden="true" />
+						{m.container_protected()}
+					</span>
+				{/if}
+			</div>
+			<div class="truncate font-mono text-xs text-ink-faint" title={c.image}>
+				{c.image}
+			</div>
+		</td>
+		<td>
+			{#if c.stack && r.stackId && session.can('stack:read')}
+				<a href={stackHref(r.stackId)} class="text-ink hover:text-brand-blue hover:underline">
+					{c.stack}
+				</a>
+			{:else}
+				{c.stack ?? '–'}
+			{/if}
+		</td>
+		<td class="whitespace-nowrap text-ink-muted">{r.env.name}</td>
+		<td title={c.status}>
+			<StatusChip tone={rowTone(c)} label={rowLabel(c)} />
+		</td>
+		<td class="tabular-nums">{u ? pct(u.cpuPercent) : '–'}</td>
+		<td class="tabular-nums">{u ? formatBytes(u.memoryUsedBytes) : '–'}</td>
+		<td class="font-mono text-xs text-ink-muted">
+			{#if ports.length === 0}–{:else}
+				{ports.slice(0, 2).join(', ')}{#if ports.length > 2}
+					<span title={ports.join(', ')}> +{ports.length - 2}</span>{/if}
+			{/if}
+		</td>
+		<td class="text-right">
+			<ContainerActionsMenu
+				envId={r.env.id}
+				container={c}
+				onaction={(a) => single(r, a)}
+				onremove={() => askRemove(r)}
+			/>
+		</td>
+	</tr>
+{/snippet}

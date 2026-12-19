@@ -89,7 +89,7 @@
 </script>
 
 <div class="flex flex-col gap-5">
-	<div class="flex flex-wrap items-end justify-between gap-4 xl:flex-nowrap">
+	<div class="flex flex-wrap items-end justify-between gap-4 @main-xl:flex-nowrap">
 		<div class="max-w-[780px] min-w-0">
 			<h1 class="font-display text-[28px] leading-tight font-bold">{m.v050_title()}</h1>
 			<p class="mt-1.5 text-sm leading-[1.55] text-ink-muted">
@@ -147,7 +147,7 @@
 	{#if !data}
 		{#if !failure}<div class="card p-6"><Spinner label={m.common_loading()} /></div>{/if}
 	{:else}
-		<div class="grid grid-cols-2 gap-4 xl:grid-cols-4">
+		<div class="grid grid-cols-2 gap-4 @main-xl:grid-cols-4">
 			<div class="card px-[18px] py-4">
 				<div class="vt-section-label">{m.v050_tile_entries()}</div>
 				<div class="mt-1.5 font-display text-2xl font-bold">{data.total}</div>

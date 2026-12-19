@@ -229,7 +229,7 @@
 			</div>
 		</div>
 
-		<div class="grid items-start gap-4 xl:grid-cols-[minmax(0,1fr)_300px]">
+		<div class="grid items-start gap-4 @main-xl:grid-cols-[minmax(0,1fr)_300px]">
 			<div class="flex min-w-0 flex-col gap-4">
 				<section class="card flex flex-col gap-3 px-5 py-[18px]">
 					<h2 class="font-display text-base font-bold">{m.ten_quotas()}</h2>
@@ -377,57 +377,59 @@
 					{#if t.users.length === 0}
 						<p class="px-[18px] py-4 text-sm text-ink-muted">{m.ten_no_users()}</p>
 					{:else}
-						<table class="data-table">
-							<caption class="sr-only">{m.ten_users()}</caption>
-							<thead>
-								<tr>
-									<th scope="col">{m.ten_col_name()}</th>
-									<th scope="col">{m.ten_col_role()}</th>
-									<th scope="col">{m.ten_col_last()}</th>
-									<th scope="col"><span class="sr-only">{m.rel040_user_actions()}</span></th>
-								</tr>
-							</thead>
-							<tbody>
-								{#each t.users as u (u.id)}
+						<div class="overflow-x-auto">
+							<table class="data-table">
+								<caption class="sr-only">{m.ten_users()}</caption>
+								<thead>
 									<tr>
-										<th
-											scope="row"
-											class="border-b border-line-soft text-sm font-normal tracking-normal normal-case"
-										>
-											<span class="flex flex-col">
-												<b class="text-[13px]">{u.displayName || u.username}</b>
-												<span class="text-xs text-ink-muted">
-													{u.kind === 'service' ? m.ten_service_account() : u.username}
-												</span>
-											</span>
-										</th>
-										<td class="text-[13px]">
-											{u.admin ? m.ten_tenant_admin() : roleLabel(u.role)}
-										</td>
-										<td class="text-xs text-ink-muted">
-											{u.lastLoginAt
-												? time(u.lastLoginAt) +
-													(u.authSource === 'external' ? ' · ' + m.ten_sso() : '')
-												: m.ten_never()}
-										</td>
-										<td class="text-right">
-											{#if u.kind !== 'service' && u.id !== session.user?.id}
-												<button
-													type="button"
-													class="text-[13px] font-semibold text-danger-strong hover:underline"
-													onclick={() => {
-														removeUser = { id: u.id, name: u.displayName || u.username };
-														removeOpen = true;
-													}}
-												>
-													{m.rel040_user_remove()}
-												</button>
-											{/if}
-										</td>
+										<th scope="col">{m.ten_col_name()}</th>
+										<th scope="col">{m.ten_col_role()}</th>
+										<th scope="col">{m.ten_col_last()}</th>
+										<th scope="col"><span class="sr-only">{m.rel040_user_actions()}</span></th>
 									</tr>
-								{/each}
-							</tbody>
-						</table>
+								</thead>
+								<tbody>
+									{#each t.users as u (u.id)}
+										<tr>
+											<th
+												scope="row"
+												class="border-b border-line-soft text-sm font-normal tracking-normal normal-case"
+											>
+												<span class="flex flex-col">
+													<b class="text-[13px]">{u.displayName || u.username}</b>
+													<span class="text-xs text-ink-muted">
+														{u.kind === 'service' ? m.ten_service_account() : u.username}
+													</span>
+												</span>
+											</th>
+											<td class="text-[13px]">
+												{u.admin ? m.ten_tenant_admin() : roleLabel(u.role)}
+											</td>
+											<td class="text-xs text-ink-muted">
+												{u.lastLoginAt
+													? time(u.lastLoginAt) +
+														(u.authSource === 'external' ? ' · ' + m.ten_sso() : '')
+													: m.ten_never()}
+											</td>
+											<td class="text-right">
+												{#if u.kind !== 'service' && u.id !== session.user?.id}
+													<button
+														type="button"
+														class="text-[13px] font-semibold text-danger-strong hover:underline"
+														onclick={() => {
+															removeUser = { id: u.id, name: u.displayName || u.username };
+															removeOpen = true;
+														}}
+													>
+														{m.rel040_user_remove()}
+													</button>
+												{/if}
+											</td>
+										</tr>
+									{/each}
+								</tbody>
+							</table>
+						</div>
 					{/if}
 				</section>
 

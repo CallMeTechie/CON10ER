@@ -51,7 +51,7 @@
 {#if !items}
 	{#if !failure}<Spinner label={m.common_loading()} />{/if}
 {:else}
-	<div class="flex flex-col items-start gap-5 lg:flex-row">
+	<div class="flex flex-col items-start gap-5 @main-lg:flex-row">
 		<InboxList {items} current={number ? Number(number) : undefined} />
 		{#if current}
 			<InboxDetail

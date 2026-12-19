@@ -58,74 +58,76 @@
 			{#if !nodes}
 				<div class="p-4"><Spinner label={m.k8s_loading()} /></div>
 			{:else}
-				<table class="k8s-table w-full">
-					<thead>
-						<tr>
-							<th scope="col">{m.k8s_col_name()}</th>
-							<th scope="col">{m.k8s_col_status()}</th>
-							<th scope="col">{m.k8s_col_roles()}</th>
-							<th scope="col">{m.k8s_col_version()}</th>
-							<th scope="col">{m.k8s_col_ip()}</th>
-							<th scope="col">{m.k8s_col_resources()}</th>
-							<th scope="col">{m.k8s_nav_pods()}</th>
-							<th scope="col">{m.k8s_col_age()}</th>
-						</tr>
-					</thead>
-					<tbody>
-						{#each nodes as n (n.name)}
+				<div class="overflow-x-auto">
+					<table class="k8s-table w-full">
+						<thead>
 							<tr>
-								<th scope="row">
-									<button
-										type="button"
-										class="flex flex-col gap-0.5 text-left"
-										onclick={() => {
-											yamlName = n.name;
-											yamlOpen = true;
-										}}
-									>
-										<span class="text-[13px] font-semibold text-brand-blue">{n.name}</span>
-										<span class="text-xs text-ink-muted">{n.osImage}</span>
-									</button>
-								</th>
-								<td>
-									<span class="flex flex-col gap-1">
-										<span
-											class="inline-flex w-fit items-center gap-1.5 rounded-full px-2.5 py-1 text-[11px] font-bold tracking-[.04em] uppercase {n.ready
-												? 'bg-[#E6FAF6] text-[#0F766E]'
-												: 'bg-[#FDECEC] text-[#B91C1C]'}"
-										>
-											<span
-												class="size-1.5 rounded-full {n.ready ? 'bg-[#14B8A6]' : 'bg-[#EF4444]'}"
-												aria-hidden="true"
-											></span>
-											{n.ready ? 'Ready' : 'NotReady'}
-										</span>
-										{#if n.unschedulable}<span class="text-[11px] text-[#92400E]">
-												{m.k8s_cordoned()}
-											</span>{/if}
-										{#each n.conditions as c (c)}<span class="text-[11px] text-[#B91C1C]">
-												{c}
-											</span>{/each}
-									</span>
-								</td>
-								<td><span class="text-xs">{n.roles.join(', ') || '–'}</span></td>
-								<td><span class="font-mono text-xs">{n.version}</span></td>
-								<td><span class="font-mono text-xs">{n.internalIP || '–'}</span></td>
-								<td>
-									<span class="text-xs whitespace-nowrap">
-										{m.k8s_node_resources({ cpu: n.cpu, memory: bytes(n.memoryBytes) })}
-									</span>
-								</td>
-								<td><span class="text-xs tabular-nums">{n.pods}/{n.podCapacity}</span></td>
-								<td>
-									<span class="text-xs whitespace-nowrap text-ink-muted">{age(n.createdAt)}</span>
-								</td>
+								<th scope="col">{m.k8s_col_name()}</th>
+								<th scope="col">{m.k8s_col_status()}</th>
+								<th scope="col">{m.k8s_col_roles()}</th>
+								<th scope="col">{m.k8s_col_version()}</th>
+								<th scope="col">{m.k8s_col_ip()}</th>
+								<th scope="col">{m.k8s_col_resources()}</th>
+								<th scope="col">{m.k8s_nav_pods()}</th>
+								<th scope="col">{m.k8s_col_age()}</th>
 							</tr>
-						{:else}
-							<tr><td colspan="8" class="text-center text-ink-muted">{m.k8s_no_nodes()}</td></tr>
-						{/each}
-					</tbody>
-				</table>
+						</thead>
+						<tbody>
+							{#each nodes as n (n.name)}
+								<tr>
+									<th scope="row">
+										<button
+											type="button"
+											class="flex flex-col gap-0.5 text-left"
+											onclick={() => {
+												yamlName = n.name;
+												yamlOpen = true;
+											}}
+										>
+											<span class="text-[13px] font-semibold text-brand-blue">{n.name}</span>
+											<span class="text-xs text-ink-muted">{n.osImage}</span>
+										</button>
+									</th>
+									<td>
+										<span class="flex flex-col gap-1">
+											<span
+												class="inline-flex w-fit items-center gap-1.5 rounded-full px-2.5 py-1 text-[11px] font-bold tracking-[.04em] uppercase {n.ready
+													? 'bg-[#E6FAF6] text-[#0F766E]'
+													: 'bg-[#FDECEC] text-[#B91C1C]'}"
+											>
+												<span
+													class="size-1.5 rounded-full {n.ready ? 'bg-[#14B8A6]' : 'bg-[#EF4444]'}"
+													aria-hidden="true"
+												></span>
+												{n.ready ? 'Ready' : 'NotReady'}
+											</span>
+											{#if n.unschedulable}<span class="text-[11px] text-[#92400E]">
+													{m.k8s_cordoned()}
+												</span>{/if}
+											{#each n.conditions as c (c)}<span class="text-[11px] text-[#B91C1C]">
+													{c}
+												</span>{/each}
+										</span>
+									</td>
+									<td><span class="text-xs">{n.roles.join(', ') || '–'}</span></td>
+									<td><span class="font-mono text-xs">{n.version}</span></td>
+									<td><span class="font-mono text-xs">{n.internalIP || '–'}</span></td>
+									<td>
+										<span class="text-xs whitespace-nowrap">
+											{m.k8s_node_resources({ cpu: n.cpu, memory: bytes(n.memoryBytes) })}
+										</span>
+									</td>
+									<td><span class="text-xs tabular-nums">{n.pods}/{n.podCapacity}</span></td>
+									<td>
+										<span class="text-xs whitespace-nowrap text-ink-muted">{age(n.createdAt)}</span>
+									</td>
+								</tr>
+							{:else}
+								<tr><td colspan="8" class="text-center text-ink-muted">{m.k8s_no_nodes()}</td></tr>
+							{/each}
+						</tbody>
+					</table>
+				</div>
 			{/if}
 		</section>
 	{/if}

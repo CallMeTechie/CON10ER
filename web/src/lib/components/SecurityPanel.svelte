@@ -224,7 +224,7 @@
 				{:else if !enabled}
 					<div class="mt-4"><Notice kind="info">{m.security_recommend()}</Notice></div>
 				{/if}
-				<dl class="mt-4 grid gap-x-6 gap-y-3 text-sm sm:grid-cols-2 lg:grid-cols-4">
+				<dl class="mt-4 grid gap-x-6 gap-y-3 text-sm sm:grid-cols-2 @main-lg:grid-cols-4">
 					<div>
 						<dt class="label-caps">{m.security_second_factor()}</dt>
 						<dd class="mt-1">
@@ -260,7 +260,7 @@
 			{/if}
 		</section>
 
-		<div class="grid gap-6 xl:grid-cols-2">
+		<div class="grid gap-6 @main-xl:grid-cols-2">
 			<!-- TOTP -->
 			<section class="card flex flex-col p-6" aria-labelledby="sec-totp">
 				<div class="flex items-start gap-3">

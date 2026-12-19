@@ -1,4 +1,5 @@
 <script lang="ts">
+	import { IGNORE_MANAGERS, secretField } from '#lib/autofill.ts';
 	import GcBadge from './GcBadge.svelte';
 	import { api, call, errorMessage } from '#lib/api/client.ts';
 	import { handbookHref } from '#lib/handbook.ts';
@@ -97,17 +98,17 @@
 						bind:value={url}
 						placeholder="https://gc.example.de"
 						autocomplete="off"
+						{...IGNORE_MANAGERS}
 						spellcheck="false"
 					/>
 				</label>
 				<label class="flex min-w-0 flex-col gap-1.5">
 					<span class="text-xs font-semibold text-ink-muted">{m.gc_token()}</span>
 					<input
-						type="password"
 						class="input h-10 font-mono text-[13px]"
 						bind:value={token}
 						placeholder="gc_…"
-						autocomplete="off"
+						{...secretField('gatecontrol-token')}
 					/>
 				</label>
 			</div>

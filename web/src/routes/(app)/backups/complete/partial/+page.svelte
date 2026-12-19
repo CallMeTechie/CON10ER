@@ -157,7 +157,7 @@
 	{#if !sel}
 		{#if !failure}<Spinner label={m.common_loading()} />{/if}
 	{:else}
-		<div class="grid gap-4 xl:grid-cols-[minmax(0,1.98fr)_minmax(0,1fr)]">
+		<div class="grid gap-4 @main-xl:grid-cols-[minmax(0,1.98fr)_minmax(0,1fr)]">
 			<section class="card overflow-hidden" aria-label={m.fb_selection()}>
 				<div class="flex flex-wrap items-center gap-2 border-b border-line px-4 py-3">
 					<label class="relative min-w-[200px] flex-1">

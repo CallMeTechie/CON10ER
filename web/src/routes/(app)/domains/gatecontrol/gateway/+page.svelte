@@ -330,7 +330,7 @@
 			<a href="/domains/gatecontrol" class="btn btn-primary">{m.gc_connect()}</a>
 		</div>
 	{:else if conn}
-		<div class="grid items-start gap-4 lg:grid-cols-[minmax(0,1fr)_330px]">
+		<div class="grid items-start gap-4 @main-lg:grid-cols-[minmax(0,1fr)_330px]">
 			<section class="card flex min-w-0 flex-col" aria-labelledby="wiz-title">
 				<div class="flex flex-col gap-1 px-6 pt-5">
 					<span class="text-xs font-semibold tracking-[.04em] text-ink-muted">

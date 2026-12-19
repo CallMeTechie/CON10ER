@@ -19,12 +19,7 @@
 	import AssistantChangeToast from './AssistantChangeToast.svelte';
 	import { api, call } from '#lib/api/client.ts';
 	import type { Conversation } from '#lib/approvals.svelte.ts';
-	import {
-		assistantDock,
-		DOCK_MAX,
-		DOCK_MIN,
-		DOCK_OVERLAY_BELOW
-	} from '#lib/assistantdock.svelte.ts';
+	import { assistantDock, DOCK_MAX, DOCK_MIN } from '#lib/assistantdock.svelte.ts';
 	import { dockChat } from '#lib/assistantdockchat.svelte.ts';
 	import { helpPanel } from '#lib/helppanel.svelte.ts';
 	import { helpForPath } from '#lib/help.ts';
@@ -126,12 +121,11 @@
 		e.preventDefault();
 	}
 
-	// Escape closes the dock while it lies over the page (narrow windows).
+	// Escape closes the dock while it lies over the page (too little room next to it).
 	$effect(() => {
 		if (!visible) return;
 		const onKey = (e: KeyboardEvent) => {
-			if (e.key !== 'Escape' || e.defaultPrevented || window.innerWidth >= DOCK_OVERLAY_BELOW)
-				return;
+			if (e.key !== 'Escape' || e.defaultPrevented || !assistantDock.overlay) return;
 			if (document.querySelector('dialog:modal')) return;
 			assistantDock.close();
 		};
@@ -179,10 +173,11 @@
 		id="assistant-dock"
 		aria-label={m.dock_label()}
 		data-testid="assistant-dock"
+		data-overlay={assistantDock.overlay}
 	>
 		<!-- svelte-ignore a11y_no_noninteractive_element_interactions, a11y_no_noninteractive_tabindex -->
 		<div
-			class="absolute top-1/2 -left-[5px] z-10 hidden h-11 w-[9px] -translate-y-1/2 cursor-col-resize flex-col items-center justify-center gap-[3px] rounded-[5px] border border-[#c9d4e8] bg-white focus-visible:outline-2 focus-visible:outline-brand-blue xl:flex"
+			class="absolute top-1/2 -left-[5px] z-10 hidden h-11 w-[9px] -translate-y-1/2 cursor-col-resize flex-col items-center justify-center gap-[3px] rounded-[5px] border border-[#c9d4e8] bg-white focus-visible:outline-2 focus-visible:outline-brand-blue md:flex"
 			role="separator"
 			aria-orientation="vertical"
 			aria-label={m.dock_resize()}

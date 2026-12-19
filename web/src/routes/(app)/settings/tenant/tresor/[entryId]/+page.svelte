@@ -267,7 +267,9 @@
 			</div>
 		{/if}
 
-		<div class="grid grid-cols-1 items-start gap-4 xl:grid-cols-[minmax(0,1fr)_360px]">
+		<!-- Side by side only with room for the usage log next to the settings column:
+		     from a page area of 1224 px (a 1536 px window, or 2000 px next to the dock). -->
+		<div class="grid grid-cols-1 items-start gap-4 @main-2xl:grid-cols-[minmax(0,1fr)_360px]">
 			<div class="flex flex-col gap-4">
 				<section class="card flex flex-col gap-4 p-5">
 					<h2 class="font-display text-base font-bold">{m.v050_facts()}</h2>
@@ -393,14 +395,14 @@
 						{/if}
 					</div>
 					<div class="overflow-x-auto">
-						<table class="vt-table min-w-[640px]">
+						<table class="vt-table min-w-[560px]">
 							<caption class="sr-only">{m.v050_usage_title()}</caption>
 							<thead>
 								<tr>
 									<th scope="col">{m.v050_usage_when()}</th>
 									<th scope="col">{m.v050_usage_who()}</th>
 									<th scope="col">{m.v050_usage_what()}</th>
-									<th scope="col">{m.v050_usage_result()}</th>
+									<th scope="col" class="min-w-36">{m.v050_usage_result()}</th>
 								</tr>
 							</thead>
 							<tbody>
@@ -410,13 +412,15 @@
 										<td class="whitespace-nowrap text-[#6b7488]" title={formatDateTime(u.at)}>
 											{when(u.at)}
 										</td>
-										<td class="whitespace-nowrap">
+										<td>
 											<span class="flex items-center gap-2">
-												<span class="vt-kt size-[26px] rounded-full {actorTone[u.actorKind]}">
+												<span
+													class="vt-kt size-[26px] shrink-0 rounded-full {actorTone[u.actorKind]}"
+												>
 													<Icon class="size-3.5" aria-hidden="true" />
 												</span>
 												<span class="flex flex-col">
-													<b class="text-[13px]">{u.actorName}</b>
+													<b class="text-[13px] whitespace-nowrap">{u.actorName}</b>
 													{#if u.actorDetail}<span class="text-xs text-[#6b7488]">
 															{u.actorDetail}
 														</span>{/if}

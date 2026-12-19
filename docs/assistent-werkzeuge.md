@@ -105,6 +105,7 @@ also genau die der API.
 | `createConversation` | `POST /assistant/conversations` | – | ausgeschlossen | – | Chat-Verläufe: der Chat ist der Assistent |
 | `setAssistantEnabled` | `PUT /assistant/enabled` | – | ausgeschlossen | – | Der Not-Aus gehört den Menschen |
 | `listAssistantModels` | `POST /assistant/models` | – | ausgeschlossen | – | Modellauswahl des Chats gehört zu den Einstellungen: nur Menschen |
+| `listAssistantTenantModels` | `POST /assistant/provider/models` | – | ausgeschlossen | – | Modellauswahl des eigenen Anbieters gehört zu den Einstellungen: nur Menschen |
 | `testAssistantTenantProvider` | `POST /assistant/provider/test` | – | ausgeschlossen | – | Verbindungstest des eigenen Anbieters: nur Menschen |
 | `getAssistantTenantProvider` | `GET /assistant/provider` | – | ausgeschlossen | – | Anbieter-Zugang des Mandanten: nur Menschen |
 | `updateAssistantTenantProvider` | `PUT /assistant/provider` | – | ausgeschlossen | – | Eigener Anbieter-Schlüssel des Mandanten: nur Menschen |
@@ -249,6 +250,7 @@ also genau die der API.
 
 | Operation | Methode und Pfad | Werkzeug | Stufe | Risiko | Hinweis |
 |---|---|---|---|---|---|
+| `adoptStackDomainRoutes` | `POST /stacks/{stackId}/domains/adopt` | `domains_adopt` | Freigabe | niedrig | Bestehende Routen als Domain übernehmen |
 | `setStackDomainDNSRecords` | `POST /stacks/{stackId}/domains/dns-records` | `domains_dns` | Freigabe | niedrig | DNS-Einträge einer Domain beim Anbieter setzen |
 | `proposeStackDomains` | `POST /stacks/{stackId}/domains/proposal` | `domains_propose` | lesen (automatisch) | – | Domain-Vorschlag für einen Stack |
 | `removeStackDomains` | `DELETE /stacks/{stackId}/domains` | `domains_remove` | Freigabe (kritisch) | hoch | Domain eines Stacks entfernen |
@@ -593,8 +595,13 @@ also genau die der API.
 
 | Operation | Methode und Pfad | Werkzeug | Stufe | Risiko | Hinweis |
 |---|---|---|---|---|---|
+| `clearStackGroup` | `DELETE /environments/{envId}/compose-projects/{project}/group` | `stack_group_clear` | Freigabe | niedrig | Stack aus seiner Gruppe nehmen |
+| `setStackGroup` | `PUT /environments/{envId}/compose-projects/{project}/group` | `stack_group_set` | Freigabe | niedrig | Stack einer Gruppe zuordnen |
 | `listStacks` | `GET /environments/{envId}/stacks` | `list_stacks` | lesen (automatisch) | – | Stacks auflisten |
 | `createStack` | `POST /environments/{envId}/stacks` | `stack_create` | Freigabe | niedrig | Stack anlegen |
+| `deleteStackGroup` | `DELETE /stack-groups/{groupId}` | `stack_group_delete` | Freigabe | niedrig | Stack-Gruppe auflösen |
+| `renameStackGroup` | `PATCH /stack-groups/{groupId}` | `stack_group_rename` | Freigabe | niedrig | Stack-Gruppe umbenennen |
+| `listStackGroups` | `GET /stack-groups` | `list_stack_groups` | lesen (automatisch) | – | Stack-Gruppen |
 | `stackAction` | `POST /stacks/{stackId}/actions/{action}` | `stack_action` | Freigabe | mittel | Compose-Befehl |
 | `deployStack` | `POST /stacks/{stackId}/deploy` | `stack_deploy` | Freigabe | mittel | Stack deployen |
 | `saveStackDraft` | `PUT /stacks/{stackId}/draft` | `stack_update_draft` | Freigabe | mittel | Compose-Entwurf ändern |
@@ -786,4 +793,4 @@ also genau die der API.
 
 ## Summe
 
-553 Operationen: 333 mit Werkzeug, 220 ausgeschlossen. 362 Werkzeuge.
+560 Operationen: 339 mit Werkzeug, 221 ausgeschlossen. 368 Werkzeuge.

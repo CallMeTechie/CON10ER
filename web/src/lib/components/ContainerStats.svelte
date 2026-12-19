@@ -126,7 +126,7 @@
 			</span>
 			<span>{m.stats_window({ seconds: MAX_SAMPLES })}</span>
 		</div>
-		<div class="grid gap-4 sm:grid-cols-2 xl:grid-cols-3">
+		<div class="grid gap-4 sm:grid-cols-2 @main-xl:grid-cols-3">
 			{#each cards as c (c.id)}
 				<article class="card flex flex-col gap-3 p-5" aria-labelledby="stats-{c.id}">
 					<div class="flex items-start justify-between gap-3">

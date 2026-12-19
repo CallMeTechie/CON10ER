@@ -1,4 +1,5 @@
 <script lang="ts">
+	import { secretField } from '#lib/autofill.ts';
 	import { ExternalLink } from '@lucide/svelte';
 	import GcBadge from './GcBadge.svelte';
 	import Modal from '#lib/components/Modal.svelte';
@@ -121,11 +122,10 @@
 				{#if replacing}
 					<input
 						id="{uid}-token"
-						type="password"
 						class="input h-10 min-w-0 flex-1 font-mono text-[13px]"
 						placeholder="gc_…"
-						autocomplete="off"
 						bind:value={token}
+						{...secretField('gatecontrol-token')}
 					/>
 					<button
 						type="button"
@@ -138,10 +138,10 @@
 				{:else}
 					<input
 						id="{uid}-token"
-						type="password"
 						class="input h-10 min-w-0 flex-1"
 						value="gc_••••••••••••••••••"
 						readonly
+						{...secretField('gatecontrol-token-stored')}
 					/>
 					{#if canManage}
 						<button type="button" class="btn btn-neutral h-10" onclick={() => (replacing = true)}>
@@ -164,7 +164,7 @@
 		</div>
 	</div>
 	<dl
-		class="grid grid-cols-[130px_minmax(0,1fr)] gap-x-3 gap-y-2 rounded-[10px] border border-line-soft bg-brand-light px-3.5 py-3 text-[13px] lg:grid-cols-[130px_minmax(0,1fr)_130px_minmax(0,1fr)]"
+		class="grid grid-cols-[130px_minmax(0,1fr)] gap-x-3 gap-y-2 rounded-[10px] border border-line-soft bg-brand-light px-3.5 py-3 text-[13px] @main-lg:grid-cols-[130px_minmax(0,1fr)_130px_minmax(0,1fr)]"
 	>
 		<dt class="text-ink-muted">{m.gc_public_ip()}</dt>
 		<dd class="font-mono text-xs">

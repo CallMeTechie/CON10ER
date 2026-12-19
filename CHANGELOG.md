@@ -19,6 +19,29 @@ Alle nennenswerten Änderungen an CON10ER stehen in dieser Datei. Das Format fol
 - **API:** Endpunkte unter `/scan-modules` (Status, Angebot, Scans, Befunde, SBOM, Export, Buchung, Betreiber, Abrechnung), Job-Typ `module_scan`.
 - **Handbuch:** neue Artikel Scanner-Module, Secret-Scan, Konfigurations-Prüfung, Host-Check und SBOM & Lizenzen; Richtlinien, Ausnahmen und Scanner-Wahl ergänzt.
 
+## [0.8.1] – 2026-12-19
+
+### Hinzugefügt
+
+- **Stack-Gruppen:** Zusammengehörige Stacks – auch nicht verwaltete Compose-Projekte wie „CON10ER selbst“ – lassen sich einer Gruppe zuordnen, z. B. `con10er`, `con10er-relay` und `con10er-shop` als „CON10ER-Plattform“ (in der Stack-Liste über **Gruppe** › **Zu Gruppe hinzufügen…**, mit Vorschlägen vorhandener Gruppen). Die Gruppierung ist nur eine Anzeige: Stacks bleiben getrennte Projekte, Deploys, Dashboard-Zahlen und Lizenzgrenzen ändern sich nicht.
+- Die Stack-Liste gliedert sich nach Gruppen: Kopfzeile mit Name, Anzahl und Gesamtstatus (der schlechteste Zustand zählt, z. B. „1 Fehler“ oder „alle laufen“), zuklappbar (pro Konto gemerkt), Stacks ohne Gruppe unter „Ohne Gruppe“, Filter „Gruppe: …“, Umbenennen und Auflösen über das Menü der Kopfzeile. Eine Gruppe gilt für den Mandanten und kann Stacks mehrerer Hosts enthalten.
+- Container-Liste: **Gruppieren: Gruppe** zeigt Gruppe › Stack › Container (Voreinstellung bleibt „Stack“, die Wahl wird gemerkt). Im Stack steht die Gruppe als Chip, der zur gefilterten Stack-Liste führt.
+- API und Assistent: `GET /stack-groups`, `PUT`/`DELETE /environments/{envId}/compose-projects/{project}/group`, `PATCH`/`DELETE /stack-groups/{groupId}` (lesen mit `stack:read`, ändern mit `stack:write`), Audit-Einträge `stack.group.set`, `stack.group.clear`, `stack.group.rename`, `stack.group.delete`, Werkzeuge `list_stack_groups`, `stack_group_set`, `stack_group_clear`, `stack_group_rename`, `stack_group_delete`. Datenbank-Migration 00073.
+- **Bestehende Routen übernehmen:** Hat ein Stack schon Routen, die nicht über seinen Domains-Tab entstanden sind (Domains › Routen oder Routen-API), zeigt der Tab **Domains** sie als aktuellen Stand (Hostname, Zusatznamen, Ziel, DNS, Zertifikat) mit vorausgefüllter Domain. **Bestehende Route übernehmen** speichert daraus die Domain-Entscheidung, ohne Routen, Zertifikate oder compose.yaml zu ändern; Anwenden baut danach genau dieselben Routen. Eine andere Domain löst eine Warnung aus. Endpunkt `POST /stacks/{stackId}/domains/adopt`, Audit-Eintrag `stack.domain.adopt`, Werkzeug `domains_adopt`.
+- **Handbuch:** neuer Artikel „Stack-Gruppen“; „Einem Projekt eine Domain geben“ um „Bestehende Routen übernehmen“ ergänzt.
+
+### Geändert
+
+- **Stack-Liste unter 1536 px:** Die Revision steht unter „Deployt“ statt in einer eigenen Spalte, lange Domains werden gekürzt (voller Name im Tooltip), Gruppen-Menü und Aktion dürfen umbrechen – die Tabelle passt bei 1440 × 900 ohne seitliches Scrollen.
+
+### Behoben
+
+- **Domain-Spalte der Stack-Liste:** Sie zeigte „Domain zuweisen“, obwohl Routen auf den Stack zeigten, wenn diese nicht über den Domain-Assistenten angelegt waren (z. B. `support.con10er.com` mit Zusatznamen für `con10er-relay`). Die Spalte zeigt jetzt jede Route, deren Ziel das Projekt ist, gleich welcher Herkunft, mit der Zahl weiterer Hostnamen (z. B. „support.con10er.com +5“); „Domain zuweisen“ erscheint nur noch ohne Routen. Auch im Stack fehlt dann der Hinweis „Domain-Vorschlag nicht übernommen“ und das Angebot „Domains einrichten“ nach dem ersten Deploy.
+- Erneutes Anwenden einer Domain setzte Einstellungen einer Route zurück, die der Domain-Assistent nicht verwaltet (HTTPS-Weiterleitung, HSTS, Upload-Grenze, WAF, Login-Art und -Gruppen, Rate-Limit, TLS-Modus von HTTP-Routen, Backend-HTTPS); sie bleiben jetzt erhalten.
+- **Seiten neben der Assistenten-Leiste:** Mit offener Leiste werden Karten und Tabellen nicht mehr gequetscht oder abgeschnitten. Die Seiten richten ihre Spalten nach der Breite des Inhaltsbereichs statt nach der Fensterbreite (Container-Abfragen) und verhalten sich neben der Leiste wie in einem schmaleren Fenster; die Einstellungs-Navigation wird dann zur Auswahl über der Seite. Die Leiste schiebt die Seite nur, solange ihr 760 px bleiben – sonst wird sie bis 360 px schmaler oder legt sich über die Seite; die gewählte Breite bleibt gemerkt. Breite Tabellen scrollen seitlich mit einem Schatten am Rand, abgeschnittene Texte zeigen den vollen Text als Tooltip. Im Chat erscheinen Markdown-Tabellen, Aufgabenlisten, Überschriften und Codeblöcke formatiert statt als Rohtext (Tabellen scrollen in der Antwort, HTML bleibt Text).
+- **KI-Assistent › Verbindung des Mandanten:** Der eigene Modellanbieter wird jetzt wie die KI-Anbindung des Servers eingerichtet – erst den Anbieter wählen (Basis-URL vorgegeben, bei „Eigener oder kompatibler Anbieter“ frei), dann den API-Schlüssel, dann das Modell aus der Liste des Anbieters („Modelle laden“/„Neu laden“, „Anderes Modell eintragen …“ für freie Eingabe). Beide Seiten nutzen dasselbe Formular. Die Liste fragt der neue Endpunkt `POST /assistant/provider/models` (`assistant:manage`) nur mit dem eingegebenen oder gespeicherten Schlüssel des Mandanten ab, nie mit dem Zugang des Betreibers.
+- **Kein Ausfüllen durch den Browser in Einstellungen:** Chrome und Edge setzten den Anmeldenamen in „Modell“ und das gespeicherte Passwort in „API-Schlüssel“ ein. Schlüssel, Tokens und Passwörter von Diensten (KI-Anbindung, SMTP, Backup-Ziele, Passphrase der Komplettsicherung, DNS, GateControl, Kubernetes, Identitätsanbieter, Benachrichtigungen, Tresor) sind jetzt als neue Passwörter mit eigenem Namen markiert, die Felder daneben mit `autocomplete="off"`, und tragen die Ignorier-Markierungen der gängigen Passwort-Manager.
+
 ## [0.8.0] – 2026-12-19
 
 ### Hinzugefügt
@@ -533,7 +556,8 @@ Konfiguration, API und Datenbankschema noch inkompatibel ändern; Hinweise dazu 
 
 - Siehe [Threat-Model](docs/threat-model.md) für Vertrauensgrenzen, Gegenmaßnahmen und bekannte Grenzen.
 
-[Unreleased]: https://github.com/CallMeTechie/CON10ER/compare/v0.8.0...HEAD
+[Unreleased]: https://github.com/CallMeTechie/CON10ER/compare/v0.8.1...HEAD
+[0.8.1]: https://github.com/CallMeTechie/CON10ER/compare/v0.8.0...v0.8.1
 [0.8.0]: https://github.com/CallMeTechie/CON10ER/compare/v0.7.2...v0.8.0
 [0.7.2]: https://github.com/CallMeTechie/CON10ER/compare/v0.7.1...v0.7.2
 [0.7.1]: https://github.com/CallMeTechie/CON10ER/compare/v0.7.0...v0.7.1

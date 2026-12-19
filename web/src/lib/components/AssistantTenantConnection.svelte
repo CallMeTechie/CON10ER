@@ -1,6 +1,6 @@
 <script lang="ts">
 	import { Check, PlugZap, Save, Sparkles } from '@lucide/svelte';
-	import Field from './Field.svelte';
+	import AiProviderForm from './AiProviderForm.svelte';
 	import Notice from './Notice.svelte';
 	import Spinner from './Spinner.svelte';
 	import { api, call, errorMessage } from '#lib/api/client.ts';
@@ -14,7 +14,9 @@
 	/**
 	 * Einstellungen › Mandant › KI-Assistent › Verbindung (0.8.0): whether the built-in chat is
 	 * set up for the tenant and an optional own provider. An own key has precedence; where the
-	 * assistant's connection comes from otherwise is not the tenant's concern.
+	 * assistant's connection comes from otherwise is not the tenant's concern. 0.8.1: the same
+	 * form as the operator's (provider → key → model from the provider's list), listed with the
+	 * tenant's own key only.
 	 */
 	let data = $state<Provider | undefined>();
 	let failure = $state('');
@@ -163,37 +165,19 @@
 			</h3>
 			<p class="mt-1 text-[13px] text-ink-muted">{m.aitenant_own_text()}</p>
 		</div>
-		<div class="grid gap-4 md:grid-cols-3">
-			<Field
-				label={m.aitenant_url()}
-				bind:value={providerUrl}
-				placeholder="https://…"
-				hint={m.aitenant_url_hint()}
-				disabled={!canManage}
-			/>
-			<Field
-				label={m.aitenant_model()}
-				bind:value={model}
-				placeholder={m.aitenant_model_placeholder()}
-				hint={m.aitenant_model_hint()}
-				disabled={!canManage}
-			/>
-			<Field
-				label={m.ai_provider_key()}
-				type="password"
-				autocomplete="off"
-				bind:value={apiKey}
-				placeholder={data.own.apiKeySet ? m.ai_provider_key_set() : m.aitenant_key_missing()}
-				hint={m.aitenant_key_hint()}
-				disabled={!canManage}
-			/>
-		</div>
-		{#if data.own.apiKeySet && canManage}
-			<label class="flex items-center gap-2 text-sm">
-				<input type="checkbox" class="size-4 accent-brand-blue" bind:checked={clearKey} />
-				{m.ai_provider_key_clear()}
-			</label>
-		{/if}
+		<AiProviderForm
+			idPrefix="aitenant"
+			bind:providerUrl
+			bind:model
+			bind:apiKey
+			bind:clearKey
+			apiKeySet={data.own.apiKeySet}
+			keyPlaceholder={data.own.apiKeySet ? m.ai_provider_key_set() : m.aitenant_key_missing()}
+			keyHint={m.aitenant_key_hint()}
+			modelHint={m.aiform_model_hint_tenant()}
+			disabled={!canManage}
+			listModels={(body) => call(api.POST('/assistant/provider/models', { body }))}
+		/>
 		{#if canManage}
 			<div class="flex flex-wrap items-center gap-2.5">
 				<button type="submit" class="btn btn-primary btn-sm" disabled={busy || !dirty}>

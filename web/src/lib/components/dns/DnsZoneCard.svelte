@@ -1,4 +1,5 @@
 <script lang="ts">
+	import { secretField } from '#lib/autofill.ts';
 	import { itext } from '#lib/ingress.svelte.ts';
 	import { Trash2, TriangleAlert, X } from '@lucide/svelte';
 	import ConfirmDialog from '#lib/components/ConfirmDialog.svelte';
@@ -298,12 +299,11 @@
 				<div class="flex gap-2">
 					<input
 						id="token-{zone.id}"
-						type="password"
 						class="input h-[42px]"
-						autocomplete="off"
 						placeholder={zone.hasToken ? '••••••••••••••••••••••••••••' : m.dns_token_placeholder()}
 						bind:value={token}
 						disabled={!canManage}
+						{...secretField('dns-api-token')}
 					/>
 					<button
 						type="button"
@@ -351,37 +351,39 @@
 					</button>
 				</span>
 			</div>
-			<table class="w-full text-[13px]">
-				<tbody>
-					{#if !wildcardCheck}
-						<tr><td class="px-3.5 py-3 text-ink-muted">{m.dns_wildcard_unchecked()}</td></tr>
-					{:else}
-						{#each wildcardCheck.rows as r (r.name + r.type)}
-							{@const ok = r.cells[r.cells.length - 1]?.state === 'ok'}
-							{@const found = r.cells.find((c) => c.values?.length)?.values ?? []}
-							<tr class="border-b border-line-soft last:border-0">
-								<td class="px-3.5 py-2.5 font-mono text-xs">{r.name}</td>
-								<td class="px-3.5 py-2.5 text-xs font-semibold">{r.type}</td>
-								<td class="px-3.5 py-2.5 font-mono text-xs">
-									{(ok ? r.values : found).join(', ') || m.dns_not_set()}
-								</td>
-								<td class="px-3.5 py-2.5 text-right text-xs font-semibold">
-									<span
-										class="inline-flex items-center gap-1.5 {ok
-											? 'text-success-ink'
-											: 'text-warning-ink'}"
-									>
+			<div class="overflow-x-auto">
+				<table class="w-full text-[13px]">
+					<tbody>
+						{#if !wildcardCheck}
+							<tr><td class="px-3.5 py-3 text-ink-muted">{m.dns_wildcard_unchecked()}</td></tr>
+						{:else}
+							{#each wildcardCheck.rows as r (r.name + r.type)}
+								{@const ok = r.cells[r.cells.length - 1]?.state === 'ok'}
+								{@const found = r.cells.find((c) => c.values?.length)?.values ?? []}
+								<tr class="border-b border-line-soft last:border-0">
+									<td class="px-3.5 py-2.5 font-mono text-xs">{r.name}</td>
+									<td class="px-3.5 py-2.5 text-xs font-semibold">{r.type}</td>
+									<td class="px-3.5 py-2.5 font-mono text-xs">
+										{(ok ? r.values : found).join(', ') || m.dns_not_set()}
+									</td>
+									<td class="px-3.5 py-2.5 text-right text-xs font-semibold">
 										<span
-											class="size-[7px] rounded-full {ok ? 'bg-dot-ok' : 'bg-status-warning'}"
-											aria-hidden="true"
-										></span>{ok ? m.dns_ok() : m.dns_missing()}
-									</span>
-								</td>
-							</tr>
-						{/each}
-					{/if}
-				</tbody>
-			</table>
+											class="inline-flex items-center gap-1.5 {ok
+												? 'text-success-ink'
+												: 'text-warning-ink'}"
+										>
+											<span
+												class="size-[7px] rounded-full {ok ? 'bg-dot-ok' : 'bg-status-warning'}"
+												aria-hidden="true"
+											></span>{ok ? m.dns_ok() : m.dns_missing()}
+										</span>
+									</td>
+								</tr>
+							{/each}
+						{/if}
+					</tbody>
+				</table>
+			</div>
 		</div>
 
 		<div
@@ -473,49 +475,51 @@
 				</span>
 			</div>
 			<div class="overflow-hidden rounded-[10px] border border-line">
-				<table class="w-full text-[13px]">
-					<thead>
-						<tr class="bg-brand-light text-left text-xs font-semibold text-ink-muted">
-							<th class="border-b border-line px-3.5 py-2.5">{m.dns_col_name()}</th>
-							<th class="border-b border-line px-3.5 py-2.5">{m.dns_col_type()}</th>
-							<th class="border-b border-line px-3.5 py-2.5">{m.dns_col_value()}</th>
-							<th class="border-b border-line px-3.5 py-2.5">{m.dns_col_source()}</th>
-						</tr>
-					</thead>
-					<tbody>
-						{#each shown as r, i (i)}
-							<tr class="border-b border-line-soft last:border-0">
-								<td class="px-3.5 py-3 font-mono text-xs">{r.name}</td>
-								<td class="px-3.5 py-3 text-xs font-semibold">{r.type}</td>
-								<td class="max-w-[16rem] truncate px-3.5 py-3 font-mono text-xs" title={r.value}>
-									{r.type === 'TXT' ? `„${r.value}“` : r.value}
-								</td>
-								<td class="px-3.5 py-3 text-xs text-ink-muted">
-									<span class="flex items-center justify-between gap-2">
-										{sourceLabel(r)}
-										{#if r.id && canManage && r.source === 'manual'}
-											<button
-												type="button"
-												class="text-ink-faint hover:text-danger-ink"
-												aria-label={m.dns_record_delete({ name: r.name })}
-												disabled={busy}
-												onclick={() => deleteRecord(r.id!)}
-											>
-												<Trash2 class="size-3.5" aria-hidden="true" />
-											</button>
-										{/if}
-									</span>
-								</td>
+				<div class="overflow-x-auto">
+					<table class="w-full text-[13px]">
+						<thead>
+							<tr class="bg-brand-light text-left text-xs font-semibold text-ink-muted">
+								<th class="border-b border-line px-3.5 py-2.5">{m.dns_col_name()}</th>
+								<th class="border-b border-line px-3.5 py-2.5">{m.dns_col_type()}</th>
+								<th class="border-b border-line px-3.5 py-2.5">{m.dns_col_value()}</th>
+								<th class="border-b border-line px-3.5 py-2.5">{m.dns_col_source()}</th>
 							</tr>
-						{:else}
-							<tr>
-								<td colspan="4" class="px-3.5 py-3 text-ink-muted">
-									{m.dns_records_empty({ zone: zone.name })}
-								</td>
-							</tr>
-						{/each}
-					</tbody>
-				</table>
+						</thead>
+						<tbody>
+							{#each shown as r, i (i)}
+								<tr class="border-b border-line-soft last:border-0">
+									<td class="px-3.5 py-3 font-mono text-xs">{r.name}</td>
+									<td class="px-3.5 py-3 text-xs font-semibold">{r.type}</td>
+									<td class="max-w-[16rem] truncate px-3.5 py-3 font-mono text-xs" title={r.value}>
+										{r.type === 'TXT' ? `„${r.value}“` : r.value}
+									</td>
+									<td class="px-3.5 py-3 text-xs text-ink-muted">
+										<span class="flex items-center justify-between gap-2">
+											{sourceLabel(r)}
+											{#if r.id && canManage && r.source === 'manual'}
+												<button
+													type="button"
+													class="text-ink-faint hover:text-danger-ink"
+													aria-label={m.dns_record_delete({ name: r.name })}
+													disabled={busy}
+													onclick={() => deleteRecord(r.id!)}
+												>
+													<Trash2 class="size-3.5" aria-hidden="true" />
+												</button>
+											{/if}
+										</span>
+									</td>
+								</tr>
+							{:else}
+								<tr>
+									<td colspan="4" class="px-3.5 py-3 text-ink-muted">
+										{m.dns_records_empty({ zone: zone.name })}
+									</td>
+								</tr>
+							{/each}
+						</tbody>
+					</table>
+				</div>
 			</div>
 			{#if canManage && !recFormOpen}
 				<!-- Manual records are the exception; the form opens on request. -->

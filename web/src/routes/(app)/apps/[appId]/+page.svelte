@@ -292,7 +292,7 @@
 			</Notice>
 		{/each}
 
-		<div class="grid items-start gap-4 xl:grid-cols-[minmax(0,1fr)_340px]">
+		<div class="grid items-start gap-4 @main-xl:grid-cols-[minmax(0,1fr)_340px]">
 			<form
 				class="flex min-w-0 flex-col gap-4"
 				onsubmit={(e) => {
@@ -586,7 +586,7 @@
 				</section>
 			</form>
 
-			<div class="flex flex-col gap-4 xl:sticky xl:top-4">
+			<div class="flex flex-col gap-4 @main-xl:sticky @main-xl:top-4">
 				<section class="card flex flex-col gap-3 p-[18px]">
 					<div class="flex items-baseline justify-between gap-2">
 						<h2 class="font-display text-base font-bold">{m.app_preview()}</h2>

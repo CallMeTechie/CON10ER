@@ -218,7 +218,7 @@
 		<div class="p-6"><Spinner label={m.common_loading()} /></div>
 	{/if}
 {:else}
-	<div class="grid items-start gap-4 lg:grid-cols-[minmax(0,1.6fr)_minmax(300px,1fr)]">
+	<div class="grid items-start gap-4 @main-lg:grid-cols-[minmax(0,1.6fr)_minmax(300px,1fr)]">
 		<div class="flex min-w-0 flex-col gap-4">
 			{#if locked}
 				<Notice kind="info">{m.tls_env_managed()}</Notice>

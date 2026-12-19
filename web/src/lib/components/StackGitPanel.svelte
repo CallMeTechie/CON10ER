@@ -340,7 +340,7 @@
 				</div>
 			</div>
 
-			<dl class="grid gap-x-6 gap-y-3 text-sm sm:grid-cols-2 xl:grid-cols-4">
+			<dl class="grid gap-x-6 gap-y-3 text-sm sm:grid-cols-2 @main-xl:grid-cols-4">
 				<div>
 					<dt class="text-xs text-ink-muted">{m.git_ref()}</dt>
 					<dd class="font-mono text-[13px]">{git.ref || m.git_ref_default()}</dd>
@@ -394,7 +394,7 @@
 				</div>
 			</dl>
 
-			<div class="grid gap-3 border-t border-line pt-4 text-sm sm:grid-cols-2 xl:grid-cols-4">
+			<div class="grid gap-3 border-t border-line pt-4 text-sm sm:grid-cols-2 @main-xl:grid-cols-4">
 				<div class="flex flex-col gap-1">
 					<span class="text-xs text-ink-muted">{m.git_last_commit()}</span>
 					{@render commit(git.lastCommit, git.lastCommitMessage)}

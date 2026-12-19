@@ -4,6 +4,7 @@
 	import {
 		ArrowDownToLine,
 		EllipsisVertical,
+		Layers,
 		Play,
 		PowerOff,
 		RotateCw,
@@ -481,7 +482,7 @@
 	{/if}
 {:else}
 	<div class="flex flex-col gap-[18px]">
-		<div class="flex flex-wrap items-start justify-between gap-4 xl:flex-nowrap">
+		<div class="flex flex-wrap items-start justify-between gap-4 @main-xl:flex-nowrap">
 			<div class="flex min-w-0 flex-col gap-2">
 				<div class="flex flex-wrap items-center gap-3">
 					<h1 class="font-display text-[28px] leading-tight font-bold break-all">{stack.name}</h1>
@@ -517,6 +518,18 @@
 							tone={stackStatusTone(stack.status)}
 							label={stackStatusLabel(stack.status)}
 						/>
+					{/if}
+					{#if stack.group}
+						<a
+							href="/stacks?{new URLSearchParams({
+								env: stack.environmentId,
+								group: stack.group.id
+							})}"
+							class="inline-flex items-center gap-1.5 rounded-full border border-line bg-card px-2.5 py-1 text-xs font-semibold text-ink-muted hover:border-select-line hover:text-brand-blue"
+							title={m.sg_chip_title({ name: stack.group.name })}
+						>
+							<Layers class="size-3.5" aria-hidden="true" />{stack.group.name}
+						</a>
 					{/if}
 				</div>
 				{#if tab === 'domains'}
@@ -585,7 +598,7 @@
 					</div>
 				{/if}
 			</div>
-			<div class="flex flex-wrap items-center gap-2 xl:shrink-0">
+			<div class="flex flex-wrap items-center gap-2 @main-xl:shrink-0">
 				{#if tab === 'domains'}
 					<a
 						class="btn ask h-[42px] px-3.5 text-[15px]"

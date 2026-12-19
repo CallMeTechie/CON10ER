@@ -25,15 +25,20 @@
 	import { assistantState, environmentSelection, isEnvPage, shellData } from '#lib/shell.svelte.ts';
 	import { m } from '#lib/i18n.ts';
 	import { rememberPage } from '#lib/supportrequests.ts';
+	import { installTruncationTitles } from '#lib/truncation.ts';
 	import type { LayoutProps } from './$types';
 
 	let { children }: LayoutProps = $props();
 
 	let mobileNav = $state(false);
-	/** The dock (assistant and help) takes room next to the page from 1280 px on (0.8.0). */
+	/**
+	 * The dock (assistant and help) takes room next to the page while enough is left
+	 * for it (PAGE_MIN in assistantdock.svelte.ts), otherwise it lies over the page.
+	 */
 	const docked = $derived(
 		assistantDock.open &&
 			!assistantDock.collapsed &&
+			!assistantDock.overlay &&
 			!page.url.pathname.startsWith('/assistant') &&
 			(assistantDock.tab === 'help' ? !!helpPanel.ref : session.canAssistant)
 	);
@@ -82,6 +87,9 @@
 			} else if (assistantDock.tab === 'help') helpPanel.close();
 		}
 	});
+
+	// Text cut off with an ellipsis shows its full text as a tooltip.
+	$effect(() => installTruncationTitles());
 
 	// "?" opens the help for the current page (or the handbook when there is none).
 	$effect(() => {
@@ -137,38 +145,40 @@
 
 		<div class="flex min-w-0 flex-1 flex-col {viewFrame.current ? 'overflow-y-auto' : ''}">
 			<Topbar menuOpen={mobileNav} onmenu={() => (mobileNav = !mobileNav)} />
-			<main
-				id="main"
-				class="mx-auto w-full max-w-[1600px] flex-1 p-4 sm:p-6 lg:px-8 lg:pt-7 lg:pb-8 {docked
-					? 'xl:pr-[calc(var(--dock-w,440px)+2rem)]'
-					: ''}"
-				tabindex="-1"
-			>
-				{#if session.mfaSetupRequired}
-					<div class="mb-6">
-						<Notice kind="warning" title={m.mfa_setup_required_title()}>
-							{m.mfa_setup_required_text()}
-							{#if !page.url.pathname.startsWith('/settings/security')}
-								<a href="/settings/security" class="font-semibold text-brand-blue underline">
-									{m.mfa_setup_required_link()}
-								</a>
-							{/if}
-						</Notice>
-					</div>
-				{/if}
-				<ViewAsBanner />
-				<!-- The operator's own banners stay out of a borrowed view (0.6.0). -->
-				{#if !session.view}
-					<AssistantWorkingBanner />
-					<AssistantOffBanner />
-					<LicenseBanner />
-					<EmailMissingBanner />
-				{/if}
-				<!-- The sidebar's host switcher restarts host-bound pages with the new host. -->
-				{#key environmentSelection.version}
-					{@render children()}
-				{/key}
-			</main>
+			<!-- The page lays itself out by the width of <main> (a size container, see
+			     app.css), so next to the dock it behaves like a narrower window. -->
+			<div class="flex min-w-0 flex-1 flex-col {docked ? 'pr-[var(--dock-w,440px)]' : ''}">
+				<main
+					id="main"
+					class="@container mx-auto w-full max-w-[1600px] flex-1 p-4 sm:p-6 lg:px-8 lg:pt-7 lg:pb-8"
+					tabindex="-1"
+				>
+					{#if session.mfaSetupRequired}
+						<div class="mb-6">
+							<Notice kind="warning" title={m.mfa_setup_required_title()}>
+								{m.mfa_setup_required_text()}
+								{#if !page.url.pathname.startsWith('/settings/security')}
+									<a href="/settings/security" class="font-semibold text-brand-blue underline">
+										{m.mfa_setup_required_link()}
+									</a>
+								{/if}
+							</Notice>
+						</div>
+					{/if}
+					<ViewAsBanner />
+					<!-- The operator's own banners stay out of a borrowed view (0.6.0). -->
+					{#if !session.view}
+						<AssistantWorkingBanner />
+						<AssistantOffBanner />
+						<LicenseBanner />
+						<EmailMissingBanner />
+					{/if}
+					<!-- The sidebar's host switcher restarts host-bound pages with the new host. -->
+					{#key environmentSelection.version}
+						{@render children()}
+					{/key}
+				</main>
+			</div>
 		</div>
 	</div>
 </div>

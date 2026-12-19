@@ -231,7 +231,7 @@
 	{#if !routes && !failure}
 		<div class="card p-6"><Spinner label={m.common_loading()} /></div>
 	{:else if routes}
-		<div class="grid grid-cols-2 gap-4 lg:grid-cols-4">
+		<div class="grid grid-cols-2 gap-4 @main-lg:grid-cols-4">
 			<div class="card flex flex-col gap-1 rounded-xl px-4 py-3.5">
 				<span class="label-caps">{m.px_stat_hostnames()}</span>
 				<span class="font-display text-[22px] leading-tight font-bold">{hostnames}</span>

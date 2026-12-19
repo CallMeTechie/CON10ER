@@ -48,7 +48,7 @@
 </script>
 
 {#if clusters.length}
-	<div class="grid items-start gap-4 lg:grid-cols-2">
+	<div class="grid items-start gap-4 @main-lg:grid-cols-2">
 		{#each clusters as env (env.id)}
 			{@const ih = ingressHosts[env.id]}
 			{@const st = platformStatus(env, ih)}

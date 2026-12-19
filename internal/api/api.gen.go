@@ -5417,6 +5417,24 @@ func (e StackDomainChoiceMode) Valid() bool {
 	}
 }
 
+// Defines values for StackDomainExistingRouteKind.
+const (
+	StackDomainExistingRouteKindHttp StackDomainExistingRouteKind = "http"
+	StackDomainExistingRouteKindTcp  StackDomainExistingRouteKind = "tcp"
+)
+
+// Valid indicates whether the value is a known member of the StackDomainExistingRouteKind enum.
+func (e StackDomainExistingRouteKind) Valid() bool {
+	switch e {
+	case StackDomainExistingRouteKindHttp:
+		return true
+	case StackDomainExistingRouteKindTcp:
+		return true
+	default:
+		return false
+	}
+}
+
 // Defines values for StackDomainInputApply.
 const (
 	StackDomainInputApplyNow  StackDomainInputApply = "now"
@@ -16867,13 +16885,22 @@ type StackDetail struct {
 	Busy       *bool      `json:"busy,omitempty"`
 	DeployedAt *time.Time `json:"deployedAt,omitempty"`
 
-	// Domain Domain of the stack (M26), if it has one
-	Domain        *string    `json:"domain,omitempty"`
+	// Domain Domain of the stack (M26): the saved domain, else the hostname of a route that targets the project (any source, e.g. created with the routes API)
+	Domain *string `json:"domain,omitempty"`
+
+	// DomainAdoptable The project has routes but no saved domain decision (adoptStackDomainRoutes takes them over)
+	DomainAdoptable *bool `json:"domainAdoptable,omitempty"`
+
+	// DomainMore Further hostnames of the project's routes (aliases and other routes) besides `domain`
+	DomainMore    *int       `json:"domainMore,omitempty"`
 	Draft         StackDraft `json:"draft"`
 	EnvironmentId string     `json:"environmentId"`
 
 	// GitConnected The stack has a Git source (details with GET /stacks/{stackId}/git)
 	GitConnected bool `json:"gitConnected"`
+
+	// Group Stack group the project belongs to (0.8.1, only visual)
+	Group *StackGroupRef `json:"group,omitempty"`
 
 	// Id Missing for unmanaged Compose projects
 	Id            *string         `json:"id,omitempty"`
@@ -16940,6 +16967,28 @@ type StackDomainChoice struct {
 
 // StackDomainChoiceMode defines model for StackDomainChoice.Mode.
 type StackDomainChoiceMode string
+
+// StackDomainExistingRoute A route whose target is a service of the stack's project (any source)
+type StackDomainExistingRoute struct {
+	Aliases         []string                     `json:"aliases"`
+	Certificate     *ProxyRouteCertificate       `json:"certificate,omitempty"`
+	Dns             *DomainDnsStatus             `json:"dns,omitempty"`
+	Enabled         bool                         `json:"enabled"`
+	EntryPort       *int                         `json:"entryPort,omitempty"`
+	Hostname        string                       `json:"hostname"`
+	Id              string                       `json:"id"`
+	Kind            StackDomainExistingRouteKind `json:"kind"`
+	PathPrefix      *string                      `json:"pathPrefix,omitempty"`
+	Port            int                          `json:"port"`
+	RedirectAliases *bool                        `json:"redirectAliases,omitempty"`
+	Service         string                       `json:"service"`
+
+	// Source stack: route of the stack's domain; manual: created under Domains or with the routes API
+	Source string `json:"source"`
+}
+
+// StackDomainExistingRouteKind defines model for StackDomainExistingRoute.Kind.
+type StackDomainExistingRouteKind string
 
 // StackDomainInput defines model for StackDomainInput.
 type StackDomainInput struct {
@@ -17008,9 +17057,15 @@ type StackDomainPreview struct {
 type StackDomainProposal struct {
 	// Addresses Public addresses DNS records must point to (those of GateControl)
 	Addresses DomainHostAddresses `json:"addresses"`
-	AppliedAt *time.Time          `json:"appliedAt,omitempty"`
-	AppliedBy *string             `json:"appliedBy,omitempty"`
-	Backup    struct {
+
+	// AdoptDomain Without a saved domain: the domain the existing routes form (adoptStackDomainRoutes takes them over); the proposal is computed for it
+	AdoptDomain *string `json:"adoptDomain,omitempty"`
+
+	// AdoptError Why the existing routes cannot be taken over as one domain
+	AdoptError *string    `json:"adoptError,omitempty"`
+	AppliedAt  *time.Time `json:"appliedAt,omitempty"`
+	AppliedBy  *string    `json:"appliedBy,omitempty"`
+	Backup     struct {
 		Available      bool     `json:"available"`
 		RepositoryId   *string  `json:"repositoryId,omitempty"`
 		RepositoryName *string  `json:"repositoryName,omitempty"`
@@ -17049,6 +17104,9 @@ type StackDomainProposal struct {
 
 	// Error Why no proposal could be made (e.g. compose.yaml not readable)
 	Error *string `json:"error,omitempty"`
+
+	// ExistingRoutes Routes that target services of the project today (any source); without a saved domain they are the current state of the stack
+	ExistingRoutes *[]StackDomainExistingRoute `json:"existingRoutes,omitempty"`
 
 	// GatecontrolConnected CON10ER is connected to GateControl; without it routes are only stored and the services stay internal
 	GatecontrolConnected bool    `json:"gatecontrolConnected"`
@@ -17239,6 +17297,38 @@ type StackGitUpdate struct {
 	StackName string  `json:"stackName"`
 }
 
+// StackGroup defines model for StackGroup.
+type StackGroup struct {
+	CreatedAt *time.Time         `json:"createdAt,omitempty"`
+	CreatedBy *string            `json:"createdBy,omitempty"`
+	Id        string             `json:"id"`
+	Members   []StackGroupMember `json:"members"`
+	Name      string             `json:"name"`
+}
+
+// StackGroupInput defines model for StackGroupInput.
+type StackGroupInput struct {
+	Name string `json:"name"`
+}
+
+// StackGroupMember defines model for StackGroupMember.
+type StackGroupMember struct {
+	EnvironmentId   string `json:"environmentId"`
+	EnvironmentName string `json:"environmentName"`
+
+	// Project Compose project (stack name)
+	Project string `json:"project"`
+
+	// StackId Managed stack of the project, if any
+	StackId *string `json:"stackId,omitempty"`
+}
+
+// StackGroupRef Stack group the project belongs to (0.8.1, only visual)
+type StackGroupRef struct {
+	Id   string `json:"id"`
+	Name string `json:"name"`
+}
+
 // StackLayout defines model for StackLayout.
 type StackLayout struct {
 	// Positions Node positions by node key (`service:<name>` or `volume:<name>`)
@@ -17361,9 +17451,18 @@ type StackSummary struct {
 	ActiveRevision *int       `json:"activeRevision,omitempty"`
 	DeployedAt     *time.Time `json:"deployedAt,omitempty"`
 
-	// Domain Domain of the stack (M26), if it has one
-	Domain        *string `json:"domain,omitempty"`
-	EnvironmentId string  `json:"environmentId"`
+	// Domain Domain of the stack (M26): the saved domain, else the hostname of a route that targets the project (any source, e.g. created with the routes API)
+	Domain *string `json:"domain,omitempty"`
+
+	// DomainAdoptable The project has routes but no saved domain decision (adoptStackDomainRoutes takes them over)
+	DomainAdoptable *bool `json:"domainAdoptable,omitempty"`
+
+	// DomainMore Further hostnames of the project's routes (aliases and other routes) besides `domain`
+	DomainMore    *int   `json:"domainMore,omitempty"`
+	EnvironmentId string `json:"environmentId"`
+
+	// Group Stack group the project belongs to (0.8.1, only visual)
+	Group *StackGroupRef `json:"group,omitempty"`
 
 	// Id Missing for unmanaged Compose projects
 	Id            *string         `json:"id,omitempty"`
@@ -19686,6 +19785,9 @@ type ApprovalId = string
 // ChannelId defines model for ChannelId.
 type ChannelId = string
 
+// ComposeProject defines model for ComposeProject.
+type ComposeProject = string
+
 // ContainerId defines model for ContainerId.
 type ContainerId = string
 
@@ -19778,6 +19880,9 @@ type SetupTokenHeader = string
 
 // SnapshotId defines model for SnapshotId.
 type SnapshotId = string
+
+// StackGroupId defines model for StackGroupId.
+type StackGroupId = string
 
 // StackId defines model for StackId.
 type StackId = string
@@ -20810,6 +20915,9 @@ type ListAssistantModelsJSONRequestBody = AssistantModelsRequest
 // UpdateAssistantTenantProviderJSONRequestBody defines body for UpdateAssistantTenantProvider for application/json ContentType.
 type UpdateAssistantTenantProviderJSONRequestBody = AssistantOwnProviderUpdate
 
+// ListAssistantTenantModelsJSONRequestBody defines body for ListAssistantTenantModels for application/json ContentType.
+type ListAssistantTenantModelsJSONRequestBody = AssistantModelsRequest
+
 // TestAssistantTenantProviderJSONRequestBody defines body for TestAssistantTenantProvider for application/json ContentType.
 type TestAssistantTenantProviderJSONRequestBody TestAssistantTenantProviderJSONBody
 
@@ -20965,6 +21073,9 @@ type CreateEnvironmentJSONRequestBody = CreateEnvironmentRequest
 
 // UpdateEnvironmentJSONRequestBody defines body for UpdateEnvironment for application/json ContentType.
 type UpdateEnvironmentJSONRequestBody = UpdateEnvironmentRequest
+
+// SetStackGroupJSONRequestBody defines body for SetStackGroup for application/json ContentType.
+type SetStackGroupJSONRequestBody = StackGroupInput
 
 // ContainerActionJSONRequestBody defines body for ContainerAction for application/json ContentType.
 type ContainerActionJSONRequestBody = ContainerActionRequest
@@ -21275,6 +21386,9 @@ type ApplySetupRestoreJSONRequestBody ApplySetupRestoreJSONBody
 // UnlockSetupRestoreJSONRequestBody defines body for UnlockSetupRestore for application/json ContentType.
 type UnlockSetupRestoreJSONRequestBody = FullBackupSecretRequest
 
+// RenameStackGroupJSONRequestBody defines body for RenameStackGroup for application/json ContentType.
+type RenameStackGroupJSONRequestBody = StackGroupInput
+
 // StackActionJSONRequestBody defines body for StackAction for application/json ContentType.
 type StackActionJSONRequestBody = StackActionRequest
 
@@ -21529,6 +21643,9 @@ type ServerInterface interface {
 	// UpdateAssistantTenantProvider Set the tenant's own provider (assistant:manage); an own key has precedence
 	// (PUT /assistant/provider)
 	UpdateAssistantTenantProvider(w http.ResponseWriter, r *http.Request)
+	// ListAssistantTenantModels Models the tenant's own provider offers (assistant:manage)
+	// (POST /assistant/provider/models)
+	ListAssistantTenantModels(w http.ResponseWriter, r *http.Request)
 	// TestAssistantTenantProvider Ask the tenant's own provider for its models (assistant:manage)
 	// (POST /assistant/provider/test)
 	TestAssistantTenantProvider(w http.ResponseWriter, r *http.Request)
@@ -21895,6 +22012,12 @@ type ServerInterface interface {
 	// UpdateEnvironment Rename a host
 	// (PATCH /environments/{envId})
 	UpdateEnvironment(w http.ResponseWriter, r *http.Request, envId EnvId)
+	// ClearStackGroup Take a stack or Compose project out of its group (needs `stack:write`), audited
+	// (DELETE /environments/{envId}/compose-projects/{project}/group)
+	ClearStackGroup(w http.ResponseWriter, r *http.Request, envId EnvId, project ComposeProject)
+	// SetStackGroup Put a stack or unmanaged Compose project of the host into a group (needs `stack:write`), audited
+	// (PUT /environments/{envId}/compose-projects/{project}/group)
+	SetStackGroup(w http.ResponseWriter, r *http.Request, envId EnvId, project ComposeProject)
 	// ListContainerStats Current CPU and memory usage of the running containers of a host
 	// (GET /environments/{envId}/container-stats)
 	ListContainerStats(w http.ResponseWriter, r *http.Request, envId EnvId)
@@ -22741,6 +22864,15 @@ type ServerInterface interface {
 	// UnlockSetupRestore Unlock the server backup with passphrase or recovery code and show what changes with the move
 	// (POST /setup/restore/{importId}/unlock)
 	UnlockSetupRestore(w http.ResponseWriter, r *http.Request, importId FullBackupImportId, params UnlockSetupRestoreParams)
+	// ListStackGroups Stack groups of the tenant with their members (needs `stack:read` on some host; members only on hosts with `stack:read`)
+	// (GET /stack-groups)
+	ListStackGroups(w http.ResponseWriter, r *http.Request)
+	// DeleteStackGroup Dissolve a stack group (needs `stack:write` on every host with a member); the stacks stay unchanged, audited
+	// (DELETE /stack-groups/{groupId})
+	DeleteStackGroup(w http.ResponseWriter, r *http.Request, groupId StackGroupId)
+	// RenameStackGroup Rename a stack group (needs `stack:write` on every host with a member), audited
+	// (PATCH /stack-groups/{groupId})
+	RenameStackGroup(w http.ResponseWriter, r *http.Request, groupId StackGroupId)
 	// DeleteStack Delete a stack (optionally run "down" first)
 	// (DELETE /stacks/{stackId})
 	DeleteStack(w http.ResponseWriter, r *http.Request, stackId StackId, params DeleteStackParams)
@@ -22768,6 +22900,9 @@ type ServerInterface interface {
 	// ApplyStackDomains Give the stack a domain (needs `stack:write`, `stack:deploy` and `proxy:manage`)
 	// (POST /stacks/{stackId}/domains)
 	ApplyStackDomains(w http.ResponseWriter, r *http.Request, stackId StackId)
+	// AdoptStackDomainRoutes Take over existing routes of the stack as its domain decision (needs `stack:write` and `proxy:manage`), audited
+	// (POST /stacks/{stackId}/domains/adopt)
+	AdoptStackDomainRoutes(w http.ResponseWriter, r *http.Request, stackId StackId)
 	// SetStackDomainDNSRecords Set the missing A/AAAA records of a stack's domain at the DNS provider of its zone (needs `stack:read`, `proxy:read` and `dns:manage`), audited
 	// (POST /stacks/{stackId}/domains/dns-records)
 	SetStackDomainDNSRecords(w http.ResponseWriter, r *http.Request, stackId StackId)
@@ -23310,6 +23445,12 @@ func (_ Unimplemented) GetAssistantTenantProvider(w http.ResponseWriter, r *http
 // UpdateAssistantTenantProvider Set the tenant's own provider (assistant:manage); an own key has precedence
 // (PUT /assistant/provider)
 func (_ Unimplemented) UpdateAssistantTenantProvider(w http.ResponseWriter, r *http.Request) {
+	w.WriteHeader(http.StatusNotImplemented)
+}
+
+// ListAssistantTenantModels Models the tenant's own provider offers (assistant:manage)
+// (POST /assistant/provider/models)
+func (_ Unimplemented) ListAssistantTenantModels(w http.ResponseWriter, r *http.Request) {
 	w.WriteHeader(http.StatusNotImplemented)
 }
 
@@ -24042,6 +24183,18 @@ func (_ Unimplemented) GetEnvironment(w http.ResponseWriter, r *http.Request, en
 // UpdateEnvironment Rename a host
 // (PATCH /environments/{envId})
 func (_ Unimplemented) UpdateEnvironment(w http.ResponseWriter, r *http.Request, envId EnvId) {
+	w.WriteHeader(http.StatusNotImplemented)
+}
+
+// ClearStackGroup Take a stack or Compose project out of its group (needs `stack:write`), audited
+// (DELETE /environments/{envId}/compose-projects/{project}/group)
+func (_ Unimplemented) ClearStackGroup(w http.ResponseWriter, r *http.Request, envId EnvId, project ComposeProject) {
+	w.WriteHeader(http.StatusNotImplemented)
+}
+
+// SetStackGroup Put a stack or unmanaged Compose project of the host into a group (needs `stack:write`), audited
+// (PUT /environments/{envId}/compose-projects/{project}/group)
+func (_ Unimplemented) SetStackGroup(w http.ResponseWriter, r *http.Request, envId EnvId, project ComposeProject) {
 	w.WriteHeader(http.StatusNotImplemented)
 }
 
@@ -25737,6 +25890,24 @@ func (_ Unimplemented) UnlockSetupRestore(w http.ResponseWriter, r *http.Request
 	w.WriteHeader(http.StatusNotImplemented)
 }
 
+// ListStackGroups Stack groups of the tenant with their members (needs `stack:read` on some host; members only on hosts with `stack:read`)
+// (GET /stack-groups)
+func (_ Unimplemented) ListStackGroups(w http.ResponseWriter, r *http.Request) {
+	w.WriteHeader(http.StatusNotImplemented)
+}
+
+// DeleteStackGroup Dissolve a stack group (needs `stack:write` on every host with a member); the stacks stay unchanged, audited
+// (DELETE /stack-groups/{groupId})
+func (_ Unimplemented) DeleteStackGroup(w http.ResponseWriter, r *http.Request, groupId StackGroupId) {
+	w.WriteHeader(http.StatusNotImplemented)
+}
+
+// RenameStackGroup Rename a stack group (needs `stack:write` on every host with a member), audited
+// (PATCH /stack-groups/{groupId})
+func (_ Unimplemented) RenameStackGroup(w http.ResponseWriter, r *http.Request, groupId StackGroupId) {
+	w.WriteHeader(http.StatusNotImplemented)
+}
+
 // DeleteStack Delete a stack (optionally run "down" first)
 // (DELETE /stacks/{stackId})
 func (_ Unimplemented) DeleteStack(w http.ResponseWriter, r *http.Request, stackId StackId, params DeleteStackParams) {
@@ -25788,6 +25959,12 @@ func (_ Unimplemented) GetStackDomains(w http.ResponseWriter, r *http.Request, s
 // ApplyStackDomains Give the stack a domain (needs `stack:write`, `stack:deploy` and `proxy:manage`)
 // (POST /stacks/{stackId}/domains)
 func (_ Unimplemented) ApplyStackDomains(w http.ResponseWriter, r *http.Request, stackId StackId) {
+	w.WriteHeader(http.StatusNotImplemented)
+}
+
+// AdoptStackDomainRoutes Take over existing routes of the stack as its domain decision (needs `stack:write` and `proxy:manage`), audited
+// (POST /stacks/{stackId}/domains/adopt)
+func (_ Unimplemented) AdoptStackDomainRoutes(w http.ResponseWriter, r *http.Request, stackId StackId) {
 	w.WriteHeader(http.StatusNotImplemented)
 }
 
@@ -27406,6 +27583,20 @@ func (siw *ServerInterfaceWrapper) UpdateAssistantTenantProvider(w http.Response
 
 	handler := http.Handler(http.HandlerFunc(func(w http.ResponseWriter, r *http.Request) {
 		siw.Handler.UpdateAssistantTenantProvider(w, r)
+	}))
+
+	for _, middleware := range siw.HandlerMiddlewares {
+		handler = middleware(handler)
+	}
+
+	handler.ServeHTTP(w, r)
+}
+
+// ListAssistantTenantModels operation middleware
+func (siw *ServerInterfaceWrapper) ListAssistantTenantModels(w http.ResponseWriter, r *http.Request) {
+
+	handler := http.Handler(http.HandlerFunc(func(w http.ResponseWriter, r *http.Request) {
+		siw.Handler.ListAssistantTenantModels(w, r)
 	}))
 
 	for _, middleware := range siw.HandlerMiddlewares {
@@ -30169,6 +30360,76 @@ func (siw *ServerInterfaceWrapper) UpdateEnvironment(w http.ResponseWriter, r *h
 
 	handler := http.Handler(http.HandlerFunc(func(w http.ResponseWriter, r *http.Request) {
 		siw.Handler.UpdateEnvironment(w, r, envId)
+	}))
+
+	for _, middleware := range siw.HandlerMiddlewares {
+		handler = middleware(handler)
+	}
+
+	handler.ServeHTTP(w, r)
+}
+
+// ClearStackGroup operation middleware
+func (siw *ServerInterfaceWrapper) ClearStackGroup(w http.ResponseWriter, r *http.Request) {
+
+	var err error
+	_ = err
+
+	// ------------- Path parameter "envId" -------------
+	var envId EnvId
+
+	err = runtime.BindStyledParameterWithOptions("simple", "envId", chi.URLParam(r, "envId"), &envId, runtime.BindStyledParameterOptions{ParamLocation: runtime.ParamLocationPath, Explode: false, Required: true, Type: "string", Format: "", ValueIsUnescaped: r.URL.RawPath == ""})
+	if err != nil {
+		siw.ErrorHandlerFunc(w, r, &InvalidParamFormatError{ParamName: "envId", Err: err})
+		return
+	}
+
+	// ------------- Path parameter "project" -------------
+	var project ComposeProject
+
+	err = runtime.BindStyledParameterWithOptions("simple", "project", chi.URLParam(r, "project"), &project, runtime.BindStyledParameterOptions{ParamLocation: runtime.ParamLocationPath, Explode: false, Required: true, Type: "string", Format: "", ValueIsUnescaped: r.URL.RawPath == ""})
+	if err != nil {
+		siw.ErrorHandlerFunc(w, r, &InvalidParamFormatError{ParamName: "project", Err: err})
+		return
+	}
+
+	handler := http.Handler(http.HandlerFunc(func(w http.ResponseWriter, r *http.Request) {
+		siw.Handler.ClearStackGroup(w, r, envId, project)
+	}))
+
+	for _, middleware := range siw.HandlerMiddlewares {
+		handler = middleware(handler)
+	}
+
+	handler.ServeHTTP(w, r)
+}
+
+// SetStackGroup operation middleware
+func (siw *ServerInterfaceWrapper) SetStackGroup(w http.ResponseWriter, r *http.Request) {
+
+	var err error
+	_ = err
+
+	// ------------- Path parameter "envId" -------------
+	var envId EnvId
+
+	err = runtime.BindStyledParameterWithOptions("simple", "envId", chi.URLParam(r, "envId"), &envId, runtime.BindStyledParameterOptions{ParamLocation: runtime.ParamLocationPath, Explode: false, Required: true, Type: "string", Format: "", ValueIsUnescaped: r.URL.RawPath == ""})
+	if err != nil {
+		siw.ErrorHandlerFunc(w, r, &InvalidParamFormatError{ParamName: "envId", Err: err})
+		return
+	}
+
+	// ------------- Path parameter "project" -------------
+	var project ComposeProject
+
+	err = runtime.BindStyledParameterWithOptions("simple", "project", chi.URLParam(r, "project"), &project, runtime.BindStyledParameterOptions{ParamLocation: runtime.ParamLocationPath, Explode: false, Required: true, Type: "string", Format: "", ValueIsUnescaped: r.URL.RawPath == ""})
+	if err != nil {
+		siw.ErrorHandlerFunc(w, r, &InvalidParamFormatError{ParamName: "project", Err: err})
+		return
+	}
+
+	handler := http.Handler(http.HandlerFunc(func(w http.ResponseWriter, r *http.Request) {
+		siw.Handler.SetStackGroup(w, r, envId, project)
 	}))
 
 	for _, middleware := range siw.HandlerMiddlewares {
@@ -38726,6 +38987,72 @@ func (siw *ServerInterfaceWrapper) UnlockSetupRestore(w http.ResponseWriter, r *
 	handler.ServeHTTP(w, r)
 }
 
+// ListStackGroups operation middleware
+func (siw *ServerInterfaceWrapper) ListStackGroups(w http.ResponseWriter, r *http.Request) {
+
+	handler := http.Handler(http.HandlerFunc(func(w http.ResponseWriter, r *http.Request) {
+		siw.Handler.ListStackGroups(w, r)
+	}))
+
+	for _, middleware := range siw.HandlerMiddlewares {
+		handler = middleware(handler)
+	}
+
+	handler.ServeHTTP(w, r)
+}
+
+// DeleteStackGroup operation middleware
+func (siw *ServerInterfaceWrapper) DeleteStackGroup(w http.ResponseWriter, r *http.Request) {
+
+	var err error
+	_ = err
+
+	// ------------- Path parameter "groupId" -------------
+	var groupId StackGroupId
+
+	err = runtime.BindStyledParameterWithOptions("simple", "groupId", chi.URLParam(r, "groupId"), &groupId, runtime.BindStyledParameterOptions{ParamLocation: runtime.ParamLocationPath, Explode: false, Required: true, Type: "string", Format: "", ValueIsUnescaped: r.URL.RawPath == ""})
+	if err != nil {
+		siw.ErrorHandlerFunc(w, r, &InvalidParamFormatError{ParamName: "groupId", Err: err})
+		return
+	}
+
+	handler := http.Handler(http.HandlerFunc(func(w http.ResponseWriter, r *http.Request) {
+		siw.Handler.DeleteStackGroup(w, r, groupId)
+	}))
+
+	for _, middleware := range siw.HandlerMiddlewares {
+		handler = middleware(handler)
+	}
+
+	handler.ServeHTTP(w, r)
+}
+
+// RenameStackGroup operation middleware
+func (siw *ServerInterfaceWrapper) RenameStackGroup(w http.ResponseWriter, r *http.Request) {
+
+	var err error
+	_ = err
+
+	// ------------- Path parameter "groupId" -------------
+	var groupId StackGroupId
+
+	err = runtime.BindStyledParameterWithOptions("simple", "groupId", chi.URLParam(r, "groupId"), &groupId, runtime.BindStyledParameterOptions{ParamLocation: runtime.ParamLocationPath, Explode: false, Required: true, Type: "string", Format: "", ValueIsUnescaped: r.URL.RawPath == ""})
+	if err != nil {
+		siw.ErrorHandlerFunc(w, r, &InvalidParamFormatError{ParamName: "groupId", Err: err})
+		return
+	}
+
+	handler := http.Handler(http.HandlerFunc(func(w http.ResponseWriter, r *http.Request) {
+		siw.Handler.RenameStackGroup(w, r, groupId)
+	}))
+
+	for _, middleware := range siw.HandlerMiddlewares {
+		handler = middleware(handler)
+	}
+
+	handler.ServeHTTP(w, r)
+}
+
 // DeleteStack operation middleware
 func (siw *ServerInterfaceWrapper) DeleteStack(w http.ResponseWriter, r *http.Request) {
 
@@ -39005,6 +39332,32 @@ func (siw *ServerInterfaceWrapper) ApplyStackDomains(w http.ResponseWriter, r *h
 
 	handler := http.Handler(http.HandlerFunc(func(w http.ResponseWriter, r *http.Request) {
 		siw.Handler.ApplyStackDomains(w, r, stackId)
+	}))
+
+	for _, middleware := range siw.HandlerMiddlewares {
+		handler = middleware(handler)
+	}
+
+	handler.ServeHTTP(w, r)
+}
+
+// AdoptStackDomainRoutes operation middleware
+func (siw *ServerInterfaceWrapper) AdoptStackDomainRoutes(w http.ResponseWriter, r *http.Request) {
+
+	var err error
+	_ = err
+
+	// ------------- Path parameter "stackId" -------------
+	var stackId StackId
+
+	err = runtime.BindStyledParameterWithOptions("simple", "stackId", chi.URLParam(r, "stackId"), &stackId, runtime.BindStyledParameterOptions{ParamLocation: runtime.ParamLocationPath, Explode: false, Required: true, Type: "string", Format: "", ValueIsUnescaped: r.URL.RawPath == ""})
+	if err != nil {
+		siw.ErrorHandlerFunc(w, r, &InvalidParamFormatError{ParamName: "stackId", Err: err})
+		return
+	}
+
+	handler := http.Handler(http.HandlerFunc(func(w http.ResponseWriter, r *http.Request) {
+		siw.Handler.AdoptStackDomainRoutes(w, r, stackId)
 	}))
 
 	for _, middleware := range siw.HandlerMiddlewares {
@@ -41684,6 +42037,21 @@ func HandlerWithOptions(si ServerInterface, options ChiServerOptions) http.Handl
 		r.Post(options.BaseURL+"/environments/{envId}/stacks", wrapper.CreateStack)
 	})
 	r.Group(func(r chi.Router) {
+		r.Get(options.BaseURL+"/stack-groups", wrapper.ListStackGroups)
+	})
+	r.Group(func(r chi.Router) {
+		r.Delete(options.BaseURL+"/stack-groups/{groupId}", wrapper.DeleteStackGroup)
+	})
+	r.Group(func(r chi.Router) {
+		r.Patch(options.BaseURL+"/stack-groups/{groupId}", wrapper.RenameStackGroup)
+	})
+	r.Group(func(r chi.Router) {
+		r.Delete(options.BaseURL+"/environments/{envId}/compose-projects/{project}/group", wrapper.ClearStackGroup)
+	})
+	r.Group(func(r chi.Router) {
+		r.Put(options.BaseURL+"/environments/{envId}/compose-projects/{project}/group", wrapper.SetStackGroup)
+	})
+	r.Group(func(r chi.Router) {
 		r.Delete(options.BaseURL+"/stacks/{stackId}", wrapper.DeleteStack)
 	})
 	r.Group(func(r chi.Router) {
@@ -42125,6 +42493,9 @@ func HandlerWithOptions(si ServerInterface, options ChiServerOptions) http.Handl
 		r.Post(options.BaseURL+"/assistant/provider/test", wrapper.TestAssistantTenantProvider)
 	})
 	r.Group(func(r chi.Router) {
+		r.Post(options.BaseURL+"/assistant/provider/models", wrapper.ListAssistantTenantModels)
+	})
+	r.Group(func(r chi.Router) {
 		r.Get(options.BaseURL+"/assistant/conversations", wrapper.ListConversations)
 	})
 	r.Group(func(r chi.Router) {
@@ -42537,6 +42908,9 @@ func HandlerWithOptions(si ServerInterface, options ChiServerOptions) http.Handl
 	})
 	r.Group(func(r chi.Router) {
 		r.Post(options.BaseURL+"/stacks/{stackId}/domains/proposal", wrapper.ProposeStackDomains)
+	})
+	r.Group(func(r chi.Router) {
+		r.Post(options.BaseURL+"/stacks/{stackId}/domains/adopt", wrapper.AdoptStackDomainRoutes)
 	})
 	r.Group(func(r chi.Router) {
 		r.Post(options.BaseURL+"/stacks/{stackId}/domains/dns-records", wrapper.SetStackDomainDNSRecords)
@@ -44055,6 +44429,28 @@ type UpdateAssistantTenantProviderResponseObject interface {
 type UpdateAssistantTenantProvider200JSONResponse AssistantTenantProvider
 
 func (response UpdateAssistantTenantProvider200JSONResponse) VisitUpdateAssistantTenantProviderResponse(w http.ResponseWriter) error {
+
+	var buf bytes.Buffer
+	if err := runtime.JSONMarshalWrite(&buf, response); err != nil {
+		return err
+	}
+	w.Header().Set("Content-Type", "application/json")
+	w.WriteHeader(200)
+	_, err := buf.WriteTo(w)
+	return err
+}
+
+type ListAssistantTenantModelsRequestObject struct {
+	Body *ListAssistantTenantModelsJSONRequestBody
+}
+
+type ListAssistantTenantModelsResponseObject interface {
+	VisitListAssistantTenantModelsResponse(w http.ResponseWriter) error
+}
+
+type ListAssistantTenantModels200JSONResponse AssistantModelList
+
+func (response ListAssistantTenantModels200JSONResponse) VisitListAssistantTenantModelsResponse(w http.ResponseWriter) error {
 
 	var buf bytes.Buffer
 	if err := runtime.JSONMarshalWrite(&buf, response); err != nil {
@@ -46651,6 +47047,47 @@ type UpdateEnvironmentResponseObject interface {
 type UpdateEnvironment200JSONResponse Environment
 
 func (response UpdateEnvironment200JSONResponse) VisitUpdateEnvironmentResponse(w http.ResponseWriter) error {
+
+	var buf bytes.Buffer
+	if err := runtime.JSONMarshalWrite(&buf, response); err != nil {
+		return err
+	}
+	w.Header().Set("Content-Type", "application/json")
+	w.WriteHeader(200)
+	_, err := buf.WriteTo(w)
+	return err
+}
+
+type ClearStackGroupRequestObject struct {
+	EnvId   EnvId          `json:"envId"`
+	Project ComposeProject `json:"project"`
+}
+
+type ClearStackGroupResponseObject interface {
+	VisitClearStackGroupResponse(w http.ResponseWriter) error
+}
+
+type ClearStackGroup204Response struct {
+}
+
+func (response ClearStackGroup204Response) VisitClearStackGroupResponse(w http.ResponseWriter) error {
+	w.WriteHeader(204)
+	return nil
+}
+
+type SetStackGroupRequestObject struct {
+	EnvId   EnvId          `json:"envId"`
+	Project ComposeProject `json:"project"`
+	Body    *SetStackGroupJSONRequestBody
+}
+
+type SetStackGroupResponseObject interface {
+	VisitSetStackGroupResponse(w http.ResponseWriter) error
+}
+
+type SetStackGroup200JSONResponse StackGroup
+
+func (response SetStackGroup200JSONResponse) VisitSetStackGroupResponse(w http.ResponseWriter) error {
 
 	var buf bytes.Buffer
 	if err := runtime.JSONMarshalWrite(&buf, response); err != nil {
@@ -52908,6 +53345,66 @@ func (response UnlockSetupRestore200JSONResponse) VisitUnlockSetupRestoreRespons
 	return err
 }
 
+type ListStackGroupsRequestObject struct {
+}
+
+type ListStackGroupsResponseObject interface {
+	VisitListStackGroupsResponse(w http.ResponseWriter) error
+}
+
+type ListStackGroups200JSONResponse []StackGroup
+
+func (response ListStackGroups200JSONResponse) VisitListStackGroupsResponse(w http.ResponseWriter) error {
+
+	var buf bytes.Buffer
+	if err := runtime.JSONMarshalWrite(&buf, response); err != nil {
+		return err
+	}
+	w.Header().Set("Content-Type", "application/json")
+	w.WriteHeader(200)
+	_, err := buf.WriteTo(w)
+	return err
+}
+
+type DeleteStackGroupRequestObject struct {
+	GroupId StackGroupId `json:"groupId"`
+}
+
+type DeleteStackGroupResponseObject interface {
+	VisitDeleteStackGroupResponse(w http.ResponseWriter) error
+}
+
+type DeleteStackGroup204Response struct {
+}
+
+func (response DeleteStackGroup204Response) VisitDeleteStackGroupResponse(w http.ResponseWriter) error {
+	w.WriteHeader(204)
+	return nil
+}
+
+type RenameStackGroupRequestObject struct {
+	GroupId StackGroupId `json:"groupId"`
+	Body    *RenameStackGroupJSONRequestBody
+}
+
+type RenameStackGroupResponseObject interface {
+	VisitRenameStackGroupResponse(w http.ResponseWriter) error
+}
+
+type RenameStackGroup200JSONResponse StackGroup
+
+func (response RenameStackGroup200JSONResponse) VisitRenameStackGroupResponse(w http.ResponseWriter) error {
+
+	var buf bytes.Buffer
+	if err := runtime.JSONMarshalWrite(&buf, response); err != nil {
+		return err
+	}
+	w.Header().Set("Content-Type", "application/json")
+	w.WriteHeader(200)
+	_, err := buf.WriteTo(w)
+	return err
+}
+
 type DeleteStackRequestObject struct {
 	StackId StackId `json:"stackId"`
 	Params  DeleteStackParams
@@ -53097,6 +53594,28 @@ func (response ApplyStackDomains202JSONResponse) VisitApplyStackDomainsResponse(
 	}
 	w.Header().Set("Content-Type", "application/json")
 	w.WriteHeader(202)
+	_, err := buf.WriteTo(w)
+	return err
+}
+
+type AdoptStackDomainRoutesRequestObject struct {
+	StackId StackId `json:"stackId"`
+}
+
+type AdoptStackDomainRoutesResponseObject interface {
+	VisitAdoptStackDomainRoutesResponse(w http.ResponseWriter) error
+}
+
+type AdoptStackDomainRoutes200JSONResponse StackDomainProposal
+
+func (response AdoptStackDomainRoutes200JSONResponse) VisitAdoptStackDomainRoutesResponse(w http.ResponseWriter) error {
+
+	var buf bytes.Buffer
+	if err := runtime.JSONMarshalWrite(&buf, response); err != nil {
+		return err
+	}
+	w.Header().Set("Content-Type", "application/json")
+	w.WriteHeader(200)
 	_, err := buf.WriteTo(w)
 	return err
 }
@@ -55461,6 +55980,9 @@ type StrictServerInterface interface {
 	// UpdateAssistantTenantProvider Set the tenant's own provider (assistant:manage); an own key has precedence
 	// (PUT /assistant/provider)
 	UpdateAssistantTenantProvider(ctx context.Context, request UpdateAssistantTenantProviderRequestObject) (UpdateAssistantTenantProviderResponseObject, error)
+	// ListAssistantTenantModels Models the tenant's own provider offers (assistant:manage)
+	// (POST /assistant/provider/models)
+	ListAssistantTenantModels(ctx context.Context, request ListAssistantTenantModelsRequestObject) (ListAssistantTenantModelsResponseObject, error)
 	// TestAssistantTenantProvider Ask the tenant's own provider for its models (assistant:manage)
 	// (POST /assistant/provider/test)
 	TestAssistantTenantProvider(ctx context.Context, request TestAssistantTenantProviderRequestObject) (TestAssistantTenantProviderResponseObject, error)
@@ -55827,6 +56349,12 @@ type StrictServerInterface interface {
 	// UpdateEnvironment Rename a host
 	// (PATCH /environments/{envId})
 	UpdateEnvironment(ctx context.Context, request UpdateEnvironmentRequestObject) (UpdateEnvironmentResponseObject, error)
+	// ClearStackGroup Take a stack or Compose project out of its group (needs `stack:write`), audited
+	// (DELETE /environments/{envId}/compose-projects/{project}/group)
+	ClearStackGroup(ctx context.Context, request ClearStackGroupRequestObject) (ClearStackGroupResponseObject, error)
+	// SetStackGroup Put a stack or unmanaged Compose project of the host into a group (needs `stack:write`), audited
+	// (PUT /environments/{envId}/compose-projects/{project}/group)
+	SetStackGroup(ctx context.Context, request SetStackGroupRequestObject) (SetStackGroupResponseObject, error)
 	// ListContainerStats Current CPU and memory usage of the running containers of a host
 	// (GET /environments/{envId}/container-stats)
 	ListContainerStats(ctx context.Context, request ListContainerStatsRequestObject) (ListContainerStatsResponseObject, error)
@@ -56673,6 +57201,15 @@ type StrictServerInterface interface {
 	// UnlockSetupRestore Unlock the server backup with passphrase or recovery code and show what changes with the move
 	// (POST /setup/restore/{importId}/unlock)
 	UnlockSetupRestore(ctx context.Context, request UnlockSetupRestoreRequestObject) (UnlockSetupRestoreResponseObject, error)
+	// ListStackGroups Stack groups of the tenant with their members (needs `stack:read` on some host; members only on hosts with `stack:read`)
+	// (GET /stack-groups)
+	ListStackGroups(ctx context.Context, request ListStackGroupsRequestObject) (ListStackGroupsResponseObject, error)
+	// DeleteStackGroup Dissolve a stack group (needs `stack:write` on every host with a member); the stacks stay unchanged, audited
+	// (DELETE /stack-groups/{groupId})
+	DeleteStackGroup(ctx context.Context, request DeleteStackGroupRequestObject) (DeleteStackGroupResponseObject, error)
+	// RenameStackGroup Rename a stack group (needs `stack:write` on every host with a member), audited
+	// (PATCH /stack-groups/{groupId})
+	RenameStackGroup(ctx context.Context, request RenameStackGroupRequestObject) (RenameStackGroupResponseObject, error)
 	// DeleteStack Delete a stack (optionally run "down" first)
 	// (DELETE /stacks/{stackId})
 	DeleteStack(ctx context.Context, request DeleteStackRequestObject) (DeleteStackResponseObject, error)
@@ -56700,6 +57237,9 @@ type StrictServerInterface interface {
 	// ApplyStackDomains Give the stack a domain (needs `stack:write`, `stack:deploy` and `proxy:manage`)
 	// (POST /stacks/{stackId}/domains)
 	ApplyStackDomains(ctx context.Context, request ApplyStackDomainsRequestObject) (ApplyStackDomainsResponseObject, error)
+	// AdoptStackDomainRoutes Take over existing routes of the stack as its domain decision (needs `stack:write` and `proxy:manage`), audited
+	// (POST /stacks/{stackId}/domains/adopt)
+	AdoptStackDomainRoutes(ctx context.Context, request AdoptStackDomainRoutesRequestObject) (AdoptStackDomainRoutesResponseObject, error)
 	// SetStackDomainDNSRecords Set the missing A/AAAA records of a stack's domain at the DNS provider of its zone (needs `stack:read`, `proxy:read` and `dns:manage`), audited
 	// (POST /stacks/{stackId}/domains/dns-records)
 	SetStackDomainDNSRecords(ctx context.Context, request SetStackDomainDNSRecordsRequestObject) (SetStackDomainDNSRecordsResponseObject, error)
@@ -58177,6 +58717,37 @@ func (sh *strictHandler) UpdateAssistantTenantProvider(w http.ResponseWriter, r 
 		sh.options.ResponseErrorHandlerFunc(w, r, err)
 	} else if validResponse, ok := response.(UpdateAssistantTenantProviderResponseObject); ok {
 		if err := validResponse.VisitUpdateAssistantTenantProviderResponse(w); err != nil {
+			sh.options.ResponseErrorHandlerFunc(w, r, err)
+		}
+	} else if response != nil {
+		sh.options.ResponseErrorHandlerFunc(w, r, fmt.Errorf("unexpected response type: %T", response))
+	}
+}
+
+// ListAssistantTenantModels operation middleware
+func (sh *strictHandler) ListAssistantTenantModels(w http.ResponseWriter, r *http.Request) {
+	var request ListAssistantTenantModelsRequestObject
+
+	var body ListAssistantTenantModelsJSONRequestBody
+	if err := runtime.BindJSONBody(r, &body); err != nil {
+		sh.options.RequestErrorHandlerFunc(w, r, fmt.Errorf("can't decode JSON body: %w", err))
+		return
+	}
+	request.Body = &body
+
+	handler := func(ctx context.Context, w http.ResponseWriter, r *http.Request, request any) (any, error) {
+		return sh.ssi.ListAssistantTenantModels(ctx, request.(ListAssistantTenantModelsRequestObject))
+	}
+	for _, middleware := range sh.middlewares {
+		handler = middleware(handler, "ListAssistantTenantModels")
+	}
+
+	response, err := handler(r.Context(), w, r, request)
+
+	if err != nil {
+		sh.options.ResponseErrorHandlerFunc(w, r, err)
+	} else if validResponse, ok := response.(ListAssistantTenantModelsResponseObject); ok {
+		if err := validResponse.VisitListAssistantTenantModelsResponse(w); err != nil {
 			sh.options.ResponseErrorHandlerFunc(w, r, err)
 		}
 	} else if response != nil {
@@ -61608,6 +62179,67 @@ func (sh *strictHandler) UpdateEnvironment(w http.ResponseWriter, r *http.Reques
 		sh.options.ResponseErrorHandlerFunc(w, r, err)
 	} else if validResponse, ok := response.(UpdateEnvironmentResponseObject); ok {
 		if err := validResponse.VisitUpdateEnvironmentResponse(w); err != nil {
+			sh.options.ResponseErrorHandlerFunc(w, r, err)
+		}
+	} else if response != nil {
+		sh.options.ResponseErrorHandlerFunc(w, r, fmt.Errorf("unexpected response type: %T", response))
+	}
+}
+
+// ClearStackGroup operation middleware
+func (sh *strictHandler) ClearStackGroup(w http.ResponseWriter, r *http.Request, envId EnvId, project ComposeProject) {
+	var request ClearStackGroupRequestObject
+
+	request.EnvId = envId
+	request.Project = project
+
+	handler := func(ctx context.Context, w http.ResponseWriter, r *http.Request, request any) (any, error) {
+		return sh.ssi.ClearStackGroup(ctx, request.(ClearStackGroupRequestObject))
+	}
+	for _, middleware := range sh.middlewares {
+		handler = middleware(handler, "ClearStackGroup")
+	}
+
+	response, err := handler(r.Context(), w, r, request)
+
+	if err != nil {
+		sh.options.ResponseErrorHandlerFunc(w, r, err)
+	} else if validResponse, ok := response.(ClearStackGroupResponseObject); ok {
+		if err := validResponse.VisitClearStackGroupResponse(w); err != nil {
+			sh.options.ResponseErrorHandlerFunc(w, r, err)
+		}
+	} else if response != nil {
+		sh.options.ResponseErrorHandlerFunc(w, r, fmt.Errorf("unexpected response type: %T", response))
+	}
+}
+
+// SetStackGroup operation middleware
+func (sh *strictHandler) SetStackGroup(w http.ResponseWriter, r *http.Request, envId EnvId, project ComposeProject) {
+	var request SetStackGroupRequestObject
+
+	request.EnvId = envId
+	request.Project = project
+
+	var body SetStackGroupJSONRequestBody
+	if err := runtime.BindJSONBody(r, &body); err != nil {
+		sh.options.RequestErrorHandlerFunc(w, r, fmt.Errorf("can't decode JSON body: %w", err))
+		return
+	}
+	request.Body = &body
+
+	handler := func(ctx context.Context, w http.ResponseWriter, r *http.Request, request any) (any, error) {
+		return sh.ssi.SetStackGroup(ctx, request.(SetStackGroupRequestObject))
+	}
+	for _, middleware := range sh.middlewares {
+		handler = middleware(handler, "SetStackGroup")
+	}
+
+	response, err := handler(r.Context(), w, r, request)
+
+	if err != nil {
+		sh.options.ResponseErrorHandlerFunc(w, r, err)
+	} else if validResponse, ok := response.(SetStackGroupResponseObject); ok {
+		if err := validResponse.VisitSetStackGroupResponse(w); err != nil {
 			sh.options.ResponseErrorHandlerFunc(w, r, err)
 		}
 	} else if response != nil {
@@ -69614,6 +70246,89 @@ func (sh *strictHandler) UnlockSetupRestore(w http.ResponseWriter, r *http.Reque
 	}
 }
 
+// ListStackGroups operation middleware
+func (sh *strictHandler) ListStackGroups(w http.ResponseWriter, r *http.Request) {
+	var request ListStackGroupsRequestObject
+
+	handler := func(ctx context.Context, w http.ResponseWriter, r *http.Request, request any) (any, error) {
+		return sh.ssi.ListStackGroups(ctx, request.(ListStackGroupsRequestObject))
+	}
+	for _, middleware := range sh.middlewares {
+		handler = middleware(handler, "ListStackGroups")
+	}
+
+	response, err := handler(r.Context(), w, r, request)
+
+	if err != nil {
+		sh.options.ResponseErrorHandlerFunc(w, r, err)
+	} else if validResponse, ok := response.(ListStackGroupsResponseObject); ok {
+		if err := validResponse.VisitListStackGroupsResponse(w); err != nil {
+			sh.options.ResponseErrorHandlerFunc(w, r, err)
+		}
+	} else if response != nil {
+		sh.options.ResponseErrorHandlerFunc(w, r, fmt.Errorf("unexpected response type: %T", response))
+	}
+}
+
+// DeleteStackGroup operation middleware
+func (sh *strictHandler) DeleteStackGroup(w http.ResponseWriter, r *http.Request, groupId StackGroupId) {
+	var request DeleteStackGroupRequestObject
+
+	request.GroupId = groupId
+
+	handler := func(ctx context.Context, w http.ResponseWriter, r *http.Request, request any) (any, error) {
+		return sh.ssi.DeleteStackGroup(ctx, request.(DeleteStackGroupRequestObject))
+	}
+	for _, middleware := range sh.middlewares {
+		handler = middleware(handler, "DeleteStackGroup")
+	}
+
+	response, err := handler(r.Context(), w, r, request)
+
+	if err != nil {
+		sh.options.ResponseErrorHandlerFunc(w, r, err)
+	} else if validResponse, ok := response.(DeleteStackGroupResponseObject); ok {
+		if err := validResponse.VisitDeleteStackGroupResponse(w); err != nil {
+			sh.options.ResponseErrorHandlerFunc(w, r, err)
+		}
+	} else if response != nil {
+		sh.options.ResponseErrorHandlerFunc(w, r, fmt.Errorf("unexpected response type: %T", response))
+	}
+}
+
+// RenameStackGroup operation middleware
+func (sh *strictHandler) RenameStackGroup(w http.ResponseWriter, r *http.Request, groupId StackGroupId) {
+	var request RenameStackGroupRequestObject
+
+	request.GroupId = groupId
+
+	var body RenameStackGroupJSONRequestBody
+	if err := runtime.BindJSONBody(r, &body); err != nil {
+		sh.options.RequestErrorHandlerFunc(w, r, fmt.Errorf("can't decode JSON body: %w", err))
+		return
+	}
+	request.Body = &body
+
+	handler := func(ctx context.Context, w http.ResponseWriter, r *http.Request, request any) (any, error) {
+		return sh.ssi.RenameStackGroup(ctx, request.(RenameStackGroupRequestObject))
+	}
+	for _, middleware := range sh.middlewares {
+		handler = middleware(handler, "RenameStackGroup")
+	}
+
+	response, err := handler(r.Context(), w, r, request)
+
+	if err != nil {
+		sh.options.ResponseErrorHandlerFunc(w, r, err)
+	} else if validResponse, ok := response.(RenameStackGroupResponseObject); ok {
+		if err := validResponse.VisitRenameStackGroupResponse(w); err != nil {
+			sh.options.ResponseErrorHandlerFunc(w, r, err)
+		}
+	} else if response != nil {
+		sh.options.ResponseErrorHandlerFunc(w, r, fmt.Errorf("unexpected response type: %T", response))
+	}
+}
+
 // DeleteStack operation middleware
 func (sh *strictHandler) DeleteStack(w http.ResponseWriter, r *http.Request, stackId StackId, params DeleteStackParams) {
 	var request DeleteStackRequestObject
@@ -69875,6 +70590,32 @@ func (sh *strictHandler) ApplyStackDomains(w http.ResponseWriter, r *http.Reques
 		sh.options.ResponseErrorHandlerFunc(w, r, err)
 	} else if validResponse, ok := response.(ApplyStackDomainsResponseObject); ok {
 		if err := validResponse.VisitApplyStackDomainsResponse(w); err != nil {
+			sh.options.ResponseErrorHandlerFunc(w, r, err)
+		}
+	} else if response != nil {
+		sh.options.ResponseErrorHandlerFunc(w, r, fmt.Errorf("unexpected response type: %T", response))
+	}
+}
+
+// AdoptStackDomainRoutes operation middleware
+func (sh *strictHandler) AdoptStackDomainRoutes(w http.ResponseWriter, r *http.Request, stackId StackId) {
+	var request AdoptStackDomainRoutesRequestObject
+
+	request.StackId = stackId
+
+	handler := func(ctx context.Context, w http.ResponseWriter, r *http.Request, request any) (any, error) {
+		return sh.ssi.AdoptStackDomainRoutes(ctx, request.(AdoptStackDomainRoutesRequestObject))
+	}
+	for _, middleware := range sh.middlewares {
+		handler = middleware(handler, "AdoptStackDomainRoutes")
+	}
+
+	response, err := handler(r.Context(), w, r, request)
+
+	if err != nil {
+		sh.options.ResponseErrorHandlerFunc(w, r, err)
+	} else if validResponse, ok := response.(AdoptStackDomainRoutesResponseObject); ok {
+		if err := validResponse.VisitAdoptStackDomainRoutesResponse(w); err != nil {
 			sh.options.ResponseErrorHandlerFunc(w, r, err)
 		}
 	} else if response != nil {

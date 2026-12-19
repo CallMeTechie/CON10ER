@@ -203,7 +203,7 @@
 	{/if}
 </section>
 
-<div class="grid items-start gap-4 xl:grid-cols-[minmax(0,1fr)_360px]">
+<div class="grid items-start gap-4 @main-xl:grid-cols-[minmax(0,1fr)_360px]">
 	<section class="card flex flex-col px-[18px] py-4">
 		<h2 class="font-display text-lg font-bold">{m.mon_incidents()}</h2>
 		{#if !shownIncidents.length}

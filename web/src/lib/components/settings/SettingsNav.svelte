@@ -9,7 +9,10 @@
 	const current = $derived(settingsPage(page.url.pathname)?.item.href);
 </script>
 
-<nav class="flex w-full shrink-0 flex-col gap-3.5 lg:w-[232px]" aria-label={m.ia06_settings_nav()}>
+<nav
+	class="flex w-full shrink-0 flex-col gap-3.5 @main-lg:w-[232px]"
+	aria-label={m.ia06_settings_nav()}
+>
 	{#each groups as g (g.level)}
 		{@const L = LEVELS[g.level]}
 		<div class="overflow-hidden rounded-xl border border-t-[3px] border-line bg-card {L.top}">
@@ -17,7 +20,7 @@
 				<LevelIcon level={g.level} />
 				<div class="min-w-0 flex-1">
 					<p class="truncate text-[13.5px] font-bold {L.text}">{g.title()}</p>
-					<p class="mt-px text-[11.5px] font-medium text-ink-faint">{g.applies()}</p>
+					<p class="mt-px truncate text-[11.5px] font-medium text-ink-faint">{g.applies()}</p>
 				</div>
 				{#if g.tag}
 					<span
@@ -31,6 +34,7 @@
 				{#each g.items as item (item.href)}
 					{@const on = current === item.href}
 					{@const hint = item.hint?.()}
+					{@const aside = item.aside?.()}
 					<li>
 						<a
 							href={item.href}
@@ -45,6 +49,11 @@
 									<span class="truncate text-[11px] font-normal text-ink-faint">{hint}</span>
 								{/if}
 							</span>
+							{#if aside}
+								<span class="shrink-0 text-xs font-medium text-ink-faint tabular-nums">
+									{aside}
+								</span>
+							{/if}
 							{#if item.dot?.()}
 								<span class="size-2 shrink-0 rounded-full bg-status-warning" aria-hidden="true"
 								></span>

@@ -865,6 +865,76 @@ export interface paths {
 		patch?: never;
 		trace?: never;
 	};
+	'/stack-groups': {
+		parameters: {
+			query?: never;
+			header?: never;
+			path?: never;
+			cookie?: never;
+		};
+		/**
+		 * Stack groups of the tenant with their members (needs `stack:read` on some host; members only on hosts with `stack:read`)
+		 * @description A stack group (0.8.1) shows stacks that belong together, e.g. "CON10ER-Plattform", together in the stack and
+		 *     container lists. Grouping is only visual: the stacks stay separate Compose projects. Members are Compose
+		 *     projects by host and name, so unmanaged projects (CON10ER itself) can be grouped too; a group may hold
+		 *     projects of several hosts of its tenant. Groups are created by putting a project into a new group
+		 *     (setStackGroup) and removed when their last member leaves.
+		 */
+		get: operations['listStackGroups'];
+		put?: never;
+		post?: never;
+		delete?: never;
+		options?: never;
+		head?: never;
+		patch?: never;
+		trace?: never;
+	};
+	'/stack-groups/{groupId}': {
+		parameters: {
+			query?: never;
+			header?: never;
+			path: {
+				groupId: components['parameters']['StackGroupId'];
+			};
+			cookie?: never;
+		};
+		get?: never;
+		put?: never;
+		post?: never;
+		/** Dissolve a stack group (needs `stack:write` on every host with a member); the stacks stay unchanged, audited */
+		delete: operations['deleteStackGroup'];
+		options?: never;
+		head?: never;
+		/** Rename a stack group (needs `stack:write` on every host with a member), audited */
+		patch: operations['renameStackGroup'];
+		trace?: never;
+	};
+	'/environments/{envId}/compose-projects/{project}/group': {
+		parameters: {
+			query?: never;
+			header?: never;
+			path: {
+				envId: components['parameters']['EnvId'];
+				/** @description Name of the Compose project (the stack name for managed stacks) */
+				project: components['parameters']['ComposeProject'];
+			};
+			cookie?: never;
+		};
+		get?: never;
+		/**
+		 * Put a stack or unmanaged Compose project of the host into a group (needs `stack:write`), audited
+		 * @description The group is found by name without regard to case and created when the tenant has none of that name.
+		 *     A project is in at most one group; a group it leaves is removed when it is empty then.
+		 */
+		put: operations['setStackGroup'];
+		post?: never;
+		/** Take a stack or Compose project out of its group (needs `stack:write`), audited */
+		delete: operations['clearStackGroup'];
+		options?: never;
+		head?: never;
+		patch?: never;
+		trace?: never;
+	};
 	'/stacks/{stackId}': {
 		parameters: {
 			query?: never;
@@ -2895,6 +2965,29 @@ export interface paths {
 		patch?: never;
 		trace?: never;
 	};
+	'/assistant/provider/models': {
+		parameters: {
+			query?: never;
+			header?: never;
+			path?: never;
+			cookie?: never;
+		};
+		get?: never;
+		put?: never;
+		/**
+		 * Models the tenant's own provider offers (assistant:manage)
+		 * @description For the model dropdown under Einstellungen › Mandant › KI-Assistent: asks `GET {providerUrl}/v1/models` with
+		 *     the key entered in the form or, without `apiKey`, the tenant's stored key. Without `providerUrl` the tenant's
+		 *     stored address (or the default address) is used. The operator's connection and key are never used, so a
+		 *     tenant without own key gets `provider_key_missing`. Same cache and network rules as `POST /assistant/models`.
+		 */
+		post: operations['listAssistantTenantModels'];
+		delete?: never;
+		options?: never;
+		head?: never;
+		patch?: never;
+		trace?: never;
+	};
 	'/assistant/conversations': {
 		parameters: {
 			query?: never;
@@ -4868,6 +4961,33 @@ export interface paths {
 		put?: never;
 		/** Propose how the services of a stack are reachable under a domain, with DNS records and a preview of the changes; changes nothing (needs `stack:read` and `proxy:read`) */
 		post: operations['proposeStackDomains'];
+		delete?: never;
+		options?: never;
+		head?: never;
+		patch?: never;
+		trace?: never;
+	};
+	'/stacks/{stackId}/domains/adopt': {
+		parameters: {
+			query?: never;
+			header?: never;
+			path: {
+				stackId: components['parameters']['StackId'];
+			};
+			cookie?: never;
+		};
+		get?: never;
+		put?: never;
+		/**
+		 * Take over existing routes of the stack as its domain decision (needs `stack:write` and `proxy:manage`), audited
+		 * @description For a stack without a saved domain whose services already have routes (e.g. created under Domains or with
+		 *     the routes API): the decision is built from those routes (domain = hostname of the main route, mode, port,
+		 *     aliases and redirect per service, all host ports kept), the routes become routes of the stack (source
+		 *     `stack`) and are otherwise left unchanged. Applying the domain afterwards rebuilds the same routes: no new
+		 *     route, no new certificate, no change of compose.yaml. Refused with 409 when the routes cannot be expressed
+		 *     as one domain (`adoptError` of the proposal says why).
+		 */
+		post: operations['adoptStackDomainRoutes'];
 		delete?: never;
 		options?: never;
 		head?: never;
@@ -8623,8 +8743,13 @@ export interface components {
 			/** Format: date-time */
 			updatedAt?: string;
 			lastOperation?: components['schemas']['StackOperation'];
-			/** @description Domain of the stack (M26), if it has one */
+			/** @description Domain of the stack (M26): the saved domain, else the hostname of a route that targets the project (any source, e.g. created with the routes API) */
 			domain?: string;
+			/** @description Further hostnames of the project's routes (aliases and other routes) besides `domain` */
+			domainMore?: number;
+			/** @description The project has routes but no saved domain decision (adoptStackDomainRoutes takes them over) */
+			domainAdoptable?: boolean;
+			group?: components['schemas']['StackGroupRef'];
 		};
 		StackDraft: {
 			compose: string;
@@ -12915,6 +13040,48 @@ export interface components {
 			/** @description The draft has other changes that are not deployed yet; they are deployed too */
 			draftDiffers?: boolean;
 		};
+		/** @description Stack group the project belongs to (0.8.1, only visual) */
+		StackGroupRef: {
+			id: string;
+			name: string;
+		};
+		StackGroupInput: {
+			name: string;
+		};
+		StackGroupMember: {
+			environmentId: string;
+			environmentName: string;
+			/** @description Compose project (stack name) */
+			project: string;
+			/** @description Managed stack of the project, if any */
+			stackId?: string;
+		};
+		StackGroup: {
+			id: string;
+			name: string;
+			/** Format: date-time */
+			createdAt?: string;
+			createdBy?: string;
+			members: components['schemas']['StackGroupMember'][];
+		};
+		/** @description A route whose target is a service of the stack's project (any source) */
+		StackDomainExistingRoute: {
+			id: string;
+			/** @enum {string} */
+			kind: 'http' | 'tcp';
+			hostname: string;
+			pathPrefix?: string;
+			entryPort?: number;
+			service: string;
+			port: number;
+			/** @description stack: route of the stack's domain; manual: created under Domains or with the routes API */
+			source: string;
+			enabled: boolean;
+			aliases: string[];
+			redirectAliases?: boolean;
+			certificate?: components['schemas']['ProxyRouteCertificate'];
+			dns?: components['schemas']['DomainDnsStatus'];
+		};
 		StackDomainProposal: {
 			/**
 			 * @description Entrance that serves the routes (gatecontrol, CON10ER Edge or none yet)
@@ -12980,6 +13147,12 @@ export interface components {
 			};
 			/** @description Why no proposal could be made (e.g. compose.yaml not readable) */
 			error?: string;
+			/** @description Routes that target services of the project today (any source); without a saved domain they are the current state of the stack */
+			existingRoutes?: components['schemas']['StackDomainExistingRoute'][];
+			/** @description Without a saved domain: the domain the existing routes form (adoptStackDomainRoutes takes them over); the proposal is computed for it */
+			adoptDomain?: string;
+			/** @description Why the existing routes cannot be taken over as one domain */
+			adoptError?: string;
 		};
 		StackDomainInput: {
 			/** @description Domain of the project, e.g. shop.example.de */
@@ -16849,6 +17022,9 @@ export interface components {
 	parameters: {
 		ScanModuleKey: components['schemas']['ScanModuleKey'];
 		ModuleRunId: string;
+		StackGroupId: string;
+		/** @description Name of the Compose project (the stack name for managed stacks) */
+		ComposeProject: string;
 		/** @description tenant (default, the active tenant) or server (platform administrators) */
 		FullBackupScope: 'tenant' | 'server';
 		FullBackupFileId: string;
@@ -18256,6 +18432,122 @@ export interface operations {
 				content: {
 					'application/json': components['schemas']['StackDetail'];
 				};
+			};
+		};
+	};
+	listStackGroups: {
+		parameters: {
+			query?: never;
+			header?: never;
+			path?: never;
+			cookie?: never;
+		};
+		requestBody?: never;
+		responses: {
+			/** @description Groups, ordered by name */
+			200: {
+				headers: {
+					[name: string]: unknown;
+				};
+				content: {
+					'application/json': components['schemas']['StackGroup'][];
+				};
+			};
+		};
+	};
+	deleteStackGroup: {
+		parameters: {
+			query?: never;
+			header?: never;
+			path: {
+				groupId: components['parameters']['StackGroupId'];
+			};
+			cookie?: never;
+		};
+		requestBody?: never;
+		responses: {
+			/** @description Dissolved */
+			204: {
+				headers: {
+					[name: string]: unknown;
+				};
+				content?: never;
+			};
+		};
+	};
+	renameStackGroup: {
+		parameters: {
+			query?: never;
+			header?: never;
+			path: {
+				groupId: components['parameters']['StackGroupId'];
+			};
+			cookie?: never;
+		};
+		requestBody: {
+			content: {
+				'application/json': components['schemas']['StackGroupInput'];
+			};
+		};
+		responses: {
+			/** @description Renamed */
+			200: {
+				headers: {
+					[name: string]: unknown;
+				};
+				content: {
+					'application/json': components['schemas']['StackGroup'];
+				};
+			};
+		};
+	};
+	setStackGroup: {
+		parameters: {
+			query?: never;
+			header?: never;
+			path: {
+				envId: components['parameters']['EnvId'];
+				/** @description Name of the Compose project (the stack name for managed stacks) */
+				project: components['parameters']['ComposeProject'];
+			};
+			cookie?: never;
+		};
+		requestBody: {
+			content: {
+				'application/json': components['schemas']['StackGroupInput'];
+			};
+		};
+		responses: {
+			/** @description The group with its members */
+			200: {
+				headers: {
+					[name: string]: unknown;
+				};
+				content: {
+					'application/json': components['schemas']['StackGroup'];
+				};
+			};
+		};
+	};
+	clearStackGroup: {
+		parameters: {
+			query?: never;
+			header?: never;
+			path: {
+				envId: components['parameters']['EnvId'];
+				/** @description Name of the Compose project (the stack name for managed stacks) */
+				project: components['parameters']['ComposeProject'];
+			};
+			cookie?: never;
+		};
+		requestBody?: never;
+		responses: {
+			/** @description Removed from the group */
+			204: {
+				headers: {
+					[name: string]: unknown;
+				};
+				content?: never;
 			};
 		};
 	};
@@ -21738,6 +22030,30 @@ export interface operations {
 			};
 		};
 	};
+	listAssistantTenantModels: {
+		parameters: {
+			query?: never;
+			header?: never;
+			path?: never;
+			cookie?: never;
+		};
+		requestBody: {
+			content: {
+				'application/json': components['schemas']['AssistantModelsRequest'];
+			};
+		};
+		responses: {
+			/** @description Models */
+			200: {
+				headers: {
+					[name: string]: unknown;
+				};
+				content: {
+					'application/json': components['schemas']['AssistantModelList'];
+				};
+			};
+		};
+	};
 	listConversations: {
 		parameters: {
 			query?: never;
@@ -24999,6 +25315,28 @@ export interface operations {
 		};
 		responses: {
 			/** @description Proposal */
+			200: {
+				headers: {
+					[name: string]: unknown;
+				};
+				content: {
+					'application/json': components['schemas']['StackDomainProposal'];
+				};
+			};
+		};
+	};
+	adoptStackDomainRoutes: {
+		parameters: {
+			query?: never;
+			header?: never;
+			path: {
+				stackId: components['parameters']['StackId'];
+			};
+			cookie?: never;
+		};
+		requestBody?: never;
+		responses: {
+			/** @description The domain of the stack after the takeover */
 			200: {
 				headers: {
 					[name: string]: unknown;

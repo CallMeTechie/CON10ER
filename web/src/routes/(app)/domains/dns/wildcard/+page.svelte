@@ -1,4 +1,5 @@
 <script lang="ts">
+	import { secretField } from '#lib/autofill.ts';
 	import { page } from '$app/state';
 	import { goto } from '$app/navigation';
 	import { untrack } from 'svelte';
@@ -292,7 +293,7 @@
 		<p class="card p-4 text-sm text-danger-ink" role="alert">{failure}</p>
 	{/if}
 
-	<div class="grid items-start gap-4 xl:grid-cols-[minmax(0,1fr)_300px]">
+	<div class="grid items-start gap-4 @main-xl:grid-cols-[minmax(0,1fr)_300px]">
 		<div class="flex min-w-0 flex-col gap-4">
 			{#if !list && !failure}
 				<div class="card grid place-items-center p-10"><Spinner /></div>
@@ -331,7 +332,7 @@
 						</Notice>
 					{/if}
 
-					<div role="radiogroup" aria-label={m.wc_way()} class="grid gap-3 lg:grid-cols-3">
+					<div role="radiogroup" aria-label={m.wc_way()} class="grid gap-3 @main-lg:grid-cols-3">
 						{#each [{ id: 'con10er_dns', title: m.wc_way_own(), text: m.wc_way_own_text( { zone: ownZone?.name ?? ownZones[0]?.name ?? 'apps.example.de' } ) }, { id: 'rfc2136', title: m.wc_way_rfc(), text: m.wc_way_rfc_text() }, { id: 'cname', title: m.wc_way_cname(), text: m.wc_way_cname_text( { provider: provider || m.wc_provider_generic() } ) }] as way (way.id)}
 							{@const sel = method === way.id}
 							<label
@@ -464,8 +465,7 @@
 									{m.wc_rfc_secret()}
 									<input
 										class="input font-mono text-[13px]"
-										type="password"
-										autocomplete="off"
+										{...secretField('dns-tsig-secret')}
 										required={!current?.rfc2136?.hasSecret}
 										placeholder={current?.rfc2136?.hasSecret ? m.wc_rfc_secret_kept() : 'base64'}
 										bind:value={rfc.secret}

@@ -156,7 +156,7 @@
 	{#if !conn && !failure}
 		<div class="card p-6"><Spinner label={m.common_loading()} /></div>
 	{:else if conn}
-		<div class="grid items-start gap-4 lg:grid-cols-[minmax(0,1.5fr)_minmax(300px,1fr)]">
+		<div class="grid items-start gap-4 @main-lg:grid-cols-[minmax(0,1.5fr)_minmax(300px,1fr)]">
 			{#if conn.connected}
 				<ConnectionCard {conn} onchange={refresh} />
 			{:else}
@@ -167,7 +167,7 @@
 
 		<GatewayTable {gateways} connected={conn.connected} ondetails={details} />
 
-		<div class="grid items-start gap-4 lg:grid-cols-2">
+		<div class="grid items-start gap-4 @main-lg:grid-cols-2">
 			{#if conn.connected}<OriginCard
 					{managed}
 					{conflicts}
