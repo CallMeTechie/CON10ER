@@ -7,7 +7,7 @@ related: [schwachstellen/ausnahmen, schwachstellen/scans, hosts/labels, stacks/d
 open_in: /scans?tab=policies
 open_in_label: Schwachstellen › Richtlinien
 keywords: [scan-richtlinie, richtlinie, blockieren, warnen, deploy blockieren, policy, override, übergehen, critical mit fix]
-updated: 0.2.0
+updated: 0.9.0
 questions: Wie verhindere ich Deploys mit kritischen Lücken? | Wer darf eine Blockade übergehen?
 ---
 
@@ -38,3 +38,14 @@ Gibt es einen neueren Tag oder Stand eines Images, schlägt CON10ER ihn vor: **T
 ## Blockade übergehen {#uebergehen}
 
 Wer das Recht `scan:override` hat, kann eine Blockade mit **Begründung** übergehen, etwa für einen dringenden Hotfix. Die Begründung steht im Audit-Log. Für einzelne bekannte Befunde ist eine [Ausnahme](hb:schwachstellen/ausnahmen) der bessere Weg.
+
+## Konfiguration und Secrets (Scanner-Module) {#module}
+
+Hat der Mandant die [Konfigurations-Prüfung](hb:schwachstellen/konfiguration) oder den [Secret-Scan](hb:schwachstellen/secret-scan), prüft CON10ER beim Deploy auch den Inhalt, der deployt wird, und wendet dieselbe Richtlinie an:
+
+- **Regeln der Konfigurations-Prüfung:** je Regel **nur anzeigen**, **warnen** oder **blockieren**. Ohne eigene Einstellung gilt der Standard der Regel (z. B. blockiert der Docker-Socket, ein fehlender Healthcheck warnt).
+- **Secrets in compose.yaml und .env:** eine Aktion für alle Funde (Standard: warnen).
+- **Ohne Prüfung nicht deployen:** Ist ein Kontingent aufgebraucht, laufen Deploys sonst mit dem Hinweis „nicht geprüft“ weiter. Mit diesem Schalter blockiert die Richtlinie stattdessen.
+
+Eine Blockade durch die Module übergehst du wie jede andere – mit Begründung im Audit-Log.
+

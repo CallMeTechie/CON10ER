@@ -185,6 +185,9 @@ func Active(x store.ScanException, now time.Time) bool { return now.Before(x.Exp
 
 // Covers reports whether an active exception covers a finding of an image.
 func Covers(x store.ScanException, f Finding, image string, now time.Time) bool {
+	if x.Module != "" && x.Module != store.ExceptionImages {
+		return false
+	}
 	if !Active(x, now) || !strings.EqualFold(x.VulnID, f.VulnID) || !ImageMatches(x.Image, image) {
 		return false
 	}

@@ -38,6 +38,19 @@ type fakeActiv8 struct {
 	jwksDown    bool
 	eol         []byte // EOL file (nil: not released)
 	eolHits     int
+	// Add-ons: keys ACTIV.8 knows, plugins granted by the plan, the plugin
+	// keys of the last validation, a plugin token signed with another key.
+	pluginKeys     map[string]fakePlugin
+	planPlugins    []string
+	sentPluginKeys []string
+	forgePlugin    bool
+}
+
+type fakePlugin struct {
+	slug  string
+	quota any // nil: no quota feature
+	err   string
+	lat   int64
 }
 
 func (f *fakeActiv8) set(fn func()) {
@@ -120,7 +133,38 @@ func (f *fakeActiv8) serve(w http.ResponseWriter, r *http.Request) {
 			return
 		}
 		tok := f.sign(map[string]any{"fp": b["hardware_fingerprint"]})
-		_ = json.NewEncoder(w).Encode(map[string]any{"valid": true, "token": tok, "server_time": f.now().Format(time.RFC3339),
+		plugins := []map[string]any{}
+		f.sentPluginKeys = nil
+		for _, slug := range f.planPlugins {
+			plugins = append(plugins, map[string]any{"slug": slug, "source": "plan", "valid": true,
+				"token": f.signPlugin(slug, b["hardware_fingerprint"], map[string]any{"quota": -1}, 0)})
+		}
+		keys, _ := b["plugin_keys"].([]any)
+		for _, k := range keys {
+			key, _ := k.(string)
+			f.sentPluginKeys = append(f.sentPluginKeys, key)
+			masked := MaskKey(key)
+			p, ok := f.pluginKeys[key]
+			switch {
+			case !ok:
+				plugins = append(plugins, map[string]any{"slug": "", "source": "license", "key_masked": masked, "valid": false, "error": "not_found"})
+			case p.err != "":
+				plugins = append(plugins, map[string]any{"slug": p.slug, "source": "license", "key_masked": masked, "valid": false, "error": p.err})
+			default:
+				feats := map[string]any{}
+				if p.quota != nil {
+					feats["quota"] = p.quota
+				}
+				pt := f.signPlugin(p.slug, b["hardware_fingerprint"], feats, p.lat)
+				if f.forgePlugin {
+					_, other, _ := ed25519.GenerateKey(rand.Reader)
+					pt = signWith(other, f.kid, "EdDSA", map[string]any{"iss": Issuer, "pid": p.slug, "kind": "plugin", "fp": testFP,
+						"exp": f.now().Add(f.tokenTTL).Unix(), "features": feats})
+				}
+				plugins = append(plugins, map[string]any{"slug": p.slug, "source": "license", "key_masked": masked, "valid": true, "token": pt})
+			}
+		}
+		_ = json.NewEncoder(w).Encode(map[string]any{"valid": true, "token": tok, "plugins": plugins, "server_time": f.now().Format(time.RFC3339),
 			"license": map[string]any{"product": "con10er", "plan": f.plan, "plan_type": "subscription", "features": f.features,
 				"max_activations": 1, "active_activations": 1}})
 	case "/v/callmetechie/eol/con10er":
@@ -154,6 +198,13 @@ func (f *fakeActiv8) sign(over map[string]any) string {
 		}
 	}
 	return signWith(f.priv, f.kid, "EdDSA", c)
+}
+
+// signPlugin issues the token of an add-on.
+func (f *fakeActiv8) signPlugin(slug string, fp any, features map[string]any, lat int64) string {
+	now := f.now()
+	return signWith(f.priv, f.kid, "EdDSA", map[string]any{"iss": Issuer, "sub": "license:77", "pid": slug, "kind": "plugin",
+		"features": features, "fp": fp, "iat": now.Unix(), "exp": now.Add(f.tokenTTL).Unix(), "lat": lat, "upd": 0, "maj": 1})
 }
 
 func signWith(priv ed25519.PrivateKey, kid, alg string, claims map[string]any) string {

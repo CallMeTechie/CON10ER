@@ -10,6 +10,7 @@
 package license
 
 import (
+	"slices"
 	"strings"
 	"time"
 )
@@ -37,6 +38,17 @@ const (
 	WildcardCerts    = "wildcard_certs"
 	CustomBranding   = "custom_branding"
 	PrioritySupport  = "priority_support"
+
+	// Scanner modules (0.9.0): a flag per module and its scan quota
+	// (-1 unlimited/flat, N the total of the packs bought).
+	ScanSecrets      = "scan_secrets"
+	ScanConfig       = "scan_config"
+	ScanHostCIS      = "scan_host_cis"
+	ScanSBOM         = "scan_sbom"
+	ScanSecretsQuota = "scan_secrets_quota"
+	ScanConfigQuota  = "scan_config_quota"
+	ScanHostCISQuota = "scan_host_cis_quota"
+	ScanSBOMQuota    = "scan_sbom_quota"
 )
 
 // Unlimited is the value of a numeric feature without limit.
@@ -44,13 +56,14 @@ const Unlimited = -1
 
 // Keys lists the features in display order.
 var Keys = []string{MaxHosts, MaxTenants, TenantIPs, SSO, FourEyes, MonitoringAlerts, AppCatalogGit, WildcardCerts,
-	CustomBranding, PrioritySupport}
+	CustomBranding, PrioritySupport, ScanSecrets, ScanSecretsQuota, ScanConfig, ScanConfigQuota, ScanHostCIS, ScanHostCISQuota,
+	ScanSBOM, ScanSBOMQuota}
 
 // NumericKeys are the features with a number.
-var NumericKeys = []string{MaxHosts, MaxTenants}
+var NumericKeys = []string{MaxHosts, MaxTenants, ScanSecretsQuota, ScanConfigQuota, ScanHostCISQuota, ScanSBOMQuota}
 
 // IsNumeric reports whether key is a numeric feature.
-func IsNumeric(key string) bool { return key == MaxHosts || key == MaxTenants }
+func IsNumeric(key string) bool { return slices.Contains(NumericKeys, key) }
 
 // Editions.
 const (
@@ -128,9 +141,33 @@ func Unrestricted() LicenseLimits {
 	for _, k := range Keys {
 		m[k] = 1
 	}
-	m[MaxHosts], m[MaxTenants] = Unlimited, Unlimited
+	for _, k := range NumericKeys {
+		m[k] = Unlimited
+	}
 	return m
 }
+
+// With returns limits that take values from m and everything else from base
+// (tests, development).
+func With(base LicenseLimits, m map[string]int) LicenseLimits {
+	out := fixed{}
+	for _, k := range Keys {
+		out[k] = base.Limit(k)
+		if !IsNumeric(k) {
+			out[k] = 0
+			if base.Has(k) {
+				out[k] = 1
+			}
+		}
+	}
+	for k, v := range m {
+		out[k] = v
+	}
+	return out
+}
+
+// ScanModuleFlags are the flags of the sellable scanner modules.
+var ScanModuleFlags = []string{ScanSecrets, ScanConfig, ScanHostCIS, ScanSBOM}
 
 // Within reports whether count more items fit into the limit of key
 // (used < limit, or unlimited).

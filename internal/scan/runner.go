@@ -39,6 +39,9 @@ type ContainerSpec struct {
 	Env    []string
 	Mounts []Mount
 	Labels map[string]string
+	// HostPID shares the PID namespace of the host (host check collector:
+	// command line of dockerd, mounts of the host).
+	HostPID bool
 }
 
 // RunResult is the outcome of a finished container.

@@ -248,6 +248,19 @@ func (v *Verifier) key(ctx context.Context, kid string) (ed25519.PublicKey, erro
 // Verify checks an app token for this installation (fingerprint fp). On
 // ErrTokenExpired and ErrLicenceExpired the claims are returned too.
 func (v *Verifier) Verify(ctx context.Context, token, fp string) (*Claims, error) {
+	return v.verify(ctx, token, fp, v.Product, "app")
+}
+
+// VerifyPlugin checks the token of an add-on (kind plugin, pid the
+// plugin's slug) for this installation, with the same rules as Verify.
+func (v *Verifier) VerifyPlugin(ctx context.Context, token, fp, slug string) (*Claims, error) {
+	if slug == "" {
+		return nil, ErrClaims
+	}
+	return v.verify(ctx, token, fp, slug, "plugin")
+}
+
+func (v *Verifier) verify(ctx context.Context, token, fp, product, kind string) (*Claims, error) {
 	parts := strings.Split(strings.TrimSpace(token), ".")
 	if len(parts) != 3 || parts[0] == "" || parts[1] == "" || parts[2] == "" {
 		return nil, ErrMalformed
@@ -280,10 +293,10 @@ func (v *Verifier) Verify(ctx context.Context, token, fp string) (*Claims, error
 	if err := dec.Decode(&c); err != nil {
 		return nil, ErrMalformed
 	}
-	if c.Iss != v.Issuer || c.Pid != v.Product || c.Kind != "app" || c.Fp != fp || fp == "" {
+	if c.Iss != v.Issuer || c.Pid != product || c.Kind != kind || c.Fp != fp || fp == "" {
 		return nil, ErrClaims
 	}
-	if c.Plan == nil || c.Features == nil || c.Exp == nil {
+	if c.Exp == nil || (kind == "app" && (c.Plan == nil || c.Features == nil)) {
 		return nil, ErrClaims
 	}
 	now := v.now().Unix()

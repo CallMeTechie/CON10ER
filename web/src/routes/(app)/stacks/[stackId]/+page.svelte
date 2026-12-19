@@ -29,6 +29,7 @@
 	import StackGraphPanel from '#lib/components/StackGraphPanel.svelte';
 	import StackHistoryPanel from '#lib/components/StackHistoryPanel.svelte';
 	import StackSecretsPanel from '#lib/components/StackSecretsPanel.svelte';
+	import StackCheckPanel from '#lib/components/scanmods/StackCheckPanel.svelte';
 	import StatusChip from '#lib/components/StatusChip.svelte';
 	import AssistantIcon from '#lib/components/icons/AssistantIcon.svelte';
 	import Tabs, { tabIds, type TabItem } from '#lib/components/Tabs.svelte';
@@ -58,7 +59,7 @@
 		varInputId,
 		type VarPlace
 	} from '#lib/stackvars.ts';
-	import { canInEnvironment, type StackGit } from '#lib/git.ts';
+	import { canAnywhere, canInEnvironment, type StackGit } from '#lib/git.ts';
 	import { usePolling } from '#lib/polling.svelte.ts';
 	import { session } from '#lib/session.svelte.ts';
 	import { operationKindLabel, stackStatusLabel, stackStatusTone } from '#lib/stacks.ts';
@@ -184,7 +185,20 @@
 	let domainPending = $state(false);
 
 	// Tabs: the files, then secrets, the graphical overview and the history.
-	const tabIdsList = ['compose', 'env', 'secrets', 'graph', 'history', 'git', 'domains'];
+	// Scanner modules of the tenant that check stacks (tab "Prüfung").
+	let checkModules = $state<string[]>([]);
+	let checkCount = $state<number | undefined>();
+	$effect(() => {
+		if (!canAnywhere('scan:read')) return;
+		void call(api.GET('/scan-modules'))
+			.then((st) => {
+				checkModules = st.modules
+					.filter((x) => (x.key === 'config' || x.key === 'secrets') && x.usable)
+					.map((x) => x.key);
+			})
+			.catch(() => {});
+	});
+	const tabIdsList = ['compose', 'env', 'secrets', 'check', 'graph', 'history', 'git', 'domains'];
 	/** Tab names of earlier versions, so old links still land in the right place. */
 	const legacyTabs: Record<string, string> = {
 		editor: 'compose',
@@ -240,6 +254,10 @@
 			count: stack?.secretNames.length ?? 0,
 			alert: missingAlert(missingSecrets.length)
 		},
+		// Configuration check and secret scan of the stack (scanner modules, 0.9.0).
+		...(checkModules.length || tab === 'check'
+			? [{ id: 'check', label: m.sm_tab_check(), count: checkCount }]
+			: []),
 		{ id: 'graph', label: m.stk_tab_graph() },
 		{ id: 'history', label: m.stk_tab_history() },
 		...(canGitRead && (stack?.gitConnected || tab === 'git')
@@ -780,6 +798,17 @@
 						started(op);
 						historyKey++;
 					}}
+				/>
+			</div>
+		{:else if tab === 'check' && stack}
+			{@const ids = tabIds('st', 'check')}
+			<div id={ids.panel} role="tabpanel" aria-labelledby={ids.tab} tabindex="-1">
+				<StackCheckPanel
+					{stackId}
+					stackName={stack.name}
+					environmentId={envId}
+					modules={checkModules}
+					oncount={(n) => (checkCount = n)}
 				/>
 			</div>
 		{:else if tab === 'secrets'}

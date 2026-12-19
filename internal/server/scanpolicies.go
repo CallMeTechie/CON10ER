@@ -20,6 +20,7 @@ import (
 	"github.com/callmetechie/con10er/internal/imageupdate"
 	"github.com/callmetechie/con10er/internal/labels"
 	"github.com/callmetechie/con10er/internal/scan"
+	"github.com/callmetechie/con10er/internal/scanmods"
 	"github.com/callmetechie/con10er/internal/scanpolicy"
 	"github.com/callmetechie/con10er/internal/store"
 )
@@ -40,8 +41,24 @@ func toAPIScanPolicy(p store.ScanPolicy, u policyUsage, stackName, envID, envNam
 		EnvironmentId: nonEmpty(envID), EnvironmentName: nonEmpty(envName), Label: l, Enabled: p.Enabled,
 		CriticalFixed: api.ScanPolicyAction(p.CriticalFixed), CriticalUnfixed: api.ScanPolicyAction(p.CriticalUnfixed),
 		HighFixed: api.ScanPolicyAction(p.HighFixed), HighThreshold: p.HighThreshold, RescanHours: p.RescanHours,
-		AdminOverride: p.AdminOverride, AffectedStacks: u.stacks, AffectedImages: len(u.images), AffectedEnvironments: u.envs,
+		AdminOverride: p.AdminOverride, ConfigActions: configActionsAPI(p.ConfigActions), SecretsAction: ptr(api.ScanPolicyAction(policySecretsAction(p))),
+		RequireCheck: ptr(p.RequireCheck), AffectedStacks: u.stacks, AffectedImages: len(u.images), AffectedEnvironments: u.envs,
 		CreatedBy: nonEmpty(p.CreatedBy), UpdatedAt: p.UpdatedAt, UpdatedBy: nonEmpty(p.UpdatedBy)}
+}
+
+func configActionsAPI(m map[string]string) *map[string]api.ScanPolicyAction {
+	out := map[string]api.ScanPolicyAction{}
+	for k, v := range m {
+		out[k] = api.ScanPolicyAction(v)
+	}
+	return &out
+}
+
+func policySecretsAction(p store.ScanPolicy) string {
+	if p.SecretsAction == "" {
+		return store.ScanActionWarn
+	}
+	return p.SecretsAction
 }
 
 // policyOrder sorts policies for display: stack, label, default.
@@ -179,6 +196,28 @@ func applyPolicyInput(pol *store.ScanPolicy, in api.ScanPolicyInput) error {
 	}
 	pol.Enabled = in.Enabled == nil || *in.Enabled
 	pol.AdminOverride = in.AdminOverride == nil || *in.AdminOverride
+	if in.ConfigActions != nil {
+		acts := map[string]string{}
+		for rule, a := range *in.ConfigActions {
+			if _, ok := scanmods.RuleByID(rule); !ok {
+				return badRequest("Unbekannte Regel der Konfigurations-Prüfung: " + rule)
+			}
+			if !scanpolicy.ValidAction(string(a)) {
+				return badRequest("Aktion muss show, warn oder block sein")
+			}
+			acts[rule] = string(a)
+		}
+		pol.ConfigActions = acts
+	}
+	if in.SecretsAction != nil {
+		if !scanpolicy.ValidAction(string(*in.SecretsAction)) {
+			return badRequest("Aktion muss show, warn oder block sein")
+		}
+		pol.SecretsAction = string(*in.SecretsAction)
+	}
+	if in.RequireCheck != nil {
+		pol.RequireCheck = *in.RequireCheck
+	}
 	if pol.Scope == store.ScanScopeLabel {
 		sel, err := labels.MustSelector(deref(in.Label))
 		if err != nil {
@@ -319,7 +358,15 @@ func (h *handlers) DeleteScanPolicy(ctx context.Context, req api.DeleteScanPolic
 func toAPIScanException(x store.ScanException, now time.Time) api.ScanException {
 	return api.ScanException{Id: x.ID, VulnId: x.VulnID, Image: x.Image, Package: nonEmpty(x.Package), Severity: nonEmpty(x.Severity),
 		Reason: x.Reason, ExpiresAt: x.ExpiresAt, Expired: !scanpolicy.Active(x, now), CreatedBy: x.CreatedBy, CreatedAt: x.CreatedAt,
-		UpdatedBy: nonEmpty(x.UpdatedBy), UpdatedAt: x.UpdatedAt}
+		UpdatedBy: nonEmpty(x.UpdatedBy), UpdatedAt: x.UpdatedAt, Module: ptr(api.ScanExceptionModule(exceptionModule(x.Module))),
+		FalsePositive: ptr(x.FalsePositive)}
+}
+
+func exceptionModule(m string) string {
+	if m == "" {
+		return store.ExceptionImages
+	}
+	return m
 }
 
 func (h *handlers) ListScanExceptions(ctx context.Context, _ api.ListScanExceptionsRequestObject) (api.ListScanExceptionsResponseObject, error) {
@@ -337,20 +384,99 @@ func (h *handlers) ListScanExceptions(ctx context.Context, _ api.ListScanExcepti
 	now := time.Now()
 	out := api.ListScanExceptions200JSONResponse{}
 	for _, x := range list {
+		// Exceptions of a stack or host are only visible to those who may read its findings.
+		if envID := h.exceptionEnv(ctx, x); envID != "" && (!p.Grants.AllowsEnv(envID) || !p.Grants.HasEnv(auth.PermScanRead, envID)) {
+			continue
+		} else if envID == "" && exceptionModule(x.Module) != store.ExceptionImages && !p.Grants.Has(auth.PermScanPolicy) {
+			continue
+		}
 		out = append(out, toAPIScanException(x, now))
 	}
 	return out, nil
+}
+
+// exceptionEnv returns the host a module exception belongs to: config
+// and secret exceptions of stacks name the stack ID, host exceptions the
+// host ID ("" for image exceptions and secrets in images).
+func (h *handlers) exceptionEnv(ctx context.Context, x store.ScanException) string {
+	switch exceptionModule(x.Module) {
+	case store.ExceptionConfig, store.ExceptionSecrets:
+		if s, err := h.opts.Store.GetStack(store.Unscoped(ctx), x.Image); err == nil {
+			return s.EnvironmentID
+		}
+	case store.ExceptionHost:
+		if e, err := h.opts.Store.GetEnvironment(store.Unscoped(ctx), x.Image); err == nil {
+			return e.ID
+		}
+	}
+	return ""
+}
+
+// mayManageException: CVE exceptions and exceptions without a host are
+// platform settings (scan:policy); exceptions of a stack or host of the
+// modules may also be set by whoever may scan that host (scan:run), e.g.
+// the admin of a tenant.
+func (h *handlers) mayManageException(ctx context.Context, x store.ScanException) error {
+	p, err := require(ctx, "")
+	if err != nil {
+		return err
+	}
+	if p.Grants.Has(auth.PermScanPolicy) {
+		return nil
+	}
+	if envID := h.exceptionEnv(ctx, x); envID != "" {
+		_, err := requireEnv(ctx, auth.PermScanRun, envID)
+		return err
+	}
+	return errForbidden
+}
+
+func (h *handlers) loadScanException(ctx context.Context, id string) (store.ScanException, error) {
+	if _, err := require(ctx, ""); err != nil {
+		return store.ScanException{}, err
+	}
+	x, err := h.opts.Store.GetScanException(ctx, id)
+	if err != nil {
+		if isStoreNotFound(err) {
+			return x, errStatus(http.StatusNotFound, "not_found", "Ausnahme nicht gefunden")
+		}
+		return x, err
+	}
+	if err := h.mayManageException(ctx, x); err != nil {
+		if exceptionModule(x.Module) != store.ExceptionImages && h.exceptionEnv(ctx, x) != "" {
+			return x, errStatus(http.StatusNotFound, "not_found", "Ausnahme nicht gefunden")
+		}
+		return x, err
+	}
+	return x, nil
 }
 
 func applyExceptionInput(x *store.ScanException, in api.ScanExceptionInput, create bool) error {
 	vuln := strings.TrimSpace(in.VulnId)
 	image := strings.TrimSpace(in.Image)
 	reason := strings.TrimSpace(in.Reason)
+	module := store.ExceptionImages
+	if in.Module != nil {
+		module = string(*in.Module)
+	}
+	if create {
+		switch module {
+		case store.ExceptionImages, store.ExceptionConfig, store.ExceptionSecrets, store.ExceptionHost:
+		default:
+			return badRequest("module: images, config, secrets oder host")
+		}
+	} else {
+		module = exceptionModule(x.Module)
+	}
 	switch {
 	case vuln == "" || len(vuln) > 100 || strings.ContainsAny(vuln, " \t\r\n"):
-		return badRequest("CVE fehlt oder ist ungültig")
-	case !validImageRef(image):
+		return badRequest("CVE, Regel oder Kennung fehlt oder ist ungültig")
+	case module == store.ExceptionImages && !validImageRef(image):
 		return badRequest("Ungültige Image-Referenz")
+	case module != store.ExceptionImages && (image == "" || len(image) > 512):
+		return badRequest("Ziel (Stack, Image oder Host) fehlt")
+	case deref(in.FalsePositive) && module != store.ExceptionSecrets:
+		return badRequest("Als Fehlalarm lassen sich nur Secrets markieren")
 	case reason == "":
 		return badRequest("Begründung ist Pflicht")
 	case in.ExpiresAt.IsZero():
@@ -365,6 +491,10 @@ func applyExceptionInput(x *store.ScanException, in api.ScanExceptionInput, crea
 		if strings.HasPrefix(strings.ToUpper(vuln), "GHSA-") {
 			x.VulnID = "GHSA-" + vuln[5:]
 		}
+		if module != store.ExceptionImages {
+			x.VulnID = vuln
+		}
+		x.Module, x.FalsePositive = module, deref(in.FalsePositive)
 		x.Severity = strings.ToUpper(strings.TrimSpace(deref(in.Severity)))
 	}
 	x.Package, x.Reason, x.ExpiresAt = strings.TrimSpace(deref(in.Package)), truncate(reason, 1000), in.ExpiresAt.UTC()
@@ -372,16 +502,20 @@ func applyExceptionInput(x *store.ScanException, in api.ScanExceptionInput, crea
 }
 
 func exceptionDetails(x store.ScanException) map[string]any {
-	return map[string]any{"vulnId": x.VulnID, "image": x.Image, "package": x.Package, "reason": x.Reason, "expiresAt": x.ExpiresAt}
+	return map[string]any{"vulnId": x.VulnID, "image": x.Image, "package": x.Package, "reason": x.Reason, "expiresAt": x.ExpiresAt,
+		"module": exceptionModule(x.Module), "falsePositive": x.FalsePositive}
 }
 
 func (h *handlers) CreateScanException(ctx context.Context, req api.CreateScanExceptionRequestObject) (api.CreateScanExceptionResponseObject, error) {
-	if _, err := require(ctx, auth.PermScanPolicy); err != nil {
+	if _, err := require(ctx, ""); err != nil {
 		return nil, err
 	}
 	now := time.Now()
 	x := store.ScanException{ID: uuid.NewString(), CreatedBy: actorName(ctx), CreatedAt: now, UpdatedAt: now}
 	if err := applyExceptionInput(&x, *req.Body, true); err != nil {
+		return nil, err
+	}
+	if err := h.mayManageException(ctx, x); err != nil {
 		return nil, err
 	}
 	if err := h.opts.Store.CreateScanException(ctx, x); err != nil {
@@ -393,14 +527,8 @@ func (h *handlers) CreateScanException(ctx context.Context, req api.CreateScanEx
 }
 
 func (h *handlers) UpdateScanException(ctx context.Context, req api.UpdateScanExceptionRequestObject) (api.UpdateScanExceptionResponseObject, error) {
-	if _, err := require(ctx, auth.PermScanPolicy); err != nil {
-		return nil, err
-	}
-	x, err := h.opts.Store.GetScanException(ctx, req.ExceptionId)
+	x, err := h.loadScanException(ctx, req.ExceptionId)
 	if err != nil {
-		if isStoreNotFound(err) {
-			return nil, errStatus(http.StatusNotFound, "not_found", "Ausnahme nicht gefunden")
-		}
 		return nil, err
 	}
 	old := x
@@ -419,14 +547,8 @@ func (h *handlers) UpdateScanException(ctx context.Context, req api.UpdateScanEx
 }
 
 func (h *handlers) DeleteScanException(ctx context.Context, req api.DeleteScanExceptionRequestObject) (api.DeleteScanExceptionResponseObject, error) {
-	if _, err := require(ctx, auth.PermScanPolicy); err != nil {
-		return nil, err
-	}
-	x, err := h.opts.Store.GetScanException(ctx, req.ExceptionId)
+	x, err := h.loadScanException(ctx, req.ExceptionId)
 	if err != nil {
-		if isStoreNotFound(err) {
-			return nil, errStatus(http.StatusNotFound, "not_found", "Ausnahme nicht gefunden")
-		}
 		return nil, err
 	}
 	if err := h.opts.Store.DeleteScanException(ctx, x.ID); err != nil {

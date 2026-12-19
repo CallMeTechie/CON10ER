@@ -138,6 +138,7 @@ export const SETTINGS = {
 	serverAudit: `${S}/server/audit`,
 	serverBackup: `${S}/server/backup`,
 	scanning: `${S}/server/scanning`,
+	scanModules: `${S}/server/scan-modules`,
 	tenantBackup: '/backups?tab=complete',
 	subTenants: `${S}/provider/sub-tenants`,
 	branding: `${S}/provider/branding`,
@@ -220,9 +221,9 @@ export const settingsGroups: SettingsGroup[] = [
 				visible: () => canAnywhere('backup:read')
 			},
 			{
-				// Scanner of the tenant (0.7.2); the operator decides whether tenants may choose.
+				// Scanner of the tenant (0.7.2): modules, scanner choice and schedule (0.9.0).
 				href: SETTINGS.tenantScanning,
-				label: m.scanset_title,
+				label: m.sm_set_nav_tenant,
 				visible: () => canAnywhere('scan:read')
 			},
 			{ href: SETTINGS.address, label: m.ia06_s_address, hint: m.ia06_s_address_hint },
@@ -294,8 +295,9 @@ export const settingsGroups: SettingsGroup[] = [
 				visible: () => isPlatformAdmin() && session.can('settings:manage')
 			},
 			{
-				href: SETTINGS.scanning,
-				label: m.scanset_title,
+				// Scanner modules (0.9.0): licence, prices per tenant, billing and the scanner choice.
+				href: SETTINGS.scanModules,
+				label: m.sm_set_nav_server,
 				visible: () => isPlatformAdmin() && session.can('settings:manage')
 			},
 			{

@@ -46,6 +46,29 @@
   ]
  },
  {
+  "id": "addScanModuleAddonKey",
+  "method": "POST",
+  "path": "/scan-modules/admin/addon-keys",
+  "summary": "Enter the licence key of a scanner add-on (platform, needs `tenant:manage` and `settings:manage`), audited",
+  "tags": [
+   "scanmodules"
+  ],
+  "body": {
+   "properties": {
+    "key": {
+     "description": "Licence key CNTR-XXXX-XXXX-XXXX-XXXX",
+     "maxLength": 64,
+     "type": "string"
+    }
+   },
+   "required": [
+    "key"
+   ],
+   "type": "object"
+  },
+  "bodyRequired": true
+ },
+ {
   "id": "addSupportRequestMessage",
   "method": "POST",
   "path": "/support/requests/{number}/messages",
@@ -660,6 +683,52 @@
   ]
  },
  {
+  "id": "bookScanModule",
+  "method": "POST",
+  "path": "/scan-modules/{module}/booking",
+  "summary": "Book a module for the active tenant at the operator's price (needs `scan:book`), audited",
+  "tags": [
+   "scanmodules"
+  ],
+  "params": [
+   {
+    "name": "module",
+    "in": "path",
+    "required": true,
+    "schema": {
+     "enum": [
+      "images",
+      "secrets",
+      "config",
+      "host",
+      "sbom",
+      "kubernetes",
+      "external"
+     ],
+     "type": "string"
+    }
+   }
+  ],
+  "body": {
+   "properties": {
+    "confirm": {
+     "description": "The tenant admin confirmed the price",
+     "type": "boolean"
+    },
+    "monthlyCapCents": {
+     "maximum": 100000000,
+     "minimum": 0,
+     "type": "integer"
+    }
+   },
+   "required": [
+    "confirm"
+   ],
+   "type": "object"
+  },
+  "bodyRequired": true
+ },
+ {
   "id": "browseBackupSnapshot",
   "method": "GET",
   "path": "/backup-repositories/{repositoryId}/snapshots/{snapshotId}/ls",
@@ -778,6 +847,34 @@
   "summary": "Withdraw a pending address change",
   "tags": [
    "auth"
+  ]
+ },
+ {
+  "id": "cancelScanModule",
+  "method": "DELETE",
+  "path": "/scan-modules/{module}/booking",
+  "summary": "Cancel a booked module at the end of the month (needs `scan:book`), audited",
+  "tags": [
+   "scanmodules"
+  ],
+  "params": [
+   {
+    "name": "module",
+    "in": "path",
+    "required": true,
+    "schema": {
+     "enum": [
+      "images",
+      "secrets",
+      "config",
+      "host",
+      "sbom",
+      "kubernetes",
+      "external"
+     ],
+     "type": "string"
+    }
+   }
   ]
  },
  {
@@ -3523,7 +3620,7 @@
   "id": "createScanException",
   "method": "POST",
   "path": "/scan-exceptions",
-  "summary": "Take a finding out of the evaluation until a date (needs `scan:policy`)",
+  "summary": "Take a finding out of the evaluation until a date (needs `scan:policy`; module exceptions of a stack or host also `scan:run` on that host)",
   "tags": [
    "scans"
   ],
@@ -3533,9 +3630,22 @@
      "format": "date-time",
      "type": "string"
     },
+    "falsePositive": {
+     "type": "boolean"
+    },
     "image": {
      "maxLength": 512,
      "minLength": 1,
+     "type": "string"
+    },
+    "module": {
+     "description": "Module of the exception (default images)",
+     "enum": [
+      "images",
+      "config",
+      "secrets",
+      "host"
+     ],
      "type": "string"
     },
     "package": {
@@ -3581,6 +3691,17 @@
      "default": true,
      "type": "boolean"
     },
+    "configActions": {
+     "additionalProperties": {
+      "enum": [
+       "show",
+       "warn",
+       "block"
+      ],
+      "type": "string"
+     },
+     "type": "object"
+    },
     "criticalFixed": {
      "enum": [
       "show",
@@ -3621,6 +3742,9 @@
      },
      "type": "array"
     },
+    "requireCheck": {
+     "type": "boolean"
+    },
     "rescanHours": {
      "default": 24,
      "maximum": 720,
@@ -3632,6 +3756,14 @@
       "stack",
       "label",
       "default"
+     ],
+     "type": "string"
+    },
+    "secretsAction": {
+     "enum": [
+      "show",
+      "warn",
+      "block"
      ],
      "type": "string"
     },
@@ -5131,6 +5263,25 @@
   ]
  },
  {
+  "id": "deleteModuleRun",
+  "method": "DELETE",
+  "path": "/scan-modules/runs/{runId}",
+  "summary": "Delete a finished run (needs `scan:run`), audited",
+  "tags": [
+   "scanmodules"
+  ],
+  "params": [
+   {
+    "name": "runId",
+    "in": "path",
+    "required": true,
+    "schema": {
+     "type": "string"
+    }
+   }
+  ]
+ },
+ {
   "id": "deleteMyAvatar",
   "method": "DELETE",
   "path": "/auth/me/avatar",
@@ -6118,6 +6269,53 @@
   ]
  },
  {
+  "id": "exportModuleRun",
+  "method": "GET",
+  "path": "/scan-modules/runs/{runId}/export",
+  "summary": "Export a run (needs `scan:read`), audited",
+  "tags": [
+   "scanmodules"
+  ],
+  "params": [
+   {
+    "name": "runId",
+    "in": "path",
+    "required": true,
+    "schema": {
+     "type": "string"
+    }
+   },
+   {
+    "name": "format",
+    "in": "query",
+    "schema": {
+     "default": "md",
+     "enum": [
+      "md",
+      "json",
+      "csv",
+      "sarif",
+      "spdx",
+      "cyclonedx"
+     ],
+     "type": "string"
+    }
+   },
+   {
+    "name": "lang",
+    "in": "query",
+    "schema": {
+     "default": "de",
+     "enum": [
+      "de",
+      "en"
+     ],
+     "type": "string"
+    }
+   }
+  ]
+ },
+ {
   "id": "exportScan",
   "method": "GET",
   "path": "/scans/{scanId}/export",
@@ -6192,6 +6390,37 @@
      "type": "string"
     },
     "description": "Search in vulnerability ID, package name and title"
+   }
+  ]
+ },
+ {
+  "id": "exportScanModuleBilling",
+  "method": "GET",
+  "path": "/scan-modules/admin/billing/export",
+  "summary": "Billing of a month as CSV or JSON file (platform, needs `tenant:manage`), audited",
+  "tags": [
+   "scanmodules"
+  ],
+  "params": [
+   {
+    "name": "month",
+    "in": "query",
+    "schema": {
+     "pattern": "^\\d{4}-\\d{2}$",
+     "type": "string"
+    }
+   },
+   {
+    "name": "format",
+    "in": "query",
+    "schema": {
+     "default": "csv",
+     "enum": [
+      "csv",
+      "json"
+     ],
+     "type": "string"
+    }
    }
   ]
  },
@@ -7387,6 +7616,65 @@
   ]
  },
  {
+  "id": "getModuleRun",
+  "method": "GET",
+  "path": "/scan-modules/runs/{runId}",
+  "summary": "A run of a scanner module with its findings (needs `scan:read`)",
+  "tags": [
+   "scanmodules"
+  ],
+  "params": [
+   {
+    "name": "runId",
+    "in": "path",
+    "required": true,
+    "schema": {
+     "type": "string"
+    }
+   },
+   {
+    "name": "severity",
+    "in": "query",
+    "schema": {
+     "enum": [
+      "critical",
+      "high",
+      "medium",
+      "low",
+      "info"
+     ],
+     "type": "string"
+    }
+   },
+   {
+    "name": "q",
+    "in": "query",
+    "schema": {
+     "type": "string"
+    }
+   },
+   {
+    "name": "limit",
+    "in": "query",
+    "schema": {
+     "default": 500,
+     "maximum": 1000,
+     "minimum": 1,
+     "type": "integer"
+    }
+   },
+   {
+    "name": "offset",
+    "in": "query",
+    "schema": {
+     "default": 0,
+     "minimum": 0,
+     "type": "integer"
+    }
+   }
+  ]
+ },
+ {
   "id": "getMonitoringOverview",
   "method": "GET",
   "path": "/monitoring/overview",
@@ -7610,6 +7898,73 @@
      "type": "integer"
     }
    }
+  ]
+ },
+ {
+  "id": "getScanModuleAdmin",
+  "method": "GET",
+  "path": "/scan-modules/admin",
+  "summary": "Licence of the modules and the offers per tenant (platform, needs `tenant:manage`)",
+  "tags": [
+   "scanmodules"
+  ],
+  "params": [
+   {
+    "name": "month",
+    "in": "query",
+    "schema": {
+     "pattern": "^\\d{4}-\\d{2}$",
+     "type": "string"
+    },
+    "description": "Month of the totals (YYYY-MM, default the current month)"
+   }
+  ]
+ },
+ {
+  "id": "getScanModuleBilling",
+  "method": "GET",
+  "path": "/scan-modules/admin/billing",
+  "summary": "Billing of a month per tenant and module (platform, needs `tenant:manage`)",
+  "tags": [
+   "scanmodules"
+  ],
+  "params": [
+   {
+    "name": "month",
+    "in": "query",
+    "schema": {
+     "pattern": "^\\d{4}-\\d{2}$",
+     "type": "string"
+    }
+   }
+  ]
+ },
+ {
+  "id": "getScanModuleOverview",
+  "method": "GET",
+  "path": "/scan-modules/overview",
+  "summary": "Findings of all scanners at a glance (needs `scan:read`)",
+  "tags": [
+   "scanmodules"
+  ],
+  "params": [
+   {
+    "name": "environmentId",
+    "in": "query",
+    "schema": {
+     "type": "string"
+    },
+    "description": "Only this host"
+   }
+  ]
+ },
+ {
+  "id": "getScanModules",
+  "method": "GET",
+  "path": "/scan-modules",
+  "summary": "Scanner modules for the active tenant (licence, offer of the operator, booking, usage this month)",
+  "tags": [
+   "scanmodules"
   ]
  },
  {
@@ -8983,6 +9338,15 @@
   ]
  },
  {
+  "id": "listConfigRules",
+  "method": "GET",
+  "path": "/scan-modules/config/rules",
+  "summary": "Rules of the configuration check with their default action in deploy policies",
+  "tags": [
+   "scanmodules"
+  ]
+ },
+ {
   "id": "listContainerFiles",
   "method": "GET",
   "path": "/environments/{envId}/containers/{containerId}/files",
@@ -9616,6 +9980,177 @@
   ]
  },
  {
+  "id": "listModuleFindings",
+  "method": "GET",
+  "path": "/scan-modules/{module}/findings",
+  "summary": "Findings of the newest run per target of a module (needs `scan:read`)",
+  "tags": [
+   "scanmodules"
+  ],
+  "params": [
+   {
+    "name": "module",
+    "in": "path",
+    "required": true,
+    "schema": {
+     "enum": [
+      "images",
+      "secrets",
+      "config",
+      "host",
+      "sbom",
+      "kubernetes",
+      "external"
+     ],
+     "type": "string"
+    }
+   },
+   {
+    "name": "environmentId",
+    "in": "query",
+    "schema": {
+     "type": "string"
+    }
+   },
+   {
+    "name": "stackId",
+    "in": "query",
+    "schema": {
+     "type": "string"
+    }
+   },
+   {
+    "name": "severity",
+    "in": "query",
+    "schema": {
+     "enum": [
+      "critical",
+      "high",
+      "medium",
+      "low",
+      "info"
+     ],
+     "type": "string"
+    },
+    "description": "Minimum severity"
+   },
+   {
+    "name": "status",
+    "in": "query",
+    "schema": {
+     "default": "open",
+     "enum": [
+      "open",
+      "excepted",
+      "all"
+     ],
+     "type": "string"
+    }
+   },
+   {
+    "name": "result",
+    "in": "query",
+    "schema": {
+     "enum": [
+      "pass",
+      "warn",
+      "fail",
+      "info",
+      "na"
+     ],
+     "type": "string"
+    }
+   },
+   {
+    "name": "q",
+    "in": "query",
+    "schema": {
+     "type": "string"
+    }
+   },
+   {
+    "name": "limit",
+    "in": "query",
+    "schema": {
+     "default": 200,
+     "maximum": 1000,
+     "minimum": 1,
+     "type": "integer"
+    }
+   },
+   {
+    "name": "offset",
+    "in": "query",
+    "schema": {
+     "default": 0,
+     "minimum": 0,
+     "type": "integer"
+    }
+   }
+  ]
+ },
+ {
+  "id": "listModuleRuns",
+  "method": "GET",
+  "path": "/scan-modules/runs",
+  "summary": "Runs of the scanner modules, newest first (needs `scan:read`)",
+  "tags": [
+   "scanmodules"
+  ],
+  "params": [
+   {
+    "name": "module",
+    "in": "query",
+    "schema": {
+     "enum": [
+      "images",
+      "secrets",
+      "config",
+      "host",
+      "sbom",
+      "kubernetes",
+      "external"
+     ],
+     "type": "string"
+    }
+   },
+   {
+    "name": "environmentId",
+    "in": "query",
+    "schema": {
+     "type": "string"
+    }
+   },
+   {
+    "name": "targetId",
+    "in": "query",
+    "schema": {
+     "type": "string"
+    },
+    "description": "Stack ID, image reference or host ID"
+   },
+   {
+    "name": "limit",
+    "in": "query",
+    "schema": {
+     "default": 50,
+     "maximum": 500,
+     "minimum": 1,
+     "type": "integer"
+    }
+   },
+   {
+    "name": "offset",
+    "in": "query",
+    "schema": {
+     "default": 0,
+     "minimum": 0,
+     "type": "integer"
+    }
+   }
+  ]
+ },
+ {
   "id": "listMonitoringIncidents",
   "method": "GET",
   "path": "/monitoring/incidents",
@@ -9849,6 +10384,76 @@
   "summary": "Route users of the tenant (accounts that only open routes of CON10ER Edge; needs `proxy:read` somewhere)",
   "tags": [
    "proxy"
+  ]
+ },
+ {
+  "id": "listSbomPackages",
+  "method": "GET",
+  "path": "/scan-modules/sbom/packages",
+  "summary": "Packages and licences of the newest SBOM runs of a stack or host (needs `scan:read`)",
+  "tags": [
+   "scanmodules"
+  ],
+  "params": [
+   {
+    "name": "environmentId",
+    "in": "query",
+    "schema": {
+     "type": "string"
+    }
+   },
+   {
+    "name": "stackId",
+    "in": "query",
+    "schema": {
+     "type": "string"
+    }
+   },
+   {
+    "name": "image",
+    "in": "query",
+    "schema": {
+     "type": "string"
+    }
+   },
+   {
+    "name": "licenseClass",
+    "in": "query",
+    "schema": {
+     "enum": [
+      "ok",
+      "review",
+      "none"
+     ],
+     "type": "string"
+    }
+   },
+   {
+    "name": "q",
+    "in": "query",
+    "schema": {
+     "type": "string"
+    }
+   },
+   {
+    "name": "limit",
+    "in": "query",
+    "schema": {
+     "default": 50,
+     "maximum": 1000,
+     "minimum": 1,
+     "type": "integer"
+    }
+   },
+   {
+    "name": "offset",
+    "in": "query",
+    "schema": {
+     "default": 0,
+     "minimum": 0,
+     "type": "integer"
+    }
+   }
   ]
  },
  {
@@ -10555,6 +11160,36 @@
   "tags": [
    "auth"
   ]
+ },
+ {
+  "id": "moveSecretToVault",
+  "method": "POST",
+  "path": "/scan-modules/secrets/findings/vault",
+  "summary": "Move a secret found in a stack file into a stack secret (needs `stack:write`), audited",
+  "tags": [
+   "scanmodules"
+  ],
+  "body": {
+   "properties": {
+    "name": {
+     "description": "Name of the stack secret (default the variable)",
+     "maxLength": 128,
+     "type": "string"
+    },
+    "runId": {
+     "type": "string"
+    },
+    "seq": {
+     "type": "integer"
+    }
+   },
+   "required": [
+    "runId",
+    "seq"
+   ],
+   "type": "object"
+  },
+  "bodyRequired": true
  },
  {
   "id": "moveStackSecretToVault",
@@ -11395,6 +12030,48 @@
   ]
  },
  {
+  "id": "quoteScanModule",
+  "method": "GET",
+  "path": "/scan-modules/{module}/quote",
+  "summary": "What a scan of the module would cost the active tenant now (shown before every paid scan)",
+  "tags": [
+   "scanmodules"
+  ],
+  "params": [
+   {
+    "name": "module",
+    "in": "path",
+    "required": true,
+    "schema": {
+     "enum": [
+      "images",
+      "secrets",
+      "config",
+      "host",
+      "sbom",
+      "kubernetes",
+      "external"
+     ],
+     "type": "string"
+    }
+   },
+   {
+    "name": "environmentId",
+    "in": "query",
+    "schema": {
+     "type": "string"
+    }
+   },
+   {
+    "name": "stackId",
+    "in": "query",
+    "schema": {
+     "type": "string"
+    }
+   }
+  ]
+ },
+ {
   "id": "readContainerFile",
   "method": "GET",
   "path": "/environments/{envId}/containers/{containerId}/files/content",
@@ -11919,6 +12596,26 @@
     "schema": {
      "type": "string"
     }
+   }
+  ]
+ },
+ {
+  "id": "removeScanModuleAddonKey",
+  "method": "DELETE",
+  "path": "/scan-modules/admin/addon-keys/{keyId}",
+  "summary": "Remove a scanner add-on key (platform, needs `tenant:manage` and `settings:manage`), audited",
+  "tags": [
+   "scanmodules"
+  ],
+  "params": [
+   {
+    "name": "keyId",
+    "in": "path",
+    "required": true,
+    "schema": {
+     "type": "string"
+    },
+    "description": "ID of the stored add-on key (keyId of the add-on)"
    }
   ]
  },
@@ -13261,6 +13958,182 @@
   "bodyRequired": true
  },
  {
+  "id": "setScanModuleCap",
+  "method": "PUT",
+  "path": "/scan-modules/{module}/booking/cap",
+  "summary": "Monthly cap of a per-scan module for the active tenant (needs `scan:book`), audited",
+  "tags": [
+   "scanmodules"
+  ],
+  "params": [
+   {
+    "name": "module",
+    "in": "path",
+    "required": true,
+    "schema": {
+     "enum": [
+      "images",
+      "secrets",
+      "config",
+      "host",
+      "sbom",
+      "kubernetes",
+      "external"
+     ],
+     "type": "string"
+    }
+   }
+  ],
+  "body": {
+   "properties": {
+    "monthlyCapCents": {
+     "description": "0 removes the cap",
+     "maximum": 100000000,
+     "minimum": 0,
+     "type": "integer"
+    }
+   },
+   "required": [
+    "monthlyCapCents"
+   ],
+   "type": "object"
+  },
+  "bodyRequired": true
+ },
+ {
+  "id": "setScanModuleOffer",
+  "method": "PUT",
+  "path": "/scan-modules/admin/offers/{tenantId}/{module}",
+  "summary": "Offer a module to a tenant (platform, needs `tenant:manage`), audited",
+  "tags": [
+   "scanmodules"
+  ],
+  "params": [
+   {
+    "name": "tenantId",
+    "in": "path",
+    "required": true,
+    "schema": {
+     "type": "string"
+    }
+   },
+   {
+    "name": "module",
+    "in": "path",
+    "required": true,
+    "schema": {
+     "enum": [
+      "images",
+      "secrets",
+      "config",
+      "host",
+      "sbom",
+      "kubernetes",
+      "external"
+     ],
+     "type": "string"
+    }
+   }
+  ],
+  "body": {
+   "properties": {
+    "mode": {
+     "enum": [
+      "free",
+      "flat",
+      "per_scan",
+      "none"
+     ],
+     "type": "string"
+    },
+    "priceCents": {
+     "maximum": 100000000,
+     "minimum": 0,
+     "type": "integer"
+    }
+   },
+   "required": [
+    "mode"
+   ],
+   "type": "object"
+  },
+  "bodyRequired": true
+ },
+ {
+  "id": "setScanModuleSettings",
+  "method": "PUT",
+  "path": "/scan-modules/admin/settings",
+  "summary": "Template for new tenants and the behaviour when a quota is empty (platform, needs `tenant:manage`), audited",
+  "tags": [
+   "scanmodules"
+  ],
+  "body": {
+   "properties": {
+    "emptyQuota": {
+     "enum": [
+      "overdraft",
+      "unchecked"
+     ],
+     "type": "string"
+    },
+    "template": {
+     "properties": {
+      "enabled": {
+       "description": "New tenants get these offers (not booked)",
+       "type": "boolean"
+      },
+      "offers": {
+       "items": {
+        "properties": {
+         "mode": {
+          "enum": [
+           "free",
+           "flat",
+           "per_scan",
+           "none"
+          ],
+          "type": "string"
+         },
+         "module": {
+          "enum": [
+           "images",
+           "secrets",
+           "config",
+           "host",
+           "sbom",
+           "kubernetes",
+           "external"
+          ],
+          "type": "string"
+         },
+         "priceCents": {
+          "maximum": 100000000,
+          "minimum": 0,
+          "type": "integer"
+         }
+        },
+        "required": [
+         "module",
+         "mode",
+         "priceCents"
+        ],
+        "type": "object"
+       },
+       "type": "array"
+      }
+     },
+     "required": [
+      "enabled",
+      "offers"
+     ],
+     "type": "object"
+    }
+   },
+   "type": "object"
+  },
+  "bodyRequired": true
+ },
+ {
   "id": "setScanSettings",
   "method": "PUT",
   "path": "/settings/scanning",
@@ -13808,6 +14681,57 @@
    },
    "type": "object"
   }
+ },
+ {
+  "id": "startModuleScan",
+  "method": "POST",
+  "path": "/scan-modules/{module}/scans",
+  "summary": "Start a scan of a module (needs `scan:run` on the host), counted against the quota and the booking",
+  "tags": [
+   "scanmodules"
+  ],
+  "params": [
+   {
+    "name": "module",
+    "in": "path",
+    "required": true,
+    "schema": {
+     "enum": [
+      "images",
+      "secrets",
+      "config",
+      "host",
+      "sbom",
+      "kubernetes",
+      "external"
+     ],
+     "type": "string"
+    }
+   }
+  ],
+  "body": {
+   "properties": {
+    "acceptPriceCents": {
+     "description": "The price the caller was shown; refused with 409 when it changed",
+     "type": "integer"
+    },
+    "environmentId": {
+     "type": "string"
+    },
+    "image": {
+     "maxLength": 512,
+     "type": "string"
+    },
+    "stackId": {
+     "type": "string"
+    }
+   },
+   "required": [
+    "environmentId"
+   ],
+   "type": "object"
+  },
+  "bodyRequired": true
  },
  {
   "id": "startScan",
@@ -17054,9 +17978,22 @@
      "format": "date-time",
      "type": "string"
     },
+    "falsePositive": {
+     "type": "boolean"
+    },
     "image": {
      "maxLength": 512,
      "minLength": 1,
+     "type": "string"
+    },
+    "module": {
+     "description": "Module of the exception (default images)",
+     "enum": [
+      "images",
+      "config",
+      "secrets",
+      "host"
+     ],
      "type": "string"
     },
     "package": {
@@ -17112,6 +18049,17 @@
      "default": true,
      "type": "boolean"
     },
+    "configActions": {
+     "additionalProperties": {
+      "enum": [
+       "show",
+       "warn",
+       "block"
+      ],
+      "type": "string"
+     },
+     "type": "object"
+    },
     "criticalFixed": {
      "enum": [
       "show",
@@ -17152,6 +18100,9 @@
      },
      "type": "array"
     },
+    "requireCheck": {
+     "type": "boolean"
+    },
     "rescanHours": {
      "default": 24,
      "maximum": 720,
@@ -17163,6 +18114,14 @@
       "stack",
       "label",
       "default"
+     ],
+     "type": "string"
+    },
+    "secretsAction": {
+     "enum": [
+      "show",
+      "warn",
+      "block"
      ],
      "type": "string"
     },

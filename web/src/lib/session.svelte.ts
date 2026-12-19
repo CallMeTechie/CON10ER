@@ -74,6 +74,7 @@ export type Permission =
 	| 'assistant:manage'
 	| 'scan:policy'
 	| 'scan:override'
+	| 'scan:book'
 	| 'registry:manage'
 	| 'system:update'
 	| 'swarm:read'

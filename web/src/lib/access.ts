@@ -53,6 +53,7 @@ const permissionLabels: Record<string, () => string> = {
 	'scan:run': m.tok06_perm_scan_run,
 	'scan:policy': m.tok06_perm_scan_policy,
 	'scan:override': m.tok06_perm_scan_override,
+	'scan:book': m.sm_perm_scan_book,
 	'registry:manage': m.tok06_perm_registry_manage,
 	'swarm:read': m.tok06_perm_swarm_read,
 	'swarm:manage': m.tok06_perm_swarm_manage,

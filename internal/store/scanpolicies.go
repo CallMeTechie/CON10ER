@@ -40,24 +40,31 @@ type ScanPolicy struct {
 	HighThreshold   int
 	RescanHours     int
 	AdminOverride   bool
-	CreatedBy       string
-	CreatedAt       time.Time
-	UpdatedBy       string
-	UpdatedAt       time.Time
+	// ConfigActions maps rules of the configuration check to show, warn or
+	// block (rules without an entry use their default).
+	ConfigActions map[string]string
+	// SecretsAction applies to secrets found in compose and .env files.
+	SecretsAction string
+	// RequireCheck blocks deploys that could not be checked (quota empty).
+	RequireCheck bool
+	CreatedBy    string
+	CreatedAt    time.Time
+	UpdatedBy    string
+	UpdatedAt    time.Time
 }
 
 const scanPolicyColumns = `id, scope, stack_id, label, enabled, critical_fixed, critical_unfixed, high_fixed, high_threshold,
-	rescan_hours, admin_override, created_by, created_at, updated_by, updated_at`
+	rescan_hours, admin_override, created_by, created_at, updated_by, updated_at, config_actions, secrets_action, require_check`
 
 func scanScanPolicy(row interface{ Scan(...any) error }) (ScanPolicy, error) {
 	var (
 		p                ScanPolicy
 		stack            sql.NullString
-		label            string
+		label, actions   string
 		created, updated int64
 	)
 	err := row.Scan(&p.ID, &p.Scope, &stack, &label, &p.Enabled, &p.CriticalFixed, &p.CriticalUnfixed, &p.HighFixed, &p.HighThreshold,
-		&p.RescanHours, &p.AdminOverride, &p.CreatedBy, &created, &p.UpdatedBy, &updated)
+		&p.RescanHours, &p.AdminOverride, &p.CreatedBy, &created, &p.UpdatedBy, &updated, &actions, &p.SecretsAction, &p.RequireCheck)
 	if errors.Is(err, sql.ErrNoRows) {
 		return p, ErrNotFound
 	}
@@ -66,8 +73,27 @@ func scanScanPolicy(row interface{ Scan(...any) error }) (ScanPolicy, error) {
 	}
 	p.StackID = stack.String
 	_ = json.Unmarshal([]byte(label), &p.Label)
+	_ = json.Unmarshal([]byte(actions), &p.ConfigActions)
+	if p.ConfigActions == nil {
+		p.ConfigActions = map[string]string{}
+	}
 	p.CreatedAt, p.UpdatedAt = fromMicros(created), fromMicros(updated)
 	return p, nil
+}
+
+func actionsJSON(m map[string]string) string {
+	if m == nil {
+		m = map[string]string{}
+	}
+	b, _ := json.Marshal(m)
+	return string(b)
+}
+
+func secretsAction(a string) string {
+	if a == "" {
+		return ScanActionWarn
+	}
+	return a
 }
 
 func labelJSON(l []string) string {
@@ -104,9 +130,10 @@ func (d *DB) GetScanPolicy(ctx context.Context, id string) (ScanPolicy, error) {
 // CreateScanPolicy inserts a policy; ErrConflict if its scope is taken.
 func (d *DB) CreateScanPolicy(ctx context.Context, p ScanPolicy) error {
 	_, err := d.ExecContext(ctx, d.q(`INSERT INTO scan_policies (`+scanPolicyColumns+`)
-		VALUES (?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?)`),
+		VALUES (?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?)`),
 		p.ID, p.Scope, nullString(p.StackID), labelJSON(p.Label), p.Enabled, p.CriticalFixed, p.CriticalUnfixed, p.HighFixed,
-		p.HighThreshold, p.RescanHours, p.AdminOverride, p.CreatedBy, micros(p.CreatedAt), p.UpdatedBy, micros(p.UpdatedAt))
+		p.HighThreshold, p.RescanHours, p.AdminOverride, p.CreatedBy, micros(p.CreatedAt), p.UpdatedBy, micros(p.UpdatedAt),
+		actionsJSON(p.ConfigActions), secretsAction(p.SecretsAction), p.RequireCheck)
 	if isUniqueViolation(err) {
 		return ErrConflict
 	}
@@ -116,9 +143,10 @@ func (d *DB) CreateScanPolicy(ctx context.Context, p ScanPolicy) error {
 // UpdateScanPolicy changes the settings of a policy (not its scope).
 func (d *DB) UpdateScanPolicy(ctx context.Context, p ScanPolicy) error {
 	res, err := d.ExecContext(ctx, d.q(`UPDATE scan_policies SET label = ?, enabled = ?, critical_fixed = ?, critical_unfixed = ?,
-		high_fixed = ?, high_threshold = ?, rescan_hours = ?, admin_override = ?, updated_by = ?, updated_at = ? WHERE id = ?`),
+		high_fixed = ?, high_threshold = ?, rescan_hours = ?, admin_override = ?, updated_by = ?, updated_at = ?, config_actions = ?,
+		secrets_action = ?, require_check = ? WHERE id = ?`),
 		labelJSON(p.Label), p.Enabled, p.CriticalFixed, p.CriticalUnfixed, p.HighFixed, p.HighThreshold, p.RescanHours, p.AdminOverride,
-		p.UpdatedBy, micros(p.UpdatedAt), p.ID)
+		p.UpdatedBy, micros(p.UpdatedAt), actionsJSON(p.ConfigActions), secretsAction(p.SecretsAction), p.RequireCheck, p.ID)
 	if isUniqueViolation(err) {
 		return ErrConflict
 	}
@@ -150,16 +178,32 @@ type ScanException struct {
 	CreatedAt time.Time
 	UpdatedBy string
 	UpdatedAt time.Time
+	// Module is images (CVE in an image), config (rule in a stack: Image is
+	// the stack, Package the service), secrets (VulnID is the fingerprint)
+	// or host (check ID, Image is the host).
+	Module string
+	// FalsePositive marks a secret as false alarm.
+	FalsePositive bool
 }
 
-const scanExceptionColumns = `id, vuln_id, image, package, severity, reason, expires_at, created_by, created_at, updated_by, updated_at`
+// Exception modules.
+const (
+	ExceptionImages  = "images"
+	ExceptionConfig  = "config"
+	ExceptionSecrets = "secrets"
+	ExceptionHost    = "host"
+)
+
+const scanExceptionColumns = `id, vuln_id, image, package, severity, reason, expires_at, created_by, created_at, updated_by, updated_at,
+	module, false_positive`
 
 func scanScanException(row interface{ Scan(...any) error }) (ScanException, error) {
 	var (
 		x                         ScanException
 		expires, created, updated int64
 	)
-	err := row.Scan(&x.ID, &x.VulnID, &x.Image, &x.Package, &x.Severity, &x.Reason, &expires, &x.CreatedBy, &created, &x.UpdatedBy, &updated)
+	err := row.Scan(&x.ID, &x.VulnID, &x.Image, &x.Package, &x.Severity, &x.Reason, &expires, &x.CreatedBy, &created, &x.UpdatedBy, &updated,
+		&x.Module, &x.FalsePositive)
 	if errors.Is(err, sql.ErrNoRows) {
 		return x, ErrNotFound
 	}
@@ -195,9 +239,12 @@ func (d *DB) GetScanException(ctx context.Context, id string) (ScanException, er
 
 // CreateScanException inserts an exception.
 func (d *DB) CreateScanException(ctx context.Context, x ScanException) error {
-	_, err := d.ExecContext(ctx, d.q(`INSERT INTO scan_exceptions (`+scanExceptionColumns+`) VALUES (?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?)`),
+	if x.Module == "" {
+		x.Module = ExceptionImages
+	}
+	_, err := d.ExecContext(ctx, d.q(`INSERT INTO scan_exceptions (`+scanExceptionColumns+`) VALUES (?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?)`),
 		x.ID, x.VulnID, x.Image, x.Package, x.Severity, x.Reason, micros(x.ExpiresAt), x.CreatedBy, micros(x.CreatedAt), x.UpdatedBy,
-		micros(x.UpdatedAt))
+		micros(x.UpdatedAt), x.Module, x.FalsePositive)
 	return err
 }
 
