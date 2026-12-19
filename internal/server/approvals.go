@@ -213,8 +213,13 @@ func (h *handlers) proposePlan(ctx context.Context, p *principal, in planInput) 
 	}
 	for i, s := range in.steps {
 		t, ok := h.toolByName(s.tool)
-		if kind == "assistant" && isAssistantVaultDelete(s.tool) {
-			return api.ApprovalRequest{}, errAssistantVaultDelete
+		if isAssistantVaultDelete(s.tool) {
+			if vendorView(p) != nil {
+				return api.ApprovalRequest{}, errRemoteVaultDelete
+			}
+			if kind == "assistant" {
+				return api.ApprovalRequest{}, errAssistantVaultDelete
+			}
 		}
 		if !ok || t.name == toolAssistantBackup || t.name == toolProposePlan {
 			return api.ApprovalRequest{}, badRequest(fmt.Sprintf("Schritt %d: unbekanntes Werkzeug %q", i+1, s.tool))

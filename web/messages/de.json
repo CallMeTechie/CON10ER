@@ -9634,5 +9634,6 @@
 	"v041_obj_assistant_provider": "den eigenen Modellanbieter des Assistenten",
 	"v041_obj_assistant_sharing": "die Freigabe des KI-Anbieters für Mandanten",
 	"v041_obj_assistant_share_limit": "das Monatslimit des KI-Assistenten",
-	"nav_more": "Weitere Einträge"
+	"nav_more": "Weitere Einträge",
+	"v080_vault_vendor_hint": "Fernsupport: Du legst Einträge der Arten Token, Benutzer/Passwort und Secret an und änderst Wert, Benutzername und Beschreibung. Ziele, KI-Nutzung und Ablauf legt der Kunde fest; löschen kann im Fernsupport niemand, und Werte zeigt CON10ER nie an."
 }

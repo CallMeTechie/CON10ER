@@ -39,7 +39,9 @@ Solange der Support verbunden ist, steht oben auf der Seite **Support ist verbun
 
 ## Was der Support nie kann {#grenzen}
 
-Auch mit „Ändern erlauben“ bleiben gesperrt: Benutzer, Rollen und API-Tokens, der Tresor und alle Werte von Secrets, dein Audit-Log und deine Benachrichtigungskanäle, das Support-Paket, Domains und DNS, Host-Terminals und alles, was den ganzen Server betrifft.
+Auch mit „Ändern erlauben“ bleiben gesperrt: Benutzer, Rollen und API-Tokens, alle Werte von Secrets im Klartext, dein Audit-Log und deine Benachrichtigungskanäle, das Support-Paket, Domains und DNS, Host-Terminals und alles, was den ganzen Server betrifft.
+
+**Tresor:** Mit „Nur ansehen“ sieht der Support nur Namen, Zweck und Verwendung deiner Tresor-Einträge. Mit „Ändern erlauben“ legt er zusätzlich Einträge der Arten Token, Benutzer/Passwort und Secret an, speichert neue Werte (nur Wert, Benutzername und Beschreibung) und verknüpft Stack-Secrets mit Einträgen. Werte im Klartext sieht er nie, Git- und Registry-Zugänge, Ziele und KI-Nutzung bleiben bei dir, und **gelöscht wird im Fernsupport nie** – auch nicht durch seinen Assistenten. Jede Änderung steht im Audit-Log als „Hersteller-Support (Name)“.
 
 ## Für Betreiber {#betreiber}
 
@@ -51,4 +53,4 @@ Seit 0.8.0 kann die Support-Person im Fernsupport ihren eigenen KI-Assistenten n
 
 - Der Assistent hat **genau die Rechte der Freigabe**: dieselben Mandanten, mit „Nur ansehen“ liest und erklärt er nur, mit „Ändern erlauben“ schlägt er Änderungen vor, die die Support-Person freigibt. Deine Regeln „Was darf der Assistent?“ und der Not-Aus deines Mandanten gelten auch für ihn.
 - Seine Änderungen sind Änderungen des Supports: Du siehst sie im Live-Protokoll, bekommst dazu wie gewohnt eine Nachricht und findest sie im Audit-Log als „Hersteller-Support (Name)“.
-- Der Tresor, Benutzer, Rollen und alles Übrige aus [Was der Support nie kann](#grenzen) bleiben auch für ihn gesperrt.
+- Den Tresor nutzt er wie die Support-Person selbst (siehe [Was der Support nie kann](#grenzen)): Werte bleiben verdeckt, löschen kann er nie. Benutzer, Rollen und alles Übrige von dort bleiben auch für ihn gesperrt.

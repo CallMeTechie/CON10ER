@@ -8,6 +8,7 @@
 	import { api, call, errorMessage } from '#lib/api/client.ts';
 	import {
 		VAULT_KINDS,
+		VENDOR_VAULT_KINDS,
 		aiLabel,
 		hasUsername,
 		isSshKind,
@@ -19,6 +20,7 @@
 		type VaultKind
 	} from '#lib/vault.ts';
 	import { toasts } from '#lib/toast.svelte.ts';
+	import { session } from '#lib/session.svelte.ts';
 	import { m } from '#lib/i18n.ts';
 	import '#lib/vault.css';
 
@@ -51,6 +53,22 @@
 	let hostLabel = $state((e0?.hostLabel ?? []).join(', '));
 	let caCert = $state('');
 	let clearCa = $state(false);
+
+	// Remote support (0.8.0): the support person creates entries of a few kinds
+	// and changes only value, username and description; never AI write access.
+	const vendor = !!session.vendorView;
+	const locked = vendor && editing;
+	const kinds = vendor ? VAULT_KINDS.filter((k) => VENDOR_VAULT_KINDS.includes(k)) : VAULT_KINDS;
+	const aiLevels = $derived(
+		(
+			[
+				['off', m.v050_form_ai_off(), m.v050_form_ai_off_text()],
+				['read', m.v050_form_ai_read(), m.v050_form_ai_read_text()],
+				['write', m.v050_form_ai_write(), m.v050_form_ai_write_text()]
+			] as const
+		).filter(([level]) => !vendor || level !== 'write')
+	);
+	if (vendor && !editing) kind = 'secret';
 
 	const ssh = $derived(isSshKind(kind, authMode));
 	const withUser = $derived(hasUsername({ kind, authMode }));
@@ -117,10 +135,15 @@
 		else if (value) body.value = value;
 		if (expires) body.expiresAt = new Date(expires + 'T23:59:59').toISOString();
 		else if (editing) body.clearExpiry = true;
+		const sent: VaultEntryInput = locked
+			? { description: body.description, username: body.username, value: body.value }
+			: body;
 		try {
 			const saved = editing
-				? await call(api.PATCH('/vault/{entryId}', { params: { path: { entryId: e0!.id } }, body }))
-				: await call(api.POST('/vault', { body }));
+				? await call(
+						api.PATCH('/vault/{entryId}', { params: { path: { entryId: e0!.id } }, body: sent })
+					)
+				: await call(api.POST('/vault', { body: sent }));
 			value = '';
 			toasts.success(
 				editing ? m.v050_saved({ name: saved.name }) : m.v050_created({ name: saved.name })
@@ -164,6 +187,7 @@
 	<div class="grid grid-cols-1 items-start gap-4 xl:grid-cols-[minmax(0,1fr)_340px]">
 		<div class="flex flex-col gap-4">
 			{#if failure}<Notice kind="error">{failure}</Notice>{/if}
+			{#if vendor}<Notice kind="info">{m.v080_vault_vendor_hint()}</Notice>{/if}
 			<section class="card flex flex-col gap-4 p-5">
 				<h2 class="font-display text-base font-bold">{m.v050_form_what()}</h2>
 				<div class="flex flex-col gap-1.5">
@@ -173,6 +197,7 @@
 						class="input"
 						bind:value={name}
 						maxlength="100"
+						disabled={locked}
 						required
 						autocomplete="off"
 					/>
@@ -185,7 +210,7 @@
 						role="radiogroup"
 						aria-labelledby="{id}-kind"
 					>
-						{#each VAULT_KINDS as k (k)}
+						{#each kinds as k (k)}
 							<button
 								type="button"
 								role="radio"
@@ -321,7 +346,7 @@
 						<span class="vt-hint">{m.v050_form_known_hosts_hint()}</span>
 					</div>
 				{/if}
-				<div class="grid grid-cols-1 gap-4 md:grid-cols-2">
+				<div class="grid grid-cols-1 gap-4 md:grid-cols-2" class:hidden={locked}>
 					<div class="flex flex-col gap-1.5">
 						<label for="{id}-exp" class="vt-lbl">{m.v050_form_expires()}</label>
 						<div class="relative">
@@ -346,7 +371,7 @@
 				</div>
 			</section>
 
-			<section class="card flex flex-col gap-3.5 p-5">
+			<section class="card flex flex-col gap-3.5 p-5" class:hidden={locked}>
 				<div class="flex items-center justify-between gap-3">
 					<h2 class="font-display text-base font-bold">{m.v050_form_targets()}</h2>
 					{#if suggestion && suggestion.targets.some((t) => !targets.includes(t))}
@@ -395,7 +420,7 @@
 				</div>
 			</section>
 
-			{#if kind === 'registry'}
+			{#if kind === 'registry' && !locked}
 				<section class="card flex flex-col gap-3 p-5">
 					<h2 class="font-display text-base font-bold">{m.v050_form_registry_use()}</h2>
 					<label class="flex items-center gap-2 text-sm">
@@ -442,7 +467,7 @@
 				</section>
 			{/if}
 
-			<section class="card flex flex-col gap-3.5 p-5">
+			<section class="card flex flex-col gap-3.5 p-5" class:hidden={locked}>
 				<h2 class="font-display text-base font-bold">{m.v050_form_ai()}</h2>
 				<p class="vt-hint -mt-1.5">{m.v050_form_ai_hint()}</p>
 				<div
@@ -450,7 +475,7 @@
 					role="radiogroup"
 					aria-label={m.v050_form_ai()}
 				>
-					{#each [['off', m.v050_form_ai_off(), m.v050_form_ai_off_text()], ['read', m.v050_form_ai_read(), m.v050_form_ai_read_text()], ['write', m.v050_form_ai_write(), m.v050_form_ai_write_text()]] as [level, title, text] (level)}
+					{#each aiLevels as [level, title, text] (level)}
 						<button
 							type="button"
 							role="radio"

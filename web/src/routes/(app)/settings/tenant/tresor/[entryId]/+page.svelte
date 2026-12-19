@@ -125,7 +125,9 @@
 		const items: MenuEntry[] = [];
 		if (entry.kind === 'registry')
 			items.push({ label: m.v050_test(), onselect: test, disabled: testing });
-		items.push({ label: m.v050_delete(), danger: true, onselect: () => (deleteOpen = true) });
+		// Nobody deletes a Tresor entry in remote support (0.8.0).
+		if (!session.vendorView)
+			items.push({ label: m.v050_delete(), danger: true, onselect: () => (deleteOpen = true) });
 		return items;
 	});
 

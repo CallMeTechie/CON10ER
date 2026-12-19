@@ -234,11 +234,13 @@ func TestRemoteSupportEndToEnd(t *testing.T) {
 		t.Fatalf("vendor me: %+v %+v", me.View, me.Tenant)
 	}
 	for _, p := range me.Permissions {
-		if !slices.Contains(vendorPermissions, p) {
+		if !slices.Contains(vendorPermissions, p) && !slices.Contains(vendorVaultPermissions(store.ViewModeRead), p) {
 			t.Fatalf("vendor holds %s", p)
 		}
 	}
-	if slices.Contains(me.Permissions, "vault:read") || slices.Contains(me.Permissions, "user:manage") {
+	// "Nur ansehen": the Tresor's metadata, never vault:manage (0.8.0).
+	if !slices.Contains(me.Permissions, "vault:read") || slices.Contains(me.Permissions, "vault:manage") ||
+		slices.Contains(me.Permissions, "user:manage") {
 		t.Fatalf("permissions: %v", me.Permissions)
 	}
 	// Only the granted tenant's host exists.

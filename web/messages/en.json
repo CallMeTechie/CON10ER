@@ -9634,5 +9634,6 @@
 	"v041_obj_assistant_provider": "the assistant's own model provider",
 	"v041_obj_assistant_sharing": "the sharing of the AI provider with tenants",
 	"v041_obj_assistant_share_limit": "the assistant's monthly limit",
-	"nav_more": "More entries"
+	"nav_more": "More entries",
+	"v080_vault_vendor_hint": "Remote support: you create entries of the kinds token, username/password and secret and change value, username and description. Targets, AI use and expiry are up to the customer; nobody deletes in remote support, and CON10ER never shows values."
 }

@@ -37,6 +37,48 @@ const vaultMasked = "••••"
 var errAssistantVaultDelete = errStatus(http.StatusForbidden, "assistant_vault_delete",
 	"Tresor-Einträge löscht nur ein Mensch – der Assistent darf Tresor-Werte lesen und speichern, aber nie löschen")
 
+// errRemoteVaultDelete refuses deleting a Tresor entry in remote support,
+// for the support person and for the vendor's assistant alike.
+var errRemoteVaultDelete = errStatus(http.StatusForbidden, "remote_vault_delete",
+	"Tresor-Einträge löscht nur der Kunde selbst – im Fernsupport lassen sich Tresor-Werte lesen und speichern, aber nie löschen")
+
+// vendorVaultKinds are the kinds the remote support may create and change
+// (Git and registry credentials stay with the customer).
+var vendorVaultKinds = []string{store.VaultSecret, store.VaultToken, store.VaultUserPass}
+
+// vendorVaultFields are the fields the remote support may change in an
+// existing entry; targets, AI use, expiry and the rest stay with the customer.
+var vendorVaultFields = []string{"value", "username", "description"}
+
+// vendorVaultWrite checks a Tresor write of a vendor view (the support
+// person's interface and the vendor's assistant): only with "Ändern
+// erlauben" (vault:manage), only the kinds of vendorVaultKinds, on create no
+// entry the AI may write with, on change only vendorVaultFields. Outside a
+// vendor view it allows everything.
+func vendorVaultWrite(p *principal, e store.VaultEntry, changed []string, create bool) error {
+	if vendorView(p) == nil {
+		return nil
+	}
+	if !slices.Contains(vendorVaultKinds, e.Kind) {
+		return errStatus(http.StatusForbidden, "remote_vault_kind",
+			"Im Fernsupport lassen sich nur Tresor-Einträge der Arten Secret, Token und Benutzer/Passwort anlegen und ändern")
+	}
+	if create {
+		if e.AIAccess == store.VaultAIWrite {
+			return errStatus(http.StatusForbidden, "remote_vault_fields",
+				"Einträge, mit denen die KI schreiben darf, legt im Fernsupport niemand an – das entscheidet der Kunde")
+		}
+		return nil
+	}
+	for _, f := range changed {
+		if !slices.Contains(vendorVaultFields, f) {
+			return errStatus(http.StatusForbidden, "remote_vault_fields", fmt.Sprintf(
+				"Im Fernsupport lassen sich nur Wert, Benutzername und Beschreibung eines Tresor-Eintrags ändern (nicht %s) – den Rest ändert der Kunde", f))
+		}
+	}
+	return nil
+}
+
 // isAssistantVaultDelete reports whether a tool name asks to delete a
 // Tresor entry (also names a model may make up).
 func isAssistantVaultDelete(name string) bool {
@@ -187,7 +229,8 @@ func vaultWriteTool(name, title, desc string, schema map[string]any) toolDef {
 		if err := builtinAssistantOnly(ctx); err != nil {
 			return toolPrep{}, err
 		}
-		if _, err := require(ctx, auth.PermVaultManage); err != nil {
+		p, err := require(ctx, auth.PermVaultManage)
+		if err != nil {
 			return toolPrep{}, err
 		}
 		m, a, err := parse(raw)
@@ -209,6 +252,9 @@ func vaultWriteTool(name, title, desc string, schema map[string]any) toolDef {
 			if a.Kind != store.VaultSecret && a.Kind != store.VaultToken && a.Kind != store.VaultUserPass {
 				return toolPrep{}, badRequest("kind: secret, token oder userpass")
 			}
+			if err := vendorVaultWrite(p, store.VaultEntry{Kind: a.Kind, AIAccess: store.VaultAIRead}, nil, true); err != nil {
+				return toolPrep{}, err
+			}
 			if _, err := h.findVaultEntry(ctx, a.Name); err == nil {
 				return toolPrep{}, errStatus(http.StatusConflict, "conflict", fmt.Sprintf("Den Tresor-Eintrag %q gibt es schon – vault_entry_set_value ändert seinen Wert", a.Name))
 			}
@@ -220,6 +266,9 @@ func vaultWriteTool(name, title, desc string, schema map[string]any) toolDef {
 			}
 			if why := assistantMayUse(e); why != "" {
 				return toolPrep{}, errStatus(http.StatusForbidden, "vault_blocked", "Tresor-Eintrag "+e.Name+": "+why)
+			}
+			if err := vendorVaultWrite(p, e, []string{"value"}, false); err != nil {
+				return toolPrep{}, err
 			}
 			m["entryId"] = e.ID
 			sum = fmt.Sprintf("Neuen Wert im Tresor-Eintrag **%s** speichern (%s)", e.Name, vaultMasked)

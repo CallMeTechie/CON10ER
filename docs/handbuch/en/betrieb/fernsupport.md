@@ -39,7 +39,9 @@ While support is connected, the top of the page says **Support is connected** wi
 
 ## What support can never do {#grenzen}
 
-Even with “Allow changes” these stay blocked: users, roles and API tokens, the vault and every secret value, your audit log and notification channels, the support bundle, domains and DNS, host terminals and everything that concerns the whole server.
+Even with “Allow changes” these stay blocked: users, roles and API tokens, every secret value in clear text, your audit log and notification channels, the support bundle, domains and DNS, host terminals and everything that concerns the whole server.
+
+**Vault:** With “View only” support sees just the names, purpose and usage of your vault entries. With “Allow changes” it can also create entries of the kinds token, username/password and secret, store new values (value, username and description only) and link stack secrets to entries. It never sees values in clear text, Git and registry credentials, targets and AI use stay with you, and **nothing is ever deleted in remote support** – not by its assistant either. Every change is in the audit log as “Hersteller-Support (name)”.
 
 ## For operators {#betreiber}
 
@@ -51,4 +53,4 @@ Since 0.8.0 the support person can use their own AI assistant in remote support 
 
 - The assistant has **exactly the rights of the grant**: the same tenants; with "View only" it only reads and explains, with "Allow changes" it proposes changes that the support person approves. Your rules "What may the assistant do?" and your tenant's kill switch apply to it too.
 - Its changes are changes of support: you see them in the live log, get a message as usual and find them in the audit log as "Hersteller-Support (name)".
-- The vault, users, roles and everything else from [What support can never do](#grenzen) stay blocked for it as well.
+- It uses the vault like the support person (see [What support can never do](#grenzen)): values stay masked, it never deletes. Users, roles and everything else from there stay blocked for it as well.

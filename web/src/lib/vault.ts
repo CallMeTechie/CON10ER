@@ -17,6 +17,8 @@ export type VaultReferences = S['VaultReferences'];
 export type VaultSecretRef = S['VaultSecretRef'];
 
 export const VAULT_KINDS: VaultKind[] = ['token', 'userpass', 'ssh', 'registry', 'git', 'secret'];
+/** Kinds the remote support may create and change (0.8.0; Git and registry stay with the customer). */
+export const VENDOR_VAULT_KINDS: VaultKind[] = ['token', 'userpass', 'secret'];
 
 /** Display name of a kind ("Token / API-Key"). */
 export function kindLabel(k: VaultKind): string {

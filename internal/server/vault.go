@@ -597,6 +597,9 @@ func (h *handlers) CreateVaultEntry(ctx context.Context, req api.CreateVaultEntr
 	if _, _, err := h.applyVaultInput(&e, *req.Body, true, p.User.Username, now); err != nil {
 		return nil, err
 	}
+	if err := vendorVaultWrite(p, e, nil, true); err != nil {
+		return nil, err
+	}
 	if err := h.opts.Store.CreateVaultEntry(ctx, e); err != nil {
 		return nil, vaultConflict(err)
 	}
@@ -627,6 +630,9 @@ func (h *handlers) UpdateVaultEntry(ctx context.Context, req api.UpdateVaultEntr
 	now := time.Now().UTC()
 	changed, valueChanged, err := h.applyVaultInput(&e, *req.Body, false, p.User.Username, now)
 	if err != nil {
+		return nil, err
+	}
+	if err := vendorVaultWrite(p, e, changed, false); err != nil {
 		return nil, err
 	}
 	if e.AIAccess == store.VaultAIWrite {
@@ -661,11 +667,18 @@ func (h *handlers) UpdateVaultEntry(ctx context.Context, req api.UpdateVaultEntr
 }
 
 func (h *handlers) DeleteVaultEntry(ctx context.Context, req api.DeleteVaultEntryRequestObject) (api.DeleteVaultEntryResponseObject, error) {
-	if _, err := require(ctx, auth.PermVaultManage); err != nil {
+	p, err := require(ctx, auth.PermVaultManage)
+	if err != nil {
 		return nil, err
 	}
 	// The assistant reads and writes the Tresor but never deletes (0.8.0),
-	// whichever way a call reaches this handler.
+	// whichever way a call reaches this handler; nor does the remote
+	// support, with or without its assistant.
+	if vendorView(p) != nil {
+		h.audit(ctx, auditEntry{Action: "vault.entry.delete", ResourceType: "vault_entry", ResourceID: req.EntryId,
+			Outcome: outcomeDenied, Details: map[string]any{"reason": "remote_support"}})
+		return nil, errRemoteVaultDelete
+	}
 	if a, ok := assistantFrom(ctx); ok && a.Assistant {
 		h.audit(ctx, auditEntry{Action: "vault.entry.delete", ResourceType: "vault_entry", ResourceID: req.EntryId,
 			Outcome: outcomeDenied, Details: map[string]any{"reason": "assistant"}})
@@ -813,7 +826,11 @@ func (h *handlers) RotateVaultEntry(ctx context.Context, req api.RotateVaultEntr
 	if b.Value == "" {
 		return nil, badRequest("Neuer Wert fehlt")
 	}
-	if _, _, err := h.applyVaultInput(&e, in, false, p.User.Username, now); err != nil {
+	changed, _, err := h.applyVaultInput(&e, in, false, p.User.Username, now)
+	if err != nil {
+		return nil, err
+	}
+	if err := vendorVaultWrite(p, e, changed, false); err != nil {
 		return nil, err
 	}
 	refs, err := h.opts.Store.VaultSecretRefs(ctx, e.ID)
@@ -1044,6 +1061,10 @@ func (h *handlers) linkStackSecret(ctx context.Context, p *principal, s store.St
 	}
 	if e.AIAccess == store.VaultAIWrite {
 		return store.StackSecret{}, e, errVaultWriteInStack
+	}
+	if vendorView(p) != nil && !slices.Contains(vendorVaultKinds, e.Kind) {
+		return store.StackSecret{}, e, errStatus(http.StatusForbidden, "remote_vault_kind",
+			"Im Fernsupport lassen sich nur Tresor-Einträge der Arten Secret, Token und Benutzer/Passwort in Stacks verwenden")
 	}
 	if field, err = checkVaultField(e, field); err != nil {
 		return store.StackSecret{}, e, err

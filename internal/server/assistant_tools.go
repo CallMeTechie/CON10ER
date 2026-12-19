@@ -968,6 +968,9 @@ func (h *handlers) callTool(ctx context.Context, name string, args json.RawMessa
 			// Refused with its reason (0.8.0), not as an unknown tool.
 			h.audit(ctx, auditEntry{Action: "assistant.tool.call", ResourceType: "tool", ResourceID: name, ResourceName: name,
 				Outcome: outcomeDenied, Details: map[string]any{"reason": "assistant_vault_delete"}})
+			if vendorView(p) != nil {
+				return toolError(errRemoteVaultDelete), true, nil
+			}
 			return toolError(errAssistantVaultDelete), true, nil
 		}
 		return "", true, errUnknownTool

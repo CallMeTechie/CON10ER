@@ -60,7 +60,13 @@ das sowohl das Relay als auch die Installation prüfen.
 - **Rechte**: Ansicht „vendor“ = Rechte der Mandanten-Admins in den
   freigegebenen Mandanten, ohne alles der Plattform, geschnitten mit einer
   festen Obergrenze (`vendorPermissions` in `internal/server/remotesupport.go`).
-  Nie: Benutzer, Rollen, Tokens, Einstellungen, Tresor, Secret-Werte,
+  Tresor (0.8.0, `vendorVaultPermissions`): „Nur ansehen“ liest nur die
+  Metadaten (Namen, Zweck, Verwendung), „Ändern erlauben“ legt zusätzlich
+  Einträge der Arten secret, token und userpass an, speichert Werte (nur
+  Wert, Benutzername, Beschreibung) und verknüpft Stack-Secrets
+  (`vendorVaultWrite`). Löschen nie (`errRemoteVaultDelete` im Handler, im
+  Werkzeug, in Plänen), Klartext nie.
+  Nie: Benutzer, Rollen, Tokens, Einstellungen, Secret-Werte,
   Audit-Log und Benachrichtigungskanäle des Kunden, Support-Paket, Assistent, Freigaben, Restores, Git-/Registry-Zugangsdaten,
   Domains/DNS, Host-Shell, Server-Ebene. „Nur ansehen“ sperrt zusätzlich jede
   Änderung, Terminals und Downloads vor dem Handler (`viewRefusal`).
@@ -263,8 +269,10 @@ Werkzeuge laufen weiter in der Installation.
 mit `actingRemoteSupport`) mit genau den Rechten der Freigabe: Mandanten und
 Umfang der Freigabe, höchstens `vendorPermissions`, geschnitten mit der Rolle
 Assistent und begrenzt wie jeder Assistent („Was darf der Assistent?“ und
-Not-Aus des Mandanten). Tresor, Benutzer, Rollen und Server-Einstellungen sind
-wie im übrigen Fernsupport nicht erreichbar.
+Not-Aus des Mandanten). Benutzer, Rollen und Server-Einstellungen sind
+wie im übrigen Fernsupport nicht erreichbar. Den Tresor nutzt er wie die
+Support-Person selbst: Werte bleiben verdeckt, mit „Ändern erlauben“ legt er
+Einträge an und speichert Werte (`$generate`, `$step:N`), gelöscht wird nie.
 
 - **Ändern erlauben:** Änderungen werden Pläne. Nur die Support-Person sieht
   und entscheidet sie (ohne Vier-Augen-Prinzip; das gilt für die eigenen Leute

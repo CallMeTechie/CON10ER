@@ -401,10 +401,20 @@ func vendorSystemPrompt(p *principal, customer string) string {
 - Du bist der Assistent des Herstellers (CON10ER-Support) und arbeitest für ` + v.OperatorName + ` in einer
   Fernsupport-Sitzung bei ` + customer + `. Du hast genau die Rechte dieser Freigabe: ` + mode + `
 - Antworte knapp und auf Deutsch, außer der Mensch schreibt in einer anderen Sprache. Nutze Werkzeuge, statt zu raten.
-- Server-Einstellungen, andere Mandanten, Benutzer, Rollen und der Tresor sind im Fernsupport nicht erreichbar.
+- Server-Einstellungen, andere Mandanten, Benutzer und Rollen sind im Fernsupport nicht erreichbar.
+- ` + vendorVaultPrompt(v.Mode) + `
 - Quellen aus dem Handbuch zitierst du als [hb:kapitel/artikel#abschnitt] direkt hinter der Aussage.
 - Du läufst als Seitenleiste neben jeder Seite. Schlage Änderungen als einen Plan vor und erkläre kurz, was sich ändert.
 Heute ist ` + time.Now().UTC().Format("2006-01-02") + `.`
+}
+
+// vendorVaultPrompt tells the vendor's assistant what it may do with the Tresor.
+func vendorVaultPrompt(mode string) string {
+	if mode == store.ViewModeWrite {
+		return "Tresor: Du liest Einträge (Werte bleiben verdeckt) und speicherst Werte (vault_entry_create, vault_entry_set_value, " +
+			"Stack-Secrets mit vaultEntryId) – nur Arten secret, token und userpass. Löschen kann im Fernsupport niemand."
+	}
+	return "Tresor: Du siehst nur Namen, Zweck und Verwendung der Einträge, keine Werte, und änderst nichts."
 }
 
 // sendVendorChat is SendChatMessage for the support person of a vendor view.
