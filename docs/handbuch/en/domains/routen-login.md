@@ -30,4 +30,6 @@ Without a session Edge redirects to the sign-in of CON10ER (local, OIDC, with 2F
 
 ## IP allow list and rate limit {#weitere}
 
-In the same dialog you set the IP allow list (addresses or networks) and an own rate limit of the route. Empty keeps the default of the entrance.
+In the same dialog you set the IP allow list (addresses or networks) and an own rate limit of the route. Empty keeps the default of the entrance, `-1` turns the limit off for the route.
+
+The rate limit counts requests per route and IP address. **Static files do not count:** `GET` and `HEAD` requests for paths ending in `.js`, `.mjs`, `.css`, `.map`, `.woff`, `.woff2`, `.ttf`, `.otf`, `.png`, `.jpg`, `.jpeg`, `.gif`, `.webp`, `.avif`, `.svg`, `.ico` and `.webmanifest`, and below `/_app/immutable/`, `/assets/` and `/static/`. A web app that loads hundreds of scripts, fonts and icons on its first visit thus does not run into the limit. Pages, API calls and all other methods (`POST`, `PUT`, `DELETE` …) always count. Above the limit Edge answers 429 “Too many requests”.

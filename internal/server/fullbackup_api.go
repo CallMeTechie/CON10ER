@@ -1243,8 +1243,19 @@ func (h *handlers) fbRunFor(ctx context.Context, c fbCaller, id string) (store.F
 	h.fb.mu.Lock()
 	imp := h.fb.sessions[id]
 	h.fb.mu.Unlock()
-	if imp != nil && imp.run.Scope == c.scope {
-		return imp.run, imp, nil
+	if imp != nil && imp.scope == c.scope {
+		// While Einspielen runs it holds mu and writes run: then the stored
+		// state is used.
+		if imp.mu.TryLock() {
+			r := imp.run
+			imp.mu.Unlock()
+			return r, imp, nil
+		}
+		r, err := h.opts.Store.GetFullBackupRun(store.Unscoped(ctx), id)
+		if err != nil {
+			return r, nil, errStatus(404, "not_found", "Import nicht gefunden")
+		}
+		return r, imp, nil
 	}
 	r, err := h.opts.Store.GetFullBackupRun(store.Unscoped(ctx), id)
 	if err != nil || r.Scope != c.scope {

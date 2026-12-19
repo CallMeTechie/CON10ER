@@ -232,7 +232,12 @@ Hinter **CON10ER Edge**:
    eine HTTP-Route mit TLS (HTTP-01) für `support.con10er.com` und
    `s1…s5.support.con10er.com` auf den Dienst `relay:8080`, „HTTP auf HTTPS
    umleiten“ an, keine Routen-Anmeldung, keine Größenbegrenzung, die
-   WebSockets brauchen. Fünf Hosts = fünf gleichzeitige Support-Sitzungen;
+   WebSockets brauchen. Rate-Limit der Routen auf `-1` (kein Limit): Das
+   Relay begrenzt Registrierungen und Verbindungen selbst pro Adresse und
+   Sitzung (siehe oben). Statische Dateien zählen in Edge ohnehin nicht
+   mehr; ältere Versionen zählten sie mit, und die Oberfläche einer Sitzung
+   (über 150 Dateien beim ersten Laden) blieb mit dem Standard von 100
+   Anfragen pro Minute leer. Fünf Hosts = fünf gleichzeitige Support-Sitzungen;
    mehr Hosts eintragen, wenn nötig. Mit einem Proxy, der Wildcard-Routen kann
    (oder sobald Edge es kann), stattdessen `*.support.con10er.com` mit
    Wildcard-Zertifikat und `CON10ER_RELAY_SESSION_DOMAIN`.

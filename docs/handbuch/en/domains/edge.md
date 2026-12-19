@@ -45,7 +45,7 @@ Edge obtains one certificate per hostname from Let’s Encrypt (ACME HTTP-01) an
 
 ## Protection and access log {#schutz}
 
-Per route: redirect to HTTPS, HSTS (default max-age 6 months), maximum upload size, IP allow lists, rate limit (default 100 requests per minute and IP, adjustable per route) and the [route login](hb:domains/routen-login). Edge has **no WAF**. The access log stores requests and TCP connections; you set how long it is kept (default 14 days).
+Per route: redirect to HTTPS, HSTS (default max-age 6 months), maximum upload size, IP allow lists, rate limit (default 100 requests per minute and IP, adjustable per route; static files do not count, see [IP allow list and rate limit](hb:domains/routen-login#weitere)) and the [route login](hb:domains/routen-login). Edge has **no WAF**. The access log stores requests and TCP connections; you set how long it is kept (default 14 days).
 
 ## Troubleshooting {#fehlersuche}
 

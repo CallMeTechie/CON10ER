@@ -47,7 +47,10 @@ const (
 
 // fbImport is an import session.
 type fbImport struct {
-	mu       sync.Mutex
+	mu sync.Mutex
+	// scope is set once when the session opens; run.Scope may only be read
+	// under mu (Einspielen holds mu and writes run).
+	scope    string
 	run      store.FullBackupRun
 	path     string
 	temp     bool // path is removed with the session
@@ -203,14 +206,20 @@ func (h *handlers) fbOpenImport(ctx context.Context, p *principal, scope, tenant
 	if scope == store.FullBackupServerScope {
 		kind = "server_import"
 	}
+	imp.scope = scope
 	imp.run = store.FullBackupRun{ID: uuid.NewString(), Scope: scope, TenantID: tenant, Kind: kind, Status: fbRunFile, FileName: name,
 		FileSHA256: bf.End.SHA256, Steps: "[]", Report: "{}", CreatedBy: imp.userName, CreatedByID: imp.userID, CreatedAt: time.Now().UTC()}
 	h.fb.mu.Lock()
 	for id, s := range h.fb.sessions {
-		if time.Now().After(s.expires) && s.run.Status != fbRunApplying {
+		// A session that is busy (Einspielen holds mu) is never dropped.
+		if !time.Now().After(s.expires) || !s.mu.TryLock() {
+			continue
+		}
+		if s.run.Status != fbRunApplying {
 			s.close()
 			delete(h.fb.sessions, id)
 		}
+		s.mu.Unlock()
 	}
 	h.fb.sessions[imp.run.ID] = imp
 	h.fb.mu.Unlock()
@@ -223,7 +232,7 @@ func (h *handlers) fbSession(id, scope string) (*fbImport, error) {
 	h.fb.mu.Lock()
 	defer h.fb.mu.Unlock()
 	imp, ok := h.fb.sessions[id]
-	if !ok || imp.run.Scope != scope {
+	if !ok || imp.scope != scope {
 		return nil, errStatus(404, "not_found", "Import nicht gefunden oder abgelaufen – bitte die Datei neu öffnen")
 	}
 	imp.expires = time.Now().Add(fbSessionTTL)
