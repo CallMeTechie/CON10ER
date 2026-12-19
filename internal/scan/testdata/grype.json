@@ -79,7 +79,7 @@
         {"id": "CVE-2024-21626", "severity": "High", "description": "runc process.cwd and leaked fds container breakout"}
       ],
       "matchDetails": [],
-      "artifact": {"id": "a3", "name": "github.com/opencontainers/runc", "version": "v1.1.5", "type": "go-module"}
+      "artifact": {"id": "a3", "name": "github.com/opencontainers/runc", "version": "v1.1.5", "type": "go-module", "locations": [{"path": "/usr/local/bin/app", "layerID": "sha256:1"}]}
     },
     {
       "vulnerability": {

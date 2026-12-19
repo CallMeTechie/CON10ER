@@ -512,9 +512,14 @@ also genau die der API.
 | `updateScanPolicy` | `PUT /scan-policies/{policyId}` | `scan_policy_update` | Freigabe | mittel | Scan-Richtlinie ändern |
 | `listScanPolicies` | `GET /scan-policies` | `list_scan_policies` | lesen (automatisch) | – | Scan-Richtlinien |
 | `createScanPolicy` | `POST /scan-policies` | `scan_policy_create` | Freigabe | mittel | Scan-Richtlinie anlegen |
+| `exportScan` | `GET /scans/{scanId}/export` | `export_scan_report` | lesen (automatisch) | – | Scan-Bericht für Entwickler |
 | `deleteScan` | `DELETE /scans/{scanId}` | `scan_delete` | Freigabe | niedrig | Scan löschen |
 | `getScan` | `GET /scans/{scanId}` | `get_scan` | lesen (automatisch) | – | Scan-Befunde |
 | `listScans` | `GET /scans` | `list_scan_runs` | lesen (automatisch) | – | Scan-Läufe |
+| `getTenantScanSettings` | `GET /settings/scanning/tenant` | `get_scanner_setting` | lesen (automatisch) | – | Scanner des Mandanten |
+| `setTenantScanSettings` | `PUT /settings/scanning/tenant` | – | ausgeschlossen | – | Den Scanner des Mandanten wählt ein Mensch in der Oberfläche (Einstellungen › Mandant › Schwachstellen-Scans) |
+| `getScanSettings` | `GET /settings/scanning` | – | ausgeschlossen | – | Den Standard-Scanner stellt der Betreiber in der Oberfläche ein (Einstellungen › Server › Schwachstellen-Scans) |
+| `setScanSettings` | `PUT /settings/scanning` | – | ausgeschlossen | – | Den Standard-Scanner stellt der Betreiber in der Oberfläche ein (Einstellungen › Server › Schwachstellen-Scans) |
 
 ### schedules
 
@@ -747,4 +752,4 @@ also genau die der API.
 
 ## Summe
 
-520 Operationen: 319 mit Werkzeug, 201 ausgeschlossen. 347 Werkzeuge.
+525 Operationen: 321 mit Werkzeug, 204 ausgeschlossen. 349 Werkzeuge.

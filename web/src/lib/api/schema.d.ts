@@ -2006,7 +2006,9 @@ export interface paths {
 		 * Scan a local image for vulnerabilities (needs `scan:run`)
 		 * @description Starts a `scan` job. The scanner (Grype or Trivy) runs as a container on the target host
 		 *     with the Docker socket mounted read-only; the image is read from the local daemon.
-		 *     Without `scanner` the environment's setting (or `CON10ER_SCANNER`) is used. Agents
+		 *     Without `scanner` the effective setting is used: the environment's scanner, else the
+		 *     tenant's choice (if the operator allows it), else the server default
+		 *     (`GET /settings/scanning`, falling back to `CON10ER_SCANNER`). Agents
 		 *     started with `CON10ER_AGENT_DENY_PRIVILEGED=true` refuse the socket mount; the job then
 		 *     fails with a clear message.
 		 */
@@ -2066,6 +2068,73 @@ export interface paths {
 		post?: never;
 		/** Delete a finished scan run (needs `scan:run`) */
 		delete: operations['deleteScan'];
+		options?: never;
+		head?: never;
+		patch?: never;
+		trace?: never;
+	};
+	'/scans/{scanId}/export': {
+		parameters: {
+			query?: never;
+			header?: never;
+			path: {
+				scanId: components['parameters']['ScanId'];
+			};
+			cookie?: never;
+		};
+		/**
+		 * Export a scan run with its findings (needs `scan:read`), audited
+		 * @description Formats: `md` (Markdown for developers and AI assistants: scan facts, summary by
+		 *     severity, what to do per package and every finding), `json` (schema `ScanExport`,
+		 *     stable: `schemaVersion` changes only with incompatible changes), `csv` (one finding per
+		 *     row, UTF-8, comma-separated, header row) and `sarif` (SARIF 2.1.0, e.g. for GitHub code
+		 *     scanning). Without filter parameters every finding is exported; `severity`, `fixable`
+		 *     and `q` select findings like `GET /scans/{scanId}`. The answer is an attachment named
+		 *     like `con10er-0.7.1-scan-2026-12-19.md`. Audited as `scan.export`. 409 while the scan runs.
+		 */
+		get: operations['exportScan'];
+		put?: never;
+		post?: never;
+		delete?: never;
+		options?: never;
+		head?: never;
+		patch?: never;
+		trace?: never;
+	};
+	'/settings/scanning': {
+		parameters: {
+			query?: never;
+			header?: never;
+			path?: never;
+			cookie?: never;
+		};
+		/** Server default of the vulnerability scanner and whether tenants may choose their own (needs `settings:manage`) */
+		get: operations['getScanSettings'];
+		/** Set the server default of the scanner and the tenant override (needs `settings:manage`), audited */
+		put: operations['setScanSettings'];
+		post?: never;
+		delete?: never;
+		options?: never;
+		head?: never;
+		patch?: never;
+		trace?: never;
+	};
+	'/settings/scanning/tenant': {
+		parameters: {
+			query?: never;
+			header?: never;
+			path?: never;
+			cookie?: never;
+		};
+		/** Scanner of the active tenant and the effective scanner for new scans */
+		get: operations['getTenantScanSettings'];
+		/**
+		 * Choose the scanner of the active tenant (needs `scan:run` for the whole tenant; only if the operator allows it), audited
+		 * @description 409 `not_allowed` while the operator does not allow tenants their own choice.
+		 */
+		put: operations['setTenantScanSettings'];
+		post?: never;
+		delete?: never;
 		options?: never;
 		head?: never;
 		patch?: never;
@@ -7906,7 +7975,7 @@ export interface components {
 			/** @description An administrator has switched the host terminal on for this environment */
 			hostShellEnabled?: boolean;
 			/**
-			 * @description Scanner used for this environment (the server default if not set explicitly)
+			 * @description Scanner used for this environment (the tenant's or server default if not set explicitly)
 			 * @enum {string}
 			 */
 			scanner?: 'grype' | 'trivy';
@@ -7973,7 +8042,7 @@ export interface components {
 			 */
 			hostShellEnabled?: boolean;
 			/**
-			 * @description Vulnerability scanner of this environment ("" = server default `CON10ER_SCANNER`); needs `environment:manage`
+			 * @description Vulnerability scanner of this environment ("" = tenant or server default); needs `environment:manage`
 			 * @enum {string}
 			 */
 			scanner?: '' | 'grype' | 'trivy';
@@ -8994,6 +9063,89 @@ export interface components {
 			severity: components['schemas']['VulnerabilitySeverity'];
 			title?: string;
 			url?: string;
+			/** @description Where the package sits in the image (file paths, comma-separated), e.g. the binary a Go module is compiled into */
+			location?: string;
+		};
+		ScanSettings: {
+			defaultScanner: components['schemas']['ScannerName'];
+			/** @description The default was chosen here; otherwise it comes from `CON10ER_SCANNER` */
+			configured: boolean;
+			envDefault: components['schemas']['ScannerName'];
+			/** @description Tenant administrators may choose a different scanner for their tenant */
+			tenantOverride: boolean;
+			/** @description Scanner image used for Grype */
+			grypeImage: string;
+			/** @description Scanner image used for Trivy */
+			trivyImage: string;
+		};
+		ScanSettingsUpdate: {
+			/**
+			 * @description "" = back to `CON10ER_SCANNER`
+			 * @enum {string}
+			 */
+			defaultScanner: '' | 'grype' | 'trivy';
+			tenantOverride: boolean;
+		};
+		TenantScanSettings: {
+			/**
+			 * @description Choice of the tenant ("" = server default); ignored while not allowed
+			 * @enum {string}
+			 */
+			scanner: '' | 'grype' | 'trivy';
+			/** @description The operator allows tenants their own choice */
+			allowed: boolean;
+			serverDefault: components['schemas']['ScannerName'];
+			effective: components['schemas']['ScannerName'];
+			/** @description The caller may change the choice */
+			canEdit: boolean;
+		};
+		TenantScanSettingsUpdate: {
+			/** @enum {string} */
+			scanner: '' | 'grype' | 'trivy';
+		};
+		/** @enum {string} */
+		ScannerName: 'grype' | 'trivy';
+		/** @description Machine-readable export of a scan run (`GET /scans/{scanId}/export?format=json`) */
+		ScanExport: {
+			/**
+			 * @description con10er.scan-export/v1; changes only with incompatible changes
+			 * @example con10er.scan-export/v1
+			 */
+			schemaVersion: string;
+			/** Format: date-time */
+			generatedAt: string;
+			generator: {
+				/** @example CON10ER */
+				name: string;
+				version: string;
+			};
+			scan: components['schemas']['ScanRun'];
+			environmentName?: string;
+			filter: components['schemas']['ScanExportFilter'];
+			findings: components['schemas']['Vulnerability'][];
+			/** @description What to do, per package, version and location (most severe first) */
+			remediation: components['schemas']['ScanRemediation'][];
+		};
+		ScanExportFilter: {
+			/** @description Only part of the findings is exported */
+			filtered: boolean;
+			severity?: components['schemas']['VulnerabilitySeverity'];
+			fixable?: boolean;
+			q?: string;
+		};
+		ScanRemediation: {
+			pkgName: string;
+			pkgType: string;
+			installedVersion: string;
+			location?: string;
+			/** @description Smallest version that fixes every finding of the group; absent if none is known */
+			fixedVersion?: string;
+			severity: components['schemas']['VulnerabilitySeverity'];
+			vulnIds: string[];
+			/** @description Suggested fix in the requested language */
+			hint: string;
+			/** @description A command that applies the fix, if there is a typical one (e.g. go get) */
+			command?: string;
 		};
 		ScanPage: {
 			items: components['schemas']['ScanRun'][];
@@ -19022,6 +19174,132 @@ export interface operations {
 					[name: string]: unknown;
 				};
 				content?: never;
+			};
+		};
+	};
+	exportScan: {
+		parameters: {
+			query?: {
+				format?: 'md' | 'json' | 'csv' | 'sarif';
+				/** @description Language of the texts in Markdown, CSV and SARIF (headings, hints) */
+				lang?: 'de' | 'en';
+				/** @description Minimum severity */
+				severity?: components['schemas']['VulnerabilitySeverity'];
+				/** @description Only findings with a known fixed version */
+				fixable?: boolean;
+				/** @description Search in vulnerability ID, package name and title */
+				q?: string;
+			};
+			header?: never;
+			path: {
+				scanId: components['parameters']['ScanId'];
+			};
+			cookie?: never;
+		};
+		requestBody?: never;
+		responses: {
+			/** @description Export as attachment */
+			200: {
+				headers: {
+					'Content-Disposition'?: string;
+					[name: string]: unknown;
+				};
+				content: {
+					'text/markdown': string;
+					'application/json': components['schemas']['ScanExport'];
+					'text/csv': string;
+					'application/sarif+json': {
+						[key: string]: unknown;
+					};
+				};
+			};
+		};
+	};
+	getScanSettings: {
+		parameters: {
+			query?: never;
+			header?: never;
+			path?: never;
+			cookie?: never;
+		};
+		requestBody?: never;
+		responses: {
+			/** @description Settings */
+			200: {
+				headers: {
+					[name: string]: unknown;
+				};
+				content: {
+					'application/json': components['schemas']['ScanSettings'];
+				};
+			};
+		};
+	};
+	setScanSettings: {
+		parameters: {
+			query?: never;
+			header?: never;
+			path?: never;
+			cookie?: never;
+		};
+		requestBody: {
+			content: {
+				'application/json': components['schemas']['ScanSettingsUpdate'];
+			};
+		};
+		responses: {
+			/** @description Settings */
+			200: {
+				headers: {
+					[name: string]: unknown;
+				};
+				content: {
+					'application/json': components['schemas']['ScanSettings'];
+				};
+			};
+		};
+	};
+	getTenantScanSettings: {
+		parameters: {
+			query?: never;
+			header?: never;
+			path?: never;
+			cookie?: never;
+		};
+		requestBody?: never;
+		responses: {
+			/** @description Settings */
+			200: {
+				headers: {
+					[name: string]: unknown;
+				};
+				content: {
+					'application/json': components['schemas']['TenantScanSettings'];
+				};
+			};
+		};
+	};
+	setTenantScanSettings: {
+		parameters: {
+			query?: never;
+			header?: never;
+			path?: never;
+			cookie?: never;
+		};
+		requestBody: {
+			content: {
+				'application/json': components['schemas']['TenantScanSettingsUpdate'];
+			};
+		};
+		responses: {
+			/** @description Settings */
+			200: {
+				headers: {
+					[name: string]: unknown;
+				};
+				content: {
+					'application/json': components['schemas']['TenantScanSettings'];
+				};
 			};
 		};
 	};

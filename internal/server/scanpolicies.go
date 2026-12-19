@@ -665,7 +665,7 @@ func (h *handlers) rescanBeforeDeploy(ctx context.Context, log *liveOp, s store.
 		_, _ = fmt.Fprintf(log, "Scan vor dem Deploy nicht möglich: %s\n", errMessage(err))
 		return ev
 	}
-	scanner := h.scannerFor("", e)
+	scanner := h.scannerFor(ctx, "", e)
 	for _, ref := range ev.staleImages() {
 		_, _ = fmt.Fprintf(log, "$ Scan %s mit %s (letztes Ergebnis fehlt oder ist älter als %d h)\n", ref, scanner, ev.policy.RescanHours)
 		if err := h.ensureImage(ctx, c, s.EnvironmentID, ref); err != nil {

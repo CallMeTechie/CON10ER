@@ -89,6 +89,13 @@ func TestParseGrype(t *testing.T) {
 			t.Errorf("title must be one line: %q", f.Title)
 		}
 	}
+	// Language packages keep their location, OS packages (package database) do not.
+	if f := find(p.Findings, "GHSA-xr7r-f8xq-vfvv", "github.com/opencontainers/runc"); f == nil || f.Location != "/usr/local/bin/app" {
+		t.Errorf("runc location = %+v", f)
+	}
+	if f := find(p.Findings, "CVE-2024-45491", "libexpat1"); f == nil || f.Location != "" {
+		t.Errorf("libexpat1 location = %+v", f)
+	}
 	// Sorted by severity, highest first.
 	if p.Findings[0].Severity != SeverityCritical || p.Findings[len(p.Findings)-1].Severity != SeverityUnknown {
 		t.Fatalf("not sorted: %v, %v", p.Findings[0].Severity, p.Findings[len(p.Findings)-1].Severity)
@@ -143,6 +150,12 @@ func TestParseTrivy(t *testing.T) {
 		if f.PkgType != tt.typ || f.FixedVersion != tt.fix || f.Severity != tt.sev || f.Title != tt.title || f.Scanner != Trivy {
 			t.Errorf("%s/%s = %+v", tt.id, tt.pkg, *f)
 		}
+	}
+	if f := find(p.Findings, "CVE-2024-24790", "stdlib"); f == nil || f.Location != "/usr/local/bin/app" {
+		t.Errorf("stdlib location = %+v", f)
+	}
+	if f := find(p.Findings, "CVE-2024-45491", "libexpat1"); f == nil || f.Location != "" {
+		t.Errorf("libexpat1 location = %+v", f)
 	}
 	s := Summarize(p.Findings)
 	want := Summary{

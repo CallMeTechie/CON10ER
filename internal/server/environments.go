@@ -99,7 +99,7 @@ func envNotFound(err error) error {
 func (h *handlers) describeEnvironment(ctx context.Context, e store.Environment) (out api.Environment) {
 	out = api.Environment{Id: e.ID, Name: e.Name, Kind: api.EnvironmentKind(e.Kind), Status: api.EnvironmentStatusOffline,
 		LastSeenAt: e.LastSeenAt, CertificateExpiresAt: e.AgentCertExpiry,
-		Scanner: ptr(api.EnvironmentScanner(h.scannerFor("", e))), ScanAfterDeploy: ptr(e.ScanAfterDeploy),
+		Scanner: ptr(api.EnvironmentScanner(h.scannerFor(ctx, "", e))), ScanAfterDeploy: ptr(e.ScanAfterDeploy),
 		Primary: ptr(e.Kind == store.EnvironmentLocal), TenantId: nonEmpty(e.TenantID)}
 	if e.TenantID != "" && h.opts.Store != nil {
 		if t, err := h.opts.Store.GetTenant(store.Unscoped(ctx), e.TenantID); err == nil {

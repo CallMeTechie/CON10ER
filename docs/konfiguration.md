@@ -142,7 +142,7 @@ Erreichbar sein muss `activ8.dev` (für Weitergaben an den Hersteller auch `con1
 | `CON10ER_JOBS` | `true` | Job-Runner, Zeitpläne und Aufräumen ausführen. `false`: Jobs lassen sich ansehen, aber nicht starten. |
 | `CON10ER_JOB_WORKERS` | `4` | Gleichzeitig laufende Jobs (1–64). |
 | `CON10ER_JOB_RETENTION_DAYS` | `30` | Fertige Jobs nach so vielen Tagen löschen (`0` = behalten). |
-| `CON10ER_SCANNER` | `grype` | Standard-Scanner: `grype` oder `trivy`. |
+| `CON10ER_SCANNER` | `grype` | Standard-Scanner: `grype` oder `trivy`; gilt, solange unter Einstellungen › Server › Schwachstellen-Scans nichts gewählt ist. |
 | `CON10ER_SCANNER_GRYPE_IMAGE` | `anchore/grype:v0.122.1` | Image des Grype-Scanners (z. B. Spiegel im eigenen Registry). |
 | `CON10ER_SCANNER_TRIVY_IMAGE` | `aquasec/trivy:0.77.0` | Image des Trivy-Scanners. |
 | `CON10ER_SCAN_RETENTION_DAYS` | `90` | Scan-Ergebnisse nach so vielen Tagen löschen; der neueste je Image bleibt (`0` = behalten). |

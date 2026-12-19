@@ -4469,6 +4469,27 @@ func (e ScanRunStatus) Valid() bool {
 	}
 }
 
+// Defines values for ScanSettingsUpdateDefaultScanner.
+const (
+	ScanSettingsUpdateDefaultScannerEmpty ScanSettingsUpdateDefaultScanner = ""
+	ScanSettingsUpdateDefaultScannerGrype ScanSettingsUpdateDefaultScanner = "grype"
+	ScanSettingsUpdateDefaultScannerTrivy ScanSettingsUpdateDefaultScanner = "trivy"
+)
+
+// Valid indicates whether the value is a known member of the ScanSettingsUpdateDefaultScanner enum.
+func (e ScanSettingsUpdateDefaultScanner) Valid() bool {
+	switch e {
+	case ScanSettingsUpdateDefaultScannerEmpty:
+		return true
+	case ScanSettingsUpdateDefaultScannerGrype:
+		return true
+	case ScanSettingsUpdateDefaultScannerTrivy:
+		return true
+	default:
+		return false
+	}
+}
+
 // Defines values for ScanSuggestionKind.
 const (
 	ScanSuggestionKindNewDigest ScanSuggestionKind = "new_digest"
@@ -4481,6 +4502,24 @@ func (e ScanSuggestionKind) Valid() bool {
 	case ScanSuggestionKindNewDigest:
 		return true
 	case ScanSuggestionKindNewerTag:
+		return true
+	default:
+		return false
+	}
+}
+
+// Defines values for ScannerName.
+const (
+	ScannerNameGrype ScannerName = "grype"
+	ScannerNameTrivy ScannerName = "trivy"
+)
+
+// Valid indicates whether the value is a known member of the ScannerName enum.
+func (e ScannerName) Valid() bool {
+	switch e {
+	case ScannerNameGrype:
+		return true
+	case ScannerNameTrivy:
 		return true
 	default:
 		return false
@@ -6140,6 +6179,48 @@ func (e TenantRefStatus) Valid() bool {
 	}
 }
 
+// Defines values for TenantScanSettingsScanner.
+const (
+	TenantScanSettingsScannerEmpty TenantScanSettingsScanner = ""
+	TenantScanSettingsScannerGrype TenantScanSettingsScanner = "grype"
+	TenantScanSettingsScannerTrivy TenantScanSettingsScanner = "trivy"
+)
+
+// Valid indicates whether the value is a known member of the TenantScanSettingsScanner enum.
+func (e TenantScanSettingsScanner) Valid() bool {
+	switch e {
+	case TenantScanSettingsScannerEmpty:
+		return true
+	case TenantScanSettingsScannerGrype:
+		return true
+	case TenantScanSettingsScannerTrivy:
+		return true
+	default:
+		return false
+	}
+}
+
+// Defines values for TenantScanSettingsUpdateScanner.
+const (
+	TenantScanSettingsUpdateScannerEmpty TenantScanSettingsUpdateScanner = ""
+	TenantScanSettingsUpdateScannerGrype TenantScanSettingsUpdateScanner = "grype"
+	TenantScanSettingsUpdateScannerTrivy TenantScanSettingsUpdateScanner = "trivy"
+)
+
+// Valid indicates whether the value is a known member of the TenantScanSettingsUpdateScanner enum.
+func (e TenantScanSettingsUpdateScanner) Valid() bool {
+	switch e {
+	case TenantScanSettingsUpdateScannerEmpty:
+		return true
+	case TenantScanSettingsUpdateScannerGrype:
+		return true
+	case TenantScanSettingsUpdateScannerTrivy:
+		return true
+	default:
+		return false
+	}
+}
+
 // Defines values for TerminalSessionKind.
 const (
 	TerminalSessionKindContainer TerminalSessionKind = "container"
@@ -7787,6 +7868,48 @@ func (e ListScansParamsStatus) Valid() bool {
 	case ListScansParamsStatusRunning:
 		return true
 	case ListScansParamsStatusSucceeded:
+		return true
+	default:
+		return false
+	}
+}
+
+// Defines values for ExportScanParamsFormat.
+const (
+	ExportScanParamsFormatCsv   ExportScanParamsFormat = "csv"
+	ExportScanParamsFormatJson  ExportScanParamsFormat = "json"
+	ExportScanParamsFormatMd    ExportScanParamsFormat = "md"
+	ExportScanParamsFormatSarif ExportScanParamsFormat = "sarif"
+)
+
+// Valid indicates whether the value is a known member of the ExportScanParamsFormat enum.
+func (e ExportScanParamsFormat) Valid() bool {
+	switch e {
+	case ExportScanParamsFormatCsv:
+		return true
+	case ExportScanParamsFormatJson:
+		return true
+	case ExportScanParamsFormatMd:
+		return true
+	case ExportScanParamsFormatSarif:
+		return true
+	default:
+		return false
+	}
+}
+
+// Defines values for ExportScanParamsLang.
+const (
+	ExportScanParamsLangDe ExportScanParamsLang = "de"
+	ExportScanParamsLangEn ExportScanParamsLang = "en"
+)
+
+// Valid indicates whether the value is a known member of the ExportScanParamsLang enum.
+func (e ExportScanParamsLang) Valid() bool {
+	switch e {
+	case ExportScanParamsLangDe:
+		return true
+	case ExportScanParamsLangEn:
 		return true
 	default:
 		return false
@@ -10658,7 +10781,7 @@ type Environment struct {
 	// ScanAfterDeploy Scan the images of a stack after every successful deploy
 	ScanAfterDeploy *bool `json:"scanAfterDeploy,omitempty"`
 
-	// Scanner Scanner used for this environment (the server default if not set explicitly)
+	// Scanner Scanner used for this environment (the tenant's or server default if not set explicitly)
 	Scanner *EnvironmentScanner `json:"scanner,omitempty"`
 	Status  EnvironmentStatus   `json:"status"`
 
@@ -10679,7 +10802,7 @@ type Environment struct {
 // or tcp (direct Docker API over TCP with TLS)
 type EnvironmentKind string
 
-// EnvironmentScanner Scanner used for this environment (the server default if not set explicitly)
+// EnvironmentScanner Scanner used for this environment (the tenant's or server default if not set explicitly)
 type EnvironmentScanner string
 
 // EnvironmentStatus defines model for Environment.Status.
@@ -14694,6 +14817,37 @@ type ScanExceptionInput struct {
 	VulnId    string    `json:"vulnId"`
 }
 
+// ScanExport Machine-readable export of a scan run (`GET /scans/{scanId}/export?format=json`)
+type ScanExport struct {
+	EnvironmentName *string          `json:"environmentName,omitempty"`
+	Filter          ScanExportFilter `json:"filter"`
+	Findings        []Vulnerability  `json:"findings"`
+	GeneratedAt     time.Time        `json:"generatedAt"`
+	Generator       struct {
+		// Name Example: CON10ER
+		Name    string `json:"name"`
+		Version string `json:"version"`
+	} `json:"generator"`
+
+	// Remediation What to do, per package, version and location (most severe first)
+	Remediation []ScanRemediation `json:"remediation"`
+	Scan        ScanRun           `json:"scan"`
+
+	// SchemaVersion con10er.scan-export/v1; changes only with incompatible changes
+	//
+	// Example: con10er.scan-export/v1
+	SchemaVersion string `json:"schemaVersion"`
+}
+
+// ScanExportFilter defines model for ScanExportFilter.
+type ScanExportFilter struct {
+	// Filtered Only part of the findings is exported
+	Filtered bool                   `json:"filtered"`
+	Fixable  *bool                  `json:"fixable,omitempty"`
+	Q        *string                `json:"q,omitempty"`
+	Severity *VulnerabilitySeverity `json:"severity,omitempty"`
+}
+
 // ScanPage defines model for ScanPage.
 type ScanPage struct {
 	Items []ScanRun `json:"items"`
@@ -14759,6 +14913,24 @@ type ScanPolicyInput struct {
 // ScanPolicyScope defines model for ScanPolicyScope.
 type ScanPolicyScope string
 
+// ScanRemediation defines model for ScanRemediation.
+type ScanRemediation struct {
+	// Command A command that applies the fix, if there is a typical one (e.g. go get)
+	Command *string `json:"command,omitempty"`
+
+	// FixedVersion Smallest version that fixes every finding of the group; absent if none is known
+	FixedVersion *string `json:"fixedVersion,omitempty"`
+
+	// Hint Suggested fix in the requested language
+	Hint             string                `json:"hint"`
+	InstalledVersion string                `json:"installedVersion"`
+	Location         *string               `json:"location,omitempty"`
+	PkgName          string                `json:"pkgName"`
+	PkgType          string                `json:"pkgType"`
+	Severity         VulnerabilitySeverity `json:"severity"`
+	VulnIds          []string              `json:"vulnIds"`
+}
+
 // ScanRun defines model for ScanRun.
 type ScanRun struct {
 	CreatedBy *string `json:"createdBy,omitempty"`
@@ -14789,6 +14961,33 @@ type ScanRunScanner string
 // ScanRunStatus defines model for ScanRun.Status.
 type ScanRunStatus string
 
+// ScanSettings defines model for ScanSettings.
+type ScanSettings struct {
+	// Configured The default was chosen here; otherwise it comes from `CON10ER_SCANNER`
+	Configured     bool        `json:"configured"`
+	DefaultScanner ScannerName `json:"defaultScanner"`
+	EnvDefault     ScannerName `json:"envDefault"`
+
+	// GrypeImage Scanner image used for Grype
+	GrypeImage string `json:"grypeImage"`
+
+	// TenantOverride Tenant administrators may choose a different scanner for their tenant
+	TenantOverride bool `json:"tenantOverride"`
+
+	// TrivyImage Scanner image used for Trivy
+	TrivyImage string `json:"trivyImage"`
+}
+
+// ScanSettingsUpdate defines model for ScanSettingsUpdate.
+type ScanSettingsUpdate struct {
+	// DefaultScanner "" = back to `CON10ER_SCANNER`
+	DefaultScanner ScanSettingsUpdateDefaultScanner `json:"defaultScanner"`
+	TenantOverride bool                             `json:"tenantOverride"`
+}
+
+// ScanSettingsUpdateDefaultScanner "" = back to `CON10ER_SCANNER`
+type ScanSettingsUpdateDefaultScanner string
+
 // ScanSuggestion defines model for ScanSuggestion.
 type ScanSuggestion struct {
 	Image string `json:"image"`
@@ -14811,6 +15010,9 @@ type ScanSummary struct {
 	FixableBySeverity SeverityCounts `json:"fixableBySeverity"`
 	Total             int            `json:"total"`
 }
+
+// ScannerName defines model for ScannerName.
+type ScannerName string
 
 // Schedule defines model for Schedule.
 type Schedule struct {
@@ -16800,6 +17002,31 @@ type TenantRef struct {
 // TenantRefStatus defines model for TenantRef.Status.
 type TenantRefStatus string
 
+// TenantScanSettings defines model for TenantScanSettings.
+type TenantScanSettings struct {
+	// Allowed The operator allows tenants their own choice
+	Allowed bool `json:"allowed"`
+
+	// CanEdit The caller may change the choice
+	CanEdit   bool        `json:"canEdit"`
+	Effective ScannerName `json:"effective"`
+
+	// Scanner Choice of the tenant ("" = server default); ignored while not allowed
+	Scanner       TenantScanSettingsScanner `json:"scanner"`
+	ServerDefault ScannerName               `json:"serverDefault"`
+}
+
+// TenantScanSettingsScanner Choice of the tenant ("" = server default); ignored while not allowed
+type TenantScanSettingsScanner string
+
+// TenantScanSettingsUpdate defines model for TenantScanSettingsUpdate.
+type TenantScanSettingsUpdate struct {
+	Scanner TenantScanSettingsUpdateScanner `json:"scanner"`
+}
+
+// TenantScanSettingsUpdateScanner defines model for TenantScanSettingsUpdate.Scanner.
+type TenantScanSettingsUpdateScanner string
+
 // TenantUsage defines model for TenantUsage.
 type TenantUsage struct {
 	Addresses int `json:"addresses"`
@@ -16929,7 +17156,7 @@ type UpdateEnvironmentRequest struct {
 	// ScanAfterDeploy Scan the images of a stack after every successful deploy (needs `environment:manage`)
 	ScanAfterDeploy *bool `json:"scanAfterDeploy,omitempty"`
 
-	// Scanner Vulnerability scanner of this environment ("" = server default `CON10ER_SCANNER`); needs `environment:manage`
+	// Scanner Vulnerability scanner of this environment ("" = tenant or server default); needs `environment:manage`
 	Scanner *UpdateEnvironmentRequestScanner `json:"scanner,omitempty"`
 
 	// Socket New socket path of an added socket environment (not the built-in one)
@@ -16940,7 +17167,7 @@ type UpdateEnvironmentRequest struct {
 	Tls *EnvironmentTLS `json:"tls,omitempty"`
 }
 
-// UpdateEnvironmentRequestScanner Vulnerability scanner of this environment ("" = server default `CON10ER_SCANNER`); needs `environment:manage`
+// UpdateEnvironmentRequestScanner Vulnerability scanner of this environment ("" = tenant or server default); needs `environment:manage`
 type UpdateEnvironmentRequestScanner string
 
 // UpdateGitCredentialRequest defines model for UpdateGitCredentialRequest.
@@ -17831,13 +18058,16 @@ type VolumeSummary struct {
 // Vulnerability defines model for Vulnerability.
 type Vulnerability struct {
 	// FixedVersion Fixed version(s), comma-separated; absent if no fix is known
-	FixedVersion     *string               `json:"fixedVersion,omitempty"`
-	InstalledVersion string                `json:"installedVersion"`
-	PkgName          string                `json:"pkgName"`
-	PkgType          string                `json:"pkgType"`
-	Severity         VulnerabilitySeverity `json:"severity"`
-	Title            *string               `json:"title,omitempty"`
-	Url              *string               `json:"url,omitempty"`
+	FixedVersion     *string `json:"fixedVersion,omitempty"`
+	InstalledVersion string  `json:"installedVersion"`
+
+	// Location Where the package sits in the image (file paths, comma-separated), e.g. the binary a Go module is compiled into
+	Location *string               `json:"location,omitempty"`
+	PkgName  string                `json:"pkgName"`
+	PkgType  string                `json:"pkgType"`
+	Severity VulnerabilitySeverity `json:"severity"`
+	Title    *string               `json:"title,omitempty"`
+	Url      *string               `json:"url,omitempty"`
 
 	// VulnId Example: CVE-2024-1234
 	VulnId string `json:"vulnId"`
@@ -18686,6 +18916,29 @@ type GetScanParams struct {
 	Offset *Offset `form:"offset,omitempty" json:"offset,omitempty"`
 }
 
+// ExportScanParams defines parameters for ExportScan.
+type ExportScanParams struct {
+	Format *ExportScanParamsFormat `form:"format,omitempty" json:"format,omitempty"`
+
+	// Lang Language of the texts in Markdown, CSV and SARIF (headings, hints)
+	Lang *ExportScanParamsLang `form:"lang,omitempty" json:"lang,omitempty"`
+
+	// Severity Minimum severity
+	Severity *VulnerabilitySeverity `form:"severity,omitempty" json:"severity,omitempty"`
+
+	// Fixable Only findings with a known fixed version
+	Fixable *bool `form:"fixable,omitempty" json:"fixable,omitempty"`
+
+	// Q Search in vulnerability ID, package name and title
+	Q *string `form:"q,omitempty" json:"q,omitempty"`
+}
+
+// ExportScanParamsFormat defines parameters for ExportScan.
+type ExportScanParamsFormat string
+
+// ExportScanParamsLang defines parameters for ExportScan.
+type ExportScanParamsLang string
+
 // ListSchedulesParams defines parameters for ListSchedules.
 type ListSchedulesParams struct {
 	EnvironmentId *string `form:"environmentId,omitempty" json:"environmentId,omitempty"`
@@ -19306,6 +19559,12 @@ type CreateServiceAccountTokenJSONRequestBody = CreateTokenRequest
 
 // UpdateAuthSettingsJSONRequestBody defines body for UpdateAuthSettings for application/json ContentType.
 type UpdateAuthSettingsJSONRequestBody = AuthSettings
+
+// SetScanSettingsJSONRequestBody defines body for SetScanSettings for application/json ContentType.
+type SetScanSettingsJSONRequestBody = ScanSettingsUpdate
+
+// SetTenantScanSettingsJSONRequestBody defines body for SetTenantScanSettings for application/json ContentType.
+type SetTenantScanSettingsJSONRequestBody = TenantScanSettingsUpdate
 
 // SetSystemEmailJSONRequestBody defines body for SetSystemEmail for application/json ContentType.
 type SetSystemEmailJSONRequestBody = SystemEmailRequest
@@ -20614,6 +20873,9 @@ type ServerInterface interface {
 	// GetScan A scan run with its findings (filtered and paged)
 	// (GET /scans/{scanId})
 	GetScan(w http.ResponseWriter, r *http.Request, scanId ScanId, params GetScanParams)
+	// ExportScan Export a scan run with its findings (needs `scan:read`), audited
+	// (GET /scans/{scanId}/export)
+	ExportScan(w http.ResponseWriter, r *http.Request, scanId ScanId, params ExportScanParams)
 	// ListSchedules Schedules (only environments with `job:read`)
 	// (GET /schedules)
 	ListSchedules(w http.ResponseWriter, r *http.Request, params ListSchedulesParams)
@@ -20662,6 +20924,18 @@ type ServerInterface interface {
 	// UpdateAuthSettings Change the sign-in policy (needs `settings:manage`)
 	// (PUT /settings/auth)
 	UpdateAuthSettings(w http.ResponseWriter, r *http.Request)
+	// GetScanSettings Server default of the vulnerability scanner and whether tenants may choose their own (needs `settings:manage`)
+	// (GET /settings/scanning)
+	GetScanSettings(w http.ResponseWriter, r *http.Request)
+	// SetScanSettings Set the server default of the scanner and the tenant override (needs `settings:manage`), audited
+	// (PUT /settings/scanning)
+	SetScanSettings(w http.ResponseWriter, r *http.Request)
+	// GetTenantScanSettings Scanner of the active tenant and the effective scanner for new scans
+	// (GET /settings/scanning/tenant)
+	GetTenantScanSettings(w http.ResponseWriter, r *http.Request)
+	// SetTenantScanSettings Choose the scanner of the active tenant (needs `scan:run` for the whole tenant; only if the operator allows it), audited
+	// (PUT /settings/scanning/tenant)
+	SetTenantScanSettings(w http.ResponseWriter, r *http.Request)
 	// DeleteSystemEmail Switch system e-mail off (removes the SMTP settings)
 	// (DELETE /settings/system-email)
 	DeleteSystemEmail(w http.ResponseWriter, r *http.Request)
@@ -23340,6 +23614,12 @@ func (_ Unimplemented) GetScan(w http.ResponseWriter, r *http.Request, scanId Sc
 	w.WriteHeader(http.StatusNotImplemented)
 }
 
+// ExportScan Export a scan run with its findings (needs `scan:read`), audited
+// (GET /scans/{scanId}/export)
+func (_ Unimplemented) ExportScan(w http.ResponseWriter, r *http.Request, scanId ScanId, params ExportScanParams) {
+	w.WriteHeader(http.StatusNotImplemented)
+}
+
 // ListSchedules Schedules (only environments with `job:read`)
 // (GET /schedules)
 func (_ Unimplemented) ListSchedules(w http.ResponseWriter, r *http.Request, params ListSchedulesParams) {
@@ -23433,6 +23713,30 @@ func (_ Unimplemented) GetAuthSettings(w http.ResponseWriter, r *http.Request) {
 // UpdateAuthSettings Change the sign-in policy (needs `settings:manage`)
 // (PUT /settings/auth)
 func (_ Unimplemented) UpdateAuthSettings(w http.ResponseWriter, r *http.Request) {
+	w.WriteHeader(http.StatusNotImplemented)
+}
+
+// GetScanSettings Server default of the vulnerability scanner and whether tenants may choose their own (needs `settings:manage`)
+// (GET /settings/scanning)
+func (_ Unimplemented) GetScanSettings(w http.ResponseWriter, r *http.Request) {
+	w.WriteHeader(http.StatusNotImplemented)
+}
+
+// SetScanSettings Set the server default of the scanner and the tenant override (needs `settings:manage`), audited
+// (PUT /settings/scanning)
+func (_ Unimplemented) SetScanSettings(w http.ResponseWriter, r *http.Request) {
+	w.WriteHeader(http.StatusNotImplemented)
+}
+
+// GetTenantScanSettings Scanner of the active tenant and the effective scanner for new scans
+// (GET /settings/scanning/tenant)
+func (_ Unimplemented) GetTenantScanSettings(w http.ResponseWriter, r *http.Request) {
+	w.WriteHeader(http.StatusNotImplemented)
+}
+
+// SetTenantScanSettings Choose the scanner of the active tenant (needs `scan:run` for the whole tenant; only if the operator allows it), audited
+// (PUT /settings/scanning/tenant)
+func (_ Unimplemented) SetTenantScanSettings(w http.ResponseWriter, r *http.Request) {
 	w.WriteHeader(http.StatusNotImplemented)
 }
 
@@ -34597,6 +34901,100 @@ func (siw *ServerInterfaceWrapper) GetScan(w http.ResponseWriter, r *http.Reques
 	handler.ServeHTTP(w, r)
 }
 
+// ExportScan operation middleware
+func (siw *ServerInterfaceWrapper) ExportScan(w http.ResponseWriter, r *http.Request) {
+
+	var err error
+	_ = err
+
+	// ------------- Path parameter "scanId" -------------
+	var scanId ScanId
+
+	err = runtime.BindStyledParameterWithOptions("simple", "scanId", chi.URLParam(r, "scanId"), &scanId, runtime.BindStyledParameterOptions{ParamLocation: runtime.ParamLocationPath, Explode: false, Required: true, Type: "string", Format: "", ValueIsUnescaped: r.URL.RawPath == ""})
+	if err != nil {
+		siw.ErrorHandlerFunc(w, r, &InvalidParamFormatError{ParamName: "scanId", Err: err})
+		return
+	}
+
+	// Parameter object where we will unmarshal all parameters from the context
+	var params ExportScanParams
+
+	// ------------- Optional query parameter "format" -------------
+
+	err = runtime.BindQueryParameterWithOptions("form", true, false, "format", r.URL.Query(), &params.Format, runtime.BindQueryParameterOptions{Type: "string", Format: ""})
+	if err != nil {
+		var requiredError *runtime.RequiredParameterError
+		if errors.As(err, &requiredError) {
+			siw.ErrorHandlerFunc(w, r, &RequiredParamError{ParamName: "format"})
+		} else {
+			siw.ErrorHandlerFunc(w, r, &InvalidParamFormatError{ParamName: "format", Err: err})
+		}
+		return
+	}
+
+	// ------------- Optional query parameter "lang" -------------
+
+	err = runtime.BindQueryParameterWithOptions("form", true, false, "lang", r.URL.Query(), &params.Lang, runtime.BindQueryParameterOptions{Type: "string", Format: ""})
+	if err != nil {
+		var requiredError *runtime.RequiredParameterError
+		if errors.As(err, &requiredError) {
+			siw.ErrorHandlerFunc(w, r, &RequiredParamError{ParamName: "lang"})
+		} else {
+			siw.ErrorHandlerFunc(w, r, &InvalidParamFormatError{ParamName: "lang", Err: err})
+		}
+		return
+	}
+
+	// ------------- Optional query parameter "severity" -------------
+
+	err = runtime.BindQueryParameterWithOptions("form", true, false, "severity", r.URL.Query(), &params.Severity, runtime.BindQueryParameterOptions{Type: "string", Format: ""})
+	if err != nil {
+		var requiredError *runtime.RequiredParameterError
+		if errors.As(err, &requiredError) {
+			siw.ErrorHandlerFunc(w, r, &RequiredParamError{ParamName: "severity"})
+		} else {
+			siw.ErrorHandlerFunc(w, r, &InvalidParamFormatError{ParamName: "severity", Err: err})
+		}
+		return
+	}
+
+	// ------------- Optional query parameter "fixable" -------------
+
+	err = runtime.BindQueryParameterWithOptions("form", true, false, "fixable", r.URL.Query(), &params.Fixable, runtime.BindQueryParameterOptions{Type: "boolean", Format: ""})
+	if err != nil {
+		var requiredError *runtime.RequiredParameterError
+		if errors.As(err, &requiredError) {
+			siw.ErrorHandlerFunc(w, r, &RequiredParamError{ParamName: "fixable"})
+		} else {
+			siw.ErrorHandlerFunc(w, r, &InvalidParamFormatError{ParamName: "fixable", Err: err})
+		}
+		return
+	}
+
+	// ------------- Optional query parameter "q" -------------
+
+	err = runtime.BindQueryParameterWithOptions("form", true, false, "q", r.URL.Query(), &params.Q, runtime.BindQueryParameterOptions{Type: "string", Format: ""})
+	if err != nil {
+		var requiredError *runtime.RequiredParameterError
+		if errors.As(err, &requiredError) {
+			siw.ErrorHandlerFunc(w, r, &RequiredParamError{ParamName: "q"})
+		} else {
+			siw.ErrorHandlerFunc(w, r, &InvalidParamFormatError{ParamName: "q", Err: err})
+		}
+		return
+	}
+
+	handler := http.Handler(http.HandlerFunc(func(w http.ResponseWriter, r *http.Request) {
+		siw.Handler.ExportScan(w, r, scanId, params)
+	}))
+
+	for _, middleware := range siw.HandlerMiddlewares {
+		handler = middleware(handler)
+	}
+
+	handler.ServeHTTP(w, r)
+}
+
 // ListSchedules operation middleware
 func (siw *ServerInterfaceWrapper) ListSchedules(w http.ResponseWriter, r *http.Request) {
 
@@ -35024,6 +35422,62 @@ func (siw *ServerInterfaceWrapper) UpdateAuthSettings(w http.ResponseWriter, r *
 
 	handler := http.Handler(http.HandlerFunc(func(w http.ResponseWriter, r *http.Request) {
 		siw.Handler.UpdateAuthSettings(w, r)
+	}))
+
+	for _, middleware := range siw.HandlerMiddlewares {
+		handler = middleware(handler)
+	}
+
+	handler.ServeHTTP(w, r)
+}
+
+// GetScanSettings operation middleware
+func (siw *ServerInterfaceWrapper) GetScanSettings(w http.ResponseWriter, r *http.Request) {
+
+	handler := http.Handler(http.HandlerFunc(func(w http.ResponseWriter, r *http.Request) {
+		siw.Handler.GetScanSettings(w, r)
+	}))
+
+	for _, middleware := range siw.HandlerMiddlewares {
+		handler = middleware(handler)
+	}
+
+	handler.ServeHTTP(w, r)
+}
+
+// SetScanSettings operation middleware
+func (siw *ServerInterfaceWrapper) SetScanSettings(w http.ResponseWriter, r *http.Request) {
+
+	handler := http.Handler(http.HandlerFunc(func(w http.ResponseWriter, r *http.Request) {
+		siw.Handler.SetScanSettings(w, r)
+	}))
+
+	for _, middleware := range siw.HandlerMiddlewares {
+		handler = middleware(handler)
+	}
+
+	handler.ServeHTTP(w, r)
+}
+
+// GetTenantScanSettings operation middleware
+func (siw *ServerInterfaceWrapper) GetTenantScanSettings(w http.ResponseWriter, r *http.Request) {
+
+	handler := http.Handler(http.HandlerFunc(func(w http.ResponseWriter, r *http.Request) {
+		siw.Handler.GetTenantScanSettings(w, r)
+	}))
+
+	for _, middleware := range siw.HandlerMiddlewares {
+		handler = middleware(handler)
+	}
+
+	handler.ServeHTTP(w, r)
+}
+
+// SetTenantScanSettings operation middleware
+func (siw *ServerInterfaceWrapper) SetTenantScanSettings(w http.ResponseWriter, r *http.Request) {
+
+	handler := http.Handler(http.HandlerFunc(func(w http.ResponseWriter, r *http.Request) {
+		siw.Handler.SetTenantScanSettings(w, r)
 	}))
 
 	for _, middleware := range siw.HandlerMiddlewares {
@@ -38503,6 +38957,21 @@ func HandlerWithOptions(si ServerInterface, options ChiServerOptions) http.Handl
 	})
 	r.Group(func(r chi.Router) {
 		r.Get(options.BaseURL+"/scans/{scanId}", wrapper.GetScan)
+	})
+	r.Group(func(r chi.Router) {
+		r.Get(options.BaseURL+"/scans/{scanId}/export", wrapper.ExportScan)
+	})
+	r.Group(func(r chi.Router) {
+		r.Get(options.BaseURL+"/settings/scanning", wrapper.GetScanSettings)
+	})
+	r.Group(func(r chi.Router) {
+		r.Put(options.BaseURL+"/settings/scanning", wrapper.SetScanSettings)
+	})
+	r.Group(func(r chi.Router) {
+		r.Get(options.BaseURL+"/settings/scanning/tenant", wrapper.GetTenantScanSettings)
+	})
+	r.Group(func(r chi.Router) {
+		r.Put(options.BaseURL+"/settings/scanning/tenant", wrapper.SetTenantScanSettings)
 	})
 	r.Group(func(r chi.Router) {
 		r.Get(options.BaseURL+"/environments/{envId}/image-updates", wrapper.ListImageUpdates)
@@ -47990,6 +48459,131 @@ func (response GetScan200JSONResponse) VisitGetScanResponse(w http.ResponseWrite
 	return err
 }
 
+type ExportScanRequestObject struct {
+	ScanId ScanId `json:"scanId"`
+	Params ExportScanParams
+}
+
+type ExportScanResponseObject interface {
+	VisitExportScanResponse(w http.ResponseWriter) error
+}
+
+type ExportScan200ResponseHeaders struct {
+	ContentDisposition *string
+}
+
+type ExportScan200JSONResponse struct {
+	Body    ScanExport
+	Headers ExportScan200ResponseHeaders
+}
+
+func (response ExportScan200JSONResponse) VisitExportScanResponse(w http.ResponseWriter) error {
+
+	var buf bytes.Buffer
+	if err := runtime.JSONMarshalWrite(&buf, response.Body); err != nil {
+		return err
+	}
+	w.Header().Set("Content-Type", "application/json")
+	if response.Headers.ContentDisposition != nil {
+		{
+			v, err := runtime.StyleParamWithOptions("simple", false, "Content-Disposition", *response.Headers.ContentDisposition, runtime.StyleParamOptions{ParamLocation: runtime.ParamLocationHeader, Type: "string", Format: ""})
+			if err != nil {
+				return fmt.Errorf("error styling response header Content-Disposition: %w", err)
+			}
+			w.Header().Set("Content-Disposition", v)
+		}
+	}
+	w.WriteHeader(200)
+	_, err := buf.WriteTo(w)
+	return err
+}
+
+type ExportScan200ApplicationSarifPlusJSONResponse struct {
+	Body    map[string]any
+	Headers ExportScan200ResponseHeaders
+}
+
+func (response ExportScan200ApplicationSarifPlusJSONResponse) VisitExportScanResponse(w http.ResponseWriter) error {
+
+	var buf bytes.Buffer
+	if err := runtime.JSONMarshalWrite(&buf, response.Body); err != nil {
+		return err
+	}
+	w.Header().Set("Content-Type", "application/sarif+json")
+	if response.Headers.ContentDisposition != nil {
+		{
+			v, err := runtime.StyleParamWithOptions("simple", false, "Content-Disposition", *response.Headers.ContentDisposition, runtime.StyleParamOptions{ParamLocation: runtime.ParamLocationHeader, Type: "string", Format: ""})
+			if err != nil {
+				return fmt.Errorf("error styling response header Content-Disposition: %w", err)
+			}
+			w.Header().Set("Content-Disposition", v)
+		}
+	}
+	w.WriteHeader(200)
+	_, err := buf.WriteTo(w)
+	return err
+}
+
+type ExportScan200TextcsvResponse struct {
+	Body          io.Reader
+	Headers       ExportScan200ResponseHeaders
+	ContentLength int64
+}
+
+func (response ExportScan200TextcsvResponse) VisitExportScanResponse(w http.ResponseWriter) error {
+
+	w.Header().Set("Content-Type", "text/csv")
+	if response.ContentLength != 0 {
+		w.Header().Set("Content-Length", fmt.Sprint(response.ContentLength))
+	}
+	if response.Headers.ContentDisposition != nil {
+		{
+			v, err := runtime.StyleParamWithOptions("simple", false, "Content-Disposition", *response.Headers.ContentDisposition, runtime.StyleParamOptions{ParamLocation: runtime.ParamLocationHeader, Type: "string", Format: ""})
+			if err != nil {
+				return fmt.Errorf("error styling response header Content-Disposition: %w", err)
+			}
+			w.Header().Set("Content-Disposition", v)
+		}
+	}
+	w.WriteHeader(200)
+
+	if closer, ok := response.Body.(io.ReadCloser); ok {
+		defer closer.Close()
+	}
+	_, err := io.Copy(w, response.Body)
+	return err
+}
+
+type ExportScan200TextmarkdownResponse struct {
+	Body          io.Reader
+	Headers       ExportScan200ResponseHeaders
+	ContentLength int64
+}
+
+func (response ExportScan200TextmarkdownResponse) VisitExportScanResponse(w http.ResponseWriter) error {
+
+	w.Header().Set("Content-Type", "text/markdown")
+	if response.ContentLength != 0 {
+		w.Header().Set("Content-Length", fmt.Sprint(response.ContentLength))
+	}
+	if response.Headers.ContentDisposition != nil {
+		{
+			v, err := runtime.StyleParamWithOptions("simple", false, "Content-Disposition", *response.Headers.ContentDisposition, runtime.StyleParamOptions{ParamLocation: runtime.ParamLocationHeader, Type: "string", Format: ""})
+			if err != nil {
+				return fmt.Errorf("error styling response header Content-Disposition: %w", err)
+			}
+			w.Header().Set("Content-Disposition", v)
+		}
+	}
+	w.WriteHeader(200)
+
+	if closer, ok := response.Body.(io.ReadCloser); ok {
+		defer closer.Close()
+	}
+	_, err := io.Copy(w, response.Body)
+	return err
+}
+
 type ListSchedulesRequestObject struct {
 	Params ListSchedulesParams
 }
@@ -48318,6 +48912,92 @@ type UpdateAuthSettingsResponseObject interface {
 type UpdateAuthSettings200JSONResponse AuthSettings
 
 func (response UpdateAuthSettings200JSONResponse) VisitUpdateAuthSettingsResponse(w http.ResponseWriter) error {
+
+	var buf bytes.Buffer
+	if err := runtime.JSONMarshalWrite(&buf, response); err != nil {
+		return err
+	}
+	w.Header().Set("Content-Type", "application/json")
+	w.WriteHeader(200)
+	_, err := buf.WriteTo(w)
+	return err
+}
+
+type GetScanSettingsRequestObject struct {
+}
+
+type GetScanSettingsResponseObject interface {
+	VisitGetScanSettingsResponse(w http.ResponseWriter) error
+}
+
+type GetScanSettings200JSONResponse ScanSettings
+
+func (response GetScanSettings200JSONResponse) VisitGetScanSettingsResponse(w http.ResponseWriter) error {
+
+	var buf bytes.Buffer
+	if err := runtime.JSONMarshalWrite(&buf, response); err != nil {
+		return err
+	}
+	w.Header().Set("Content-Type", "application/json")
+	w.WriteHeader(200)
+	_, err := buf.WriteTo(w)
+	return err
+}
+
+type SetScanSettingsRequestObject struct {
+	Body *SetScanSettingsJSONRequestBody
+}
+
+type SetScanSettingsResponseObject interface {
+	VisitSetScanSettingsResponse(w http.ResponseWriter) error
+}
+
+type SetScanSettings200JSONResponse ScanSettings
+
+func (response SetScanSettings200JSONResponse) VisitSetScanSettingsResponse(w http.ResponseWriter) error {
+
+	var buf bytes.Buffer
+	if err := runtime.JSONMarshalWrite(&buf, response); err != nil {
+		return err
+	}
+	w.Header().Set("Content-Type", "application/json")
+	w.WriteHeader(200)
+	_, err := buf.WriteTo(w)
+	return err
+}
+
+type GetTenantScanSettingsRequestObject struct {
+}
+
+type GetTenantScanSettingsResponseObject interface {
+	VisitGetTenantScanSettingsResponse(w http.ResponseWriter) error
+}
+
+type GetTenantScanSettings200JSONResponse TenantScanSettings
+
+func (response GetTenantScanSettings200JSONResponse) VisitGetTenantScanSettingsResponse(w http.ResponseWriter) error {
+
+	var buf bytes.Buffer
+	if err := runtime.JSONMarshalWrite(&buf, response); err != nil {
+		return err
+	}
+	w.Header().Set("Content-Type", "application/json")
+	w.WriteHeader(200)
+	_, err := buf.WriteTo(w)
+	return err
+}
+
+type SetTenantScanSettingsRequestObject struct {
+	Body *SetTenantScanSettingsJSONRequestBody
+}
+
+type SetTenantScanSettingsResponseObject interface {
+	VisitSetTenantScanSettingsResponse(w http.ResponseWriter) error
+}
+
+type SetTenantScanSettings200JSONResponse TenantScanSettings
+
+func (response SetTenantScanSettings200JSONResponse) VisitSetTenantScanSettingsResponse(w http.ResponseWriter) error {
 
 	var buf bytes.Buffer
 	if err := runtime.JSONMarshalWrite(&buf, response); err != nil {
@@ -52090,6 +52770,9 @@ type StrictServerInterface interface {
 	// GetScan A scan run with its findings (filtered and paged)
 	// (GET /scans/{scanId})
 	GetScan(ctx context.Context, request GetScanRequestObject) (GetScanResponseObject, error)
+	// ExportScan Export a scan run with its findings (needs `scan:read`), audited
+	// (GET /scans/{scanId}/export)
+	ExportScan(ctx context.Context, request ExportScanRequestObject) (ExportScanResponseObject, error)
 	// ListSchedules Schedules (only environments with `job:read`)
 	// (GET /schedules)
 	ListSchedules(ctx context.Context, request ListSchedulesRequestObject) (ListSchedulesResponseObject, error)
@@ -52138,6 +52821,18 @@ type StrictServerInterface interface {
 	// UpdateAuthSettings Change the sign-in policy (needs `settings:manage`)
 	// (PUT /settings/auth)
 	UpdateAuthSettings(ctx context.Context, request UpdateAuthSettingsRequestObject) (UpdateAuthSettingsResponseObject, error)
+	// GetScanSettings Server default of the vulnerability scanner and whether tenants may choose their own (needs `settings:manage`)
+	// (GET /settings/scanning)
+	GetScanSettings(ctx context.Context, request GetScanSettingsRequestObject) (GetScanSettingsResponseObject, error)
+	// SetScanSettings Set the server default of the scanner and the tenant override (needs `settings:manage`), audited
+	// (PUT /settings/scanning)
+	SetScanSettings(ctx context.Context, request SetScanSettingsRequestObject) (SetScanSettingsResponseObject, error)
+	// GetTenantScanSettings Scanner of the active tenant and the effective scanner for new scans
+	// (GET /settings/scanning/tenant)
+	GetTenantScanSettings(ctx context.Context, request GetTenantScanSettingsRequestObject) (GetTenantScanSettingsResponseObject, error)
+	// SetTenantScanSettings Choose the scanner of the active tenant (needs `scan:run` for the whole tenant; only if the operator allows it), audited
+	// (PUT /settings/scanning/tenant)
+	SetTenantScanSettings(ctx context.Context, request SetTenantScanSettingsRequestObject) (SetTenantScanSettingsResponseObject, error)
 	// DeleteSystemEmail Switch system e-mail off (removes the SMTP settings)
 	// (DELETE /settings/system-email)
 	DeleteSystemEmail(ctx context.Context, request DeleteSystemEmailRequestObject) (DeleteSystemEmailResponseObject, error)
@@ -63500,6 +64195,33 @@ func (sh *strictHandler) GetScan(w http.ResponseWriter, r *http.Request, scanId 
 	}
 }
 
+// ExportScan operation middleware
+func (sh *strictHandler) ExportScan(w http.ResponseWriter, r *http.Request, scanId ScanId, params ExportScanParams) {
+	var request ExportScanRequestObject
+
+	request.ScanId = scanId
+	request.Params = params
+
+	handler := func(ctx context.Context, w http.ResponseWriter, r *http.Request, request any) (any, error) {
+		return sh.ssi.ExportScan(ctx, request.(ExportScanRequestObject))
+	}
+	for _, middleware := range sh.middlewares {
+		handler = middleware(handler, "ExportScan")
+	}
+
+	response, err := handler(r.Context(), w, r, request)
+
+	if err != nil {
+		sh.options.ResponseErrorHandlerFunc(w, r, err)
+	} else if validResponse, ok := response.(ExportScanResponseObject); ok {
+		if err := validResponse.VisitExportScanResponse(w); err != nil {
+			sh.options.ResponseErrorHandlerFunc(w, r, err)
+		}
+	} else if response != nil {
+		sh.options.ResponseErrorHandlerFunc(w, r, fmt.Errorf("unexpected response type: %T", response))
+	}
+}
+
 // ListSchedules operation middleware
 func (sh *strictHandler) ListSchedules(w http.ResponseWriter, r *http.Request, params ListSchedulesParams) {
 	var request ListSchedulesRequestObject
@@ -63946,6 +64668,116 @@ func (sh *strictHandler) UpdateAuthSettings(w http.ResponseWriter, r *http.Reque
 		sh.options.ResponseErrorHandlerFunc(w, r, err)
 	} else if validResponse, ok := response.(UpdateAuthSettingsResponseObject); ok {
 		if err := validResponse.VisitUpdateAuthSettingsResponse(w); err != nil {
+			sh.options.ResponseErrorHandlerFunc(w, r, err)
+		}
+	} else if response != nil {
+		sh.options.ResponseErrorHandlerFunc(w, r, fmt.Errorf("unexpected response type: %T", response))
+	}
+}
+
+// GetScanSettings operation middleware
+func (sh *strictHandler) GetScanSettings(w http.ResponseWriter, r *http.Request) {
+	var request GetScanSettingsRequestObject
+
+	handler := func(ctx context.Context, w http.ResponseWriter, r *http.Request, request any) (any, error) {
+		return sh.ssi.GetScanSettings(ctx, request.(GetScanSettingsRequestObject))
+	}
+	for _, middleware := range sh.middlewares {
+		handler = middleware(handler, "GetScanSettings")
+	}
+
+	response, err := handler(r.Context(), w, r, request)
+
+	if err != nil {
+		sh.options.ResponseErrorHandlerFunc(w, r, err)
+	} else if validResponse, ok := response.(GetScanSettingsResponseObject); ok {
+		if err := validResponse.VisitGetScanSettingsResponse(w); err != nil {
+			sh.options.ResponseErrorHandlerFunc(w, r, err)
+		}
+	} else if response != nil {
+		sh.options.ResponseErrorHandlerFunc(w, r, fmt.Errorf("unexpected response type: %T", response))
+	}
+}
+
+// SetScanSettings operation middleware
+func (sh *strictHandler) SetScanSettings(w http.ResponseWriter, r *http.Request) {
+	var request SetScanSettingsRequestObject
+
+	var body SetScanSettingsJSONRequestBody
+	if err := runtime.BindJSONBody(r, &body); err != nil {
+		sh.options.RequestErrorHandlerFunc(w, r, fmt.Errorf("can't decode JSON body: %w", err))
+		return
+	}
+	request.Body = &body
+
+	handler := func(ctx context.Context, w http.ResponseWriter, r *http.Request, request any) (any, error) {
+		return sh.ssi.SetScanSettings(ctx, request.(SetScanSettingsRequestObject))
+	}
+	for _, middleware := range sh.middlewares {
+		handler = middleware(handler, "SetScanSettings")
+	}
+
+	response, err := handler(r.Context(), w, r, request)
+
+	if err != nil {
+		sh.options.ResponseErrorHandlerFunc(w, r, err)
+	} else if validResponse, ok := response.(SetScanSettingsResponseObject); ok {
+		if err := validResponse.VisitSetScanSettingsResponse(w); err != nil {
+			sh.options.ResponseErrorHandlerFunc(w, r, err)
+		}
+	} else if response != nil {
+		sh.options.ResponseErrorHandlerFunc(w, r, fmt.Errorf("unexpected response type: %T", response))
+	}
+}
+
+// GetTenantScanSettings operation middleware
+func (sh *strictHandler) GetTenantScanSettings(w http.ResponseWriter, r *http.Request) {
+	var request GetTenantScanSettingsRequestObject
+
+	handler := func(ctx context.Context, w http.ResponseWriter, r *http.Request, request any) (any, error) {
+		return sh.ssi.GetTenantScanSettings(ctx, request.(GetTenantScanSettingsRequestObject))
+	}
+	for _, middleware := range sh.middlewares {
+		handler = middleware(handler, "GetTenantScanSettings")
+	}
+
+	response, err := handler(r.Context(), w, r, request)
+
+	if err != nil {
+		sh.options.ResponseErrorHandlerFunc(w, r, err)
+	} else if validResponse, ok := response.(GetTenantScanSettingsResponseObject); ok {
+		if err := validResponse.VisitGetTenantScanSettingsResponse(w); err != nil {
+			sh.options.ResponseErrorHandlerFunc(w, r, err)
+		}
+	} else if response != nil {
+		sh.options.ResponseErrorHandlerFunc(w, r, fmt.Errorf("unexpected response type: %T", response))
+	}
+}
+
+// SetTenantScanSettings operation middleware
+func (sh *strictHandler) SetTenantScanSettings(w http.ResponseWriter, r *http.Request) {
+	var request SetTenantScanSettingsRequestObject
+
+	var body SetTenantScanSettingsJSONRequestBody
+	if err := runtime.BindJSONBody(r, &body); err != nil {
+		sh.options.RequestErrorHandlerFunc(w, r, fmt.Errorf("can't decode JSON body: %w", err))
+		return
+	}
+	request.Body = &body
+
+	handler := func(ctx context.Context, w http.ResponseWriter, r *http.Request, request any) (any, error) {
+		return sh.ssi.SetTenantScanSettings(ctx, request.(SetTenantScanSettingsRequestObject))
+	}
+	for _, middleware := range sh.middlewares {
+		handler = middleware(handler, "SetTenantScanSettings")
+	}
+
+	response, err := handler(r.Context(), w, r, request)
+
+	if err != nil {
+		sh.options.ResponseErrorHandlerFunc(w, r, err)
+	} else if validResponse, ok := response.(SetTenantScanSettingsResponseObject); ok {
+		if err := validResponse.VisitSetTenantScanSettingsResponse(w); err != nil {
 			sh.options.ResponseErrorHandlerFunc(w, r, err)
 		}
 	} else if response != nil {
