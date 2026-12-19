@@ -9635,5 +9635,16 @@
 	"v041_obj_assistant_sharing": "the sharing of the AI provider with tenants",
 	"v041_obj_assistant_share_limit": "the assistant's monthly limit",
 	"nav_more": "More entries",
-	"v080_vault_vendor_hint": "Remote support: you create entries of the kinds token, username/password and secret and change value, username and description. Targets, AI use and expiry are up to the customer; nobody deletes in remote support, and CON10ER never shows values."
+	"v080_vault_vendor_hint": "Remote support: you create entries of the kinds token, username/password and secret and change value, username and description. Targets, AI use and expiry are up to the customer; nobody deletes in remote support, and CON10ER never shows values.",
+	"v041_verb_booked": "booked {obj}",
+	"v041_try_booked": "tried to book {obj}",
+	"v041_verb_moved": "moved {obj}",
+	"v041_try_moved": "tried to move {obj}",
+	"v090_obj_scan_module": "the scanner module {name}",
+	"v090_obj_scan_module_cap": "the cap of {name}",
+	"v090_obj_scan_module_offer": "the scanner module offer for {name}",
+	"v090_obj_scan_module_run": "the check of {name}",
+	"v090_obj_moved_secret": "a secret of {name} into the vault",
+	"v090_obj_scan_billing": "the scanner module billing",
+	"v090_obj_scan_module_settings": "the scanner module settings"
 }

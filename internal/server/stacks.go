@@ -764,6 +764,11 @@ func (h *handlers) deploy(ctx context.Context, s store.Stack, e store.Environmen
 	if err != nil {
 		return api.StackOperation{}, nil, err
 	}
+	// Configuration check and secret scan of the content (scanner modules).
+	mc := h.deployModuleChecks(ctx, s, e, ev.policy, d.compose, d.env)
+	if err := h.enforceModules(ctx, s, ev.policy, mc, d.override); err != nil {
+		return api.StackOperation{}, nil, err
+	}
 	// Results that are recent enough decide right away; otherwise the
 	// operation scans first and decides then.
 	rescan := ev.needsScan()
@@ -780,6 +785,9 @@ func (h *handlers) deploy(ctx context.Context, s store.Stack, e store.Environmen
 			if err := d.before(bctx, log); err != nil {
 				return nil, err
 			}
+		}
+		for _, l := range mc.lines {
+			_, _ = fmt.Fprintln(log, l)
 		}
 		if rescan {
 			ev = h.rescanBeforeDeploy(bctx, log, s, images, ev, "", by)

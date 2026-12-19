@@ -129,6 +129,8 @@ tags:
     description: Cron schedules that start jobs
   - name: scans
     description: Vulnerability scans of images (Grype, Trivy)
+  - name: scanmodules
+    description: Sellable scanner modules (secret scan, configuration check, host check, SBOM and licences), bookings and billing
   - name: notifications
     description: Notification channels and routing rules
   - name: backups
@@ -9618,6 +9620,523 @@ paths:
             application/json:
               schema:
                 $ref: "#/components/schemas/FullBackupImport"
+  /scan-modules:
+    get:
+      operationId: getScanModules
+      tags: [scanmodules]
+      summary: Scanner modules for the active tenant (licence, offer of the operator, booking, usage this month)
+      description: |
+        Every module in display order: the base image scan (always included), the paid modules
+        `secrets`, `config`, `host`, `sbom` and the announced ones (`soon`). `usable` says whether a
+        scan of the module may start now; otherwise `reason` tells why (`licence`, `no_access`,
+        `not_booked`, `quota_empty`, `cap_reached`). The operator's own tenant uses every module of
+        the licence for free.
+      responses:
+        "200":
+          description: Modules
+          content:
+            application/json:
+              schema:
+                $ref: "#/components/schemas/ScanModuleStatus"
+  /scan-modules/overview:
+    get:
+      operationId: getScanModuleOverview
+      tags: [scanmodules]
+      summary: Findings of all scanners at a glance (needs `scan:read`)
+      description: |
+        Counts per module from the newest results of the hosts the caller may read, the number of
+        open findings from medium on and the most urgent findings across all scanners ("Zuerst
+        angehen"). Exceptions and false alarms are left out.
+      parameters:
+        - name: environmentId
+          in: query
+          description: Only this host
+          schema:
+            type: string
+      responses:
+        "200":
+          description: Overview
+          content:
+            application/json:
+              schema:
+                $ref: "#/components/schemas/ScanModuleOverview"
+  /scan-modules/config/rules:
+    get:
+      operationId: listConfigRules
+      tags: [scanmodules]
+      summary: Rules of the configuration check with their default action in deploy policies
+      responses:
+        "200":
+          description: Rules
+          content:
+            application/json:
+              schema:
+                type: array
+                items:
+                  $ref: "#/components/schemas/ConfigRule"
+  /scan-modules/{module}/quote:
+    parameters:
+      - $ref: "#/components/parameters/ScanModuleKey"
+    get:
+      operationId: quoteScanModule
+      tags: [scanmodules]
+      summary: What a scan of the module would cost the active tenant now (shown before every paid scan)
+      parameters:
+        - name: environmentId
+          in: query
+          schema:
+            type: string
+        - name: stackId
+          in: query
+          schema:
+            type: string
+      responses:
+        "200":
+          description: Quote
+          content:
+            application/json:
+              schema:
+                $ref: "#/components/schemas/ScanModuleQuote"
+  /scan-modules/{module}/scans:
+    parameters:
+      - $ref: "#/components/parameters/ScanModuleKey"
+    post:
+      operationId: startModuleScan
+      tags: [scanmodules]
+      summary: Start a scan of a module (needs `scan:run` on the host), counted against the quota and the booking
+      description: |
+        Starts a `module_scan` job. Targets: `secrets` a stack (compose and .env files plus its
+        images) or an image, `config` a stack, `sbom` a stack (its images) or an image, `host` the
+        host itself. Refused with 402 `module_locked` (`reason` in the message) when the licence,
+        the offer or the booking do not allow it, with 409 `quota_empty` or `cap_reached`, and with
+        409 `price_changed` when `acceptPriceCents` is given and differs from the current price.
+      requestBody:
+        required: true
+        content:
+          application/json:
+            schema:
+              $ref: "#/components/schemas/ModuleScanRequest"
+      responses:
+        "202":
+          description: Scan job queued
+          content:
+            application/json:
+              schema:
+                $ref: "#/components/schemas/Job"
+  /scan-modules/{module}/findings:
+    parameters:
+      - $ref: "#/components/parameters/ScanModuleKey"
+    get:
+      operationId: listModuleFindings
+      tags: [scanmodules]
+      summary: Findings of the newest run per target of a module (needs `scan:read`)
+      description: |
+        `status` open (default) leaves out findings covered by an active exception or marked as
+        false alarm, `excepted` shows only those, `all` both. For `host` every check is returned
+        (`result` pass, warn, fail, info, na); `result` filters them.
+      parameters:
+        - name: environmentId
+          in: query
+          schema:
+            type: string
+        - name: stackId
+          in: query
+          schema:
+            type: string
+        - name: severity
+          in: query
+          description: Minimum severity
+          schema:
+            $ref: "#/components/schemas/ModuleSeverity"
+        - name: status
+          in: query
+          schema:
+            type: string
+            enum: [open, excepted, all]
+            default: open
+        - name: result
+          in: query
+          schema:
+            type: string
+            enum: [pass, warn, fail, info, na]
+        - name: q
+          in: query
+          schema:
+            type: string
+        - name: limit
+          in: query
+          schema:
+            type: integer
+            minimum: 1
+            maximum: 1000
+            default: 200
+        - name: offset
+          in: query
+          schema:
+            type: integer
+            minimum: 0
+            default: 0
+      responses:
+        "200":
+          description: Findings
+          content:
+            application/json:
+              schema:
+                $ref: "#/components/schemas/ModuleFindingPage"
+  /scan-modules/runs:
+    get:
+      operationId: listModuleRuns
+      tags: [scanmodules]
+      summary: Runs of the scanner modules, newest first (needs `scan:read`)
+      parameters:
+        - name: module
+          in: query
+          schema:
+            $ref: "#/components/schemas/ScanModuleKey"
+        - name: environmentId
+          in: query
+          schema:
+            type: string
+        - name: targetId
+          in: query
+          description: Stack ID, image reference or host ID
+          schema:
+            type: string
+        - name: limit
+          in: query
+          schema:
+            type: integer
+            minimum: 1
+            maximum: 500
+            default: 50
+        - name: offset
+          in: query
+          schema:
+            type: integer
+            minimum: 0
+            default: 0
+      responses:
+        "200":
+          description: Runs
+          content:
+            application/json:
+              schema:
+                $ref: "#/components/schemas/ModuleRunPage"
+  /scan-modules/runs/{runId}:
+    parameters:
+      - $ref: "#/components/parameters/ModuleRunId"
+    get:
+      operationId: getModuleRun
+      tags: [scanmodules]
+      summary: A run of a scanner module with its findings (needs `scan:read`)
+      parameters:
+        - name: severity
+          in: query
+          schema:
+            $ref: "#/components/schemas/ModuleSeverity"
+        - name: q
+          in: query
+          schema:
+            type: string
+        - name: limit
+          in: query
+          schema:
+            type: integer
+            minimum: 1
+            maximum: 1000
+            default: 500
+        - name: offset
+          in: query
+          schema:
+            type: integer
+            minimum: 0
+            default: 0
+      responses:
+        "200":
+          description: Run
+          content:
+            application/json:
+              schema:
+                $ref: "#/components/schemas/ModuleRunDetail"
+    delete:
+      operationId: deleteModuleRun
+      tags: [scanmodules]
+      summary: Delete a finished run (needs `scan:run`), audited
+      responses:
+        "204":
+          description: Deleted
+  /scan-modules/runs/{runId}/export:
+    parameters:
+      - $ref: "#/components/parameters/ModuleRunId"
+    get:
+      operationId: exportModuleRun
+      tags: [scanmodules]
+      summary: Export a run (needs `scan:read`), audited
+      description: |
+        Formats: `md`, `json` (schema con10er.module-export/v1), `csv`, `sarif` (SARIF 2.1.0) for
+        every module; `spdx` (SPDX 2.3 JSON) and `cyclonedx` (CycloneDX 1.6 JSON) for SBOM runs.
+        Secret values are never part of an export: only start, end and length. Audited as
+        `scan.module.export`.
+      parameters:
+        - name: format
+          in: query
+          schema:
+            type: string
+            enum: [md, json, csv, sarif, spdx, cyclonedx]
+            default: md
+        - name: lang
+          in: query
+          schema:
+            type: string
+            enum: [de, en]
+            default: de
+      responses:
+        "200":
+          description: Export as attachment
+          headers:
+            Content-Disposition:
+              schema:
+                type: string
+          content:
+            application/octet-stream:
+              schema:
+                type: string
+                format: binary
+  /scan-modules/sbom/packages:
+    get:
+      operationId: listSbomPackages
+      tags: [scanmodules]
+      summary: Packages and licences of the newest SBOM runs of a stack or host (needs `scan:read`)
+      parameters:
+        - name: environmentId
+          in: query
+          schema:
+            type: string
+        - name: stackId
+          in: query
+          schema:
+            type: string
+        - name: image
+          in: query
+          schema:
+            type: string
+        - name: licenseClass
+          in: query
+          schema:
+            type: string
+            enum: [ok, review, none]
+        - name: q
+          in: query
+          schema:
+            type: string
+        - name: limit
+          in: query
+          schema:
+            type: integer
+            minimum: 1
+            maximum: 1000
+            default: 50
+        - name: offset
+          in: query
+          schema:
+            type: integer
+            minimum: 0
+            default: 0
+      responses:
+        "200":
+          description: Packages
+          content:
+            application/json:
+              schema:
+                $ref: "#/components/schemas/SbomPackagePage"
+  /scan-modules/secrets/findings/vault:
+    post:
+      operationId: moveSecretToVault
+      tags: [scanmodules]
+      summary: Move a secret found in a stack file into a stack secret (needs `stack:write` and `vault:manage`), audited
+      description: |
+        Reads the value from the stack's draft (it never leaves the server), stores it as a secret
+        of the stack and replaces it in compose.yaml or .env by `${NAME}`. The draft is saved, not
+        deployed. 409 when the draft changed since the scan.
+      requestBody:
+        required: true
+        content:
+          application/json:
+            schema:
+              $ref: "#/components/schemas/MoveSecretRequest"
+      responses:
+        "200":
+          description: Moved
+          content:
+            application/json:
+              schema:
+                $ref: "#/components/schemas/MoveSecretResult"
+  /scan-modules/{module}/booking:
+    parameters:
+      - $ref: "#/components/parameters/ScanModuleKey"
+    post:
+      operationId: bookScanModule
+      tags: [scanmodules]
+      summary: Book a module for the active tenant at the operator's price (needs `scan:book`), audited
+      description: Takes effect at once. `confirm` must be true. Re-booking a cancelled module removes the cancellation.
+      requestBody:
+        required: true
+        content:
+          application/json:
+            schema:
+              $ref: "#/components/schemas/ScanModuleBookingRequest"
+      responses:
+        "200":
+          description: Module
+          content:
+            application/json:
+              schema:
+                $ref: "#/components/schemas/ScanModuleInfo"
+    delete:
+      operationId: cancelScanModule
+      tags: [scanmodules]
+      summary: Cancel a booked module at the end of the month (needs `scan:book`), audited
+      responses:
+        "200":
+          description: Module
+          content:
+            application/json:
+              schema:
+                $ref: "#/components/schemas/ScanModuleInfo"
+  /scan-modules/{module}/booking/cap:
+    parameters:
+      - $ref: "#/components/parameters/ScanModuleKey"
+    put:
+      operationId: setScanModuleCap
+      tags: [scanmodules]
+      summary: Monthly cap of a per-scan module for the active tenant (needs `scan:book`), audited
+      requestBody:
+        required: true
+        content:
+          application/json:
+            schema:
+              $ref: "#/components/schemas/ScanModuleCapRequest"
+      responses:
+        "200":
+          description: Module
+          content:
+            application/json:
+              schema:
+                $ref: "#/components/schemas/ScanModuleInfo"
+  /scan-modules/admin:
+    get:
+      operationId: getScanModuleAdmin
+      tags: [scanmodules]
+      summary: Licence of the modules and the offers per tenant (platform, needs `tenant:manage`)
+      parameters:
+        - name: month
+          in: query
+          description: Month of the totals (YYYY-MM, default the current month)
+          schema:
+            type: string
+            pattern: '^\d{4}-\d{2}$'
+      responses:
+        "200":
+          description: Settings
+          content:
+            application/json:
+              schema:
+                $ref: "#/components/schemas/ScanModuleAdmin"
+  /scan-modules/admin/settings:
+    put:
+      operationId: setScanModuleSettings
+      tags: [scanmodules]
+      summary: Template for new tenants and the behaviour when a quota is empty (platform, needs `tenant:manage`), audited
+      requestBody:
+        required: true
+        content:
+          application/json:
+            schema:
+              $ref: "#/components/schemas/ScanModuleSettingsUpdate"
+      responses:
+        "200":
+          description: Settings
+          content:
+            application/json:
+              schema:
+                $ref: "#/components/schemas/ScanModuleAdmin"
+  /scan-modules/admin/offers/{tenantId}/{module}:
+    parameters:
+      - $ref: "#/components/parameters/TenantId"
+      - $ref: "#/components/parameters/ScanModuleKey"
+    put:
+      operationId: setScanModuleOffer
+      tags: [scanmodules]
+      summary: Offer a module to a tenant (platform, needs `tenant:manage`), audited
+      description: |
+        Only modules of the licence can be offered. Mode `none` hides the module from the tenant
+        and ends a booking; switching from `none` to an offer does not book it. The operator's own
+        tenant always uses the modules for free (409 `own_tenant`).
+      requestBody:
+        required: true
+        content:
+          application/json:
+            schema:
+              $ref: "#/components/schemas/ScanModuleOfferInput"
+      responses:
+        "200":
+          description: Settings
+          content:
+            application/json:
+              schema:
+                $ref: "#/components/schemas/ScanModuleAdmin"
+  /scan-modules/admin/billing:
+    get:
+      operationId: getScanModuleBilling
+      tags: [scanmodules]
+      summary: Billing of a month per tenant and module (platform, needs `tenant:manage`)
+      description: |
+        Bookings, flat rates and per-scan usage per tenant for the operator's own invoicing
+        (CON10ER collects no money). Scans after the quota of the licence was used up count as
+        overdraft.
+      parameters:
+        - name: month
+          in: query
+          schema:
+            type: string
+            pattern: '^\d{4}-\d{2}$'
+      responses:
+        "200":
+          description: Billing
+          content:
+            application/json:
+              schema:
+                $ref: "#/components/schemas/ScanModuleBilling"
+  /scan-modules/admin/billing/export:
+    get:
+      operationId: exportScanModuleBilling
+      tags: [scanmodules]
+      summary: Billing of a month as CSV or JSON file (platform, needs `tenant:manage`), audited
+      description: Audited as `scan.module.billing.export`.
+      parameters:
+        - name: month
+          in: query
+          schema:
+            type: string
+            pattern: '^\d{4}-\d{2}$'
+        - name: format
+          in: query
+          schema:
+            type: string
+            enum: [csv, json]
+            default: csv
+      responses:
+        "200":
+          description: Export as attachment
+          headers:
+            Content-Disposition:
+              schema:
+                type: string
+          content:
+            application/octet-stream:
+              schema:
+                type: string
+                format: binary
 components:
   securitySchemes:
     sessionCookie:
@@ -9629,6 +10148,18 @@ components:
       scheme: bearer
       description: API token (`c10t_…`) of a user or service account
   parameters:
+    ScanModuleKey:
+      name: module
+      in: path
+      required: true
+      schema:
+        $ref: "#/components/schemas/ScanModuleKey"
+    ModuleRunId:
+      name: runId
+      in: path
+      required: true
+      schema:
+        type: string
     FullBackupScope:
       name: scope
       in: query
@@ -14842,6 +15373,16 @@ components:
         adminOverride:
           type: boolean
           description: Only holders of `scan:override` may deploy despite a block (always with a reason)
+        configActions:
+          type: object
+          description: Actions for rules of the configuration check (rules without an entry use their default action)
+          additionalProperties:
+            $ref: "#/components/schemas/ScanPolicyAction"
+        secretsAction:
+          $ref: "#/components/schemas/ScanPolicyAction"
+        requireCheck:
+          type: boolean
+          description: Block deploys that could not be checked because a quota of the licence was used up
         affectedStacks:
           type: integer
           description: Stacks this policy currently applies to (that the caller may see)
@@ -14892,6 +15433,14 @@ components:
         adminOverride:
           type: boolean
           default: true
+        configActions:
+          type: object
+          additionalProperties:
+            $ref: "#/components/schemas/ScanPolicyAction"
+        secretsAction:
+          $ref: "#/components/schemas/ScanPolicyAction"
+        requireCheck:
+          type: boolean
     ScanException:
       type: object
       required: [id, vulnId, image, reason, expiresAt, expired, createdBy, createdAt, updatedAt]
@@ -14916,6 +15465,13 @@ components:
         expired:
           type: boolean
           description: Expired exceptions are no longer applied
+        module:
+          type: string
+          description: images (CVE in an image), config (rule in a stack; image = stack name, package = service), secrets (vulnId = fingerprint), host (check ID; image = host name)
+          enum: [images, config, secrets, host]
+        falsePositive:
+          type: boolean
+          description: A secret marked as false alarm
         createdBy:
           type: string
         createdAt:
@@ -14951,6 +15507,12 @@ components:
         expiresAt:
           type: string
           format: date-time
+        module:
+          type: string
+          enum: [images, config, secrets, host]
+          default: images
+        falsePositive:
+          type: boolean
     ScanCheckRequest:
       type: object
       properties:
@@ -19250,7 +19812,8 @@ components:
       properties:
         key:
           type: string
-          enum: [max_hosts, max_tenants, tenant_ips, sso, four_eyes, monitoring_alerts, app_catalog_git, wildcard_certs, custom_branding, priority_support]
+          enum: [max_hosts, max_tenants, tenant_ips, sso, four_eyes, monitoring_alerts, app_catalog_git, wildcard_certs, custom_branding, priority_support,
+            scan_secrets, scan_secrets_quota, scan_config, scan_config_quota, scan_host_cis, scan_host_cis_quota, scan_sbom, scan_sbom_quota]
         numeric:
           type: boolean
         value:
@@ -24418,3 +24981,812 @@ components:
         finishedAt:
           type: string
           format: date-time
+    ScanModuleKey:
+      type: string
+      enum: [images, secrets, config, host, sbom, kubernetes, external]
+    ModuleSeverity:
+      type: string
+      enum: [critical, high, medium, low, info]
+    ScanModuleMode:
+      type: string
+      description: included (base module), free, flat (price per month), per_scan (price per scan), none (no access)
+      enum: [included, free, flat, per_scan, none]
+    ModuleCounts:
+      type: object
+      required: [critical, high, medium, low, info]
+      properties:
+        critical:
+          type: integer
+        high:
+          type: integer
+        medium:
+          type: integer
+        low:
+          type: integer
+        info:
+          type: integer
+    ScanModuleLicence:
+      type: object
+      description: The module in the licence of this installation (quota of all tenants together)
+      required: [module, licensed, kind, quota, used, remaining, overdraftUsed, level]
+      properties:
+        module:
+          $ref: "#/components/schemas/ScanModuleKey"
+        licensed:
+          type: boolean
+        kind:
+          type: string
+          description: flat (unlimited), packs (scan packs, quota), none (not in the licence)
+          enum: [flat, packs, none]
+        quota:
+          type: integer
+          description: Scans of the packs (-1 unlimited)
+        used:
+          type: integer
+          description: Scans counted in the period of the packs (12 months)
+        remaining:
+          type: integer
+          description: Scans left (-1 unlimited)
+        overdraftUsed:
+          type: integer
+          description: Deploy checks after the quota was used up
+        level:
+          type: integer
+          description: 80 or 100 when that much of the quota is used, else 0
+        since:
+          type: string
+          format: date-time
+    ScanModuleAccess:
+      type: object
+      required: [mode, priceCents, booked, monthlyCapCents]
+      properties:
+        mode:
+          $ref: "#/components/schemas/ScanModuleMode"
+        priceCents:
+          type: integer
+          description: Price in euro cents (per month or per scan), net
+        booked:
+          type: boolean
+          description: Booked now (a cancelled booking runs until cancelAt)
+        bookedAt:
+          type: string
+          format: date-time
+        bookedBy:
+          type: string
+        cancelAt:
+          type: string
+          format: date-time
+        monthlyCapCents:
+          type: integer
+          description: Monthly cap of a per-scan module (0 none)
+        alwaysFree:
+          type: boolean
+          description: The operator's own tenant
+    ScanModuleMonth:
+      type: object
+      required: [scans, billableScans, amountCents]
+      properties:
+        scans:
+          type: integer
+        billableScans:
+          type: integer
+        assistantScans:
+          type: integer
+        amountCents:
+          type: integer
+    ScanModuleInfo:
+      type: object
+      required: [key, name, soon, included, licensed, usable, access, month, licence]
+      properties:
+        key:
+          $ref: "#/components/schemas/ScanModuleKey"
+        name:
+          type: string
+        soon:
+          type: boolean
+          description: Announced, not available yet
+        included:
+          type: boolean
+          description: Base module, always included
+        licensed:
+          type: boolean
+        licence:
+          $ref: "#/components/schemas/ScanModuleLicence"
+        access:
+          $ref: "#/components/schemas/ScanModuleAccess"
+        usable:
+          type: boolean
+          description: A scan may start now
+        reason:
+          type: string
+          enum: [licence, no_access, not_booked, quota_empty, cap_reached]
+        message:
+          type: string
+        month:
+          $ref: "#/components/schemas/ScanModuleMonth"
+        lastRunAt:
+          type: string
+          format: date-time
+    ScanModuleStatus:
+      type: object
+      required: [modules, tenantId, tenantName, ownTenant, canBook, operator, shopUrl, month]
+      properties:
+        modules:
+          type: array
+          items:
+            $ref: "#/components/schemas/ScanModuleInfo"
+        tenantId:
+          type: string
+        tenantName:
+          type: string
+        ownTenant:
+          type: boolean
+          description: The operator's own tenant (modules of the licence are free)
+        billedBy:
+          type: string
+          description: Who bills the tenant (provider or operator)
+        canBook:
+          type: boolean
+          description: The caller may book and cancel (`scan:book`)
+        operator:
+          type: boolean
+          description: The caller is a platform administrator (shop links)
+        shopUrl:
+          type: string
+          description: Module page of the CON10ER shop for the licence
+        month:
+          type: object
+          required: [start, amountCents, booked, offered, assistantScans, assistantAmountCents]
+          properties:
+            start:
+              type: string
+              format: date-time
+            amountCents:
+              type: integer
+            booked:
+              type: integer
+            offered:
+              type: integer
+            assistantScans:
+              type: integer
+            assistantAmountCents:
+              type: integer
+    ScanModuleQuote:
+      type: object
+      required: [module, allowed, billable, priceCents, mode, free, remaining, monthScans, monthAmountCents]
+      properties:
+        module:
+          $ref: "#/components/schemas/ScanModuleKey"
+        allowed:
+          type: boolean
+        reason:
+          type: string
+        message:
+          type: string
+        billable:
+          type: boolean
+        priceCents:
+          type: integer
+        mode:
+          $ref: "#/components/schemas/ScanModuleMode"
+        free:
+          type: boolean
+          description: Free re-check right after a fix by the assistant
+        remaining:
+          type: integer
+          description: Scans left in the licence (-1 unlimited)
+        monthScans:
+          type: integer
+        monthAmountCents:
+          type: integer
+    ModuleScanRequest:
+      type: object
+      required: [environmentId]
+      properties:
+        environmentId:
+          type: string
+        stackId:
+          type: string
+        image:
+          type: string
+          maxLength: 512
+        acceptPriceCents:
+          type: integer
+          description: The price the caller was shown; refused with 409 when it changed
+    HostScore:
+      type: object
+      required: [pass, warn, fail, info, na, total, percent, daemonFail]
+      properties:
+        pass:
+          type: integer
+        warn:
+          type: integer
+        fail:
+          type: integer
+        info:
+          type: integer
+        na:
+          type: integer
+        total:
+          type: integer
+        percent:
+          type: integer
+        daemonFail:
+          type: integer
+    ModuleRun:
+      type: object
+      required: [id, module, environmentId, targetKind, targetId, targetName, status, source, startedAt, counts, total]
+      properties:
+        id:
+          type: string
+        module:
+          $ref: "#/components/schemas/ScanModuleKey"
+        environmentId:
+          type: string
+        environmentName:
+          type: string
+        targetKind:
+          type: string
+          enum: [stack, image, host]
+        targetId:
+          type: string
+        targetName:
+          type: string
+        status:
+          type: string
+          enum: [running, succeeded, failed, unchecked]
+        source:
+          type: string
+          enum: [manual, deploy, schedule, assistant]
+        jobId:
+          type: string
+        tool:
+          type: string
+        toolVersion:
+          type: string
+        startedAt:
+          type: string
+          format: date-time
+        finishedAt:
+          type: string
+          format: date-time
+        counts:
+          $ref: "#/components/schemas/ModuleCounts"
+        total:
+          type: integer
+        score:
+          $ref: "#/components/schemas/HostScore"
+        packages:
+          type: integer
+          description: Packages of an SBOM run
+        error:
+          type: string
+        createdBy:
+          type: string
+    ModuleFindingDetail:
+      type: object
+      properties:
+        why:
+          type: string
+        fix:
+          type: string
+        variable:
+          type: string
+        masked:
+          type: string
+          description: Start, dots and end of a secret value (never the value)
+        length:
+          type: integer
+        kind:
+          type: string
+        layer:
+          type: string
+        before:
+          type: array
+          items:
+            type: string
+        after:
+          type: array
+          items:
+            type: string
+        value:
+          type: string
+        automated:
+          type: boolean
+    ModuleFinding:
+      type: object
+      required: [runId, seq, module, ruleId, severity, title, fingerprint, detail, environmentId, targetKind, targetId, targetName, excepted]
+      properties:
+        runId:
+          type: string
+        seq:
+          type: integer
+        module:
+          $ref: "#/components/schemas/ScanModuleKey"
+        ruleId:
+          type: string
+        severity:
+          $ref: "#/components/schemas/ModuleSeverity"
+        result:
+          type: string
+          enum: [pass, warn, fail, info, na]
+        title:
+          type: string
+        section:
+          type: string
+        service:
+          type: string
+        location:
+          type: string
+        line:
+          type: integer
+        fingerprint:
+          type: string
+        detail:
+          $ref: "#/components/schemas/ModuleFindingDetail"
+        environmentId:
+          type: string
+        targetKind:
+          type: string
+        targetId:
+          type: string
+        targetName:
+          type: string
+        action:
+          description: Action of the deploy policy (config and secrets of stacks)
+          $ref: "#/components/schemas/ScanPolicyAction"
+        excepted:
+          type: boolean
+          description: Covered by an active exception or a false alarm
+        falsePositive:
+          type: boolean
+        exceptionId:
+          type: string
+    ModuleFindingPage:
+      type: object
+      required: [items, total, runs, counts, excepted]
+      properties:
+        items:
+          type: array
+          items:
+            $ref: "#/components/schemas/ModuleFinding"
+        total:
+          type: integer
+        runs:
+          type: array
+          items:
+            $ref: "#/components/schemas/ModuleRun"
+        counts:
+          $ref: "#/components/schemas/ModuleCounts"
+        excepted:
+          type: integer
+        blocking:
+          type: integer
+        lastScanAt:
+          type: string
+          format: date-time
+        score:
+          $ref: "#/components/schemas/HostScore"
+    ModuleRunPage:
+      type: object
+      required: [items, total]
+      properties:
+        items:
+          type: array
+          items:
+            $ref: "#/components/schemas/ModuleRun"
+        total:
+          type: integer
+    ModuleRunDetail:
+      type: object
+      required: [run, findings, findingsTotal]
+      properties:
+        run:
+          $ref: "#/components/schemas/ModuleRun"
+        findings:
+          type: array
+          items:
+            $ref: "#/components/schemas/ModuleFinding"
+        findingsTotal:
+          type: integer
+    SbomPackage:
+      type: object
+      required: [name, version, type, licenses, licenseClass, family, image]
+      properties:
+        name:
+          type: string
+        version:
+          type: string
+        type:
+          type: string
+        purl:
+          type: string
+        licenses:
+          type: array
+          items:
+            type: string
+        licenseClass:
+          type: string
+          enum: [ok, review, none]
+        family:
+          type: string
+        image:
+          type: string
+    SbomPackagePage:
+      type: object
+      required: [items, total, packageCount, families, reviews, images, runs]
+      properties:
+        items:
+          type: array
+          items:
+            $ref: "#/components/schemas/SbomPackage"
+        total:
+          type: integer
+        packageCount:
+          type: integer
+        families:
+          type: array
+          items:
+            type: object
+            required: [family, count]
+            properties:
+              family:
+                type: string
+              count:
+                type: integer
+        reviews:
+          type: array
+          description: Licences that need a look, with a hint (no legal advice)
+          items:
+            type: object
+            required: [license, hint, packages]
+            properties:
+              license:
+                type: string
+              hint:
+                type: string
+              packages:
+                type: array
+                items:
+                  type: object
+                  required: [name, version, image]
+                  properties:
+                    name:
+                      type: string
+                    version:
+                      type: string
+                    image:
+                      type: string
+        images:
+          type: array
+          items:
+            type: string
+        runs:
+          type: array
+          items:
+            $ref: "#/components/schemas/ModuleRun"
+        generatedAt:
+          type: string
+          format: date-time
+    ConfigRule:
+      type: object
+      required: [id, title, severity, defaultAction, why]
+      properties:
+        id:
+          type: string
+        title:
+          type: string
+        severity:
+          $ref: "#/components/schemas/ModuleSeverity"
+        defaultAction:
+          $ref: "#/components/schemas/ScanPolicyAction"
+        why:
+          type: string
+    ScanModuleCard:
+      type: object
+      required: [key, locked, total, counts, blocking, warning, targets]
+      properties:
+        key:
+          $ref: "#/components/schemas/ScanModuleKey"
+        locked:
+          type: boolean
+        reason:
+          type: string
+        mode:
+          $ref: "#/components/schemas/ScanModuleMode"
+        priceCents:
+          type: integer
+        total:
+          type: integer
+          description: Open findings (images, secrets, config), hints (SBOM), failed checks (host)
+        counts:
+          $ref: "#/components/schemas/ModuleCounts"
+        blocking:
+          type: integer
+        warning:
+          type: integer
+        fixable:
+          type: integer
+        targets:
+          type: integer
+          description: Images, stacks or hosts with a result
+        packages:
+          type: integer
+        falseAlarms:
+          type: integer
+        reviewLicenses:
+          type: array
+          items:
+            type: string
+        percent:
+          type: integer
+          description: Host check, worst host
+        hostName:
+          type: string
+        lastScanAt:
+          type: string
+          format: date-time
+    UrgentFinding:
+      type: object
+      required: [module, severity, title, target, detail, blocking, action, environmentId]
+      properties:
+        module:
+          $ref: "#/components/schemas/ScanModuleKey"
+        severity:
+          $ref: "#/components/schemas/ModuleSeverity"
+        title:
+          type: string
+        target:
+          type: string
+        targetKind:
+          type: string
+        detail:
+          type: string
+        blocking:
+          type: boolean
+        action:
+          type: string
+          enum: [view, update, vault, assistant]
+        environmentId:
+          type: string
+        stackId:
+          type: string
+        runId:
+          type: string
+        seq:
+          type: integer
+        scanId:
+          type: string
+          description: Image scan of a CVE
+    ScanModuleOverview:
+      type: object
+      required: [open, counts, blocking, modules, urgent]
+      properties:
+        open:
+          type: integer
+          description: Open findings from medium on across all scanners
+        counts:
+          $ref: "#/components/schemas/ModuleCounts"
+        blocking:
+          type: integer
+          description: Findings that block deploys
+        modules:
+          type: array
+          items:
+            $ref: "#/components/schemas/ScanModuleCard"
+        urgent:
+          type: array
+          items:
+            $ref: "#/components/schemas/UrgentFinding"
+    ScanModuleBookingRequest:
+      type: object
+      required: [confirm]
+      properties:
+        confirm:
+          type: boolean
+          description: The tenant admin confirmed the price
+        monthlyCapCents:
+          type: integer
+          minimum: 0
+          maximum: 100000000
+    ScanModuleCapRequest:
+      type: object
+      required: [monthlyCapCents]
+      properties:
+        monthlyCapCents:
+          type: integer
+          minimum: 0
+          maximum: 100000000
+          description: 0 removes the cap
+    ScanModuleOfferInput:
+      type: object
+      required: [mode]
+      properties:
+        mode:
+          type: string
+          enum: [free, flat, per_scan, none]
+        priceCents:
+          type: integer
+          minimum: 0
+          maximum: 100000000
+    ScanModuleOffer:
+      type: object
+      required: [module, mode, priceCents, booked, monthScans, monthAmountCents, monthlyCapCents]
+      properties:
+        module:
+          $ref: "#/components/schemas/ScanModuleKey"
+        mode:
+          type: string
+          description: always (own tenant), free, flat, per_scan, none
+          enum: [always, free, flat, per_scan, none]
+        priceCents:
+          type: integer
+        booked:
+          type: boolean
+        bookedAt:
+          type: string
+          format: date-time
+        cancelAt:
+          type: string
+          format: date-time
+        monthScans:
+          type: integer
+        monthAmountCents:
+          type: integer
+        monthlyCapCents:
+          type: integer
+    ScanModuleTenantRow:
+      type: object
+      required: [tenantId, name, kind, offers, monthAmountCents]
+      properties:
+        tenantId:
+          type: string
+        name:
+          type: string
+        kind:
+          type: string
+          enum: [own, provider, sub, tenant]
+        parentName:
+          type: string
+        offers:
+          type: array
+          items:
+            $ref: "#/components/schemas/ScanModuleOffer"
+        monthAmountCents:
+          type: integer
+    ScanModuleTemplate:
+      type: object
+      required: [enabled, offers]
+      properties:
+        enabled:
+          type: boolean
+          description: New tenants get these offers (not booked)
+        offers:
+          type: array
+          items:
+            type: object
+            required: [module, mode, priceCents]
+            properties:
+              module:
+                $ref: "#/components/schemas/ScanModuleKey"
+              mode:
+                type: string
+                enum: [free, flat, per_scan, none]
+              priceCents:
+                type: integer
+                minimum: 0
+                maximum: 100000000
+    ScanModuleAdmin:
+      type: object
+      required: [licence, tenants, template, emptyQuota, month, shopUrl, totalCents]
+      properties:
+        licence:
+          type: array
+          items:
+            $ref: "#/components/schemas/ScanModuleLicence"
+        tenants:
+          type: array
+          items:
+            $ref: "#/components/schemas/ScanModuleTenantRow"
+        template:
+          $ref: "#/components/schemas/ScanModuleTemplate"
+        emptyQuota:
+          type: string
+          description: overdraft (deploy checks go on up to +10 %), unchecked (deploys go on without a check)
+          enum: [overdraft, unchecked]
+        month:
+          type: string
+        shopUrl:
+          type: string
+        totalCents:
+          type: integer
+    ScanModuleSettingsUpdate:
+      type: object
+      properties:
+        template:
+          $ref: "#/components/schemas/ScanModuleTemplate"
+        emptyQuota:
+          type: string
+          enum: [overdraft, unchecked]
+    ScanModuleBillingRow:
+      type: object
+      required: [tenantId, tenantName, module, mode, priceCents, booked, flatCents, scans, billableScans, overdraftScans, freeScans, scanCents, totalCents]
+      properties:
+        tenantId:
+          type: string
+        tenantName:
+          type: string
+        module:
+          $ref: "#/components/schemas/ScanModuleKey"
+        mode:
+          type: string
+        priceCents:
+          type: integer
+        booked:
+          type: boolean
+        bookedAt:
+          type: string
+          format: date-time
+        cancelAt:
+          type: string
+          format: date-time
+        flatCents:
+          type: integer
+        scans:
+          type: integer
+        billableScans:
+          type: integer
+        overdraftScans:
+          type: integer
+        freeScans:
+          type: integer
+        assistantScans:
+          type: integer
+        scanCents:
+          type: integer
+        totalCents:
+          type: integer
+    ScanModuleBilling:
+      type: object
+      required: [month, generatedAt, currency, rows, totalCents, overdraftScans]
+      properties:
+        month:
+          type: string
+        generatedAt:
+          type: string
+          format: date-time
+        currency:
+          type: string
+          example: EUR
+        rows:
+          type: array
+          items:
+            $ref: "#/components/schemas/ScanModuleBillingRow"
+        totalCents:
+          type: integer
+        overdraftScans:
+          type: integer
+    MoveSecretRequest:
+      type: object
+      required: [runId, seq]
+      properties:
+        runId:
+          type: string
+        seq:
+          type: integer
+        name:
+          type: string
+          description: Name of the stack secret (default the variable)
+          maxLength: 128
+    MoveSecretResult:
+      type: object
+      required: [stackId, secretName, file, draftVersion]
+      properties:
+        stackId:
+          type: string
+        secretName:
+          type: string
+        file:
+          type: string
+        draftVersion:
+          type: integer

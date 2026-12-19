@@ -96,6 +96,7 @@ func (h *handlers) startJobSystem() {
 
 func (h *handlers) registerBuiltinJobKinds() {
 	h.registerScanJob()
+	h.registerModuleScanJob()
 	h.registerImageUpdateJob()
 	h.registerPruneJob()
 	h.registerGitSyncJob()

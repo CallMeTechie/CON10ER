@@ -506,6 +506,31 @@ also genau die der API.
 | `removeVolume` | `DELETE /environments/{envId}/volumes/{volumeName}` | `volume_remove` | Freigabe (kritisch) | hoch | Volume entfernen |
 | `listVolumes` | `GET /environments/{envId}/volumes` | `list_volumes` | lesen (automatisch) | – | Volumes |
 
+### scanmodules
+
+| Operation | Methode und Pfad | Werkzeug | Stufe | Risiko | Hinweis |
+|---|---|---|---|---|---|
+| `exportScanModuleBilling` | `GET /scan-modules/admin/billing/export` | – | ausgeschlossen | – | Abrechnungsdatei für den Betreiber: Download im Browser |
+| `getScanModuleBilling` | `GET /scan-modules/admin/billing` | – | ausgeschlossen | – | Abrechnung der Scanner-Module: nur für den Betreiber in der Oberfläche |
+| `setScanModuleOffer` | `PUT /scan-modules/admin/offers/{tenantId}/{module}` | – | ausgeschlossen | – | Preise und Angebote der Scanner-Module verwaltet der Betreiber in der Oberfläche (Einstellungen › Server › Scanner-Module) |
+| `setScanModuleSettings` | `PUT /scan-modules/admin/settings` | – | ausgeschlossen | – | Preise und Angebote der Scanner-Module verwaltet der Betreiber in der Oberfläche (Einstellungen › Server › Scanner-Module) |
+| `getScanModuleAdmin` | `GET /scan-modules/admin` | – | ausgeschlossen | – | Preise und Angebote der Scanner-Module verwaltet der Betreiber in der Oberfläche (Einstellungen › Server › Scanner-Module) |
+| `listConfigRules` | `GET /scan-modules/config/rules` | `get_scan_modules` | lesen (automatisch) | – | Scanner-Module des Mandanten |
+| `getScanModuleOverview` | `GET /scan-modules/overview` | `get_scan_overview` | lesen (automatisch) | – | Schwachstellen-Übersicht |
+| `exportModuleRun` | `GET /scan-modules/runs/{runId}/export` | – | ausgeschlossen | – | Datei für den Browser; get_module_run liefert dieselben Befunde |
+| `deleteModuleRun` | `DELETE /scan-modules/runs/{runId}` | – | ausgeschlossen | – | Prüfergebnisse löscht nur ein Mensch |
+| `getModuleRun` | `GET /scan-modules/runs/{runId}` | `get_module_run` | lesen (automatisch) | – | Prüfung eines Scanner-Moduls |
+| `listModuleRuns` | `GET /scan-modules/runs` | `get_module_run` | lesen (automatisch) | – | Prüfung eines Scanner-Moduls |
+| `listSbomPackages` | `GET /scan-modules/sbom/packages` | `list_sbom_packages` | lesen (automatisch) | – | SBOM und Lizenzen |
+| `moveSecretToVault` | `POST /scan-modules/secrets/findings/vault` | `secret_to_vault` | Freigabe | mittel | Secret in den Tresor verschieben |
+| `setScanModuleCap` | `PUT /scan-modules/{module}/booking/cap` | – | ausgeschlossen | – | Die Kostengrenze eines Moduls setzt nur ein Mandanten-Admin in der Oberfläche (Einstellungen › Mandant › Scanner) |
+| `cancelScanModule` | `DELETE /scan-modules/{module}/booking` | – | ausgeschlossen | – | Scanner-Module kündigt nur ein Mandanten-Admin in der Oberfläche (Einstellungen › Mandant › Scanner) |
+| `bookScanModule` | `POST /scan-modules/{module}/booking` | – | ausgeschlossen | – | Scanner-Module bucht nur ein Mandanten-Admin in der Oberfläche (Einstellungen › Mandant › Scanner), mit Bestätigung des Preises |
+| `listModuleFindings` | `GET /scan-modules/{module}/findings` | `list_module_findings` | lesen (automatisch) | – | Befunde eines Scanner-Moduls |
+| `quoteScanModule` | `GET /scan-modules/{module}/quote` | `get_scan_modules` | lesen (automatisch) | – | Scanner-Module des Mandanten |
+| `startModuleScan` | `POST /scan-modules/{module}/scans` | `scan_config`, `scan_host`, `scan_sbom`, `scan_secrets` | Freigabe | niedrig | Konfiguration prüfen; Host-Check (CIS); SBOM erstellen; Secrets suchen |
+| `getScanModules` | `GET /scan-modules` | `get_scan_modules` | lesen (automatisch) | – | Scanner-Module des Mandanten |
+
 ### scans
 
 | Operation | Methode und Pfad | Werkzeug | Stufe | Risiko | Hinweis |
@@ -761,4 +786,4 @@ also genau die der API.
 
 ## Summe
 
-533 Operationen: 323 mit Werkzeug, 210 ausgeschlossen. 352 Werkzeuge.
+553 Operationen: 333 mit Werkzeug, 220 ausgeschlossen. 362 Werkzeuge.

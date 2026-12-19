@@ -1,0 +1,392 @@
+{
+ "$schema": "http://cyclonedx.org/schema/bom-1.7.schema.json",
+ "bomFormat": "CycloneDX",
+ "specVersion": "1.7",
+ "serialNumber": "urn:uuid:88300e04-7236-48de-a92d-67e97fc5db63",
+ "version": 1,
+ "metadata": {
+  "timestamp": "2026-12-19T18:24:20+00:00",
+  "tools": {
+   "components": [
+    {
+     "type": "application",
+     "manufacturer": {
+      "name": "Aqua Security Software Ltd."
+     },
+     "group": "aquasecurity",
+     "name": "trivy",
+     "version": "0.77.0"
+    }
+   ]
+  },
+  "component": {
+   "bom-ref": "pkg:oci/redis@sha256:6b645a37f49b0546582468706b32e71a8b7fbb5ba4583d0f9e27a8004716b738?arch=amd64&repository_url=index.docker.io%2Flibrary%2Fredis",
+   "type": "container",
+   "name": "redis:7.4",
+   "purl": "pkg:oci/redis@sha256:6b645a37f49b0546582468706b32e71a8b7fbb5ba4583d0f9e27a8004716b738?arch=amd64&repository_url=index.docker.io%2Flibrary%2Fredis",
+   "properties": [
+    {
+     "name": "aquasecurity:trivy:DiffID",
+     "value": "sha256:1d5e045d80ec0667e46519194579b33bd6ce4050029f9d2905a0fb85522fc3e2"
+    },
+    {
+     "name": "aquasecurity:trivy:DiffID",
+     "value": "sha256:5f70bf18a086007016e948b04aed3b82103a36bea41755b6cddfaf10ace3c6ef"
+    },
+    {
+     "name": "aquasecurity:trivy:DiffID",
+     "value": "sha256:606229031e76a82c486df00d2565c45a89bb848a4df0fb315d9c4c47b3682530"
+    },
+    {
+     "name": "aquasecurity:trivy:DiffID",
+     "value": "sha256:cdb0cb8aeb606a5fae726556d80704ff77fb030af3c25d69f11945e99cf8764f"
+    },
+    {
+     "name": "aquasecurity:trivy:DiffID",
+     "value": "sha256:dcc463a831b4be1c5906c22d77e42df65a91e1039a690a1edc58c3eb441d6a8c"
+    },
+    {
+     "name": "aquasecurity:trivy:DiffID",
+     "value": "sha256:f1d931b9dcbfca46679fe95c161d9656905fda2f4a9cc668f40c8af7e101c8ae"
+    },
+    {
+     "name": "aquasecurity:trivy:DiffID",
+     "value": "sha256:f6a2f4e2deef6936e612b2c5e83a5495677ff8ec63143a7ca58dee780c5290df"
+    },
+    {
+     "name": "aquasecurity:trivy:ImageID",
+     "value": "sha256:6b645a37f49b0546582468706b32e71a8b7fbb5ba4583d0f9e27a8004716b738"
+    },
+    {
+     "name": "aquasecurity:trivy:Reference",
+     "value": "redis:7.4"
+    },
+    {
+     "name": "aquasecurity:trivy:RepoDigest",
+     "value": "redis@sha256:6b645a37f49b0546582468706b32e71a8b7fbb5ba4583d0f9e27a8004716b738"
+    },
+    {
+     "name": "aquasecurity:trivy:RepoTag",
+     "value": "redis:7.4"
+    },
+    {
+     "name": "aquasecurity:trivy:SchemaVersion",
+     "value": "2"
+    },
+    {
+     "name": "aquasecurity:trivy:Size",
+     "value": "116101120"
+    }
+   ]
+  }
+ },
+ "components": [
+  {
+   "bom-ref": "8a539ede-333e-4e28-a182-6cdaaef1aac9",
+   "type": "operating-system",
+   "name": "debian",
+   "version": "12.15",
+   "properties": [
+    {
+     "name": "aquasecurity:trivy:Class",
+     "value": "os-pkgs"
+    },
+    {
+     "name": "aquasecurity:trivy:Type",
+     "value": "debian"
+    }
+   ]
+  },
+  {
+   "bom-ref": "pkg:deb/debian/adduser@3.134?arch=all&distro=debian-12.15",
+   "type": "library",
+   "supplier": {
+    "name": "Debian Adduser Developers <adduser@packages.debian.org>"
+   },
+   "name": "adduser",
+   "version": "3.134",
+   "licenses": [
+    {
+     "license": {
+      "id": "GPL-2.0-or-later"
+     }
+    },
+    {
+     "license": {
+      "id": "GPL-2.0-only"
+     }
+    }
+   ],
+   "purl": "pkg:deb/debian/adduser@3.134?arch=all&distro=debian-12.15",
+   "properties": [
+    {
+     "name": "aquasecurity:trivy:LayerDiffID",
+     "value": "sha256:606229031e76a82c486df00d2565c45a89bb848a4df0fb315d9c4c47b3682530"
+    },
+    {
+     "name": "aquasecurity:trivy:LayerDigest",
+     "value": "sha256:b1dd3d113aab1041fd80cc61d9db7ffbc058f756bf46fc149a0d9aa8b85935f4"
+    },
+    {
+     "name": "aquasecurity:trivy:PkgID",
+     "value": "adduser@3.134"
+    },
+    {
+     "name": "aquasecurity:trivy:PkgType",
+     "value": "debian"
+    },
+    {
+     "name": "aquasecurity:trivy:RepositoryClass",
+     "value": "official"
+    },
+    {
+     "name": "aquasecurity:trivy:SrcName",
+     "value": "adduser"
+    },
+    {
+     "name": "aquasecurity:trivy:SrcVersion",
+     "value": "3.134"
+    }
+   ]
+  },
+  {
+   "bom-ref": "pkg:deb/debian/bash@5.2.15-2%2Bb13?arch=amd64&distro=debian-12.15",
+   "type": "library",
+   "supplier": {
+    "name": "Matthias Klose <doko@debian.org>"
+   },
+   "name": "bash",
+   "version": "5.2.15-2+b13",
+   "licenses": [
+    {
+     "license": {
+      "id": "GPL-3.0-or-later"
+     }
+    },
+    {
+     "license": {
+      "id": "GPL-3.0-only"
+     }
+    },
+    {
+     "license": {
+      "name": "GPL-3.0-or-later WITH Bison-exception"
+     }
+    },
+    {
+     "license": {
+      "id": "GPL-2.0-or-later"
+     }
+    },
+    {
+     "license": {
+      "id": "GPL-2.0-only"
+     }
+    },
+    {
+     "license": {
+      "id": "GFDL-1.3-no-invariants-only"
+     }
+    },
+    {
+     "license": {
+      "id": "GFDL-1.3-only"
+     }
+    },
+    {
+     "license": {
+      "id": "Latex2e"
+     }
+    },
+    {
+     "license": {
+      "id": "BSD-4-Clause-UC"
+     }
+    },
+    {
+     "license": {
+      "id": "MIT"
+     }
+    },
+    {
+     "license": {
+      "name": "permissive"
+     }
+    }
+   ],
+   "purl": "pkg:deb/debian/bash@5.2.15-2%2Bb13?arch=amd64&distro=debian-12.15",
+   "properties": [
+    {
+     "name": "aquasecurity:trivy:LayerDiffID",
+     "value": "sha256:606229031e76a82c486df00d2565c45a89bb848a4df0fb315d9c4c47b3682530"
+    },
+    {
+     "name": "aquasecurity:trivy:LayerDigest",
+     "value": "sha256:b1dd3d113aab1041fd80cc61d9db7ffbc058f756bf46fc149a0d9aa8b85935f4"
+    },
+    {
+     "name": "aquasecurity:trivy:PkgID",
+     "value": "bash@5.2.15-2+b13"
+    },
+    {
+     "name": "aquasecurity:trivy:PkgType",
+     "value": "debian"
+    },
+    {
+     "name": "aquasecurity:trivy:RepositoryClass",
+     "value": "official"
+    },
+    {
+     "name": "aquasecurity:trivy:SrcName",
+     "value": "bash"
+    },
+    {
+     "name": "aquasecurity:trivy:SrcRelease",
+     "value": "2"
+    },
+    {
+     "name": "aquasecurity:trivy:SrcVersion",
+     "value": "5.2.15"
+    }
+   ]
+  },
+  {
+   "bom-ref": "pkg:deb/debian/libc6@2.36-9%2Bdeb12u14?arch=amd64&distro=debian-12.15",
+   "type": "library",
+   "supplier": {
+    "name": "GNU Libc Maintainers <debian-glibc@lists.debian.org>"
+   },
+   "name": "libc6",
+   "version": "2.36-9+deb12u14",
+   "licenses": [
+    {
+     "license": {
+      "id": "LGPL-2.1-only"
+     }
+    },
+    {
+     "license": {
+      "id": "GPL-2.0-only"
+     }
+    }
+   ],
+   "purl": "pkg:deb/debian/libc6@2.36-9%2Bdeb12u14?arch=amd64&distro=debian-12.15",
+   "properties": [
+    {
+     "name": "aquasecurity:trivy:LayerDiffID",
+     "value": "sha256:606229031e76a82c486df00d2565c45a89bb848a4df0fb315d9c4c47b3682530"
+    },
+    {
+     "name": "aquasecurity:trivy:LayerDigest",
+     "value": "sha256:b1dd3d113aab1041fd80cc61d9db7ffbc058f756bf46fc149a0d9aa8b85935f4"
+    },
+    {
+     "name": "aquasecurity:trivy:PkgID",
+     "value": "libc6@2.36-9+deb12u14"
+    },
+    {
+     "name": "aquasecurity:trivy:PkgType",
+     "value": "debian"
+    },
+    {
+     "name": "aquasecurity:trivy:RepositoryClass",
+     "value": "official"
+    },
+    {
+     "name": "aquasecurity:trivy:SrcName",
+     "value": "glibc"
+    },
+    {
+     "name": "aquasecurity:trivy:SrcRelease",
+     "value": "9+deb12u14"
+    },
+    {
+     "name": "aquasecurity:trivy:SrcVersion",
+     "value": "2.36"
+    }
+   ]
+  },
+  {
+   "bom-ref": "pkg:deb/debian/zlib1g@1.2.13.dfsg-1?arch=amd64&distro=debian-12.15&epoch=1",
+   "type": "library",
+   "supplier": {
+    "name": "Mark Brown <broonie@debian.org>"
+   },
+   "name": "zlib1g",
+   "version": "1:1.2.13.dfsg-1",
+   "licenses": [
+    {
+     "license": {
+      "id": "Zlib"
+     }
+    }
+   ],
+   "purl": "pkg:deb/debian/zlib1g@1.2.13.dfsg-1?arch=amd64&distro=debian-12.15&epoch=1",
+   "properties": [
+    {
+     "name": "aquasecurity:trivy:LayerDiffID",
+     "value": "sha256:606229031e76a82c486df00d2565c45a89bb848a4df0fb315d9c4c47b3682530"
+    },
+    {
+     "name": "aquasecurity:trivy:LayerDigest",
+     "value": "sha256:b1dd3d113aab1041fd80cc61d9db7ffbc058f756bf46fc149a0d9aa8b85935f4"
+    },
+    {
+     "name": "aquasecurity:trivy:PkgID",
+     "value": "zlib1g@1:1.2.13.dfsg-1"
+    },
+    {
+     "name": "aquasecurity:trivy:PkgType",
+     "value": "debian"
+    },
+    {
+     "name": "aquasecurity:trivy:RepositoryClass",
+     "value": "official"
+    },
+    {
+     "name": "aquasecurity:trivy:SrcEpoch",
+     "value": "1"
+    },
+    {
+     "name": "aquasecurity:trivy:SrcName",
+     "value": "zlib"
+    },
+    {
+     "name": "aquasecurity:trivy:SrcRelease",
+     "value": "1"
+    },
+    {
+     "name": "aquasecurity:trivy:SrcVersion",
+     "value": "1.2.13.dfsg"
+    }
+   ]
+  },
+  {
+   "type": "library",
+   "name": "nextcloud",
+   "version": "30.0.4",
+   "purl": "pkg:composer/nextcloud/server@30.0.4",
+   "licenses": [
+    {
+     "license": {
+      "id": "AGPL-3.0-or-later"
+     }
+    }
+   ],
+   "properties": [
+    {
+     "name": "aquasecurity:trivy:PkgType",
+     "value": "composer"
+    }
+   ]
+  },
+  {
+   "type": "library",
+   "name": "mystery",
+   "version": "1.0",
+   "purl": "pkg:npm/mystery@1.0",
+   "properties": []
+  }
+ ],
+ "vulnerabilities": []
+}

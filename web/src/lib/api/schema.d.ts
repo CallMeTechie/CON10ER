@@ -7801,6 +7801,382 @@ export interface paths {
 		patch?: never;
 		trace?: never;
 	};
+	'/scan-modules': {
+		parameters: {
+			query?: never;
+			header?: never;
+			path?: never;
+			cookie?: never;
+		};
+		/**
+		 * Scanner modules for the active tenant (licence, offer of the operator, booking, usage this month)
+		 * @description Every module in display order: the base image scan (always included), the paid modules
+		 *     `secrets`, `config`, `host`, `sbom` and the announced ones (`soon`). `usable` says whether a
+		 *     scan of the module may start now; otherwise `reason` tells why (`licence`, `no_access`,
+		 *     `not_booked`, `quota_empty`, `cap_reached`). The operator's own tenant uses every module of
+		 *     the licence for free.
+		 */
+		get: operations['getScanModules'];
+		put?: never;
+		post?: never;
+		delete?: never;
+		options?: never;
+		head?: never;
+		patch?: never;
+		trace?: never;
+	};
+	'/scan-modules/overview': {
+		parameters: {
+			query?: never;
+			header?: never;
+			path?: never;
+			cookie?: never;
+		};
+		/**
+		 * Findings of all scanners at a glance (needs `scan:read`)
+		 * @description Counts per module from the newest results of the hosts the caller may read, the number of
+		 *     open findings from medium on and the most urgent findings across all scanners ("Zuerst
+		 *     angehen"). Exceptions and false alarms are left out.
+		 */
+		get: operations['getScanModuleOverview'];
+		put?: never;
+		post?: never;
+		delete?: never;
+		options?: never;
+		head?: never;
+		patch?: never;
+		trace?: never;
+	};
+	'/scan-modules/config/rules': {
+		parameters: {
+			query?: never;
+			header?: never;
+			path?: never;
+			cookie?: never;
+		};
+		/** Rules of the configuration check with their default action in deploy policies */
+		get: operations['listConfigRules'];
+		put?: never;
+		post?: never;
+		delete?: never;
+		options?: never;
+		head?: never;
+		patch?: never;
+		trace?: never;
+	};
+	'/scan-modules/{module}/quote': {
+		parameters: {
+			query?: never;
+			header?: never;
+			path: {
+				module: components['parameters']['ScanModuleKey'];
+			};
+			cookie?: never;
+		};
+		/** What a scan of the module would cost the active tenant now (shown before every paid scan) */
+		get: operations['quoteScanModule'];
+		put?: never;
+		post?: never;
+		delete?: never;
+		options?: never;
+		head?: never;
+		patch?: never;
+		trace?: never;
+	};
+	'/scan-modules/{module}/scans': {
+		parameters: {
+			query?: never;
+			header?: never;
+			path: {
+				module: components['parameters']['ScanModuleKey'];
+			};
+			cookie?: never;
+		};
+		get?: never;
+		put?: never;
+		/**
+		 * Start a scan of a module (needs `scan:run` on the host), counted against the quota and the booking
+		 * @description Starts a `module_scan` job. Targets: `secrets` a stack (compose and .env files plus its
+		 *     images) or an image, `config` a stack, `sbom` a stack (its images) or an image, `host` the
+		 *     host itself. Refused with 402 `module_locked` (`reason` in the message) when the licence,
+		 *     the offer or the booking do not allow it, with 409 `quota_empty` or `cap_reached`, and with
+		 *     409 `price_changed` when `acceptPriceCents` is given and differs from the current price.
+		 */
+		post: operations['startModuleScan'];
+		delete?: never;
+		options?: never;
+		head?: never;
+		patch?: never;
+		trace?: never;
+	};
+	'/scan-modules/{module}/findings': {
+		parameters: {
+			query?: never;
+			header?: never;
+			path: {
+				module: components['parameters']['ScanModuleKey'];
+			};
+			cookie?: never;
+		};
+		/**
+		 * Findings of the newest run per target of a module (needs `scan:read`)
+		 * @description `status` open (default) leaves out findings covered by an active exception or marked as
+		 *     false alarm, `excepted` shows only those, `all` both. For `host` every check is returned
+		 *     (`result` pass, warn, fail, info, na); `result` filters them.
+		 */
+		get: operations['listModuleFindings'];
+		put?: never;
+		post?: never;
+		delete?: never;
+		options?: never;
+		head?: never;
+		patch?: never;
+		trace?: never;
+	};
+	'/scan-modules/runs': {
+		parameters: {
+			query?: never;
+			header?: never;
+			path?: never;
+			cookie?: never;
+		};
+		/** Runs of the scanner modules, newest first (needs `scan:read`) */
+		get: operations['listModuleRuns'];
+		put?: never;
+		post?: never;
+		delete?: never;
+		options?: never;
+		head?: never;
+		patch?: never;
+		trace?: never;
+	};
+	'/scan-modules/runs/{runId}': {
+		parameters: {
+			query?: never;
+			header?: never;
+			path: {
+				runId: components['parameters']['ModuleRunId'];
+			};
+			cookie?: never;
+		};
+		/** A run of a scanner module with its findings (needs `scan:read`) */
+		get: operations['getModuleRun'];
+		put?: never;
+		post?: never;
+		/** Delete a finished run (needs `scan:run`), audited */
+		delete: operations['deleteModuleRun'];
+		options?: never;
+		head?: never;
+		patch?: never;
+		trace?: never;
+	};
+	'/scan-modules/runs/{runId}/export': {
+		parameters: {
+			query?: never;
+			header?: never;
+			path: {
+				runId: components['parameters']['ModuleRunId'];
+			};
+			cookie?: never;
+		};
+		/**
+		 * Export a run (needs `scan:read`), audited
+		 * @description Formats: `md`, `json` (schema con10er.module-export/v1), `csv`, `sarif` (SARIF 2.1.0) for
+		 *     every module; `spdx` (SPDX 2.3 JSON) and `cyclonedx` (CycloneDX 1.6 JSON) for SBOM runs.
+		 *     Secret values are never part of an export: only start, end and length. Audited as
+		 *     `scan.module.export`.
+		 */
+		get: operations['exportModuleRun'];
+		put?: never;
+		post?: never;
+		delete?: never;
+		options?: never;
+		head?: never;
+		patch?: never;
+		trace?: never;
+	};
+	'/scan-modules/sbom/packages': {
+		parameters: {
+			query?: never;
+			header?: never;
+			path?: never;
+			cookie?: never;
+		};
+		/** Packages and licences of the newest SBOM runs of a stack or host (needs `scan:read`) */
+		get: operations['listSbomPackages'];
+		put?: never;
+		post?: never;
+		delete?: never;
+		options?: never;
+		head?: never;
+		patch?: never;
+		trace?: never;
+	};
+	'/scan-modules/secrets/findings/vault': {
+		parameters: {
+			query?: never;
+			header?: never;
+			path?: never;
+			cookie?: never;
+		};
+		get?: never;
+		put?: never;
+		/**
+		 * Move a secret found in a stack file into a stack secret (needs `stack:write` and `vault:manage`), audited
+		 * @description Reads the value from the stack's draft (it never leaves the server), stores it as a secret
+		 *     of the stack and replaces it in compose.yaml or .env by `${NAME}`. The draft is saved, not
+		 *     deployed. 409 when the draft changed since the scan.
+		 */
+		post: operations['moveSecretToVault'];
+		delete?: never;
+		options?: never;
+		head?: never;
+		patch?: never;
+		trace?: never;
+	};
+	'/scan-modules/{module}/booking': {
+		parameters: {
+			query?: never;
+			header?: never;
+			path: {
+				module: components['parameters']['ScanModuleKey'];
+			};
+			cookie?: never;
+		};
+		get?: never;
+		put?: never;
+		/**
+		 * Book a module for the active tenant at the operator's price (needs `scan:book`), audited
+		 * @description Takes effect at once. `confirm` must be true. Re-booking a cancelled module removes the cancellation.
+		 */
+		post: operations['bookScanModule'];
+		/** Cancel a booked module at the end of the month (needs `scan:book`), audited */
+		delete: operations['cancelScanModule'];
+		options?: never;
+		head?: never;
+		patch?: never;
+		trace?: never;
+	};
+	'/scan-modules/{module}/booking/cap': {
+		parameters: {
+			query?: never;
+			header?: never;
+			path: {
+				module: components['parameters']['ScanModuleKey'];
+			};
+			cookie?: never;
+		};
+		get?: never;
+		/** Monthly cap of a per-scan module for the active tenant (needs `scan:book`), audited */
+		put: operations['setScanModuleCap'];
+		post?: never;
+		delete?: never;
+		options?: never;
+		head?: never;
+		patch?: never;
+		trace?: never;
+	};
+	'/scan-modules/admin': {
+		parameters: {
+			query?: never;
+			header?: never;
+			path?: never;
+			cookie?: never;
+		};
+		/** Licence of the modules and the offers per tenant (platform, needs `tenant:manage`) */
+		get: operations['getScanModuleAdmin'];
+		put?: never;
+		post?: never;
+		delete?: never;
+		options?: never;
+		head?: never;
+		patch?: never;
+		trace?: never;
+	};
+	'/scan-modules/admin/settings': {
+		parameters: {
+			query?: never;
+			header?: never;
+			path?: never;
+			cookie?: never;
+		};
+		get?: never;
+		/** Template for new tenants and the behaviour when a quota is empty (platform, needs `tenant:manage`), audited */
+		put: operations['setScanModuleSettings'];
+		post?: never;
+		delete?: never;
+		options?: never;
+		head?: never;
+		patch?: never;
+		trace?: never;
+	};
+	'/scan-modules/admin/offers/{tenantId}/{module}': {
+		parameters: {
+			query?: never;
+			header?: never;
+			path: {
+				tenantId: components['parameters']['TenantId'];
+				module: components['parameters']['ScanModuleKey'];
+			};
+			cookie?: never;
+		};
+		get?: never;
+		/**
+		 * Offer a module to a tenant (platform, needs `tenant:manage`), audited
+		 * @description Only modules of the licence can be offered. Mode `none` hides the module from the tenant
+		 *     and ends a booking; switching from `none` to an offer does not book it. The operator's own
+		 *     tenant always uses the modules for free (409 `own_tenant`).
+		 */
+		put: operations['setScanModuleOffer'];
+		post?: never;
+		delete?: never;
+		options?: never;
+		head?: never;
+		patch?: never;
+		trace?: never;
+	};
+	'/scan-modules/admin/billing': {
+		parameters: {
+			query?: never;
+			header?: never;
+			path?: never;
+			cookie?: never;
+		};
+		/**
+		 * Billing of a month per tenant and module (platform, needs `tenant:manage`)
+		 * @description Bookings, flat rates and per-scan usage per tenant for the operator's own invoicing
+		 *     (CON10ER collects no money). Scans after the quota of the licence was used up count as
+		 *     overdraft.
+		 */
+		get: operations['getScanModuleBilling'];
+		put?: never;
+		post?: never;
+		delete?: never;
+		options?: never;
+		head?: never;
+		patch?: never;
+		trace?: never;
+	};
+	'/scan-modules/admin/billing/export': {
+		parameters: {
+			query?: never;
+			header?: never;
+			path?: never;
+			cookie?: never;
+		};
+		/**
+		 * Billing of a month as CSV or JSON file (platform, needs `tenant:manage`), audited
+		 * @description Audited as `scan.module.billing.export`.
+		 */
+		get: operations['exportScanModuleBilling'];
+		put?: never;
+		post?: never;
+		delete?: never;
+		options?: never;
+		head?: never;
+		patch?: never;
+		trace?: never;
+	};
 }
 export type webhooks = Record<string, never>;
 export interface components {
@@ -10721,6 +11097,13 @@ export interface components {
 			rescanHours: number;
 			/** @description Only holders of `scan:override` may deploy despite a block (always with a reason) */
 			adminOverride: boolean;
+			/** @description Actions for rules of the configuration check (rules without an entry use their default action) */
+			configActions?: {
+				[key: string]: components['schemas']['ScanPolicyAction'];
+			};
+			secretsAction?: components['schemas']['ScanPolicyAction'];
+			/** @description Block deploys that could not be checked because a quota of the licence was used up */
+			requireCheck?: boolean;
 			/** @description Stacks this policy currently applies to (that the caller may see) */
 			affectedStacks: number;
 			/** @description Distinct images of these stacks */
@@ -10747,6 +11130,11 @@ export interface components {
 			rescanHours: number;
 			/** @default true */
 			adminOverride: boolean;
+			configActions?: {
+				[key: string]: components['schemas']['ScanPolicyAction'];
+			};
+			secretsAction?: components['schemas']['ScanPolicyAction'];
+			requireCheck?: boolean;
 		};
 		ScanException: {
 			id: string;
@@ -10761,6 +11149,13 @@ export interface components {
 			expiresAt: string;
 			/** @description Expired exceptions are no longer applied */
 			expired: boolean;
+			/**
+			 * @description images (CVE in an image), config (rule in a stack; image = stack name, package = service), secrets (vulnId = fingerprint), host (check ID; image = host name)
+			 * @enum {string}
+			 */
+			module?: 'images' | 'config' | 'secrets' | 'host';
+			/** @description A secret marked as false alarm */
+			falsePositive?: boolean;
 			createdBy: string;
 			/** Format: date-time */
 			createdAt: string;
@@ -10776,6 +11171,12 @@ export interface components {
 			reason: string;
 			/** Format: date-time */
 			expiresAt: string;
+			/**
+			 * @default images
+			 * @enum {string}
+			 */
+			module: 'images' | 'config' | 'secrets' | 'host';
+			falsePositive?: boolean;
 		};
 		ScanCheckRequest: {
 			/** @description Check this revision instead of the draft */
@@ -13182,7 +13583,15 @@ export interface components {
 				| 'app_catalog_git'
 				| 'wildcard_certs'
 				| 'custom_branding'
-				| 'priority_support';
+				| 'priority_support'
+				| 'scan_secrets'
+				| 'scan_secrets_quota'
+				| 'scan_config'
+				| 'scan_config_quota'
+				| 'scan_host_cis'
+				| 'scan_host_cis_quota'
+				| 'scan_sbom'
+				| 'scan_sbom_quota';
 			numeric: boolean;
 			/** @description Effective value (numbers, -1 unlimited; booleans 0 or 1) */
 			value: number;
@@ -16002,6 +16411,429 @@ export interface components {
 			/** Format: date-time */
 			finishedAt?: string;
 		};
+		/** @enum {string} */
+		ScanModuleKey: 'images' | 'secrets' | 'config' | 'host' | 'sbom' | 'kubernetes' | 'external';
+		/** @enum {string} */
+		ModuleSeverity: 'critical' | 'high' | 'medium' | 'low' | 'info';
+		/**
+		 * @description included (base module), free, flat (price per month), per_scan (price per scan), none (no access)
+		 * @enum {string}
+		 */
+		ScanModuleMode: 'included' | 'free' | 'flat' | 'per_scan' | 'none';
+		ModuleCounts: {
+			critical: number;
+			high: number;
+			medium: number;
+			low: number;
+			info: number;
+		};
+		/** @description The module in the licence of this installation (quota of all tenants together) */
+		ScanModuleLicence: {
+			module: components['schemas']['ScanModuleKey'];
+			licensed: boolean;
+			/**
+			 * @description flat (unlimited), packs (scan packs, quota), none (not in the licence)
+			 * @enum {string}
+			 */
+			kind: 'flat' | 'packs' | 'none';
+			/** @description Scans of the packs (-1 unlimited) */
+			quota: number;
+			/** @description Scans counted in the period of the packs (12 months) */
+			used: number;
+			/** @description Scans left (-1 unlimited) */
+			remaining: number;
+			/** @description Deploy checks after the quota was used up */
+			overdraftUsed: number;
+			/** @description 80 or 100 when that much of the quota is used, else 0 */
+			level: number;
+			/** Format: date-time */
+			since?: string;
+		};
+		ScanModuleAccess: {
+			mode: components['schemas']['ScanModuleMode'];
+			/** @description Price in euro cents (per month or per scan), net */
+			priceCents: number;
+			/** @description Booked now (a cancelled booking runs until cancelAt) */
+			booked: boolean;
+			/** Format: date-time */
+			bookedAt?: string;
+			bookedBy?: string;
+			/** Format: date-time */
+			cancelAt?: string;
+			/** @description Monthly cap of a per-scan module (0 none) */
+			monthlyCapCents: number;
+			/** @description The operator's own tenant */
+			alwaysFree?: boolean;
+		};
+		ScanModuleMonth: {
+			scans: number;
+			billableScans: number;
+			assistantScans?: number;
+			amountCents: number;
+		};
+		ScanModuleInfo: {
+			key: components['schemas']['ScanModuleKey'];
+			name: string;
+			/** @description Announced, not available yet */
+			soon: boolean;
+			/** @description Base module, always included */
+			included: boolean;
+			licensed: boolean;
+			licence: components['schemas']['ScanModuleLicence'];
+			access: components['schemas']['ScanModuleAccess'];
+			/** @description A scan may start now */
+			usable: boolean;
+			/** @enum {string} */
+			reason?: 'licence' | 'no_access' | 'not_booked' | 'quota_empty' | 'cap_reached';
+			message?: string;
+			month: components['schemas']['ScanModuleMonth'];
+			/** Format: date-time */
+			lastRunAt?: string;
+		};
+		ScanModuleStatus: {
+			modules: components['schemas']['ScanModuleInfo'][];
+			tenantId: string;
+			tenantName: string;
+			/** @description The operator's own tenant (modules of the licence are free) */
+			ownTenant: boolean;
+			/** @description Who bills the tenant (provider or operator) */
+			billedBy?: string;
+			/** @description The caller may book and cancel (`scan:book`) */
+			canBook: boolean;
+			/** @description The caller is a platform administrator (shop links) */
+			operator: boolean;
+			/** @description Module page of the CON10ER shop for the licence */
+			shopUrl: string;
+			month: {
+				/** Format: date-time */
+				start: string;
+				amountCents: number;
+				booked: number;
+				offered: number;
+				assistantScans: number;
+				assistantAmountCents: number;
+			};
+		};
+		ScanModuleQuote: {
+			module: components['schemas']['ScanModuleKey'];
+			allowed: boolean;
+			reason?: string;
+			message?: string;
+			billable: boolean;
+			priceCents: number;
+			mode: components['schemas']['ScanModuleMode'];
+			/** @description Free re-check right after a fix by the assistant */
+			free: boolean;
+			/** @description Scans left in the licence (-1 unlimited) */
+			remaining: number;
+			monthScans: number;
+			monthAmountCents: number;
+		};
+		ModuleScanRequest: {
+			environmentId: string;
+			stackId?: string;
+			image?: string;
+			/** @description The price the caller was shown; refused with 409 when it changed */
+			acceptPriceCents?: number;
+		};
+		HostScore: {
+			pass: number;
+			warn: number;
+			fail: number;
+			info: number;
+			na: number;
+			total: number;
+			percent: number;
+			daemonFail: number;
+		};
+		ModuleRun: {
+			id: string;
+			module: components['schemas']['ScanModuleKey'];
+			environmentId: string;
+			environmentName?: string;
+			/** @enum {string} */
+			targetKind: 'stack' | 'image' | 'host';
+			targetId: string;
+			targetName: string;
+			/** @enum {string} */
+			status: 'running' | 'succeeded' | 'failed' | 'unchecked';
+			/** @enum {string} */
+			source: 'manual' | 'deploy' | 'schedule' | 'assistant';
+			jobId?: string;
+			tool?: string;
+			toolVersion?: string;
+			/** Format: date-time */
+			startedAt: string;
+			/** Format: date-time */
+			finishedAt?: string;
+			counts: components['schemas']['ModuleCounts'];
+			total: number;
+			score?: components['schemas']['HostScore'];
+			/** @description Packages of an SBOM run */
+			packages?: number;
+			error?: string;
+			createdBy?: string;
+		};
+		ModuleFindingDetail: {
+			why?: string;
+			fix?: string;
+			variable?: string;
+			/** @description Start, dots and end of a secret value (never the value) */
+			masked?: string;
+			length?: number;
+			kind?: string;
+			layer?: string;
+			before?: string[];
+			after?: string[];
+			value?: string;
+			automated?: boolean;
+		};
+		ModuleFinding: {
+			runId: string;
+			seq: number;
+			module: components['schemas']['ScanModuleKey'];
+			ruleId: string;
+			severity: components['schemas']['ModuleSeverity'];
+			/** @enum {string} */
+			result?: 'pass' | 'warn' | 'fail' | 'info' | 'na';
+			title: string;
+			section?: string;
+			service?: string;
+			location?: string;
+			line?: number;
+			fingerprint: string;
+			detail: components['schemas']['ModuleFindingDetail'];
+			environmentId: string;
+			targetKind: string;
+			targetId: string;
+			targetName: string;
+			/** @description Action of the deploy policy (config and secrets of stacks) */
+			action?: components['schemas']['ScanPolicyAction'];
+			/** @description Covered by an active exception or a false alarm */
+			excepted: boolean;
+			falsePositive?: boolean;
+			exceptionId?: string;
+		};
+		ModuleFindingPage: {
+			items: components['schemas']['ModuleFinding'][];
+			total: number;
+			runs: components['schemas']['ModuleRun'][];
+			counts: components['schemas']['ModuleCounts'];
+			excepted: number;
+			blocking?: number;
+			/** Format: date-time */
+			lastScanAt?: string;
+			score?: components['schemas']['HostScore'];
+		};
+		ModuleRunPage: {
+			items: components['schemas']['ModuleRun'][];
+			total: number;
+		};
+		ModuleRunDetail: {
+			run: components['schemas']['ModuleRun'];
+			findings: components['schemas']['ModuleFinding'][];
+			findingsTotal: number;
+		};
+		SbomPackage: {
+			name: string;
+			version: string;
+			type: string;
+			purl?: string;
+			licenses: string[];
+			/** @enum {string} */
+			licenseClass: 'ok' | 'review' | 'none';
+			family: string;
+			image: string;
+		};
+		SbomPackagePage: {
+			items: components['schemas']['SbomPackage'][];
+			total: number;
+			packageCount: number;
+			families: {
+				family: string;
+				count: number;
+			}[];
+			/** @description Licences that need a look, with a hint (no legal advice) */
+			reviews: {
+				license: string;
+				hint: string;
+				packages: {
+					name: string;
+					version: string;
+					image: string;
+				}[];
+			}[];
+			images: string[];
+			runs: components['schemas']['ModuleRun'][];
+			/** Format: date-time */
+			generatedAt?: string;
+		};
+		ConfigRule: {
+			id: string;
+			title: string;
+			severity: components['schemas']['ModuleSeverity'];
+			defaultAction: components['schemas']['ScanPolicyAction'];
+			why: string;
+		};
+		ScanModuleCard: {
+			key: components['schemas']['ScanModuleKey'];
+			locked: boolean;
+			reason?: string;
+			mode?: components['schemas']['ScanModuleMode'];
+			priceCents?: number;
+			/** @description Open findings (images, secrets, config), hints (SBOM), failed checks (host) */
+			total: number;
+			counts: components['schemas']['ModuleCounts'];
+			blocking: number;
+			warning: number;
+			fixable?: number;
+			/** @description Images, stacks or hosts with a result */
+			targets: number;
+			packages?: number;
+			falseAlarms?: number;
+			reviewLicenses?: string[];
+			/** @description Host check, worst host */
+			percent?: number;
+			hostName?: string;
+			/** Format: date-time */
+			lastScanAt?: string;
+		};
+		UrgentFinding: {
+			module: components['schemas']['ScanModuleKey'];
+			severity: components['schemas']['ModuleSeverity'];
+			title: string;
+			target: string;
+			targetKind?: string;
+			detail: string;
+			blocking: boolean;
+			/** @enum {string} */
+			action: 'view' | 'update' | 'vault' | 'assistant';
+			environmentId: string;
+			stackId?: string;
+			runId?: string;
+			seq?: number;
+			/** @description Image scan of a CVE */
+			scanId?: string;
+		};
+		ScanModuleOverview: {
+			/** @description Open findings from medium on across all scanners */
+			open: number;
+			counts: components['schemas']['ModuleCounts'];
+			/** @description Findings that block deploys */
+			blocking: number;
+			modules: components['schemas']['ScanModuleCard'][];
+			urgent: components['schemas']['UrgentFinding'][];
+		};
+		ScanModuleBookingRequest: {
+			/** @description The tenant admin confirmed the price */
+			confirm: boolean;
+			monthlyCapCents?: number;
+		};
+		ScanModuleCapRequest: {
+			/** @description 0 removes the cap */
+			monthlyCapCents: number;
+		};
+		ScanModuleOfferInput: {
+			/** @enum {string} */
+			mode: 'free' | 'flat' | 'per_scan' | 'none';
+			priceCents?: number;
+		};
+		ScanModuleOffer: {
+			module: components['schemas']['ScanModuleKey'];
+			/**
+			 * @description always (own tenant), free, flat, per_scan, none
+			 * @enum {string}
+			 */
+			mode: 'always' | 'free' | 'flat' | 'per_scan' | 'none';
+			priceCents: number;
+			booked: boolean;
+			/** Format: date-time */
+			bookedAt?: string;
+			/** Format: date-time */
+			cancelAt?: string;
+			monthScans: number;
+			monthAmountCents: number;
+			monthlyCapCents: number;
+		};
+		ScanModuleTenantRow: {
+			tenantId: string;
+			name: string;
+			/** @enum {string} */
+			kind: 'own' | 'provider' | 'sub' | 'tenant';
+			parentName?: string;
+			offers: components['schemas']['ScanModuleOffer'][];
+			monthAmountCents: number;
+		};
+		ScanModuleTemplate: {
+			/** @description New tenants get these offers (not booked) */
+			enabled: boolean;
+			offers: {
+				module: components['schemas']['ScanModuleKey'];
+				/** @enum {string} */
+				mode: 'free' | 'flat' | 'per_scan' | 'none';
+				priceCents: number;
+			}[];
+		};
+		ScanModuleAdmin: {
+			licence: components['schemas']['ScanModuleLicence'][];
+			tenants: components['schemas']['ScanModuleTenantRow'][];
+			template: components['schemas']['ScanModuleTemplate'];
+			/**
+			 * @description overdraft (deploy checks go on up to +10 %), unchecked (deploys go on without a check)
+			 * @enum {string}
+			 */
+			emptyQuota: 'overdraft' | 'unchecked';
+			month: string;
+			shopUrl: string;
+			totalCents: number;
+		};
+		ScanModuleSettingsUpdate: {
+			template?: components['schemas']['ScanModuleTemplate'];
+			/** @enum {string} */
+			emptyQuota?: 'overdraft' | 'unchecked';
+		};
+		ScanModuleBillingRow: {
+			tenantId: string;
+			tenantName: string;
+			module: components['schemas']['ScanModuleKey'];
+			mode: string;
+			priceCents: number;
+			booked: boolean;
+			/** Format: date-time */
+			bookedAt?: string;
+			/** Format: date-time */
+			cancelAt?: string;
+			flatCents: number;
+			scans: number;
+			billableScans: number;
+			overdraftScans: number;
+			freeScans: number;
+			assistantScans?: number;
+			scanCents: number;
+			totalCents: number;
+		};
+		ScanModuleBilling: {
+			month: string;
+			/** Format: date-time */
+			generatedAt: string;
+			/** @example EUR */
+			currency: string;
+			rows: components['schemas']['ScanModuleBillingRow'][];
+			totalCents: number;
+			overdraftScans: number;
+		};
+		MoveSecretRequest: {
+			runId: string;
+			seq: number;
+			/** @description Name of the stack secret (default the variable) */
+			name?: string;
+		};
+		MoveSecretResult: {
+			stackId: string;
+			secretName: string;
+			file: string;
+			draftVersion: number;
+		};
 	};
 	responses: {
 		/** @description Error */
@@ -16015,6 +16847,8 @@ export interface components {
 		};
 	};
 	parameters: {
+		ScanModuleKey: components['schemas']['ScanModuleKey'];
+		ModuleRunId: string;
 		/** @description tenant (default, the active tenant) or server (platform administrators) */
 		FullBackupScope: 'tenant' | 'server';
 		FullBackupFileId: string;
@@ -28567,6 +29401,498 @@ export interface operations {
 				};
 				content: {
 					'application/json': components['schemas']['FullBackupImport'];
+				};
+			};
+		};
+	};
+	getScanModules: {
+		parameters: {
+			query?: never;
+			header?: never;
+			path?: never;
+			cookie?: never;
+		};
+		requestBody?: never;
+		responses: {
+			/** @description Modules */
+			200: {
+				headers: {
+					[name: string]: unknown;
+				};
+				content: {
+					'application/json': components['schemas']['ScanModuleStatus'];
+				};
+			};
+		};
+	};
+	getScanModuleOverview: {
+		parameters: {
+			query?: {
+				/** @description Only this host */
+				environmentId?: string;
+			};
+			header?: never;
+			path?: never;
+			cookie?: never;
+		};
+		requestBody?: never;
+		responses: {
+			/** @description Overview */
+			200: {
+				headers: {
+					[name: string]: unknown;
+				};
+				content: {
+					'application/json': components['schemas']['ScanModuleOverview'];
+				};
+			};
+		};
+	};
+	listConfigRules: {
+		parameters: {
+			query?: never;
+			header?: never;
+			path?: never;
+			cookie?: never;
+		};
+		requestBody?: never;
+		responses: {
+			/** @description Rules */
+			200: {
+				headers: {
+					[name: string]: unknown;
+				};
+				content: {
+					'application/json': components['schemas']['ConfigRule'][];
+				};
+			};
+		};
+	};
+	quoteScanModule: {
+		parameters: {
+			query?: {
+				environmentId?: string;
+				stackId?: string;
+			};
+			header?: never;
+			path: {
+				module: components['parameters']['ScanModuleKey'];
+			};
+			cookie?: never;
+		};
+		requestBody?: never;
+		responses: {
+			/** @description Quote */
+			200: {
+				headers: {
+					[name: string]: unknown;
+				};
+				content: {
+					'application/json': components['schemas']['ScanModuleQuote'];
+				};
+			};
+		};
+	};
+	startModuleScan: {
+		parameters: {
+			query?: never;
+			header?: never;
+			path: {
+				module: components['parameters']['ScanModuleKey'];
+			};
+			cookie?: never;
+		};
+		requestBody: {
+			content: {
+				'application/json': components['schemas']['ModuleScanRequest'];
+			};
+		};
+		responses: {
+			/** @description Scan job queued */
+			202: {
+				headers: {
+					[name: string]: unknown;
+				};
+				content: {
+					'application/json': components['schemas']['Job'];
+				};
+			};
+		};
+	};
+	listModuleFindings: {
+		parameters: {
+			query?: {
+				environmentId?: string;
+				stackId?: string;
+				/** @description Minimum severity */
+				severity?: components['schemas']['ModuleSeverity'];
+				status?: 'open' | 'excepted' | 'all';
+				result?: 'pass' | 'warn' | 'fail' | 'info' | 'na';
+				q?: string;
+				limit?: number;
+				offset?: number;
+			};
+			header?: never;
+			path: {
+				module: components['parameters']['ScanModuleKey'];
+			};
+			cookie?: never;
+		};
+		requestBody?: never;
+		responses: {
+			/** @description Findings */
+			200: {
+				headers: {
+					[name: string]: unknown;
+				};
+				content: {
+					'application/json': components['schemas']['ModuleFindingPage'];
+				};
+			};
+		};
+	};
+	listModuleRuns: {
+		parameters: {
+			query?: {
+				module?: components['schemas']['ScanModuleKey'];
+				environmentId?: string;
+				/** @description Stack ID, image reference or host ID */
+				targetId?: string;
+				limit?: number;
+				offset?: number;
+			};
+			header?: never;
+			path?: never;
+			cookie?: never;
+		};
+		requestBody?: never;
+		responses: {
+			/** @description Runs */
+			200: {
+				headers: {
+					[name: string]: unknown;
+				};
+				content: {
+					'application/json': components['schemas']['ModuleRunPage'];
+				};
+			};
+		};
+	};
+	getModuleRun: {
+		parameters: {
+			query?: {
+				severity?: components['schemas']['ModuleSeverity'];
+				q?: string;
+				limit?: number;
+				offset?: number;
+			};
+			header?: never;
+			path: {
+				runId: components['parameters']['ModuleRunId'];
+			};
+			cookie?: never;
+		};
+		requestBody?: never;
+		responses: {
+			/** @description Run */
+			200: {
+				headers: {
+					[name: string]: unknown;
+				};
+				content: {
+					'application/json': components['schemas']['ModuleRunDetail'];
+				};
+			};
+		};
+	};
+	deleteModuleRun: {
+		parameters: {
+			query?: never;
+			header?: never;
+			path: {
+				runId: components['parameters']['ModuleRunId'];
+			};
+			cookie?: never;
+		};
+		requestBody?: never;
+		responses: {
+			/** @description Deleted */
+			204: {
+				headers: {
+					[name: string]: unknown;
+				};
+				content?: never;
+			};
+		};
+	};
+	exportModuleRun: {
+		parameters: {
+			query?: {
+				format?: 'md' | 'json' | 'csv' | 'sarif' | 'spdx' | 'cyclonedx';
+				lang?: 'de' | 'en';
+			};
+			header?: never;
+			path: {
+				runId: components['parameters']['ModuleRunId'];
+			};
+			cookie?: never;
+		};
+		requestBody?: never;
+		responses: {
+			/** @description Export as attachment */
+			200: {
+				headers: {
+					'Content-Disposition'?: string;
+					[name: string]: unknown;
+				};
+				content: {
+					'application/octet-stream': string;
+				};
+			};
+		};
+	};
+	listSbomPackages: {
+		parameters: {
+			query?: {
+				environmentId?: string;
+				stackId?: string;
+				image?: string;
+				licenseClass?: 'ok' | 'review' | 'none';
+				q?: string;
+				limit?: number;
+				offset?: number;
+			};
+			header?: never;
+			path?: never;
+			cookie?: never;
+		};
+		requestBody?: never;
+		responses: {
+			/** @description Packages */
+			200: {
+				headers: {
+					[name: string]: unknown;
+				};
+				content: {
+					'application/json': components['schemas']['SbomPackagePage'];
+				};
+			};
+		};
+	};
+	moveSecretToVault: {
+		parameters: {
+			query?: never;
+			header?: never;
+			path?: never;
+			cookie?: never;
+		};
+		requestBody: {
+			content: {
+				'application/json': components['schemas']['MoveSecretRequest'];
+			};
+		};
+		responses: {
+			/** @description Moved */
+			200: {
+				headers: {
+					[name: string]: unknown;
+				};
+				content: {
+					'application/json': components['schemas']['MoveSecretResult'];
+				};
+			};
+		};
+	};
+	bookScanModule: {
+		parameters: {
+			query?: never;
+			header?: never;
+			path: {
+				module: components['parameters']['ScanModuleKey'];
+			};
+			cookie?: never;
+		};
+		requestBody: {
+			content: {
+				'application/json': components['schemas']['ScanModuleBookingRequest'];
+			};
+		};
+		responses: {
+			/** @description Module */
+			200: {
+				headers: {
+					[name: string]: unknown;
+				};
+				content: {
+					'application/json': components['schemas']['ScanModuleInfo'];
+				};
+			};
+		};
+	};
+	cancelScanModule: {
+		parameters: {
+			query?: never;
+			header?: never;
+			path: {
+				module: components['parameters']['ScanModuleKey'];
+			};
+			cookie?: never;
+		};
+		requestBody?: never;
+		responses: {
+			/** @description Module */
+			200: {
+				headers: {
+					[name: string]: unknown;
+				};
+				content: {
+					'application/json': components['schemas']['ScanModuleInfo'];
+				};
+			};
+		};
+	};
+	setScanModuleCap: {
+		parameters: {
+			query?: never;
+			header?: never;
+			path: {
+				module: components['parameters']['ScanModuleKey'];
+			};
+			cookie?: never;
+		};
+		requestBody: {
+			content: {
+				'application/json': components['schemas']['ScanModuleCapRequest'];
+			};
+		};
+		responses: {
+			/** @description Module */
+			200: {
+				headers: {
+					[name: string]: unknown;
+				};
+				content: {
+					'application/json': components['schemas']['ScanModuleInfo'];
+				};
+			};
+		};
+	};
+	getScanModuleAdmin: {
+		parameters: {
+			query?: {
+				/** @description Month of the totals (YYYY-MM, default the current month) */
+				month?: string;
+			};
+			header?: never;
+			path?: never;
+			cookie?: never;
+		};
+		requestBody?: never;
+		responses: {
+			/** @description Settings */
+			200: {
+				headers: {
+					[name: string]: unknown;
+				};
+				content: {
+					'application/json': components['schemas']['ScanModuleAdmin'];
+				};
+			};
+		};
+	};
+	setScanModuleSettings: {
+		parameters: {
+			query?: never;
+			header?: never;
+			path?: never;
+			cookie?: never;
+		};
+		requestBody: {
+			content: {
+				'application/json': components['schemas']['ScanModuleSettingsUpdate'];
+			};
+		};
+		responses: {
+			/** @description Settings */
+			200: {
+				headers: {
+					[name: string]: unknown;
+				};
+				content: {
+					'application/json': components['schemas']['ScanModuleAdmin'];
+				};
+			};
+		};
+	};
+	setScanModuleOffer: {
+		parameters: {
+			query?: never;
+			header?: never;
+			path: {
+				tenantId: components['parameters']['TenantId'];
+				module: components['parameters']['ScanModuleKey'];
+			};
+			cookie?: never;
+		};
+		requestBody: {
+			content: {
+				'application/json': components['schemas']['ScanModuleOfferInput'];
+			};
+		};
+		responses: {
+			/** @description Settings */
+			200: {
+				headers: {
+					[name: string]: unknown;
+				};
+				content: {
+					'application/json': components['schemas']['ScanModuleAdmin'];
+				};
+			};
+		};
+	};
+	getScanModuleBilling: {
+		parameters: {
+			query?: {
+				month?: string;
+			};
+			header?: never;
+			path?: never;
+			cookie?: never;
+		};
+		requestBody?: never;
+		responses: {
+			/** @description Billing */
+			200: {
+				headers: {
+					[name: string]: unknown;
+				};
+				content: {
+					'application/json': components['schemas']['ScanModuleBilling'];
+				};
+			};
+		};
+	};
+	exportScanModuleBilling: {
+		parameters: {
+			query?: {
+				month?: string;
+				format?: 'csv' | 'json';
+			};
+			header?: never;
+			path?: never;
+			cookie?: never;
+		};
+		requestBody?: never;
+		responses: {
+			/** @description Export as attachment */
+			200: {
+				headers: {
+					'Content-Disposition'?: string;
+					[name: string]: unknown;
+				};
+				content: {
+					'application/octet-stream': string;
 				};
 			};
 		};
