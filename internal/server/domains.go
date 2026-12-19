@@ -77,7 +77,12 @@ type domainContext struct {
 	keep     []string
 	routes   []store.ProxyRoute // routes of the stack (source stack, same project and host)
 	others   []store.ProxyRoute // all other routes of the host
-	certs    []store.ProxyCertificate
+	project  []store.ProxyRoute // routes that target the project, whatever their source
+	// adopted is the decision the existing routes form (no saved domain,
+	// adoptDomain asked for): it stands in for the saved choices.
+	adopted     []savedChoice
+	adoptDomain string
+	certs       []store.ProxyCertificate
 	// targets are the public addresses of GateControl (DNS target).
 	targets  domains.Targets
 	parseErr string
@@ -214,6 +219,7 @@ func (h *handlers) loadDomainContext(ctx context.Context, s store.Stack, env sto
 			dc.others = append(dc.others, r)
 		}
 	}
+	dc.project = projectRoutes(rows, s.Name)
 	if dc.certs, err = h.opts.Store.ListProxyCertificates(ctx); err != nil {
 		return nil, err
 	}
@@ -381,6 +387,8 @@ type plannedRoute struct {
 	choice   domains.Choice
 	route    store.ProxyRoute
 	existing bool
+	// old is the existing route reused (existing set).
+	old store.ProxyRoute
 }
 
 // planRoutes turns choices into routes, reusing the IDs of existing routes
@@ -412,7 +420,7 @@ func planRoutes(dc *domainContext, domain string, cs []domains.Choice) []planned
 		for _, old := range dc.routes {
 			if !used[old.ID] && old.TargetService == c.Service && old.Kind == kind {
 				pr.existing, pr.route.ID, pr.route.CreatedAt, pr.route.CreatedBy = true, old.ID, old.CreatedAt, old.CreatedBy
-				pr.route.Sync = old.Sync
+				pr.route.Sync, pr.old = old.Sync, old
 				used[old.ID] = true
 				break
 			}
@@ -555,6 +563,9 @@ func (h *handlers) buildProposal(ctx context.Context, dc *domainContext, in doma
 	saved := dc.savedCh
 	if dc.saved != nil && in.domain != dc.saved.Domain {
 		saved = nil
+	}
+	if dc.saved == nil && dc.adoptDomain != "" && in.domain == dc.adoptDomain {
+		saved = dc.adopted
 	}
 	cs, err := effectiveChoices(dc.proposal, saved, in.choices)
 	if err != nil {
@@ -857,10 +868,17 @@ func (h *handlers) GetStackDomains(ctx context.Context, req api.GetStackDomainsR
 	if dc.saved != nil {
 		in.domain = dc.saved.Domain
 	}
+	// Without a saved domain, routes that already target the project are
+	// the current state: the proposal is computed for their domain.
+	ad := h.prepareAdoption(ctx, dc, "")
+	if dc.adoptDomain != "" {
+		in.domain = dc.adoptDomain
+	}
 	out, _, err := h.buildProposal(ctx, dc, in)
 	if err != nil {
 		return nil, err
 	}
+	h.setAdoption(ctx, &out, dc, ad, in.refresh)
 	return api.GetStackDomains200JSONResponse(out), nil
 }
 
@@ -880,10 +898,12 @@ func (h *handlers) ProposeStackDomains(ctx context.Context, req api.ProposeStack
 	if err != nil {
 		return nil, err
 	}
+	ad := h.prepareAdoption(ctx, dc, in.domain)
 	out, cs, err := h.buildProposal(ctx, dc, in)
 	if err != nil {
 		return nil, err
 	}
+	h.setAdoption(ctx, &out, dc, ad, in.refresh)
 	if cs != nil {
 		if err := domains.Check(in.domain, cs); err != nil {
 			out.Error = ptr(err.Error())
@@ -910,30 +930,8 @@ func (h *handlers) applyDomainRoutes(ctx context.Context, dc *domainContext, in 
 	by := actorName(ctx)
 	rows := make([]store.ProxyRoute, 0, len(planned))
 	for _, p := range planned {
-		r := p.route
-		if !p.existing {
-			r.ID, r.CreatedAt, r.CreatedBy = uuid.NewString(), now, by
-		}
-		r.UpdatedAt = now
-		target := api.ProxyRouteTarget{Kind: api.ProxyRouteTargetKind(routes.TargetService), Project: ptr(r.TargetProject),
-			Service: ptr(r.TargetService), Port: ptr(r.TargetPort)}
-		input := api.ProxyRouteInput{EnvironmentId: dc.env.ID, Kind: api.ProxyRouteInputKind(r.Kind), Hostname: r.Hostname,
-			PathPrefix: nonEmpty(r.PathPrefix), EntryPort: ptrIf(r.EntryPort), Target: target, Tls: (*api.ProxyRouteInputTls)(ptr(r.TLSMode)),
-			Enabled: ptr(true), Source: ptr("stack"), RouteLogin: ptr(r.RouteLogin), StripPrefix: ptr(r.StripPrefix),
-			Note: ptr("Domain " + in.domain + " von Stack " + dc.stack.Name)}
-		if r.Kind == routes.KindHTTP {
-			input.IpAllow, input.BackendHttps = ptr(append([]string{}, p.choice.IPAllow...)), ptr(p.choice.BackendHTTPS)
-			if len(p.choice.Aliases) > 0 {
-				input.Aliases, input.RedirectAliases = ptr(append([]string{}, p.choice.Aliases...)), ptr(p.choice.RedirectAliases)
-			}
-		} else if len(p.choice.IPAllow) > 0 {
-			input.IpAllow = ptr(append([]string{}, p.choice.IPAllow...))
-		}
-		if err := h.routeFromInput(ctx, input, dc.env, &r); err != nil {
-			var he *httpError
-			if errors.As(err, &he) {
-				return res, &httpError{Status: he.Status, Code: he.Code, Message: p.choice.Service + ": " + he.Message}
-			}
+		r, err := h.domainRoute(ctx, dc, in.domain, p, now, by)
+		if err != nil {
 			return res, err
 		}
 		// A hostname (and path or port) taken by a route that is not the stack's.
@@ -988,6 +986,58 @@ func (h *handlers) applyDomainRoutes(ctx context.Context, dc *domainContext, in 
 	return res, nil
 }
 
+// domainRoute builds the route a planned route of a domain is written as.
+// Settings the domain decision does not manage (HTTPS redirect, HSTS,
+// upload limit, WAF, route login method, rate limit and the TLS mode of
+// HTTP routes) are kept from the route it replaces, so applying a domain
+// again changes nothing the decision does not say.
+func (h *handlers) domainRoute(ctx context.Context, dc *domainContext, domain string, p plannedRoute, now time.Time, by string) (store.ProxyRoute, error) {
+	r := p.route
+	if !p.existing {
+		r.ID, r.CreatedAt, r.CreatedBy = uuid.NewString(), now, by
+	}
+	r.UpdatedAt = now
+	target := api.ProxyRouteTarget{Kind: api.ProxyRouteTargetKind(routes.TargetService), Project: ptr(r.TargetProject),
+		Service: ptr(r.TargetService), Port: ptr(r.TargetPort)}
+	input := api.ProxyRouteInput{EnvironmentId: dc.env.ID, Kind: api.ProxyRouteInputKind(r.Kind), Hostname: r.Hostname,
+		PathPrefix: nonEmpty(r.PathPrefix), EntryPort: ptrIf(r.EntryPort), Target: target, Tls: (*api.ProxyRouteInputTls)(ptr(r.TLSMode)),
+		Enabled: ptr(true), Source: ptr("stack"), RouteLogin: ptr(r.RouteLogin), StripPrefix: ptr(r.StripPrefix),
+		Note: ptr("Domain " + domain + " von Stack " + dc.stack.Name)}
+	backendHTTPS := p.choice.BackendHTTPS
+	if p.existing {
+		old := toRoute(p.old).Options
+		input.RedirectHttps, input.Hsts, input.MaxUploadMb, input.Waf = old.RedirectHTTPS, old.HSTS, old.MaxUploadMB, old.WAF
+		// HTTPS to the service stays on when the route had it set by hand.
+		backendHTTPS = backendHTTPS || old.BackendHTTPS
+		if p.old.Kind == r.Kind {
+			input.RateLimit = ptr(p.old.RateLimit)
+			if r.Kind == routes.KindHTTP {
+				input.Tls = (*api.ProxyRouteInputTls)(ptr(p.old.TLSMode))
+				if p.old.LoginMethod != "" {
+					input.LoginMethod = (*api.ProxyRouteInputLoginMethod)(ptr(p.old.LoginMethod))
+				}
+				input.LoginGroups, input.LoginMfa = ptr(append([]string{}, p.old.LoginGroups...)), ptr(p.old.LoginMFA)
+			}
+		}
+	}
+	if r.Kind == routes.KindHTTP {
+		input.IpAllow, input.BackendHttps = ptr(append([]string{}, p.choice.IPAllow...)), ptr(backendHTTPS)
+		if len(p.choice.Aliases) > 0 {
+			input.Aliases, input.RedirectAliases = ptr(append([]string{}, p.choice.Aliases...)), ptr(p.choice.RedirectAliases)
+		}
+	} else if len(p.choice.IPAllow) > 0 {
+		input.IpAllow = ptr(append([]string{}, p.choice.IPAllow...))
+	}
+	if err := h.routeFromInput(ctx, input, dc.env, &r); err != nil {
+		var he *httpError
+		if errors.As(err, &he) {
+			return r, &httpError{Status: he.Status, Code: he.Code, Message: p.choice.Service + ": " + he.Message}
+		}
+		return r, err
+	}
+	return r, nil
+}
+
 // prepareDomainApply loads the context and computes the choices of a request.
 func (h *handlers) prepareDomainApply(ctx context.Context, stackID string, in domainInput) (*domainContext, []domains.Choice, error) {
 	s, env, err := h.domainStack(ctx, auth.PermStackWrite, auth.PermProxyManage, stackID)
@@ -1011,10 +1061,14 @@ func (h *handlers) prepareDomainApply(ctx context.Context, stackID string, in do
 	if dc.parseErr != "" {
 		return nil, nil, badRequest(dc.parseErr)
 	}
+	h.prepareAdoption(ctx, dc, in.domain)
 	dc.proposal = domains.Propose(dc.services, domains.Options{ClientIP: in.clientIP})
 	saved := dc.savedCh
 	if dc.saved != nil && dc.saved.Domain != in.domain {
 		saved = nil
+	}
+	if dc.saved == nil && dc.adoptDomain != "" && in.domain == dc.adoptDomain {
+		saved = dc.adopted
 	}
 	cs, err := effectiveChoices(dc.proposal, saved, in.choices)
 	if err != nil {
@@ -1461,4 +1515,87 @@ func jobSpecBackup(a assistantBackupArgs, by string) jobs.Spec {
 func domainsSupported(env store.Environment) bool {
 	ok, _ := gatewaySupported(env)
 	return ok && env.Runtime != string(runtimes.Kubernetes)
+}
+
+// projectRoutes are the routes whose target is a service of a Compose
+// project, whatever their source (domain of the stack, Domains page or the
+// routes API).
+func projectRoutes(all []store.ProxyRoute, project string) []store.ProxyRoute {
+	var out []store.ProxyRoute
+	for _, r := range all {
+		if r.TargetKind == routes.TargetService && r.TargetProject == project {
+			out = append(out, r)
+		}
+	}
+	return out
+}
+
+// routeDomain is the hostname that names a set of routes: that of an HTTP
+// route without path, the one with the fewest labels first (support.x.com
+// before s1.support.x.com), else that of any route.
+func routeDomain(rs []store.ProxyRoute) string {
+	best := ""
+	better := func(h string) bool {
+		if best == "" {
+			return true
+		}
+		if a, b := strings.Count(h, "."), strings.Count(best, "."); a != b {
+			return a < b
+		}
+		return h < best
+	}
+	for _, r := range rs {
+		if r.Kind == routes.KindHTTP && r.PathPrefix == "" && better(r.Hostname) {
+			best = r.Hostname
+		}
+	}
+	if best != "" {
+		return best
+	}
+	for _, r := range rs {
+		if better(r.Hostname) {
+			best = r.Hostname
+		}
+	}
+	return best
+}
+
+// routeHostnames are the distinct hostnames of routes with their aliases.
+func routeHostnames(rs []store.ProxyRoute) []string {
+	var out []string
+	for _, r := range rs {
+		for _, n := range append([]string{r.Hostname}, toRoute(r).Options.Aliases...) {
+			if n != "" && !slices.Contains(out, n) {
+				out = append(out, n)
+			}
+		}
+	}
+	sort.Strings(out)
+	return out
+}
+
+// setSummaryDomain fills the domain of a stack in the stack list: the saved
+// domain, else the hostname of the routes that target the project, with the
+// number of further hostnames ("support.example.com +5").
+func setSummaryDomain(sum *api.StackSummary, saved string, rs []store.ProxyRoute) {
+	d := saved
+	if d == "" {
+		d = routeDomain(rs)
+	}
+	if d == "" {
+		return
+	}
+	sum.Domain = ptr(d)
+	more := 0
+	for _, n := range routeHostnames(rs) {
+		if n != d {
+			more++
+		}
+	}
+	if more > 0 {
+		sum.DomainMore = ptr(more)
+	}
+	if saved == "" && len(rs) > 0 {
+		sum.DomainAdoptable = ptr(true)
+	}
 }

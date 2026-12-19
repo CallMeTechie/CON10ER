@@ -90,6 +90,25 @@
   "bodyRequired": true
  },
  {
+  "id": "adoptStackDomainRoutes",
+  "method": "POST",
+  "path": "/stacks/{stackId}/domains/adopt",
+  "summary": "Take over existing routes of the stack as its domain decision (needs `stack:write` and `proxy:manage`), audited",
+  "tags": [
+   "domains"
+  ],
+  "params": [
+   {
+    "name": "stackId",
+    "in": "path",
+    "required": true,
+    "schema": {
+     "type": "string"
+    }
+   }
+  ]
+ },
+ {
   "id": "applyDNSDelegation",
   "method": "POST",
   "path": "/dns/zones/{zoneId}/delegation-apply",
@@ -1188,6 +1207,34 @@
   "summary": "Look for a new release now and verify its signature (needs `system:update`)",
   "tags": [
    "settings"
+  ]
+ },
+ {
+  "id": "clearStackGroup",
+  "method": "DELETE",
+  "path": "/environments/{envId}/compose-projects/{project}/group",
+  "summary": "Take a stack or Compose project out of its group (needs `stack:write`), audited",
+  "tags": [
+   "stacks"
+  ],
+  "params": [
+   {
+    "name": "envId",
+    "in": "path",
+    "required": true,
+    "schema": {
+     "type": "string"
+    }
+   },
+   {
+    "name": "project",
+    "in": "path",
+    "required": true,
+    "schema": {
+     "type": "string"
+    },
+    "description": "Name of the Compose project (the stack name for managed stacks)"
+   }
   ]
  },
  {
@@ -5386,6 +5433,25 @@
   "params": [
    {
     "name": "stackId",
+    "in": "path",
+    "required": true,
+    "schema": {
+     "type": "string"
+    }
+   }
+  ]
+ },
+ {
+  "id": "deleteStackGroup",
+  "method": "DELETE",
+  "path": "/stack-groups/{groupId}",
+  "summary": "Dissolve a stack group (needs `stack:write` on every host with a member); the stacks stay unchanged, audited",
+  "tags": [
+   "stacks"
+  ],
+  "params": [
+   {
+    "name": "groupId",
     "in": "path",
     "required": true,
     "schema": {
@@ -9898,6 +9964,15 @@
   ]
  },
  {
+  "id": "listStackGroups",
+  "method": "GET",
+  "path": "/stack-groups",
+  "summary": "Stack groups of the tenant with their members (needs `stack:read` on some host; members only on hosts with `stack:read`)",
+  "tags": [
+   "stacks"
+  ]
+ },
+ {
   "id": "listStackOperations",
   "method": "GET",
   "path": "/stacks/{stackId}/operations",
@@ -12030,6 +12105,39 @@
   "bodyRequired": true
  },
  {
+  "id": "renameStackGroup",
+  "method": "PATCH",
+  "path": "/stack-groups/{groupId}",
+  "summary": "Rename a stack group (needs `stack:write` on every host with a member), audited",
+  "tags": [
+   "stacks"
+  ],
+  "params": [
+   {
+    "name": "groupId",
+    "in": "path",
+    "required": true,
+    "schema": {
+     "type": "string"
+    }
+   }
+  ],
+  "body": {
+   "properties": {
+    "name": {
+     "maxLength": 64,
+     "minLength": 1,
+     "type": "string"
+    }
+   },
+   "required": [
+    "name"
+   ],
+   "type": "object"
+  },
+  "bodyRequired": true
+ },
+ {
   "id": "renameVolumeFile",
   "method": "POST",
   "path": "/environments/{envId}/volumes/{volumeName}/files/rename",
@@ -13285,6 +13393,48 @@
    },
    "required": [
     "domain"
+   ],
+   "type": "object"
+  },
+  "bodyRequired": true
+ },
+ {
+  "id": "setStackGroup",
+  "method": "PUT",
+  "path": "/environments/{envId}/compose-projects/{project}/group",
+  "summary": "Put a stack or unmanaged Compose project of the host into a group (needs `stack:write`), audited",
+  "tags": [
+   "stacks"
+  ],
+  "params": [
+   {
+    "name": "envId",
+    "in": "path",
+    "required": true,
+    "schema": {
+     "type": "string"
+    }
+   },
+   {
+    "name": "project",
+    "in": "path",
+    "required": true,
+    "schema": {
+     "type": "string"
+    },
+    "description": "Name of the Compose project (the stack name for managed stacks)"
+   }
+  ],
+  "body": {
+   "properties": {
+    "name": {
+     "maxLength": 64,
+     "minLength": 1,
+     "type": "string"
+    }
+   },
+   "required": [
+    "name"
    ],
    "type": "object"
   },

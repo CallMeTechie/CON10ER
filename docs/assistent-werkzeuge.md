@@ -249,6 +249,7 @@ also genau die der API.
 
 | Operation | Methode und Pfad | Werkzeug | Stufe | Risiko | Hinweis |
 |---|---|---|---|---|---|
+| `adoptStackDomainRoutes` | `POST /stacks/{stackId}/domains/adopt` | `domains_adopt` | Freigabe | niedrig | Bestehende Routen als Domain übernehmen |
 | `setStackDomainDNSRecords` | `POST /stacks/{stackId}/domains/dns-records` | `domains_dns` | Freigabe | niedrig | DNS-Einträge einer Domain beim Anbieter setzen |
 | `proposeStackDomains` | `POST /stacks/{stackId}/domains/proposal` | `domains_propose` | lesen (automatisch) | – | Domain-Vorschlag für einen Stack |
 | `removeStackDomains` | `DELETE /stacks/{stackId}/domains` | `domains_remove` | Freigabe (kritisch) | hoch | Domain eines Stacks entfernen |
@@ -568,8 +569,13 @@ also genau die der API.
 
 | Operation | Methode und Pfad | Werkzeug | Stufe | Risiko | Hinweis |
 |---|---|---|---|---|---|
+| `clearStackGroup` | `DELETE /environments/{envId}/compose-projects/{project}/group` | `stack_group_clear` | Freigabe | niedrig | Stack aus seiner Gruppe nehmen |
+| `setStackGroup` | `PUT /environments/{envId}/compose-projects/{project}/group` | `stack_group_set` | Freigabe | niedrig | Stack einer Gruppe zuordnen |
 | `listStacks` | `GET /environments/{envId}/stacks` | `list_stacks` | lesen (automatisch) | – | Stacks auflisten |
 | `createStack` | `POST /environments/{envId}/stacks` | `stack_create` | Freigabe | niedrig | Stack anlegen |
+| `deleteStackGroup` | `DELETE /stack-groups/{groupId}` | `stack_group_delete` | Freigabe | niedrig | Stack-Gruppe auflösen |
+| `renameStackGroup` | `PATCH /stack-groups/{groupId}` | `stack_group_rename` | Freigabe | niedrig | Stack-Gruppe umbenennen |
+| `listStackGroups` | `GET /stack-groups` | `list_stack_groups` | lesen (automatisch) | – | Stack-Gruppen |
 | `stackAction` | `POST /stacks/{stackId}/actions/{action}` | `stack_action` | Freigabe | mittel | Compose-Befehl |
 | `deployStack` | `POST /stacks/{stackId}/deploy` | `stack_deploy` | Freigabe | mittel | Stack deployen |
 | `saveStackDraft` | `PUT /stacks/{stackId}/draft` | `stack_update_draft` | Freigabe | mittel | Compose-Entwurf ändern |
@@ -761,4 +767,4 @@ also genau die der API.
 
 ## Summe
 
-533 Operationen: 323 mit Werkzeug, 210 ausgeschlossen. 352 Werkzeuge.
+539 Operationen: 329 mit Werkzeug, 210 ausgeschlossen. 358 Werkzeuge.

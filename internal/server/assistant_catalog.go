@@ -656,6 +656,25 @@ func apiToolCatalog() []toolDef {
 				"intern, mit Begründung), welche DNS-Einträge nötig sind und was sich ändert (Host-Ports, Routen, Revision). Ändert nichts.")),
 		criticalTool("domains_remove", "removeStackDomains", auth.PermProxyManage, "Domain eines Stacks entfernen",
 			"Domain von Stack {stack} entfernen (Routen löschen)", withRisk(high)),
+		changeTool("domains_adopt", "adoptStackDomainRoutes", auth.PermProxyManage, "Bestehende Routen als Domain übernehmen",
+			"Bestehende Routen von Stack {stack} als seine Domain übernehmen", withRisk(low),
+			withDesc("Für einen Stack ohne gespeicherte Domain, dessen Dienste schon Routen haben (domains_get zeigt existingRoutes und "+
+				"adoptDomain): speichert die Domain-Entscheidung aus diesen Routen. Routen, Zertifikate und compose.yaml bleiben, wie sie sind.")),
+
+		// Stack groups (0.8.1): only how stacks are shown together.
+		readTool("list_stack_groups", "listStackGroups", auth.PermStackRead, "Stack-Gruppen",
+			withDesc("Gruppen von Stacks des Mandanten (z. B. CON10ER-Plattform) mit ihren Mitgliedern (Host und Compose-Projekt). "+
+				"Gruppen sind nur eine Anzeige; die Stacks bleiben getrennt.")),
+		changeTool("stack_group_set", "setStackGroup", auth.PermStackWrite, "Stack einer Gruppe zuordnen",
+			"Stack {project} auf {env} in die Gruppe {name}", withRisk(low),
+			withDesc("Ordnet einen Stack oder ein nicht verwaltetes Compose-Projekt (project = Stack-Name) einer Gruppe zu; "+
+				"eine Gruppe mit neuem Namen wird angelegt. Ein Projekt ist in höchstens einer Gruppe.")),
+		changeTool("stack_group_clear", "clearStackGroup", auth.PermStackWrite, "Stack aus seiner Gruppe nehmen",
+			"Stack {project} auf {env} aus seiner Gruppe nehmen", withRisk(low)),
+		changeTool("stack_group_rename", "renameStackGroup", auth.PermStackWrite, "Stack-Gruppe umbenennen",
+			"Stack-Gruppe {stackGroup} in {name} umbenennen", withRisk(low)),
+		changeTool("stack_group_delete", "deleteStackGroup", auth.PermStackWrite, "Stack-Gruppe auflösen",
+			"Stack-Gruppe {stackGroup} auflösen (die Stacks bleiben)", withRisk(low)),
 	}
 }
 

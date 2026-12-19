@@ -1131,6 +1131,84 @@ paths:
             application/json:
               schema:
                 $ref: "#/components/schemas/StackDetail"
+  /stack-groups:
+    get:
+      operationId: listStackGroups
+      tags: [stacks]
+      summary: Stack groups of the tenant with their members (needs `stack:read` on some host; members only on hosts with `stack:read`)
+      description: |
+        A stack group (0.8.1) shows stacks that belong together, e.g. "CON10ER-Plattform", together in the stack and
+        container lists. Grouping is only visual: the stacks stay separate Compose projects. Members are Compose
+        projects by host and name, so unmanaged projects (CON10ER itself) can be grouped too; a group may hold
+        projects of several hosts of its tenant. Groups are created by putting a project into a new group
+        (setStackGroup) and removed when their last member leaves.
+      responses:
+        "200":
+          description: Groups, ordered by name
+          content:
+            application/json:
+              schema:
+                type: array
+                items:
+                  $ref: "#/components/schemas/StackGroup"
+  /stack-groups/{groupId}:
+    parameters:
+      - $ref: "#/components/parameters/StackGroupId"
+    patch:
+      operationId: renameStackGroup
+      tags: [stacks]
+      summary: Rename a stack group (needs `stack:write` on every host with a member), audited
+      requestBody:
+        required: true
+        content:
+          application/json:
+            schema:
+              $ref: "#/components/schemas/StackGroupInput"
+      responses:
+        "200":
+          description: Renamed
+          content:
+            application/json:
+              schema:
+                $ref: "#/components/schemas/StackGroup"
+    delete:
+      operationId: deleteStackGroup
+      tags: [stacks]
+      summary: Dissolve a stack group (needs `stack:write` on every host with a member); the stacks stay unchanged, audited
+      responses:
+        "204":
+          description: Dissolved
+  /environments/{envId}/compose-projects/{project}/group:
+    parameters:
+      - $ref: "#/components/parameters/EnvId"
+      - $ref: "#/components/parameters/ComposeProject"
+    put:
+      operationId: setStackGroup
+      tags: [stacks]
+      summary: Put a stack or unmanaged Compose project of the host into a group (needs `stack:write`), audited
+      description: |
+        The group is found by name without regard to case and created when the tenant has none of that name.
+        A project is in at most one group; a group it leaves is removed when it is empty then.
+      requestBody:
+        required: true
+        content:
+          application/json:
+            schema:
+              $ref: "#/components/schemas/StackGroupInput"
+      responses:
+        "200":
+          description: The group with its members
+          content:
+            application/json:
+              schema:
+                $ref: "#/components/schemas/StackGroup"
+    delete:
+      operationId: clearStackGroup
+      tags: [stacks]
+      summary: Take a stack or Compose project out of its group (needs `stack:write`), audited
+      responses:
+        "204":
+          description: Removed from the group
   /stacks/{stackId}:
     parameters:
       - $ref: "#/components/parameters/StackId"
@@ -6280,6 +6358,27 @@ paths:
             application/json:
               schema:
                 $ref: "#/components/schemas/StackDomainProposal"
+  /stacks/{stackId}/domains/adopt:
+    parameters:
+      - $ref: "#/components/parameters/StackId"
+    post:
+      operationId: adoptStackDomainRoutes
+      tags: [domains]
+      summary: Take over existing routes of the stack as its domain decision (needs `stack:write` and `proxy:manage`), audited
+      description: |
+        For a stack without a saved domain whose services already have routes (e.g. created under Domains or with
+        the routes API): the decision is built from those routes (domain = hostname of the main route, mode, port,
+        aliases and redirect per service, all host ports kept), the routes become routes of the stack (source
+        `stack`) and are otherwise left unchanged. Applying the domain afterwards rebuilds the same routes: no new
+        route, no new certificate, no change of compose.yaml. Refused with 409 when the routes cannot be expressed
+        as one domain (`adoptError` of the proposal says why).
+      responses:
+        "200":
+          description: The domain of the stack after the takeover
+          content:
+            application/json:
+              schema:
+                $ref: "#/components/schemas/StackDomainProposal"
   /stacks/{stackId}/domains/dns-records:
     parameters:
       - $ref: "#/components/parameters/StackId"
@@ -9629,6 +9728,19 @@ components:
       scheme: bearer
       description: API token (`c10t_…`) of a user or service account
   parameters:
+    StackGroupId:
+      name: groupId
+      in: path
+      required: true
+      schema:
+        type: string
+    ComposeProject:
+      name: project
+      in: path
+      required: true
+      description: Name of the Compose project (the stack name for managed stacks)
+      schema:
+        type: string
     FullBackupScope:
       name: scope
       in: query
@@ -10639,7 +10751,17 @@ components:
           $ref: "#/components/schemas/StackOperation"
         domain:
           type: string
-          description: Domain of the stack (M26), if it has one
+          description: >-
+            Domain of the stack (M26): the saved domain, else the hostname of a route that targets the project
+            (any source, e.g. created with the routes API)
+        domainMore:
+          type: integer
+          description: Further hostnames of the project's routes (aliases and other routes) besides `domain`
+        domainAdoptable:
+          type: boolean
+          description: The project has routes but no saved domain decision (adoptStackDomainRoutes takes them over)
+        group:
+          $ref: "#/components/schemas/StackGroupRef"
     StackDraft:
       type: object
       required: [compose, env, version, updatedAt]
@@ -18114,6 +18236,89 @@ components:
         draftDiffers:
           type: boolean
           description: The draft has other changes that are not deployed yet; they are deployed too
+    StackGroupRef:
+      type: object
+      required: [id, name]
+      description: Stack group the project belongs to (0.8.1, only visual)
+      properties:
+        id:
+          type: string
+        name:
+          type: string
+    StackGroupInput:
+      type: object
+      required: [name]
+      properties:
+        name:
+          type: string
+          minLength: 1
+          maxLength: 64
+    StackGroupMember:
+      type: object
+      required: [environmentId, environmentName, project]
+      properties:
+        environmentId:
+          type: string
+        environmentName:
+          type: string
+        project:
+          type: string
+          description: Compose project (stack name)
+        stackId:
+          type: string
+          description: Managed stack of the project, if any
+    StackGroup:
+      type: object
+      required: [id, name, members]
+      properties:
+        id:
+          type: string
+        name:
+          type: string
+        createdAt:
+          type: string
+          format: date-time
+        createdBy:
+          type: string
+        members:
+          type: array
+          items:
+            $ref: "#/components/schemas/StackGroupMember"
+    StackDomainExistingRoute:
+      type: object
+      required: [id, kind, hostname, service, port, source, enabled, aliases]
+      description: A route whose target is a service of the stack's project (any source)
+      properties:
+        id:
+          type: string
+        kind:
+          type: string
+          enum: [http, tcp]
+        hostname:
+          type: string
+        pathPrefix:
+          type: string
+        entryPort:
+          type: integer
+        service:
+          type: string
+        port:
+          type: integer
+        source:
+          type: string
+          description: "stack: route of the stack's domain; manual: created under Domains or with the routes API"
+        enabled:
+          type: boolean
+        aliases:
+          type: array
+          items:
+            type: string
+        redirectAliases:
+          type: boolean
+        certificate:
+          $ref: "#/components/schemas/ProxyRouteCertificate"
+        dns:
+          $ref: "#/components/schemas/DomainDnsStatus"
     StackDomainProposal:
       type: object
       required: [stackId, stackName, environmentId, environmentName, domain, configured, stale, newServices, removedServices,
@@ -18232,6 +18437,21 @@ components:
         error:
           type: string
           description: Why no proposal could be made (e.g. compose.yaml not readable)
+        existingRoutes:
+          type: array
+          description: >-
+            Routes that target services of the project today (any source); without a saved domain they are the
+            current state of the stack
+          items:
+            $ref: "#/components/schemas/StackDomainExistingRoute"
+        adoptDomain:
+          type: string
+          description: >-
+            Without a saved domain: the domain the existing routes form (adoptStackDomainRoutes takes them over);
+            the proposal is computed for it
+        adoptError:
+          type: string
+          description: Why the existing routes cannot be taken over as one domain
     StackDomainInput:
       type: object
       required: [domain]

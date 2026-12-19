@@ -357,7 +357,7 @@ var placeholderRE = regexp.MustCompile(`\{([a-zA-Z0-9_.]+)\}`)
 
 // renderSummary fills {field} placeholders from the arguments. Fields
 // naming an object are shown by name: {env} (envId or environmentId),
-// {stack}, {repo}, {policy}, {channel}, {schedule}, {user}, {group}.
+// {stack}, {repo}, {policy}, {channel}, {schedule}, {user}, {group}, {stackGroup}.
 func (h *handlers) renderSummary(ctx context.Context, tpl string, args map[string]any) string {
 	str := func(k string) string {
 		v, ok := args[k]
@@ -411,6 +411,8 @@ func (h *handlers) renderSummary(ctx context.Context, tpl string, args map[strin
 			v = named(str("routeId"), func(id string) (string, error) { r, err := st.GetProxyRoute(ctx, id); return r.Hostname, err })
 		case "group":
 			v = named(str("groupId"), func(id string) (string, error) { g, err := st.GetGroup(ctx, id); return g.Name, err })
+		case "stackGroup":
+			v = named(str("groupId"), func(id string) (string, error) { g, err := st.GetStackGroup(ctx, id); return g.Name, err })
 		case "tenant":
 			v = named(str("tenantId"), func(id string) (string, error) {
 				t, err := st.GetTenant(store.Unscoped(ctx), id)
