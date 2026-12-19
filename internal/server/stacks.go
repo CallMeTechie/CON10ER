@@ -586,14 +586,21 @@ func (h *handlers) PlanStack(ctx context.Context, req api.PlanStackRequestObject
 		}
 	}
 	buf := &liveOp{}
-	pctx, cancel := context.WithTimeout(ctx, 2*time.Minute)
+	pctx, cancel := context.WithTimeout(ctx, 10*time.Minute)
 	defer cancel()
-	// The dry run pulls missing images like the deploy does, so it needs the
-	// same registry logins; without them private images fail with
-	// "unauthorized" although the deploy itself would work.
+	// The pull and the dry run need the same registry logins as the deploy;
+	// without them private images fail with "unauthorized" although the
+	// deploy itself would work.
 	proj := h.withRegistryLogins(ctx, s.EnvironmentID,
 		compose.Project{Name: s.Name, Compose: s.DraftCompose, Env: s.DraftEnv, Secrets: sec})
-	err = h.opts.Compose.Run(pctx, host, proj, buf, "up", "-d", "--dry-run", "--remove-orphans")
+	// "up --dry-run" only pretends to pull: it reports a new image tag as
+	// pulled and then fails with "No such image" when it recreates the
+	// container. So the images are really pulled first; a tag that does not
+	// exist fails here with the registry's own message.
+	err = h.opts.Compose.Run(pctx, host, proj, buf, "pull", "--ignore-buildable")
+	if err == nil {
+		err = h.opts.Compose.Run(pctx, host, proj, buf, "up", "-d", "--dry-run", "--remove-orphans")
+	}
 	out.Valid = err == nil
 	out.Output = buf.String()
 	if err != nil && out.Output == "" {
