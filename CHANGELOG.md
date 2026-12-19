@@ -4,6 +4,12 @@ Alle nennenswerten Änderungen an CON10ER stehen in dieser Datei. Das Format fol
 [Keep a Changelog](https://keepachangelog.com/de/1.1.0/), die Versionen folgen
 [Semantic Versioning](https://semver.org/lang/de/).
 
+## [Unreleased]
+
+### Geändert
+
+- **Backups:** Die Reiter Ziele, Richtlinien, Snapshots und Komplettsicherung stehen jetzt immer an derselben Stelle direkt unter der Überschrift; der Hinweis „neu“ am Reiter Komplettsicherung entfällt.
+
 ## [0.7.1] – 2026-12-19
 
 ### Behoben

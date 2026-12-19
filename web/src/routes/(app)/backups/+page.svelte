@@ -78,7 +78,7 @@
 		{ id: 'repositories', label: m.backup_tab_repositories(), count: repositories?.length },
 		{ id: 'policies', label: m.backup_tab_policies(), count: policies?.length },
 		{ id: 'snapshots', label: m.backup_tab_snapshots(), count: overview?.snapshots },
-		{ id: 'complete', label: m.fb_tab(), note: m.fb_tab_new() }
+		{ id: 'complete', label: m.fb_tab() }
 	]);
 
 	const envById = (id: string | undefined) => environments.find((e) => e.id === id);
@@ -505,6 +505,9 @@
 		<Notice kind="error" title={m.backup_load_failed()}>{failure}</Notice>
 	{/if}
 
+	<!-- The tabs sit at the same place on every tab, right under the title. -->
+	<Tabs items={tabs} bind:value={tab} prefix="bk" label={m.backup_sections()} onchange={onTab} />
+
 	{#if tab !== 'complete'}
 		<section aria-label={m.bkp2_kpis()} class="grid gap-4 sm:grid-cols-2 xl:grid-cols-4">
 			<div class="bkp2-kpi">
@@ -546,8 +549,6 @@
 			</div>
 		</section>
 	{/if}
-
-	<Tabs items={tabs} bind:value={tab} prefix="bk" label={m.backup_sections()} onchange={onTab} />
 
 	{#if tab === 'complete'}
 		{@const ids = tabIds('bk', 'complete')}

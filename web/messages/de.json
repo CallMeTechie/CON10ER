@@ -8734,7 +8734,6 @@
 	"fb_upload_failed": "Upload fehlgeschlagen",
 	"fb_upload_aborted": "Upload abgebrochen",
 	"fb_tab": "Komplettsicherung",
-	"fb_tab_new": "neu",
 	"fb_load_failed": "Komplettsicherung konnte nicht geladen werden",
 	"fb_tenant_chip": "Mandant {name}",
 	"fb_you_admin": "du bist Mandanten-Admin",
