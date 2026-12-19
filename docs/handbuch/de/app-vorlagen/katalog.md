@@ -7,7 +7,7 @@ related: [app-vorlagen/installieren, app-vorlagen/eigene-kataloge, vorlagen-schr
 open_in: /apps
 open_in_label: Apps
 keywords: [apps, app-katalog, vorlage, template, nextcloud, gitea, vaultwarden, paperless, immich, wordpress, signiert, katalog]
-updated: 0.6.1
+updated: 0.7.0
 questions: Welche Apps kann ich mit einem Klick installieren? | Was bedeutet „signiert“ beim Katalog?
 ---
 
