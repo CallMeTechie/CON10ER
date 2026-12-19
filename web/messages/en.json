@@ -8734,7 +8734,6 @@
 	"fb_upload_failed": "Upload failed",
 	"fb_upload_aborted": "Upload aborted",
 	"fb_tab": "Full backup",
-	"fb_tab_new": "new",
 	"fb_load_failed": "Could not load the full backup",
 	"fb_tenant_chip": "Tenant {name}",
 	"fb_you_admin": "you are tenant admin",
