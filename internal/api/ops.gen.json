@@ -8700,6 +8700,33 @@
   ]
  },
  {
+  "id": "listAssistantTenantModels",
+  "method": "POST",
+  "path": "/assistant/provider/models",
+  "summary": "Models the tenant's own provider offers (assistant:manage)",
+  "tags": [
+   "assistant"
+  ],
+  "body": {
+   "properties": {
+    "apiKey": {
+     "description": "Key to use (default the stored key); never stored by this call",
+     "type": "string"
+    },
+    "providerUrl": {
+     "description": "Base URL to ask (default the stored one)",
+     "type": "string"
+    },
+    "refresh": {
+     "description": "Ignore the cache",
+     "type": "boolean"
+    }
+   },
+   "type": "object"
+  },
+  "bodyRequired": true
+ },
+ {
   "id": "listAssistantTools",
   "method": "GET",
   "path": "/assistant/tools",

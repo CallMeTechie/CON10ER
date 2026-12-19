@@ -470,42 +470,56 @@ func (h *handlers) UpdateAssistantTenantProvider(ctx context.Context, req api.Up
 	return api.UpdateAssistantTenantProvider200JSONResponse(out), nil
 }
 
+// tenantProviderTarget is the address and key a tenant's own provider is
+// asked with: the values from the form, else the tenant's stored ones. The
+// operator's connection and key are never used here, so nothing of it
+// reaches a tenant.
+func (h *handlers) tenantProviderTarget(ctx context.Context, formURL, formKey *string) (base, key string, err error) {
+	var t tenantProviderConn
+	if raw, ok, _ := h.tenantSetting(ctx, settingAssistantTenantConn); ok {
+		_ = json.Unmarshal([]byte(raw), &t)
+	}
+	base = t.ProviderURL
+	if v := strings.TrimRight(strings.TrimSpace(deref(formURL)), "/"); v != "" {
+		base = v
+	}
+	if base == "" {
+		base = assistant.DefaultBaseURL
+	}
+	if _, err := netguard.ValidateURL(base); err != nil {
+		return "", "", badRequest("Basis-URL: " + err.Error())
+	}
+	key = strings.TrimSpace(deref(formKey))
+	if key == "" {
+		v, ok, err := h.tenantSetting(ctx, settingAssistantTenantKey)
+		if err != nil {
+			return "", "", err
+		}
+		if ok && v != "" {
+			if key, err = h.openSealed(v, tenantKeyAAD(settingsTenant(ctx))); err != nil {
+				return "", "", err
+			}
+		}
+	}
+	if key == "" {
+		return "", "", errNoProviderKey
+	}
+	return base, key, nil
+}
+
 // TestAssistantTenantProvider asks the tenant's own provider (or the one in
 // the form) for its models.
 func (h *handlers) TestAssistantTenantProvider(ctx context.Context, req api.TestAssistantTenantProviderRequestObject) (api.TestAssistantTenantProviderResponseObject, error) {
 	if _, err := require(ctx, auth.PermAssistantManage); err != nil {
 		return nil, err
 	}
-	var t tenantProviderConn
-	if raw, ok, _ := h.tenantSetting(ctx, settingAssistantTenantConn); ok {
-		_ = json.Unmarshal([]byte(raw), &t)
-	}
-	base, key := t.ProviderURL, ""
+	var formURL, formKey *string
 	if req.Body != nil {
-		if v := strings.TrimRight(strings.TrimSpace(deref(req.Body.ProviderUrl)), "/"); v != "" {
-			base = v
-		}
-		key = strings.TrimSpace(deref(req.Body.ApiKey))
+		formURL, formKey = req.Body.ProviderUrl, req.Body.ApiKey
 	}
-	if base == "" {
-		base = assistant.DefaultBaseURL
-	}
-	if _, err := netguard.ValidateURL(base); err != nil {
-		return nil, badRequest("Basis-URL: " + err.Error())
-	}
-	if key == "" {
-		v, ok, err := h.tenantSetting(ctx, settingAssistantTenantKey)
-		if err != nil {
-			return nil, err
-		}
-		if ok && v != "" {
-			if key, err = h.openSealed(v, tenantKeyAAD(settingsTenant(ctx))); err != nil {
-				return nil, err
-			}
-		}
-	}
-	if key == "" {
-		return nil, errNoProviderKey
+	base, key, err := h.tenantProviderTarget(ctx, formURL, formKey)
+	if err != nil {
+		return nil, err
 	}
 	fctx, cancel := context.WithTimeout(ctx, 20*time.Second)
 	defer cancel()
@@ -515,4 +529,26 @@ func (h *handlers) TestAssistantTenantProvider(ctx context.Context, req api.Test
 		return nil, providerModelsError(err)
 	}
 	return api.TestAssistantTenantProvider200JSONResponse{Ok: true, Models: len(list), CheckedAt: time.Now().UTC()}, nil
+}
+
+// ListAssistantTenantModels fills the model dropdown of the tenant's own
+// provider (Einstellungen › Mandant › KI-Assistent › Verbindung).
+func (h *handlers) ListAssistantTenantModels(ctx context.Context, req api.ListAssistantTenantModelsRequestObject) (api.ListAssistantTenantModelsResponseObject, error) {
+	if _, err := require(ctx, auth.PermAssistantManage); err != nil {
+		return nil, err
+	}
+	var formURL, formKey *string
+	refresh := false
+	if req.Body != nil {
+		formURL, formKey, refresh = req.Body.ProviderUrl, req.Body.ApiKey, deref(req.Body.Refresh)
+	}
+	base, key, err := h.tenantProviderTarget(ctx, formURL, formKey)
+	if err != nil {
+		return nil, err
+	}
+	list, err := h.providerModels(ctx, base, key, refresh)
+	if err != nil {
+		return nil, err
+	}
+	return api.ListAssistantTenantModels200JSONResponse(list), nil
 }

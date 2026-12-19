@@ -1,4 +1,5 @@
 <script lang="ts">
+	import { secretField } from '#lib/autofill.ts';
 	import { goto } from '$app/navigation';
 	import { Archive, Check, Eye, EyeOff, Info, TriangleAlert } from '@lucide/svelte';
 	import Modal from '#lib/components/Modal.svelte';
@@ -320,8 +321,8 @@
 							<input
 								id="fb-pass"
 								class="input pr-10 font-mono"
+								{...secretField('fullbackup-phrase')}
 								type={show ? 'text' : 'password'}
-								autocomplete="new-password"
 								bind:value={passphrase}
 							/>
 							<button
@@ -377,8 +378,8 @@
 							<input
 								id="fb-repeat"
 								class="input pr-10 font-mono"
+								{...secretField('fullbackup-phrase-repeat')}
 								type={show ? 'text' : 'password'}
-								autocomplete="new-password"
 								bind:value={repeat}
 								aria-invalid={repeat.length > 0 && repeat !== passphrase}
 							/>

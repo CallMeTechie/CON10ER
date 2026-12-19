@@ -1,4 +1,5 @@
 <script lang="ts">
+	import { IGNORE_MANAGERS, secretField } from '#lib/autofill.ts';
 	import HelpButton from './HelpButton.svelte';
 	import { untrack } from 'svelte';
 	import { Check } from '@lucide/svelte';
@@ -408,12 +409,10 @@
 		<input
 			id="{formId}-{field}"
 			class="input font-mono"
-			type="password"
-			autocomplete="new-password"
-			spellcheck="false"
 			placeholder={stored(field) && !clear[field] ? m.backup_secret_stored() : ''}
 			aria-invalid={err ? 'true' : undefined}
 			bind:value={cfg[field]}
+			{...secretField(`backup-${field === 'restPassword' ? 'rest-secret' : field}`)}
 		/>
 		{#if err}<p class="text-xs font-medium text-danger-ink">{err}</p>{/if}
 		{#if editing && stored(field)}
@@ -468,6 +467,7 @@
 							class="input h-10"
 							maxlength="100"
 							autocomplete="off"
+							{...IGNORE_MANAGERS}
 							aria-invalid={errors.name ? 'true' : undefined}
 							bind:value={name}
 						/>
@@ -496,6 +496,7 @@
 								class={inputCls}
 								inputmode="numeric"
 								autocomplete="off"
+								{...IGNORE_MANAGERS}
 								aria-invalid={errors.port ? 'true' : undefined}
 								bind:value={cfg.port}
 							/>
@@ -508,6 +509,7 @@
 							id="{formId}-user"
 							class={inputCls}
 							autocomplete="off"
+							{...IGNORE_MANAGERS}
 							spellcheck="false"
 							bind:value={cfg.user}
 						/>
@@ -518,6 +520,7 @@
 							id="{formId}-path"
 							class={inputCls}
 							autocomplete="off"
+							{...IGNORE_MANAGERS}
 							spellcheck="false"
 							placeholder="/backups/con10er"
 							aria-invalid={errors.path ? 'true' : undefined}
@@ -574,9 +577,8 @@
 								<input
 									id="{formId}-pass"
 									class="input h-10"
-									type="password"
-									autocomplete="off"
 									bind:value={passphrase}
+									{...secretField('backup-key-phrase')}
 								/>
 								<p class="text-xs text-ink-muted">{m.bkp2_key_passphrase_hint()}</p>
 							</div>
@@ -816,9 +818,8 @@
 						<input
 							id="{formId}-password"
 							class="input h-10"
+							{...secretField('backup-repo-secret')}
 							type={showPassword ? 'text' : 'password'}
-							autocomplete="new-password"
-							spellcheck="false"
 							placeholder={stored('password') ? m.backup_secret_stored() : ''}
 							aria-invalid={errors.password ? 'true' : undefined}
 							aria-describedby="{formId}-password-hint"

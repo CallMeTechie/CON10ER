@@ -19537,6 +19537,9 @@ type ListAssistantModelsJSONRequestBody = AssistantModelsRequest
 // UpdateAssistantTenantProviderJSONRequestBody defines body for UpdateAssistantTenantProvider for application/json ContentType.
 type UpdateAssistantTenantProviderJSONRequestBody = AssistantOwnProviderUpdate
 
+// ListAssistantTenantModelsJSONRequestBody defines body for ListAssistantTenantModels for application/json ContentType.
+type ListAssistantTenantModelsJSONRequestBody = AssistantModelsRequest
+
 // TestAssistantTenantProviderJSONRequestBody defines body for TestAssistantTenantProvider for application/json ContentType.
 type TestAssistantTenantProviderJSONRequestBody TestAssistantTenantProviderJSONBody
 
@@ -20238,6 +20241,9 @@ type ServerInterface interface {
 	// UpdateAssistantTenantProvider Set the tenant's own provider (assistant:manage); an own key has precedence
 	// (PUT /assistant/provider)
 	UpdateAssistantTenantProvider(w http.ResponseWriter, r *http.Request)
+	// ListAssistantTenantModels Models the tenant's own provider offers (assistant:manage)
+	// (POST /assistant/provider/models)
+	ListAssistantTenantModels(w http.ResponseWriter, r *http.Request)
 	// TestAssistantTenantProvider Ask the tenant's own provider for its models (assistant:manage)
 	// (POST /assistant/provider/test)
 	TestAssistantTenantProvider(w http.ResponseWriter, r *http.Request)
@@ -21959,6 +21965,12 @@ func (_ Unimplemented) GetAssistantTenantProvider(w http.ResponseWriter, r *http
 // UpdateAssistantTenantProvider Set the tenant's own provider (assistant:manage); an own key has precedence
 // (PUT /assistant/provider)
 func (_ Unimplemented) UpdateAssistantTenantProvider(w http.ResponseWriter, r *http.Request) {
+	w.WriteHeader(http.StatusNotImplemented)
+}
+
+// ListAssistantTenantModels Models the tenant's own provider offers (assistant:manage)
+// (POST /assistant/provider/models)
+func (_ Unimplemented) ListAssistantTenantModels(w http.ResponseWriter, r *http.Request) {
 	w.WriteHeader(http.StatusNotImplemented)
 }
 
@@ -25935,6 +25947,20 @@ func (siw *ServerInterfaceWrapper) UpdateAssistantTenantProvider(w http.Response
 
 	handler := http.Handler(http.HandlerFunc(func(w http.ResponseWriter, r *http.Request) {
 		siw.Handler.UpdateAssistantTenantProvider(w, r)
+	}))
+
+	for _, middleware := range siw.HandlerMiddlewares {
+		handler = middleware(handler)
+	}
+
+	handler.ServeHTTP(w, r)
+}
+
+// ListAssistantTenantModels operation middleware
+func (siw *ServerInterfaceWrapper) ListAssistantTenantModels(w http.ResponseWriter, r *http.Request) {
+
+	handler := http.Handler(http.HandlerFunc(func(w http.ResponseWriter, r *http.Request) {
+		siw.Handler.ListAssistantTenantModels(w, r)
 	}))
 
 	for _, middleware := range siw.HandlerMiddlewares {
@@ -39768,6 +39794,9 @@ func HandlerWithOptions(si ServerInterface, options ChiServerOptions) http.Handl
 		r.Post(options.BaseURL+"/assistant/provider/test", wrapper.TestAssistantTenantProvider)
 	})
 	r.Group(func(r chi.Router) {
+		r.Post(options.BaseURL+"/assistant/provider/models", wrapper.ListAssistantTenantModels)
+	})
+	r.Group(func(r chi.Router) {
 		r.Get(options.BaseURL+"/assistant/conversations", wrapper.ListConversations)
 	})
 	r.Group(func(r chi.Router) {
@@ -41638,6 +41667,28 @@ type UpdateAssistantTenantProviderResponseObject interface {
 type UpdateAssistantTenantProvider200JSONResponse AssistantTenantProvider
 
 func (response UpdateAssistantTenantProvider200JSONResponse) VisitUpdateAssistantTenantProviderResponse(w http.ResponseWriter) error {
+
+	var buf bytes.Buffer
+	if err := runtime.JSONMarshalWrite(&buf, response); err != nil {
+		return err
+	}
+	w.Header().Set("Content-Type", "application/json")
+	w.WriteHeader(200)
+	_, err := buf.WriteTo(w)
+	return err
+}
+
+type ListAssistantTenantModelsRequestObject struct {
+	Body *ListAssistantTenantModelsJSONRequestBody
+}
+
+type ListAssistantTenantModelsResponseObject interface {
+	VisitListAssistantTenantModelsResponse(w http.ResponseWriter) error
+}
+
+type ListAssistantTenantModels200JSONResponse AssistantModelList
+
+func (response ListAssistantTenantModels200JSONResponse) VisitListAssistantTenantModelsResponse(w http.ResponseWriter) error {
 
 	var buf bytes.Buffer
 	if err := runtime.JSONMarshalWrite(&buf, response); err != nil {
@@ -52563,6 +52614,9 @@ type StrictServerInterface interface {
 	// UpdateAssistantTenantProvider Set the tenant's own provider (assistant:manage); an own key has precedence
 	// (PUT /assistant/provider)
 	UpdateAssistantTenantProvider(ctx context.Context, request UpdateAssistantTenantProviderRequestObject) (UpdateAssistantTenantProviderResponseObject, error)
+	// ListAssistantTenantModels Models the tenant's own provider offers (assistant:manage)
+	// (POST /assistant/provider/models)
+	ListAssistantTenantModels(ctx context.Context, request ListAssistantTenantModelsRequestObject) (ListAssistantTenantModelsResponseObject, error)
 	// TestAssistantTenantProvider Ask the tenant's own provider for its models (assistant:manage)
 	// (POST /assistant/provider/test)
 	TestAssistantTenantProvider(ctx context.Context, request TestAssistantTenantProviderRequestObject) (TestAssistantTenantProviderResponseObject, error)
@@ -55219,6 +55273,37 @@ func (sh *strictHandler) UpdateAssistantTenantProvider(w http.ResponseWriter, r 
 		sh.options.ResponseErrorHandlerFunc(w, r, err)
 	} else if validResponse, ok := response.(UpdateAssistantTenantProviderResponseObject); ok {
 		if err := validResponse.VisitUpdateAssistantTenantProviderResponse(w); err != nil {
+			sh.options.ResponseErrorHandlerFunc(w, r, err)
+		}
+	} else if response != nil {
+		sh.options.ResponseErrorHandlerFunc(w, r, fmt.Errorf("unexpected response type: %T", response))
+	}
+}
+
+// ListAssistantTenantModels operation middleware
+func (sh *strictHandler) ListAssistantTenantModels(w http.ResponseWriter, r *http.Request) {
+	var request ListAssistantTenantModelsRequestObject
+
+	var body ListAssistantTenantModelsJSONRequestBody
+	if err := runtime.BindJSONBody(r, &body); err != nil {
+		sh.options.RequestErrorHandlerFunc(w, r, fmt.Errorf("can't decode JSON body: %w", err))
+		return
+	}
+	request.Body = &body
+
+	handler := func(ctx context.Context, w http.ResponseWriter, r *http.Request, request any) (any, error) {
+		return sh.ssi.ListAssistantTenantModels(ctx, request.(ListAssistantTenantModelsRequestObject))
+	}
+	for _, middleware := range sh.middlewares {
+		handler = middleware(handler, "ListAssistantTenantModels")
+	}
+
+	response, err := handler(r.Context(), w, r, request)
+
+	if err != nil {
+		sh.options.ResponseErrorHandlerFunc(w, r, err)
+	} else if validResponse, ok := response.(ListAssistantTenantModelsResponseObject); ok {
+		if err := validResponse.VisitListAssistantTenantModelsResponse(w); err != nil {
 			sh.options.ResponseErrorHandlerFunc(w, r, err)
 		}
 	} else if response != nil {
