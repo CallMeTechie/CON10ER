@@ -1,4 +1,5 @@
 <script lang="ts">
+	import { IGNORE_MANAGERS } from '#lib/autofill.ts';
 	import { Plus, Trash2 } from '@lucide/svelte';
 	import { untrack } from 'svelte';
 	import Modal from './Modal.svelte';
@@ -275,6 +276,7 @@
 					bind:value={name}
 					maxlength={100}
 					autocomplete="off"
+					{...IGNORE_MANAGERS}
 					required
 					disabled={busy}
 				/>
@@ -462,6 +464,8 @@
 								type={f.secret ? 'password' : f.type === 'number' ? 'number' : 'text'}
 								inputmode={f.type === 'url' ? 'url' : undefined}
 								autocomplete={f.secret ? 'new-password' : 'off'}
+								name="notify-{f.key}"
+								{...IGNORE_MANAGERS}
 								placeholder={f.placeholder}
 								bind:value={values[f.key]}
 								disabled={busy}

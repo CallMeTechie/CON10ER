@@ -972,6 +972,7 @@ var excludedOperations = map[string]string{ //nolint:gosec // reasons, not crede
 	"getAssistantTenantProvider":    "Anbieter-Zugang des Mandanten: nur Menschen",
 	"updateAssistantTenantProvider": "Eigener Anbieter-Schlüssel des Mandanten: nur Menschen",
 	"testAssistantTenantProvider":   "Verbindungstest des eigenen Anbieters: nur Menschen",
+	"listAssistantTenantModels":     "Modellauswahl des eigenen Anbieters gehört zu den Einstellungen: nur Menschen",
 	"listAssistantProgramAccess":    "Zugänge des Assistenten verwalten nur Menschen",
 	"createAssistantProgramAccess":  "Zugänge des Assistenten legen nur Menschen an",
 	"getAssistantRules":             "Regeln des Assistenten: Werte über get_assistant_usage",

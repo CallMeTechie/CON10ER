@@ -4,6 +4,13 @@ Alle nennenswerten Änderungen an CON10ER stehen in dieser Datei. Das Format fol
 [Keep a Changelog](https://keepachangelog.com/de/1.1.0/), die Versionen folgen
 [Semantic Versioning](https://semver.org/lang/de/).
 
+## [Unreleased]
+
+### Behoben
+
+- **KI-Assistent › Verbindung des Mandanten:** Der eigene Modellanbieter wird jetzt wie die KI-Anbindung des Servers eingerichtet – erst den Anbieter wählen (Basis-URL vorgegeben, bei „Eigener oder kompatibler Anbieter“ frei), dann den API-Schlüssel, dann das Modell aus der Liste des Anbieters („Modelle laden“/„Neu laden“, „Anderes Modell eintragen …“ für freie Eingabe). Beide Seiten nutzen dasselbe Formular. Die Liste fragt der neue Endpunkt `POST /assistant/provider/models` (`assistant:manage`) nur mit dem eingegebenen oder gespeicherten Schlüssel des Mandanten ab, nie mit dem Zugang des Betreibers.
+- **Kein Ausfüllen durch den Browser in Einstellungen:** Chrome und Edge setzten den Anmeldenamen in „Modell“ und das gespeicherte Passwort in „API-Schlüssel“ ein. Schlüssel, Tokens und Passwörter von Diensten (KI-Anbindung, SMTP, Backup-Ziele, Passphrase der Komplettsicherung, DNS, GateControl, Kubernetes, Identitätsanbieter, Benachrichtigungen, Tresor) sind jetzt als neue Passwörter mit eigenem Namen markiert, die Felder daneben mit `autocomplete="off"`, und tragen die Ignorier-Markierungen der gängigen Passwort-Manager.
+
 ## [0.8.0] – 2026-12-19
 
 ### Hinzugefügt

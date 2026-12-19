@@ -1,4 +1,5 @@
 <script lang="ts">
+	import { secretField } from '#lib/autofill.ts';
 	import { ExternalLink } from '@lucide/svelte';
 	import GcBadge from './GcBadge.svelte';
 	import Modal from '#lib/components/Modal.svelte';
@@ -121,11 +122,10 @@
 				{#if replacing}
 					<input
 						id="{uid}-token"
-						type="password"
 						class="input h-10 min-w-0 flex-1 font-mono text-[13px]"
 						placeholder="gc_…"
-						autocomplete="off"
 						bind:value={token}
+						{...secretField('gatecontrol-token')}
 					/>
 					<button
 						type="button"
@@ -138,10 +138,10 @@
 				{:else}
 					<input
 						id="{uid}-token"
-						type="password"
 						class="input h-10 min-w-0 flex-1"
 						value="gc_••••••••••••••••••"
 						readonly
+						{...secretField('gatecontrol-token-stored')}
 					/>
 					{#if canManage}
 						<button type="button" class="btn btn-neutral h-10" onclick={() => (replacing = true)}>

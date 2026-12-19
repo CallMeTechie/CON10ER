@@ -1,4 +1,5 @@
 <script lang="ts">
+	import { IGNORE_MANAGERS, secretField } from '#lib/autofill.ts';
 	/**
 	 * Connection form for Kubernetes clusters (M22): API server URL, CA and service account
 	 * token, or an uploaded kubeconfig with its context; scope all namespaces or a list.
@@ -222,6 +223,7 @@
 			bind:value={server}
 			placeholder="https://k8s.example.de:6443"
 			autocomplete="off"
+			{...IGNORE_MANAGERS}
 			spellcheck="false"
 		/>
 	</div>
@@ -259,11 +261,10 @@
 		</span>
 		<input
 			id="{uid}-tok"
-			type="password"
 			class="input h-10 font-mono"
 			bind:value={token}
 			placeholder={m.k8s_token_placeholder()}
-			autocomplete="off"
+			{...secretField('k8s-token')}
 		/>
 		<span class="text-xs text-ink-muted">{m.rt_tcp_key_hint()}</span>
 	</div>
@@ -309,6 +310,7 @@
 				onkeydown={onNsKey}
 				onblur={commitNamespace}
 				autocomplete="off"
+				{...IGNORE_MANAGERS}
 				spellcheck="false"
 			/>
 			<button

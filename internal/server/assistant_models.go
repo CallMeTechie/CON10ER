@@ -61,16 +61,27 @@ func (h *handlers) ListAssistantModels(ctx context.Context, req api.ListAssistan
 	if key == "" {
 		return nil, errNoProviderKey
 	}
+	list, err := h.providerModels(ctx, base, key, deref(b.Refresh))
+	if err != nil {
+		return nil, err
+	}
+	return api.ListAssistantModels200JSONResponse(list), nil
+}
+
+// providerModels asks base with key for its models, cached for an hour per
+// address and key (hashed, so a cached list is only served to whoever
+// holds the same key).
+func (h *handlers) providerModels(ctx context.Context, base, key string, refresh bool) (api.AssistantModelList, error) {
 	sum := sha256.Sum256([]byte(base + "\x00" + key))
 	ck := hex.EncodeToString(sum[:])
 	c := &h.assistant.models
 	now := time.Now().UTC()
-	if !deref(b.Refresh) {
+	if !refresh {
 		c.mu.Lock()
 		e, ok := c.m[ck]
 		c.mu.Unlock()
 		if ok && now.Sub(e.fetched) < modelCacheTTL {
-			return api.ListAssistantModels200JSONResponse{Models: e.models, FetchedAt: e.fetched, Cached: true}, nil
+			return api.AssistantModelList{Models: e.models, FetchedAt: e.fetched, Cached: true}, nil
 		}
 	}
 	fctx, cancel := context.WithTimeout(ctx, 20*time.Second)
@@ -78,7 +89,7 @@ func (h *handlers) ListAssistantModels(ctx context.Context, req api.ListAssistan
 	cl := &assistant.Client{BaseURL: base, APIKey: key, HTTP: h.providerClient()}
 	list, err := cl.ListModels(fctx)
 	if err != nil {
-		return nil, providerModelsError(err)
+		return api.AssistantModelList{}, providerModelsError(err)
 	}
 	out := make([]api.AssistantModel, 0, len(list))
 	for _, m := range list {
@@ -90,7 +101,7 @@ func (h *handlers) ListAssistantModels(ctx context.Context, req api.ListAssistan
 	}
 	c.m[ck] = modelCacheEntry{models: out, fetched: now}
 	c.mu.Unlock()
-	return api.ListAssistantModels200JSONResponse{Models: out, FetchedAt: now, Cached: false}, nil
+	return api.AssistantModelList{Models: out, FetchedAt: now, Cached: false}, nil
 }
 
 // providerModelsError turns a failed model query into a clear message.
