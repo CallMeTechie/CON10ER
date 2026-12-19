@@ -908,7 +908,7 @@ Einrichtung und Unterschiede für Betreiber: [Laufzeiten](laufzeiten.md).
   `image`, `rollback`, `resume`, `restart`, Logs als Text und WebSocket `/logs/stream`), `/stacks/{name}` (PUT =
   `docker stack deploy`, DELETE = `docker stack rm`), `/networks` (Overlay), `/configs`, `/secrets`. Logik ohne Server
   (Update-Status, Task-Namen, Log-Zeilen, CLI) in `internal/swarm`.
-- **Stacks:** Die docker-CLI (`CON10ER_DOCKER_CLI`, im Image aus `docker:29-cli`) übersetzt Compose-Dateien wie auf der
+- **Stacks:** Die docker-CLI (`CON10ER_DOCKER_CLI`, im Image aus `docker:29.10.2-cli`) übersetzt Compose-Dateien wie auf der
   Kommandozeile; Stacks erkennt CON10ER am Label `com.docker.stack.namespace`. Migration 00027 legt `swarm_stacks` an
   (zuletzt deployte Datei, Revision, wer und wann).
 - **Agent:** Die Allowlist enthält Nodes, Services, Tasks, Configs und Secrets, aber kein `swarm init/join/leave/unlock`
