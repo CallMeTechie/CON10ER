@@ -14,7 +14,7 @@ Der KI-Assistent ist wie ein Teammitglied mit eigenem Konto: Er sieht nur, was s
 
 ## Drei Wege {#wege}
 
-- **Eingebauter Chat** direkt in CON10ER, mit einem Modellanbieter deiner Wahl. Siehe [Chat](hb:assistent/chat).
+- **Eingebauter Chat** direkt in CON10ER, mit einem Modellanbieter deiner Wahl – als Seitenleiste neben jeder Seite oder als Vollbild. Siehe [Chat](hb:assistent/chat) und [Der Assistent auf jeder Seite](hb:assistent/seitenleiste).
 - **MCP** für Claude Code, Claude Desktop, Codex und andere Clients. Siehe [Mit Claude, Codex & Co. verbinden](hb:mcp/einrichten).
 - **REST-API** mit Token für eigene Agenten und Skripte. Siehe [REST-API](hb:mcp/rest-api).
 
@@ -31,7 +31,7 @@ Fast alles, was du in CON10ER bedienst, kann der Assistent auch: Hosts, Containe
 ## Was der Assistent nie bekommt {#grenzen}
 
 - Terminals und Dateizugriff
-- Werte von Secrets; bekannte Werte werden in allen Ausgaben durch `[REDACTED]` ersetzt. Secrets trägst du in einem DU-Schritt ein.
+- Werte von Secrets im Klartext; bekannte Werte werden in allen Ausgaben durch `[REDACTED]` ersetzt. Secrets trägst du in einem DU-Schritt ein, nimmst sie aus dem Tresor oder lässt sie von CON10ER erzeugen. Der eingebaute Assistent speichert Tresor-Werte, löscht aber nie Tresor-Einträge, siehe [Tresor und Secrets](hb:assistent/seitenleiste#tresor).
 - Anmeldung, Tokens, Dienstkonten, Rollen-Definitionen, den Not-Aus und seine eigenen Regeln; seine eigenen Rechte hebt er nie an
 
 > [!HINWEIS]

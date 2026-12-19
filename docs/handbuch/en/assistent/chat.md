@@ -28,6 +28,8 @@ You allow model providers in private networks, such as your own proxy in the LAN
 - Let it explain how things work. The assistant searches the handbook and names sources.
 - Ask for changes. The assistant proposes a **plan** that you approve in the chat, see [Approvals and plans](hb:assistent/freigaben).
 
+The chat is also a side panel next to every page – with the same conversation, the context of the page and plans you follow live: [The assistant on every page](hb:assistent/seitenleiste).
+
 Above the answer you see which tools the assistant read. A click shows the output.
 
 ## Your permissions {#rechte}

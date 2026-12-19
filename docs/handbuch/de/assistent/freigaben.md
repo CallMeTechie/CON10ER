@@ -17,8 +17,10 @@ Jeder Schritt zeigt, was passiert, auf welchem Host und mit welchem Risiko: **ni
 
 ## Freigeben {#freigeben}
 
-- **Alle freigeben:** Der ganze Plan läuft.
-- **Nur Schritt 1 + 2 freigeben:** Die Schritte bauen aufeinander auf; du gibst immer die ersten n frei. Der Rest bleibt als offene Freigabe stehen.
+- **Ausführen:** Der ganze Plan läuft (früher „Alle freigeben“).
+- **Nur Schritt 1 + 2 ausführen:** Die Schritte bauen aufeinander auf; du gibst immer die ersten n frei. Der Rest bleibt als offene Freigabe stehen.
+- **Gefährliche Schritte** des Assistenten (Stack mit Volumes löschen, Volume entfernen, Wiederherstellen, Host entfernen) laufen nur, wenn du den Namen des Betroffenen eintippst.
+- **Secrets:** Wer zuerst freigibt, kann die Quelle eines Secret-Werts noch wechseln – aus dem Tresor, von CON10ER erzeugt oder selbst eingegeben.
 - **Zeitpunkt wählen:** sofort, in einem Wartungsfenster oder zu einem eigenen Zeitpunkt.
 - **Ablehnen:** Nichts passiert.
 
@@ -31,7 +33,7 @@ Jedes Werkzeug gehört zu einer Stufe:
 | Lesen | Container, Logs, Stacks, Scans, Handbuch ansehen | automatisch |
 | Ändern | Starten, Stoppen, Compose bearbeiten, deployen, Backups starten | Freigabe durch 1 Person |
 | Kritisch | Container oder Volumes entfernen, wiederherstellen, Server-Update, Benutzer und Rollen-Zuweisungen | Freigabe durch 1 Person; mit der Vier-Augen-Regel durch Personen, die Vier-Augen-Freigaben erteilen dürfen |
-| Gesperrt | Terminals, Dateien, Secret-Werte, Tokens, Rollen-Definitionen, Anmeldung, Not-Aus | nie erlaubt |
+| Gesperrt | Terminals, Dateien, Secret-Werte im Klartext, Tresor-Einträge löschen, Tokens, Rollen-Definitionen, Anmeldung, Not-Aus | nie erlaubt |
 
 Die Stufen stellst du unter **Einstellungen › Mandant › KI-Assistent › Freigabe-Stufen** ein, ebenso nach wie vielen Minuten offene Freigaben verfallen.
 

@@ -381,6 +381,13 @@
 															})}
 											</span>
 										{/if}
+										{#if e.actorType === 'assistant' && Array.isArray(e.details?.['approvedBy']) && (e.details['approvedBy'] as unknown[]).length}
+											<span class="block text-xs text-ink-muted" data-testid="audit-by-assistant">
+												{m.dock_audit_by_assistant({
+													users: (e.details['approvedBy'] as unknown[]).join(', ')
+												})}
+											</span>
+										{/if}
 										{#if e.sourceIp}<span class="block text-xs text-ink-faint">
 												{e.sourceIp}
 											</span>{/if}

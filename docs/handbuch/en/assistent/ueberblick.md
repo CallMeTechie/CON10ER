@@ -14,7 +14,7 @@ The AI assistant is like a team member with its own account: it only sees what i
 
 ## Three ways {#wege}
 
-- **Built-in chat** right in CON10ER, with a model provider of your choice. See [Chat](hb:assistent/chat).
+- **Built-in chat** right in CON10ER, with a model provider of your choice – as a side panel next to every page or full screen. See [Chat](hb:assistent/chat) and [The assistant on every page](hb:assistent/seitenleiste).
 - **MCP** for Claude Code, Claude Desktop, Codex and other clients. See [Connect Claude, Codex & co.](hb:mcp/einrichten).
 - **REST API** with a token for your own agents and scripts. See [REST API](hb:mcp/rest-api).
 
@@ -31,7 +31,7 @@ Almost everything you operate in CON10ER the assistant can do too: hosts, contai
 ## What the assistant never gets {#grenzen}
 
 - Terminals and file access
-- Secret values; known values are replaced by `[REDACTED]` in all output. You enter secrets in a YOU step.
+- Secret values in clear text; known values are replaced by `[REDACTED]` in all output. You enter secrets in a YOU step, take them from the vault or let CON10ER generate them. The built-in assistant stores vault values but never deletes vault entries, see [Vault and secrets](hb:assistent/seitenleiste#tresor).
 - Sign-in, tokens, service accounts, role definitions, the kill switch and its own rules; it never raises its own permissions
 
 > [!NOTE]

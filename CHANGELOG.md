@@ -6,7 +6,21 @@ Alle nennenswerten Änderungen an CON10ER stehen in dieser Datei. Das Format fol
 
 ## [Unreleased]
 
+### Hinzugefügt
+
+- **KI-Assistent auf jeder Seite:** Der Knopf „Assistent“ oben öffnet rechts eine Seitenleiste (440 px, 360–720 px verstellbar und je Person gemerkt, unter 1280 px über der Seite, einklappbar, Vollbild unter /assistant). Eine Unterhaltung je Person bleibt über alle Seiten erhalten; die Leiste passt genau in die Fensterhöhe und scrollt in sich. Die Handbuch-Hilfe der Seiten liegt als Reiter „Hilfe“ in derselben Leiste.
+- **Kontext der Seite:** Jede Nachricht nimmt mit, was du gerade ansiehst (z. B. „Stack nextcloud · compose.yaml“, „Domains · Übersicht“), als Chip mit × entfernbar; dazu passende Vorschläge je Seitenart. Der Kontext wird mit der Nachricht gespeichert (Migration 00070) und gibt keine zusätzlichen Rechte.
+- **Pläne in der Leiste:** Compose-Änderungen Zeile für Zeile mit Zeilennummern, Fakten zu Domain-Routen (Adresse, Zieldienst, Port), Schritte zum Ankreuzen, „Ablehnen“, „Anpassen“ (die nächste Nachricht ersetzt den Plan) und „Ausführen“.
+- **Gefährliche Schritte** des Assistenten (Stack mit Volumes löschen, Volume entfernen, Wiederherstellen, Host entfernen) laufen nur mit eingetipptem Namen; der Server prüft ihn noch einmal (`confirmations`, Fehler `confirmation_required`).
+- **Mitverfolgen:** Laufende Pläne zeigen jeden Schritt live; „Nach diesem Schritt anhalten“ (`POST /approvals/{id}/pause`) lässt die übrigen Schritte als neue Anfrage stehen. Die betroffene Seite lädt neu und markiert Änderungen (Compose-Zeilen, gesetzte Secrets, neue Domain-Routen), „Zeig mir“ öffnet sie. Danach „Geändert durch den Assistenten · Rückgängig“: Compose-Änderungen gehen auf die vorherige Revision zurück (`POST /approvals/{id}/undo`), nur solange sich der Stack seitdem nicht geändert hat.
+- **Tresor im Assistenten:** Der eingebaute Assistent liest Tresor-Einträge (`vault_read`, der Wert bleibt verdeckt) und speichert Werte (`vault_entry_create`, `vault_entry_set_value`, `stack_secret_set` mit Tresor-Eintrag oder `"$generate"`), löscht aber nie – gesperrt im Werkzeug, im Plan und im API-Handler. Werte stehen in Chat, Plan und Audit-Log als ••••; die Quelle eines Secret-Werts (Tresor, zufällig erzeugt, selbst eingegeben) lässt sich beim Ausführen wechseln, versiegelte Werte zeigt das Auge mit `stack:secrets.read` an (`POST /approvals/{id}/steps/{n}/secret`, protokolliert).
+- **Audit-Log:** Aktionen des Assistenten zeigen „durch Assistent, freigegeben von …“.
+- **Handbuch:** neuer Artikel „Der Assistent auf jeder Seite“ (Seitenleiste, Kontext, Pläne, Mitverfolgen, Rückgängig, Tresor-Regeln); Freigaben, Chat, Überblick und Tresor ergänzt.
+
 ### Geändert
+
+- **„Plan freigeben“ und „Alle freigeben“ heißen jetzt „Ausführen“**, „Nur Schritt … freigeben“ heißt „Nur Schritt … ausführen“.
+- Intern sind das Ausführen der Werkzeuge (für eine handelnde Person) und der Aufruf des Sprachmodells getrennt; welcher Modell-Anbieter gilt, entscheidet eine Stelle (eigener Schlüssel des Mandanten vor dem freigegebenen Schlüssel des Betreibers). Grundlage für den Assistenten im Fernsupport.
 
 - **Backups:** Die Reiter Ziele, Richtlinien, Snapshots und Komplettsicherung stehen jetzt immer an derselben Stelle direkt unter der Überschrift; der Hinweis „neu“ am Reiter Komplettsicherung entfällt.
 
