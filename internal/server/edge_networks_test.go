@@ -126,6 +126,7 @@ func TestEdgeNetworksAtStart(t *testing.T) {
 	o.Edge.SelfContainer = self
 	o.Edge.HTTPAddr, o.Edge.HTTPSAddr = "127.0.0.1:"+strconv.Itoa(httpPort), "127.0.0.1:"+strconv.Itoa(edgeFreePort(t))
 	o.Edge.ReadyTimeout = 30 * time.Second
+	watch := watchConnects(t, dc, self)
 	start := time.Now()
 	hs, h := newServer(o)
 	srv := httptest.NewServer(h)
@@ -139,41 +140,8 @@ func TestEdgeNetworksAtStart(t *testing.T) {
 		}
 	})
 
-	var attachedAt, readyAt time.Duration
+	attachedAt, readyAt := pollReady(t, srv.URL, dc, self, watch, start, 20*time.Second, logs, nwShop, nwRelay)
 	refusedAfterReady := 0
-	for attachedAt == 0 || readyAt == 0 {
-		if time.Since(start) > 20*time.Second {
-			t.Fatalf("not ready: attached after %v, ready after %v; log:\n%s", attachedAt, readyAt, logs.String())
-		}
-		nets := selfNetworks(t, dc, self)
-		_, okShop := nets[nwShop]
-		_, okRelay := nets[nwRelay]
-		res, err := http.Get(srv.URL + "/readyz")
-		if err != nil {
-			t.Fatal(err)
-		}
-		body, _ := io.ReadAll(res.Body)
-		_ = res.Body.Close()
-		if res.StatusCode == 200 {
-			// The networks were read before the request: attaching may have
-			// finished in between, so read them again once /readyz says ok.
-			nets = selfNetworks(t, dc, self)
-			_, okShop = nets[nwShop]
-			_, okRelay = nets[nwRelay]
-			if !okShop || !okRelay {
-				t.Fatalf("/readyz ok before the networks were attached: %v", nets)
-			}
-			if readyAt == 0 {
-				readyAt = time.Since(start)
-			}
-		} else if !strings.Contains(string(body), "edge starting") {
-			t.Fatalf("/readyz: %d %s", res.StatusCode, body)
-		}
-		if okShop && okRelay && attachedAt == 0 {
-			attachedAt = time.Since(start)
-		}
-		time.Sleep(5 * time.Millisecond)
-	}
 	t.Logf("project networks attached after %v, /readyz ok after %v", attachedAt, readyAt)
 	if readyAt > 10*time.Second {
 		t.Fatalf("ready only after %v", readyAt)
