@@ -1,4 +1,5 @@
 <script lang="ts">
+	import { secretField } from '#lib/autofill.ts';
 	import { page } from '$app/state';
 	import { goto } from '$app/navigation';
 	import { untrack } from 'svelte';
@@ -464,8 +465,7 @@
 									{m.wc_rfc_secret()}
 									<input
 										class="input font-mono text-[13px]"
-										type="password"
-										autocomplete="off"
+										{...secretField('dns-tsig-secret')}
 										required={!current?.rfc2136?.hasSecret}
 										placeholder={current?.rfc2136?.hasSecret ? m.wc_rfc_secret_kept() : 'base64'}
 										bind:value={rfc.secret}

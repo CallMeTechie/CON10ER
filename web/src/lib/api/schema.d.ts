@@ -2965,6 +2965,29 @@ export interface paths {
 		patch?: never;
 		trace?: never;
 	};
+	'/assistant/provider/models': {
+		parameters: {
+			query?: never;
+			header?: never;
+			path?: never;
+			cookie?: never;
+		};
+		get?: never;
+		put?: never;
+		/**
+		 * Models the tenant's own provider offers (assistant:manage)
+		 * @description For the model dropdown under Einstellungen › Mandant › KI-Assistent: asks `GET {providerUrl}/v1/models` with
+		 *     the key entered in the form or, without `apiKey`, the tenant's stored key. Without `providerUrl` the tenant's
+		 *     stored address (or the default address) is used. The operator's connection and key are never used, so a
+		 *     tenant without own key gets `provider_key_missing`. Same cache and network rules as `POST /assistant/models`.
+		 */
+		post: operations['listAssistantTenantModels'];
+		delete?: never;
+		options?: never;
+		head?: never;
+		patch?: never;
+		trace?: never;
+	};
 	'/assistant/conversations': {
 		parameters: {
 			query?: never;
@@ -21169,6 +21192,30 @@ export interface operations {
 				};
 				content: {
 					'application/json': components['schemas']['AssistantProviderTestResult'];
+				};
+			};
+		};
+	};
+	listAssistantTenantModels: {
+		parameters: {
+			query?: never;
+			header?: never;
+			path?: never;
+			cookie?: never;
+		};
+		requestBody: {
+			content: {
+				'application/json': components['schemas']['AssistantModelsRequest'];
+			};
+		};
+		responses: {
+			/** @description Models */
+			200: {
+				headers: {
+					[name: string]: unknown;
+				};
+				content: {
+					'application/json': components['schemas']['AssistantModelList'];
 				};
 			};
 		};

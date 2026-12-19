@@ -105,6 +105,7 @@ also genau die der API.
 | `createConversation` | `POST /assistant/conversations` | – | ausgeschlossen | – | Chat-Verläufe: der Chat ist der Assistent |
 | `setAssistantEnabled` | `PUT /assistant/enabled` | – | ausgeschlossen | – | Der Not-Aus gehört den Menschen |
 | `listAssistantModels` | `POST /assistant/models` | – | ausgeschlossen | – | Modellauswahl des Chats gehört zu den Einstellungen: nur Menschen |
+| `listAssistantTenantModels` | `POST /assistant/provider/models` | – | ausgeschlossen | – | Modellauswahl des eigenen Anbieters gehört zu den Einstellungen: nur Menschen |
 | `testAssistantTenantProvider` | `POST /assistant/provider/test` | – | ausgeschlossen | – | Verbindungstest des eigenen Anbieters: nur Menschen |
 | `getAssistantTenantProvider` | `GET /assistant/provider` | – | ausgeschlossen | – | Anbieter-Zugang des Mandanten: nur Menschen |
 | `updateAssistantTenantProvider` | `PUT /assistant/provider` | – | ausgeschlossen | – | Eigener Anbieter-Schlüssel des Mandanten: nur Menschen |
@@ -767,4 +768,4 @@ also genau die der API.
 
 ## Summe
 
-539 Operationen: 329 mit Werkzeug, 210 ausgeschlossen. 358 Werkzeuge.
+540 Operationen: 329 mit Werkzeug, 211 ausgeschlossen. 358 Werkzeuge.
