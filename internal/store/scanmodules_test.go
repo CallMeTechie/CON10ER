@@ -2,6 +2,7 @@ package store
 
 import (
 	"context"
+	"errors"
 	"testing"
 	"time"
 )
@@ -79,7 +80,7 @@ func TestScanModuleStore(t *testing.T) {
 		if list, _ := db.ListModuleOffers(ctx, ""); len(list) != 1 {
 			t.Fatalf("offers = %v", list)
 		}
-		if _, err := db.GetModuleOffer(ctx, "default", "sbom"); err != ErrNotFound {
+		if _, err := db.GetModuleOffer(ctx, "default", "sbom"); !errors.Is(err, ErrNotFound) {
 			t.Fatalf("missing offer: %v", err)
 		}
 		// Policies and exceptions keep the module columns.

@@ -459,6 +459,9 @@ func (h *handlers) QuoteScanModule(ctx context.Context, req api.QuoteScanModuleR
 	}
 	tenant := settingsTenant(ctx)
 	if envID := deref(req.Params.EnvironmentId); envID != "" {
+		if _, err := requireEnv(ctx, auth.PermScanRead, envID); err != nil {
+			return nil, err
+		}
 		e, err := h.opts.Store.GetEnvironment(ctx, envID)
 		if err != nil {
 			return nil, envNotFound(err)

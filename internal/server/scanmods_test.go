@@ -220,6 +220,17 @@ func TestScanModulesBooking(t *testing.T) {
 	if o, err := f.e.db.GetModuleOffer(ctx, nt.Id, "secrets"); err != nil || o.Mode != "flat" || o.PriceCents != 700 || o.Booked {
 		t.Fatalf("template offer: %+v %v", o, err)
 	}
+	// Other tenants see nothing of tenant A.
+	if code := f.adminB.do("GET", "/scan-modules/config/findings?environmentId="+f.hostA, nil, nil); code != 404 {
+		t.Fatalf("findings of another tenant: %d", code)
+	}
+	if code := f.adminB.do("GET", "/scan-modules/config/quote?environmentId="+f.hostA, nil, nil); code != 404 {
+		t.Fatalf("quote for another tenant: %d", code)
+	}
+	var stB api.ScanModuleStatus
+	if code := f.adminB.do("GET", "/scan-modules", nil, &stB); code != 200 || findModule(t, stB, "config").Access.Booked {
+		t.Fatalf("status of tenant B: %d %+v", code, findModule(t, stB, "config"))
+	}
 	// Audit of the booking.
 	events, err := f.e.db.ListAudit(store.Unscoped(ctx), store.AuditFilter{ActionPrefix: "scan.module.book", Limit: 10})
 	if err != nil || len(events) != 2 {
