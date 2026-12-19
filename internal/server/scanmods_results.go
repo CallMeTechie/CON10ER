@@ -132,12 +132,9 @@ func (h *handlers) newModuleAnnotator(ctx context.Context) moduleAnnotator {
 }
 
 // annotate sets action, excepted and false alarm of a finding.
-func (a moduleAnnotator) annotate(out *api.ModuleFinding, f scanmods.Finding, r store.ModuleRun, envName string) {
+func (a moduleAnnotator) annotate(out *api.ModuleFinding, f scanmods.Finding, r store.ModuleRun) {
 	module := r.Module
-	target := r.TargetName
-	if module == scanmods.Host {
-		target = envName
-	}
+	target := r.TargetID // stack ID, host ID or image reference
 	for _, x := range a.exceptions {
 		if x.Module != module || !a.now.Before(x.ExpiresAt) {
 			continue
@@ -230,7 +227,7 @@ func (h *handlers) GetModuleRun(ctx context.Context, req api.GetModuleRunRequest
 	out := api.ModuleRunDetail{Run: toAPIModuleRun(r, envName), FindingsTotal: total, Findings: make([]api.ModuleFinding, 0, len(list))}
 	for _, f := range list {
 		af := toAPIModuleFinding(f, r)
-		a.annotate(&af, moduleFindingOf(f), r, envName)
+		a.annotate(&af, moduleFindingOf(f), r)
 		out.Findings = append(out.Findings, af)
 	}
 	return api.GetModuleRun200JSONResponse(out), nil
@@ -439,7 +436,7 @@ func (h *handlers) ListModuleFindings(ctx context.Context, req api.ListModuleFin
 		r := byID[sf.RunID]
 		mf := moduleFindingOf(sf)
 		af := toAPIModuleFinding(sf, r)
-		a.annotate(&af, mf, r, names[r.EnvironmentID])
+		a.annotate(&af, mf, r)
 		if af.Excepted {
 			out.Excepted++
 		}
@@ -713,7 +710,7 @@ func (h *handlers) GetScanModuleOverview(ctx context.Context, req api.GetScanMod
 			r := byID[sf.RunID]
 			mf := moduleFindingOf(sf)
 			af := toAPIModuleFinding(sf, r)
-			a.annotate(&af, mf, r, names[r.EnvironmentID])
+			a.annotate(&af, mf, r)
 			if af.Excepted {
 				if af.FalsePositive != nil {
 					falseAlarms++

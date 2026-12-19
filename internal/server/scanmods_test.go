@@ -291,7 +291,7 @@ func TestScanModuleRuns(t *testing.T) {
 	}
 	// An exception takes the finding out of the open list.
 	var exc api.ScanException
-	if code := admin.do("POST", "/scan-exceptions", api.ScanExceptionInput{VulnId: scanmods.RulePrivileged, Image: st.Name,
+	if code := admin.do("POST", "/scan-exceptions", api.ScanExceptionInput{VulnId: scanmods.RulePrivileged, Image: stackID,
 		Module: ptr(api.ScanExceptionInputModuleConfig), Reason: "Test", ExpiresAt: time.Now().Add(24 * time.Hour)}, &exc); code != 201 {
 		t.Fatalf("config exception: %d", code)
 	}

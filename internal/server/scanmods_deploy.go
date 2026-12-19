@@ -79,7 +79,7 @@ func (h *handlers) deployModuleChecks(ctx context.Context, s store.Stack, e stor
 		if module == scanmods.Secrets {
 			exModule = store.ExceptionSecrets
 		}
-		res := scanmods.Evaluate(findings, exModule, s.Name, exceptions, now, func(f scanmods.Finding) string {
+		res := scanmods.Evaluate(findings, exModule, s.ID, exceptions, now, func(f scanmods.Finding) string {
 			if noPolicy {
 				return store.ScanActionShow
 			}

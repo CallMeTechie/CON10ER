@@ -16012,7 +16012,7 @@ type ScanException struct {
 	// Image Image reference; without tag it covers every tag
 	Image string `json:"image"`
 
-	// Module images (CVE in an image), config (rule in a stack; image = stack name, package = service), secrets (vulnId = fingerprint), host (check ID; image = host name)
+	// Module images (CVE in an image), config (rule in a stack; image = stack ID, package = service), secrets (vulnId = fingerprint; image = stack ID or image reference), host (check ID; image = host ID)
 	Module *ScanExceptionModule `json:"module,omitempty"`
 
 	// Package Only this package (empty = every package)
@@ -16024,22 +16024,24 @@ type ScanException struct {
 	VulnId    string    `json:"vulnId"`
 }
 
-// ScanExceptionModule images (CVE in an image), config (rule in a stack; image = stack name, package = service), secrets (vulnId = fingerprint), host (check ID; image = host name)
+// ScanExceptionModule images (CVE in an image), config (rule in a stack; image = stack ID, package = service), secrets (vulnId = fingerprint; image = stack ID or image reference), host (check ID; image = host ID)
 type ScanExceptionModule string
 
 // ScanExceptionInput defines model for ScanExceptionInput.
 type ScanExceptionInput struct {
-	ExpiresAt     time.Time                 `json:"expiresAt"`
-	FalsePositive *bool                     `json:"falsePositive,omitempty"`
-	Image         string                    `json:"image"`
-	Module        *ScanExceptionInputModule `json:"module,omitempty"`
-	Package       *string                   `json:"package,omitempty"`
-	Reason        string                    `json:"reason"`
-	Severity      *string                   `json:"severity,omitempty"`
-	VulnId        string                    `json:"vulnId"`
+	ExpiresAt     time.Time `json:"expiresAt"`
+	FalsePositive *bool     `json:"falsePositive,omitempty"`
+	Image         string    `json:"image"`
+
+	// Module Module of the exception (default images)
+	Module   *ScanExceptionInputModule `json:"module,omitempty"`
+	Package  *string                   `json:"package,omitempty"`
+	Reason   string                    `json:"reason"`
+	Severity *string                   `json:"severity,omitempty"`
+	VulnId   string                    `json:"vulnId"`
 }
 
-// ScanExceptionInputModule defines model for ScanExceptionInput.Module.
+// ScanExceptionInputModule Module of the exception (default images)
 type ScanExceptionInputModule string
 
 // ScanExport Machine-readable export of a scan run (`GET /scans/{scanId}/export?format=json`)
@@ -22562,7 +22564,7 @@ type ServerInterface interface {
 	// ListScanExceptions Exceptions from the scan policies, including expired ones (needs `scan:read`)
 	// (GET /scan-exceptions)
 	ListScanExceptions(w http.ResponseWriter, r *http.Request)
-	// CreateScanException Take a finding out of the evaluation until a date (needs `scan:policy`)
+	// CreateScanException Take a finding out of the evaluation until a date (needs `scan:policy`; module exceptions of a stack or host also `scan:run` on that host)
 	// (POST /scan-exceptions)
 	CreateScanException(w http.ResponseWriter, r *http.Request)
 	// DeleteScanException Delete an exception (needs `scan:policy`)
@@ -22610,7 +22612,7 @@ type ServerInterface interface {
 	// ListSbomPackages Packages and licences of the newest SBOM runs of a stack or host (needs `scan:read`)
 	// (GET /scan-modules/sbom/packages)
 	ListSbomPackages(w http.ResponseWriter, r *http.Request, params ListSbomPackagesParams)
-	// MoveSecretToVault Move a secret found in a stack file into a stack secret (needs `stack:write` and `vault:manage`), audited
+	// MoveSecretToVault Move a secret found in a stack file into a stack secret (needs `stack:write`), audited
 	// (POST /scan-modules/secrets/findings/vault)
 	MoveSecretToVault(w http.ResponseWriter, r *http.Request)
 	// CancelScanModule Cancel a booked module at the end of the month (needs `scan:book`), audited
@@ -25381,7 +25383,7 @@ func (_ Unimplemented) ListScanExceptions(w http.ResponseWriter, r *http.Request
 	w.WriteHeader(http.StatusNotImplemented)
 }
 
-// CreateScanException Take a finding out of the evaluation until a date (needs `scan:policy`)
+// CreateScanException Take a finding out of the evaluation until a date (needs `scan:policy`; module exceptions of a stack or host also `scan:run` on that host)
 // (POST /scan-exceptions)
 func (_ Unimplemented) CreateScanException(w http.ResponseWriter, r *http.Request) {
 	w.WriteHeader(http.StatusNotImplemented)
@@ -25477,7 +25479,7 @@ func (_ Unimplemented) ListSbomPackages(w http.ResponseWriter, r *http.Request, 
 	w.WriteHeader(http.StatusNotImplemented)
 }
 
-// MoveSecretToVault Move a secret found in a stack file into a stack secret (needs `stack:write` and `vault:manage`), audited
+// MoveSecretToVault Move a secret found in a stack file into a stack secret (needs `stack:write`), audited
 // (POST /scan-modules/secrets/findings/vault)
 func (_ Unimplemented) MoveSecretToVault(w http.ResponseWriter, r *http.Request) {
 	w.WriteHeader(http.StatusNotImplemented)
@@ -56494,7 +56496,7 @@ type StrictServerInterface interface {
 	// ListScanExceptions Exceptions from the scan policies, including expired ones (needs `scan:read`)
 	// (GET /scan-exceptions)
 	ListScanExceptions(ctx context.Context, request ListScanExceptionsRequestObject) (ListScanExceptionsResponseObject, error)
-	// CreateScanException Take a finding out of the evaluation until a date (needs `scan:policy`)
+	// CreateScanException Take a finding out of the evaluation until a date (needs `scan:policy`; module exceptions of a stack or host also `scan:run` on that host)
 	// (POST /scan-exceptions)
 	CreateScanException(ctx context.Context, request CreateScanExceptionRequestObject) (CreateScanExceptionResponseObject, error)
 	// DeleteScanException Delete an exception (needs `scan:policy`)
@@ -56542,7 +56544,7 @@ type StrictServerInterface interface {
 	// ListSbomPackages Packages and licences of the newest SBOM runs of a stack or host (needs `scan:read`)
 	// (GET /scan-modules/sbom/packages)
 	ListSbomPackages(ctx context.Context, request ListSbomPackagesRequestObject) (ListSbomPackagesResponseObject, error)
-	// MoveSecretToVault Move a secret found in a stack file into a stack secret (needs `stack:write` and `vault:manage`), audited
+	// MoveSecretToVault Move a secret found in a stack file into a stack secret (needs `stack:write`), audited
 	// (POST /scan-modules/secrets/findings/vault)
 	MoveSecretToVault(ctx context.Context, request MoveSecretToVaultRequestObject) (MoveSecretToVaultResponseObject, error)
 	// CancelScanModule Cancel a booked module at the end of the month (needs `scan:book`), audited

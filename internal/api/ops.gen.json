@@ -3550,7 +3550,7 @@
   "id": "createScanException",
   "method": "POST",
   "path": "/scan-exceptions",
-  "summary": "Take a finding out of the evaluation until a date (needs `scan:policy`)",
+  "summary": "Take a finding out of the evaluation until a date (needs `scan:policy`; module exceptions of a stack or host also `scan:run` on that host)",
   "tags": [
    "scans"
   ],
@@ -3569,7 +3569,7 @@
      "type": "string"
     },
     "module": {
-     "default": "images",
+     "description": "Module of the exception (default images)",
      "enum": [
       "images",
       "config",
@@ -11040,7 +11040,7 @@
   "id": "moveSecretToVault",
   "method": "POST",
   "path": "/scan-modules/secrets/findings/vault",
-  "summary": "Move a secret found in a stack file into a stack secret (needs `stack:write` and `vault:manage`), audited",
+  "summary": "Move a secret found in a stack file into a stack secret (needs `stack:write`), audited",
   "tags": [
    "scanmodules"
   ],
@@ -17767,7 +17767,7 @@
      "type": "string"
     },
     "module": {
-     "default": "images",
+     "description": "Module of the exception (default images)",
      "enum": [
       "images",
       "config",

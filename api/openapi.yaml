@@ -4543,7 +4543,7 @@ paths:
     post:
       operationId: createScanException
       tags: [scans]
-      summary: Take a finding out of the evaluation until a date (needs `scan:policy`)
+      summary: Take a finding out of the evaluation until a date (needs `scan:policy`; module exceptions of a stack or host also `scan:run` on that host)
       requestBody:
         required: true
         content:
@@ -9953,7 +9953,7 @@ paths:
     post:
       operationId: moveSecretToVault
       tags: [scanmodules]
-      summary: Move a secret found in a stack file into a stack secret (needs `stack:write` and `vault:manage`), audited
+      summary: Move a secret found in a stack file into a stack secret (needs `stack:write`), audited
       description: |
         Reads the value from the stack's draft (it never leaves the server), stores it as a secret
         of the stack and replaces it in compose.yaml or .env by `${NAME}`. The draft is saved, not
@@ -15467,7 +15467,7 @@ components:
           description: Expired exceptions are no longer applied
         module:
           type: string
-          description: images (CVE in an image), config (rule in a stack; image = stack name, package = service), secrets (vulnId = fingerprint), host (check ID; image = host name)
+          description: images (CVE in an image), config (rule in a stack; image = stack ID, package = service), secrets (vulnId = fingerprint; image = stack ID or image reference), host (check ID; image = host ID)
           enum: [images, config, secrets, host]
         falsePositive:
           type: boolean
@@ -15509,8 +15509,8 @@ components:
           format: date-time
         module:
           type: string
+          description: Module of the exception (default images)
           enum: [images, config, secrets, host]
-          default: images
         falsePositive:
           type: boolean
     ScanCheckRequest:

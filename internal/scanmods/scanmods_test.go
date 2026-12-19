@@ -144,9 +144,10 @@ func TestCheckConfig(t *testing.T) {
 	// Policy: block by default for the socket; an exception for runner takes it out.
 	pol := store.ScanPolicy{ConfigActions: map[string]string{RuleCapAdd: store.ScanActionBlock}}
 	now := time.Now()
-	xs := []store.ScanException{{Module: store.ExceptionConfig, VulnID: RuleDockerSocket, Image: "gitea", Package: "runner", ExpiresAt: now.Add(time.Hour)},
-		{Module: store.ExceptionConfig, VulnID: RulePrivileged, Image: "gitea", ExpiresAt: now.Add(-time.Hour)}}
-	res := Evaluate(fs, store.ExceptionConfig, "gitea", xs, now, func(f Finding) string { return ConfigAction(pol, f.RuleID) })
+	xs := []store.ScanException{{Module: store.ExceptionConfig, VulnID: RuleDockerSocket, Image: "stack-1", Package: "runner", ExpiresAt: now.Add(time.Hour)},
+		{Module: store.ExceptionConfig, VulnID: RulePrivileged, Image: "stack-1", ExpiresAt: now.Add(-time.Hour)},
+		{Module: store.ExceptionConfig, VulnID: RuleCapAdd, Image: "other-stack", ExpiresAt: now.Add(time.Hour)}}
+	res := Evaluate(fs, store.ExceptionConfig, "stack-1", xs, now, func(f Finding) string { return ConfigAction(pol, f.RuleID) })
 	if res.Decision != "block" || res.Excepted != 1 {
 		t.Fatalf("evaluate = %s %d", res.Decision, res.Excepted)
 	}

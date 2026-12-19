@@ -136,6 +136,7 @@ export const SETTINGS = {
 	serverAudit: `${S}/server/audit`,
 	serverBackup: `${S}/server/backup`,
 	scanning: `${S}/server/scanning`,
+	scanModules: `${S}/server/scan-modules`,
 	tenantBackup: '/backups?tab=complete',
 	subTenants: `${S}/provider/sub-tenants`,
 	branding: `${S}/provider/branding`,

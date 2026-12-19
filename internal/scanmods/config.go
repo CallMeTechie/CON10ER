@@ -57,7 +57,7 @@ var Rules = []Rule{
 		"Capabilities wie SYS_ADMIN oder NET_ADMIN geben dem Container Rechte, die einem Ausbruch den Weg ebnen."},
 	{RuleUnconfined, "Sicherheitsprofil abgeschaltet", SevHigh, store.ScanActionWarn,
 		"seccomp oder AppArmor sind abgeschaltet: der Container darf alle Systemaufrufe nutzen."},
-	{RuleEnvSecret, "Secret im Klartext in der Umgebung", SevHigh, store.ScanActionWarn,
+	{RuleEnvSecret, "Secret im Klartext in der Umgebung", SevHigh, store.ScanActionShow,
 		"Der Wert steht in der Compose-Datei und damit in allen Revisionen und Backups."},
 	{RuleRunAsRoot, "Läuft als root", SevMedium, store.ScanActionWarn,
 		"Läuft der Dienst als root, wird aus einer Lücke in der Anwendung schnell root im Container – ein Schritt näher am Host."},
@@ -434,7 +434,8 @@ type GateResult struct {
 	Excepted int
 }
 
-// Exempt reports whether an active exception covers a finding of a module.
+// Exempt reports whether an active exception covers a finding of a module;
+// target is the ID of the stack or host (image reference for images).
 func Exempt(xs []store.ScanException, module, target string, f Finding, now time.Time) bool {
 	for _, x := range xs {
 		if x.Module != module || !now.Before(x.ExpiresAt) {
@@ -442,7 +443,7 @@ func Exempt(xs []store.ScanException, module, target string, f Finding, now time
 		}
 		switch module {
 		case store.ExceptionSecrets:
-			if x.VulnID == f.Fingerprint {
+			if x.VulnID == f.Fingerprint && strings.EqualFold(x.Image, target) {
 				return true
 			}
 		default:

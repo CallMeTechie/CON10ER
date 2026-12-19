@@ -3459,7 +3459,7 @@ export interface paths {
 		/** Exceptions from the scan policies, including expired ones (needs `scan:read`) */
 		get: operations['listScanExceptions'];
 		put?: never;
-		/** Take a finding out of the evaluation until a date (needs `scan:policy`) */
+		/** Take a finding out of the evaluation until a date (needs `scan:policy`; module exceptions of a stack or host also `scan:run` on that host) */
 		post: operations['createScanException'];
 		delete?: never;
 		options?: never;
@@ -8022,7 +8022,7 @@ export interface paths {
 		get?: never;
 		put?: never;
 		/**
-		 * Move a secret found in a stack file into a stack secret (needs `stack:write` and `vault:manage`), audited
+		 * Move a secret found in a stack file into a stack secret (needs `stack:write`), audited
 		 * @description Reads the value from the stack's draft (it never leaves the server), stores it as a secret
 		 *     of the stack and replaces it in compose.yaml or .env by `${NAME}`. The draft is saved, not
 		 *     deployed. 409 when the draft changed since the scan.
@@ -11150,7 +11150,7 @@ export interface components {
 			/** @description Expired exceptions are no longer applied */
 			expired: boolean;
 			/**
-			 * @description images (CVE in an image), config (rule in a stack; image = stack name, package = service), secrets (vulnId = fingerprint), host (check ID; image = host name)
+			 * @description images (CVE in an image), config (rule in a stack; image = stack ID, package = service), secrets (vulnId = fingerprint; image = stack ID or image reference), host (check ID; image = host ID)
 			 * @enum {string}
 			 */
 			module?: 'images' | 'config' | 'secrets' | 'host';
@@ -11172,10 +11172,10 @@ export interface components {
 			/** Format: date-time */
 			expiresAt: string;
 			/**
-			 * @default images
+			 * @description Module of the exception (default images)
 			 * @enum {string}
 			 */
-			module: 'images' | 'config' | 'secrets' | 'host';
+			module?: 'images' | 'config' | 'secrets' | 'host';
 			falsePositive?: boolean;
 		};
 		ScanCheckRequest: {
