@@ -371,6 +371,7 @@ func apiToolCatalog() []toolDef {
 
 		// Scans.
 		readTool("list_scan_runs", "listScans", auth.PermScanRead, "Scan-Läufe"),
+		readTool("get_scanner_setting", "getTenantScanSettings", "", "Scanner des Mandanten"),
 		changeTool("scan_delete", "deleteScan", auth.PermScanRun, "Scan löschen", "Scan {scanId} löschen", withRisk(low)),
 		readTool("list_scan_policies", "listScanPolicies", auth.PermScanRead, "Scan-Richtlinien"),
 		changeTool("scan_policy_create", "createScanPolicy", auth.PermScanPolicy, "Scan-Richtlinie anlegen",
@@ -857,6 +858,9 @@ var excludedOperations = map[string]string{ //nolint:gosec // reasons, not crede
 	"forgotPassword":            "Passwort vergessen: nur im Browser eines Menschen",
 	"resetPassword":             "Passwort-Link aus einer E-Mail: nur im Browser eines Menschen",
 	"getSystemEmail":            "E-Mail-Versand richtet ein Admin in der Oberfläche ein (Einstellungen › Server › E-Mail-Versand)",
+	"getScanSettings":           "Den Standard-Scanner stellt der Betreiber in der Oberfläche ein (Einstellungen › Server › Schwachstellen-Scans)",
+	"setScanSettings":           "Den Standard-Scanner stellt der Betreiber in der Oberfläche ein (Einstellungen › Server › Schwachstellen-Scans)",
+	"setTenantScanSettings":     "Den Scanner des Mandanten wählt ein Mensch in der Oberfläche (Einstellungen › Mandant › Schwachstellen-Scans)",
 	"setSystemEmail":            "E-Mail-Versand richtet ein Admin in der Oberfläche ein (Einstellungen › Server › E-Mail-Versand)",
 	"deleteSystemEmail":         "E-Mail-Versand schaltet ein Admin in der Oberfläche aus (Einstellungen › Server › E-Mail-Versand)",
 	"testSystemEmail":           "Testmail an die eigene Adresse: nur ein Mensch",
@@ -1059,6 +1063,7 @@ var handWrittenOps = map[string][]string{
 	"list_images":          {"listImages"},
 	"list_scans":           {"listLatestScans"},
 	"get_scan":             {"getScan"},
+	"export_scan_report":   {"exportScan"},
 	"list_jobs":            {"listJobs"},
 	"get_job":              {"getJob"},
 	"list_backup_policies": {"listBackupPolicies"},

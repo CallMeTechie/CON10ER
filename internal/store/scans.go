@@ -50,6 +50,9 @@ type Vulnerability struct {
 	SeverityRank     int
 	Title            string
 	URL              string
+	// Location is where the package sits in the image (file paths, comma-separated),
+	// if the scanner reports it.
+	Location string
 }
 
 const scanRunColumns = `id, environment_id, image_ref, image_id, image_digest, scanner, scanner_image, scanner_version, db_version,
@@ -104,14 +107,14 @@ func (d *DB) FinishScanRun(ctx context.Context, r ScanRun, findings []Vulnerabil
 			return err
 		}
 		stmt, err := tx.PrepareContext(ctx, d.q(`INSERT INTO vulnerabilities (scan_run_id, vuln_id, pkg_name, pkg_type, installed_version,
-			fixed_version, severity, severity_rank, title, url) VALUES (?, ?, ?, ?, ?, ?, ?, ?, ?, ?)`))
+			fixed_version, severity, severity_rank, title, url, location) VALUES (?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?)`))
 		if err != nil {
 			return err
 		}
 		defer func() { _ = stmt.Close() }()
 		for _, v := range findings {
 			if _, err := stmt.ExecContext(ctx, r.ID, v.VulnID, v.PkgName, v.PkgType, v.InstalledVersion, v.FixedVersion, v.Severity,
-				v.SeverityRank, v.Title, v.URL); err != nil {
+				v.SeverityRank, v.Title, v.URL, v.Location); err != nil {
 				return err
 			}
 		}
@@ -235,7 +238,7 @@ func (d *DB) ListVulnerabilities(ctx context.Context, runID string, f FindingFil
 		f.Limit = 100
 	}
 	rows, err := d.QueryContext(ctx, d.q(`SELECT vuln_id, pkg_name, pkg_type, installed_version, fixed_version, severity, severity_rank,
-		title, url FROM vulnerabilities`+cond+` ORDER BY severity_rank DESC, vuln_id, pkg_name LIMIT ? OFFSET ?`),
+		title, url, location FROM vulnerabilities`+cond+` ORDER BY severity_rank DESC, vuln_id, pkg_name LIMIT ? OFFSET ?`),
 		append(args, f.Limit, f.Offset)...)
 	if err != nil {
 		return nil, 0, err
@@ -245,7 +248,7 @@ func (d *DB) ListVulnerabilities(ctx context.Context, runID string, f FindingFil
 	for rows.Next() {
 		var v Vulnerability
 		if err := rows.Scan(&v.VulnID, &v.PkgName, &v.PkgType, &v.InstalledVersion, &v.FixedVersion, &v.Severity, &v.SeverityRank,
-			&v.Title, &v.URL); err != nil {
+			&v.Title, &v.URL, &v.Location); err != nil {
 			return nil, 0, err
 		}
 		out = append(out, v)

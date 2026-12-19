@@ -1,8 +1,22 @@
 <script lang="ts">
 	import { goto } from '$app/navigation';
 	import { page } from '$app/state';
-	import { ChevronLeft, ChevronRight, ExternalLink, Trash2 } from '@lucide/svelte';
+	import {
+		Bot,
+		Check,
+		ChevronDown,
+		ChevronLeft,
+		ChevronRight,
+		Download,
+		ExternalLink,
+		FileCode,
+		FileJson,
+		FileSpreadsheet,
+		FileText,
+		Trash2
+	} from '@lucide/svelte';
 	import ConfirmDialog from '#lib/components/ConfirmDialog.svelte';
+	import Menu, { type MenuEntry } from '#lib/components/Menu.svelte';
 	import Notice from '#lib/components/Notice.svelte';
 	import SearchField from '#lib/components/SearchField.svelte';
 	import Spinner from '#lib/components/Spinner.svelte';
@@ -22,6 +36,12 @@
 		type ScanDetail,
 		type Severity
 	} from '#lib/jobs.ts';
+	import {
+		copyScanMarkdown,
+		downloadScanExport,
+		type ScanExportFilter,
+		type ScanExportFormat
+	} from '#lib/scanexport.ts';
 	import { session } from '#lib/session.svelte.ts';
 	import { toasts } from '#lib/toast.svelte.ts';
 	import { formatDateTime, m } from '#lib/i18n.ts';
@@ -129,6 +149,59 @@
 		}
 	}
 
+	// Export (0.7.2): every finding, or only those the filters above select.
+	const filterActive = $derived(!!minSeverity || fixableOnly || !!appliedQuery);
+	let exportFiltered = $state(true);
+	let exporting = $state(false);
+	let copied = $state(false);
+	let copyTimer: ReturnType<typeof setTimeout> | undefined;
+	$effect(() => () => clearTimeout(copyTimer));
+
+	function exportFilter(): ScanExportFilter {
+		if (!filterActive || !exportFiltered) return {};
+		return {
+			severity: minSeverity || undefined,
+			fixable: fixableOnly || undefined,
+			q: appliedQuery || undefined
+		};
+	}
+
+	async function exportAs(format: ScanExportFormat) {
+		if (!run) return;
+		exporting = true;
+		try {
+			const name = await downloadScanExport(run.id, format, exportFilter());
+			toasts.success(m.scanx_downloaded({ name }));
+		} catch (err) {
+			toasts.error(m.scanx_failed(), errorMessage(err));
+		} finally {
+			exporting = false;
+		}
+	}
+
+	async function copyForAI() {
+		if (!run) return;
+		exporting = true;
+		try {
+			await copyScanMarkdown(run.id, exportFilter());
+			copied = true;
+			clearTimeout(copyTimer);
+			copyTimer = setTimeout(() => (copied = false), 2500);
+			toasts.success(m.scanx_copied());
+		} catch (err) {
+			toasts.error(m.scanx_copy_failed(), errorMessage(err));
+		} finally {
+			exporting = false;
+		}
+	}
+
+	const exportItems = $derived<MenuEntry[]>([
+		{ label: m.scanx_fmt_md(), icon: FileText, onselect: () => void exportAs('md') },
+		{ label: m.scanx_fmt_json(), icon: FileJson, onselect: () => void exportAs('json') },
+		{ label: m.scanx_fmt_csv(), icon: FileSpreadsheet, onselect: () => void exportAs('csv') },
+		{ label: m.scanx_fmt_sarif(), icon: FileCode, onselect: () => void exportAs('sarif') }
+	]);
+
 	const total = $derived(detail?.findingsTotal ?? 0);
 	const shown = $derived(detail?.findings.length ?? 0);
 </script>
@@ -158,16 +231,45 @@
 					{formatDateTime(run.startedAt)}
 				</p>
 			</div>
-			{#if canDelete && run.status !== 'running'}
-				<button
-					type="button"
-					class="btn btn-ghost text-danger-ink"
-					onclick={() => (deleteOpen = true)}
-				>
-					<Trash2 class="size-4" aria-hidden="true" />{m.common_delete()}
-				</button>
-			{/if}
+			<div class="flex flex-wrap items-center gap-2">
+				{#if run.status === 'succeeded'}
+					<button
+						type="button"
+						class="btn btn-secondary"
+						disabled={exporting}
+						title={m.scanx_copy_hint()}
+						onclick={copyForAI}
+					>
+						{#if copied}
+							<Check class="size-4" aria-hidden="true" />{m.scanx_copied_short()}
+						{:else}
+							<Bot class="size-4" aria-hidden="true" />{m.scanx_copy()}
+						{/if}
+					</button>
+					<Menu label={m.scanx_menu_label()} items={exportItems} triggerClass="btn btn-secondary">
+						{#snippet header()}
+							<p class="px-3 pt-2 pb-1 text-xs text-ink-muted">
+								{filterActive && exportFiltered ? m.scanx_scope_filtered() : m.scanx_scope_all()}
+							</p>
+						{/snippet}
+						{#snippet trigger()}
+							<Download class="size-4" aria-hidden="true" />{m.scanx_export()}
+							<ChevronDown class="size-3.5" aria-hidden="true" />
+						{/snippet}
+					</Menu>
+				{/if}
+				{#if canDelete && run.status !== 'running'}
+					<button
+						type="button"
+						class="btn btn-ghost text-danger-ink"
+						onclick={() => (deleteOpen = true)}
+					>
+						<Trash2 class="size-4" aria-hidden="true" />{m.common_delete()}
+					</button>
+				{/if}
+			</div>
 		</div>
+		<span class="sr-only" aria-live="polite">{copied ? m.scanx_copied() : ''}</span>
 
 		{#if failure}
 			<Notice kind="warning" title={m.detail_refresh_failed()}>{failure}</Notice>
@@ -275,6 +377,16 @@
 						placeholder={m.scans_search_placeholder()}
 					/>
 					{#if loading}<Spinner label={m.common_loading()} />{/if}
+					{#if filterActive}
+						<label class="ml-auto flex items-center gap-2 text-sm">
+							<input
+								type="checkbox"
+								class="size-4 accent-brand-blue"
+								bind:checked={exportFiltered}
+							/>
+							{m.scanx_only_filtered()}
+						</label>
+					{/if}
 				</div>
 				<div class="card overflow-x-auto">
 					<table class="data-table min-w-[1000px]">
@@ -318,6 +430,16 @@
 									<td>
 										<div class="font-mono text-[13px] font-semibold break-all">{f.pkgName}</div>
 										<div class="text-xs text-ink-faint">{f.pkgType}</div>
+										{#if f.location}
+											<div
+												class="font-mono text-[11px] break-words text-ink-faint"
+												title={m.scanx_location()}
+											>
+												{#each m
+													.scanx_in({ location: f.location })
+													.split('/') as part, i (i)}{#if i > 0}/<wbr />{/if}{part}{/each}
+											</div>
+										{/if}
 									</td>
 									<td class="font-mono text-xs break-all">{f.installedVersion}</td>
 									<td class="font-mono text-xs break-all">

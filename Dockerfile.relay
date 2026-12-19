@@ -2,7 +2,10 @@
 # CON10ER relay for remote support ("Fernsupport"): runs once, at the vendor
 # (support.con10er.com behind CON10ER Edge). It keeps no data on disk.
 
-FROM --platform=$BUILDPLATFORM golang:1.26-bookworm AS build
+# Exact, patched Go toolchain (must match the toolchain directive in go.mod); GOTOOLCHAIN=local
+# keeps go from switching to a different toolchain behind our back.
+FROM --platform=$BUILDPLATFORM golang:1.26.12-bookworm AS build
+ENV GOTOOLCHAIN=local
 ARG TARGETOS TARGETARCH
 ARG VERSION=0.7.1 COMMIT=unknown
 WORKDIR /src
@@ -15,7 +18,7 @@ RUN --mount=type=cache,target=/go/pkg/mod --mount=type=cache,target=/root/.cache
       -ldflags "-s -w -X github.com/callmetechie/con10er/internal/version.Version=${VERSION} -X github.com/callmetechie/con10er/internal/version.Commit=${COMMIT} -X github.com/callmetechie/con10er/internal/version.BuildDate=$(date -u +%Y-%m-%dT%H:%M:%SZ)" \
       -o /out/con10er-relay ./cmd/con10er-relay
 
-FROM gcr.io/distroless/static-debian12:nonroot
+FROM gcr.io/distroless/static-debian13:nonroot
 LABEL org.opencontainers.image.title="CON10ER relay" \
       org.opencontainers.image.description="Relay for CON10ER remote support: forwards bytes, stores nothing." \
       org.opencontainers.image.source="https://github.com/CallMeTechie/CON10ER" \

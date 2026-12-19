@@ -21,7 +21,10 @@ type Parsed struct {
 	ImageDigest    string // repo digest or image ID of the scanned image, if reported
 }
 
-const maxTitle = 200
+const (
+	maxTitle    = 200
+	maxLocation = 500
+)
 
 // --- Grype (grype -o json) ---------------------------------------------
 
@@ -42,9 +45,12 @@ type grypeReport struct {
 		Vulnerability          grypeVuln   `json:"vulnerability"`
 		RelatedVulnerabilities []grypeVuln `json:"relatedVulnerabilities"`
 		Artifact               struct {
-			Name    string `json:"name"`
-			Version string `json:"version"`
-			Type    string `json:"type"`
+			Name      string `json:"name"`
+			Version   string `json:"version"`
+			Type      string `json:"type"`
+			Locations []struct {
+				Path string `json:"path"`
+			} `json:"locations"`
 		} `json:"artifact"`
 	} `json:"matches"`
 	Source *struct {
@@ -90,6 +96,14 @@ func ParseGrype(data []byte) (Parsed, error) {
 		if url == "" && len(v.URLs) > 0 {
 			url = v.URLs[0]
 		}
+		// OS packages point to the package database (/var/lib/dpkg/status), which
+		// tells nothing; language packages to their binary or lock file.
+		var loc string
+		if !isOSPackage(m.Artifact.Type) {
+			for _, l := range m.Artifact.Locations {
+				loc = mergeVersions(loc, l.Path)
+			}
+		}
 		p.Findings = append(p.Findings, Finding{
 			VulnID:           v.ID,
 			PkgName:          m.Artifact.Name,
@@ -100,6 +114,7 @@ func ParseGrype(data []byte) (Parsed, error) {
 			Title:            firstLine(desc, maxTitle),
 			URL:              url,
 			Scanner:          Grype,
+			Location:         firstLine(loc, maxLocation),
 		})
 	}
 	p.Findings = Dedupe(p.Findings)
@@ -195,6 +210,12 @@ func ParseTrivy(data []byte) (Parsed, error) {
 	}
 	var p Parsed
 	for _, res := range r.Results {
+		// Language packages (Go binaries, lock files) name their file as target;
+		// OS packages name the image ("image (debian 12.13)").
+		loc := ""
+		if res.Class == "lang-pkgs" && res.Target != "" {
+			loc = "/" + strings.TrimPrefix(res.Target, "/")
+		}
 		for _, v := range res.Vulnerabilities {
 			t := v.Title
 			if t == "" {
@@ -210,6 +231,7 @@ func ParseTrivy(data []byte) (Parsed, error) {
 				Title:            firstLine(t, maxTitle),
 				URL:              v.PrimaryURL,
 				Scanner:          Trivy,
+				Location:         firstLine(loc, maxLocation),
 			})
 		}
 	}

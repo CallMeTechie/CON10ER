@@ -262,8 +262,12 @@ fehlgeschlagene Jobs zusätzlich als `job.finish`. Fertige Jobs werden nach `CON
 mit **Grype** (Standard) oder **Trivy**. Der Scanner läuft als kurzlebiger Container auf demselben Host (mit
 Docker-Socket, nur lesend; Datenbank-Cache in einem Volume `con10er-scan-cache-*`), das Image wird nicht übertragen.
 Reihenfolge der Scanner-Wahl: Anfrage → Einstellung der Umgebung (`PATCH /api/v1/environments/{envId}` mit
-`{"scanner":"trivy"}`) → `CON10ER_SCANNER`. Ergebnisse: `GET /api/v1/scans` (Filter Umgebung, Image, Status),
+`{"scanner":"trivy"}`) → Wahl des Mandanten (`PUT /api/v1/settings/scanning/tenant`, nur wenn der Betreiber es erlaubt)
+→ Standard des Servers (`PUT /api/v1/settings/scanning`, Einstellungen › Server › Schwachstellen-Scans) →
+`CON10ER_SCANNER`. Ergebnisse: `GET /api/v1/scans` (Filter Umgebung, Image, Status),
 `GET /api/v1/scans/{id}` mit Funden (Filter `severity` als Mindestschwere, `fixable`, Suche `q`, Seiten),
+`GET /api/v1/scans/{id}/export?format=md|json|csv|sarif` als Datei (Markdown für Entwickler und KI, JSON, CSV,
+SARIF 2.1.0; dieselben Filter, auditiert als `scan.export`),
 `GET /api/v1/environments/{envId}/scans/latest` (neuester erfolgreicher Scan je Image). Mit
 `{"scanAfterDeploy":true}` an der Umgebung wird nach jedem erfolgreichen Deploy jedes Image des Stacks gescannt.
 Läuft der Agent mit `CON10ER_AGENT_DENY_PRIVILEGED=true`, weist er den Scanner-Container ab (Docker-Socket); der Scan
@@ -465,7 +469,7 @@ Die vollständige Referenz mit Formaten und festen Grenzen steht in [docs/konfig
 | `CON10ER_JOBS` | `true` | Job-Runner, Zeitpläne und Aufräumen ausführen (`false`: Jobs lassen sich ansehen, aber nicht starten) |
 | `CON10ER_JOB_WORKERS` | `4` | Gleichzeitig laufende Jobs (1–64) |
 | `CON10ER_JOB_RETENTION_DAYS` | `30` | Fertige Jobs nach so vielen Tagen löschen (`0` = behalten) |
-| `CON10ER_SCANNER` | `grype` | Standard-Scanner: `grype` oder `trivy` |
+| `CON10ER_SCANNER` | `grype` | Standard-Scanner: `grype` oder `trivy` (gilt, solange unter Einstellungen › Server › Schwachstellen-Scans nichts gewählt ist) |
 | `CON10ER_SCANNER_GRYPE_IMAGE` | `anchore/grype:v0.122.1` | Image des Grype-Scanners (z. B. Spiegel im eigenen Registry) |
 | `CON10ER_SCANNER_TRIVY_IMAGE` | `aquasec/trivy:0.77.0` | Image des Trivy-Scanners |
 | `CON10ER_SCAN_RETENTION_DAYS` | `90` | Scan-Ergebnisse nach so vielen Tagen löschen; der neueste je Image bleibt (`0` = behalten) |

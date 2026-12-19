@@ -72,6 +72,9 @@ type Finding struct {
 	Title            string   `json:"title,omitempty"`
 	URL              string   `json:"url,omitempty"`
 	Scanner          string   `json:"scanner"`
+	// Location is where the package sits in the image, e.g. the binary a Go
+	// module is compiled into (comma-separated if several).
+	Location string `json:"location,omitempty"`
 }
 
 // Fixable reports whether a fixed version is known.
@@ -155,6 +158,7 @@ func Dedupe(findings []Finding) []Finding {
 		if cur.PkgType == "" {
 			cur.PkgType = f.PkgType
 		}
+		cur.Location = mergeVersions(cur.Location, f.Location)
 	}
 	slices.SortStableFunc(out, func(a, b Finding) int {
 		return cmp.Or(

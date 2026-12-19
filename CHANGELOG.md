@@ -6,9 +6,27 @@ Alle nennenswerten Änderungen an CON10ER stehen in dieser Datei. Das Format fol
 
 ## [Unreleased]
 
+### Hinzugefügt
+
+- **Export von Scan-Ergebnissen:** Auf der Ergebnisseite eines Schwachstellen-Scans exportiert „Exportieren“ die Befunde als Markdown (für Entwickler und KI-Assistenten: Eckdaten, Zusammenfassung, „Was zu tun ist“ je Paket mit Befehl, alle Befunde), JSON (stabiles Schema `con10er.scan-export/v1`), CSV und SARIF 2.1.0 (GitHub Code Scanning). Wahlweise alle oder nur die gefilterten Befunde; Dateiname nach Image und Scan-Datum, z. B. `con10er-0.7.1-scan-2026-12-19.md`. „Für KI kopieren“ legt den Markdown-Bericht in die Zwischenablage. Neuer Endpunkt `GET /scans/{scanId}/export`, Audit-Eintrag `scan.export`, Assistenten-Werkzeug `export_scan_report`.
+- **Ort im Image:** Befunde zeigen, in welcher Datei ein Paket steckt (z. B. `/usr/local/bin/docker-compose` für ein Go-Modul), auf der Ergebnisseite und in allen Exporten.
+- **Scanner wählbar:** Der Betreiber legt unter Einstellungen › Server › Schwachstellen-Scans den Standard-Scanner (Grype oder Trivy) fest und kann Mandanten eine eigene Wahl erlauben (Einstellungen › Mandant › Schwachstellen-Scans). Beim Scannen eines Images fragt ein Dialog optional nach dem Scanner. Es gilt die genaueste Angabe: Scan, Host, Mandant, Server, `CON10ER_SCANNER`. Neue Endpunkte `/settings/scanning` und `/settings/scanning/tenant`, Audit-Einträge `settings.scanning.update` und `tenant.scanning.update`.
+- **Handbuch:** neue Artikel „So funktioniert ein Schwachstellen-Scan“ (Paketinventar, Datenbanken, Abgleich, Schweregrad, Grenzen, was auf dem Host passiert, kontaktierte Server, Beispiel mit einem Go-Binary), „Grype oder Trivy“ und „Ergebnisse lesen, exportieren und beheben“; Glossar um SBOM und CVSS ergänzt.
+
 ### Geändert
 
 - **Backups:** Die Reiter Ziele, Richtlinien, Snapshots und Komplettsicherung stehen jetzt immer an derselben Stelle direkt unter der Überschrift; der Hinweis „neu“ am Reiter Komplettsicherung entfällt.
+
+### Behoben
+
+- Der Scanner-Hinweis im Dialog „Host bearbeiten“ nannte als Standard nur `CON10ER_SCANNER`; er beschreibt jetzt die Wahl von Mandant bzw. Server.
+- Release-Binaries (`con10er-server`, `con10er-agent`) wurden in der Release-Pipeline mit Go 1.26.0 gebaut, weil `setup-go` nur die `go`-Direktive kannte; jetzt mit der festgelegten Toolchain.
+
+### Sicherheit
+
+- **Alle 11 Befunde im Image 0.7.1 behoben** (Grype; Trivy meldete 19): Docker Compose wird jetzt aus den Quellen von v5.8.1 mit gepatchter Go-Toolchain, `golang.org/x/net` v0.64.0 und OpenTelemetry v1.47.0 gebaut (das offizielle Binary enthielt go1.27.4, x/net v0.60.0 und OpenTelemetry v1.46.0). Der CON10ER-Server nutzt `golang.org/x/net` v0.64.0.
+- **Go-Toolchain fest auf go1.26.12:** `toolchain`-Direktive in `go.mod`, Build-Images `golang:1.26.12-bookworm` mit `GOTOOLCHAIN=local`; CI und Release-Binaries bauen damit ebenfalls mit 1.26.12.
+- Laufzeit-Basis der Images jetzt `gcr.io/distroless/static-debian13` (Debian 12 meldete offene Debian-LTS-Hinweise für `tzdata` und `ca-certificates`); docker-CLI fest auf `docker:29.10.2-cli`.
 
 ## [0.7.1] – 2026-12-19
 
