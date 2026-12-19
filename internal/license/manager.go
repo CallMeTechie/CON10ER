@@ -116,6 +116,8 @@ type persisted struct {
 	InvalidAt      time.Time         `json:"invalidAt,omitzero"`
 	InvalidMessage string            `json:"invalidMessage,omitempty"`
 	Notified       map[string]string `json:"notified,omitempty"`
+	// Plugins are the add-ons of the last successful validation.
+	Plugins []pluginState `json:"plugins,omitempty"`
 }
 
 // filesState is stored as JSON under license.files.
@@ -140,14 +142,18 @@ type Manager struct {
 	client *Client
 	ver    *Verifier
 
-	mu       sync.Mutex
-	loaded   bool
-	st       persisted
-	hasKey   bool
-	claims   *Claims // authentic claims of st.Token (nil: none or not verified)
-	files    filesState
-	eol      *EOLClaims // verified claims of files.EOLToken
-	checking bool
+	mu     sync.Mutex
+	loaded bool
+	st     persisted
+	hasKey bool
+	claims *Claims // authentic claims of st.Token (nil: none or not verified)
+	// pluginClaims are the authentic claims of st.Plugins[i].Token.
+	pluginClaims  map[int]*Claims
+	pluginKeys    []string
+	pluginKeysErr error
+	files         filesState
+	eol           *EOLClaims // verified claims of files.EOLToken
+	checking      bool
 }
 
 // New returns a manager; Load reads the stored state.
@@ -205,6 +211,10 @@ func (m *Manager) loadLocked(ctx context.Context) error {
 		_ = json.Unmarshal([]byte(raw), &m.st)
 	}
 	_, m.hasKey, _ = m.cfg.Store.LookupSetting(ctx, keyKey)
+	m.pluginKeys, m.pluginKeysErr = m.readPluginKeysLocked(ctx)
+	if m.pluginKeysErr != nil {
+		m.cfg.Logger.Warn("stored add-on keys not readable", "error", m.pluginKeysErr)
+	}
 	m.files = filesState{}
 	if raw, ok, err := m.cfg.Store.LookupSetting(ctx, filesKey); err == nil && ok && raw != "" {
 		_ = json.Unmarshal([]byte(raw), &m.files)
@@ -228,6 +238,7 @@ func (m *Manager) saveFilesLocked(ctx context.Context) error {
 // verifyStoredLocked sets m.claims from the stored token.
 func (m *Manager) verifyStoredLocked(ctx context.Context) {
 	m.claims = nil
+	m.pluginClaims = nil
 	m.eol = nil
 	if m.files.EOLToken != "" {
 		if c, err := m.ver.VerifyEOL(ctx, m.files.EOLToken); err == nil {
@@ -249,6 +260,7 @@ func (m *Manager) verifyStoredLocked(ctx context.Context) {
 	} else {
 		m.cfg.Logger.Warn("stored licence token not verified", "error", err)
 	}
+	m.verifyPluginsLocked(ctx, fp)
 }
 
 // authentic reports whether a Verify error still means a genuine token of
@@ -347,6 +359,9 @@ type Status struct {
 	EOL *EOLStatus
 	// Keys describes the public keys of ACTIV.8 in use.
 	Keys KeyStatus
+	// Plugins are the add-ons (scanner modules bought separately or
+	// granted by the plan) and the stored add-on keys.
+	Plugins []PluginStatus
 }
 
 // EOLStatus is a verified EOL notice.
@@ -416,6 +431,7 @@ func (m *Manager) statusLocked() Status {
 	c := m.claims
 	if c == nil {
 		s.State = StateUnverified
+		s.Plugins, _ = m.pluginsLocked(s.Values, false)
 		return s
 	}
 	s.Plan = c.PlanSlug()
@@ -438,6 +454,7 @@ func (m *Manager) statusLocked() Status {
 	}
 	if m.st.Invalid {
 		s.State, s.Message = StateInvalid, m.st.InvalidMessage
+		s.Plugins, _ = m.pluginsLocked(s.Values, false)
 		return s
 	}
 	licenceOver := !s.ValidUntil.IsZero() && !s.ValidUntil.After(now)
@@ -448,7 +465,8 @@ func (m *Manager) statusLocked() Status {
 		s.EOL.Lifetime = eolLifetime
 	}
 	if !licenceOver && (s.TokenExpires.After(now) || eolLifetime) {
-		s.State, s.Edition, s.Values = StateValid, s.LicensedEdition, s.Licensed
+		s.State, s.Edition = StateValid, s.LicensedEdition
+		s.Plugins, s.Values = m.pluginsLocked(s.Licensed, true)
 		return s
 	}
 	// Lapsed: the features stay for GracePeriod after the licence was last
@@ -466,10 +484,12 @@ func (m *Manager) statusLocked() Status {
 	}
 	s.GraceUntil = confirmed.Add(GracePeriod)
 	if now.Before(s.GraceUntil) {
-		s.State, s.Edition, s.Values = StateGrace, s.LicensedEdition, s.Licensed
+		s.State, s.Edition = StateGrace, s.LicensedEdition
+		s.Plugins, s.Values = m.pluginsLocked(s.Licensed, true)
 		return s
 	}
 	s.State = StateExpired
+	s.Plugins, _ = m.pluginsLocked(s.Values, false)
 	return s
 }
 
@@ -520,7 +540,11 @@ func (m *Manager) Activate(ctx context.Context, key string) (Status, error) {
 	if err != nil {
 		return Status{}, err
 	}
-	res, err := m.client.Validate(ctx, k, fp, m.device())
+	m.mu.Lock()
+	_ = m.loadLocked(ctx)
+	pluginKeys, _ := m.pluginKeysLocked(ctx)
+	m.mu.Unlock()
+	res, err := m.client.Validate(ctx, k, fp, m.device(), pluginKeys)
 	if err != nil {
 		var inv *ErrInvalid
 		if errors.As(err, &inv) {
@@ -537,6 +561,7 @@ func (m *Manager) Activate(ctx context.Context, key string) (Status, error) {
 	if err != nil {
 		return Status{}, &ActivationError{Code: "token_invalid", Message: "Das Lizenz-Token von ACTIV.8 ließ sich nicht prüfen: " + err.Error()}
 	}
+	plugins, pluginClaims := m.pluginStates(ctx, fp, res.Plugins)
 	m.mu.Lock()
 	defer m.mu.Unlock()
 	if err := m.loadLocked(ctx); err != nil {
@@ -549,9 +574,9 @@ func (m *Manager) Activate(ctx context.Context, key string) (Status, error) {
 	now := m.now()
 	info := res.License
 	m.st = persisted{KeyMasked: MaskKey(k), Token: res.Token, Info: &info, ActivatedAt: now, LastCheckAt: now, LastCheckOK: now,
-		Notified: map[string]string{}}
+		Notified: map[string]string{}, Plugins: plugins}
 	m.st.NextCheckAt = m.nextCheck(now, c)
-	m.claims = c
+	m.claims, m.pluginClaims = c, pluginClaims
 	if err := m.saveLocked(ctx); err != nil {
 		return Status{}, err
 	}
@@ -616,7 +641,7 @@ func (m *Manager) ImportFile(ctx context.Context, raw []byte) (Status, error) {
 	}
 	now := m.now()
 	m.st = persisted{KeyMasked: f.LicenseKeyMasked, Token: f.Token, Offline: true, ActivatedAt: now, Notified: map[string]string{}}
-	m.claims = c
+	m.claims, m.pluginClaims = c, nil
 	if err := m.saveLocked(ctx); err != nil {
 		return Status{}, err
 	}
@@ -637,8 +662,9 @@ func (m *Manager) Remove(ctx context.Context) (warning string, err error) {
 	if err := m.loadLocked(ctx); err != nil {
 		return "", err
 	}
+	fp, fperr := m.Fingerprint(ctx)
 	if key, kerr := m.keyLocked(ctx); kerr == nil && key != "" {
-		fp, ferr := m.Fingerprint(ctx)
+		ferr := fperr
 		if ferr == nil {
 			ferr = m.client.Deactivate(ctx, key, fp)
 		}
@@ -646,6 +672,10 @@ func (m *Manager) Remove(ctx context.Context) (warning string, err error) {
 			warning = "Die Installation ließ sich bei ACTIV.8 nicht freigeben (" + ferr.Error() +
 				"). Gib sie im Kundenkonto frei, bevor du den Schlüssel woanders einträgst."
 		}
+	}
+	// Add-on keys only count together with the licence: release them too.
+	if w := m.releasePluginKeysLocked(ctx, fp); w != "" {
+		warning = strings.TrimSpace(warning + " " + w)
 	}
 	if m.cfg.Store != nil {
 		if err := m.cfg.Store.DeleteSetting(ctx, keyKey); err != nil {
@@ -655,7 +685,7 @@ func (m *Manager) Remove(ctx context.Context) (warning string, err error) {
 			return warning, err
 		}
 	}
-	m.st, m.claims, m.hasKey = persisted{}, nil, false
+	m.st, m.claims, m.pluginClaims, m.hasKey = persisted{}, nil, nil, false
 	return warning, nil
 }
 
@@ -691,6 +721,7 @@ func (m *Manager) Check(ctx context.Context) (Status, error) {
 		return s, nil
 	}
 	key, kerr := m.keyLocked(ctx)
+	pluginKeys, _ := m.pluginKeysLocked(ctx)
 	if kerr != nil || key == "" || m.st.Offline {
 		s := m.statusLocked()
 		offline := m.st.Offline
@@ -712,13 +743,17 @@ func (m *Manager) Check(ctx context.Context) (Status, error) {
 	if err != nil {
 		return m.Status(ctx), err
 	}
-	res, verr := m.client.Validate(ctx, key, fp, m.device())
+	res, verr := m.client.Validate(ctx, key, fp, m.device(), pluginKeys)
 	var c *Claims
+	var plugins []pluginState
+	var pluginClaims map[int]*Claims
 	if verr == nil {
 		var cerr error
 		c, cerr = m.ver.Verify(ctx, res.Token, fp)
 		if cerr != nil {
 			verr = &ErrUnavailable{Err: fmt.Errorf("das Token von ACTIV.8 ist nicht prüfbar: %w", cerr)}
+		} else {
+			plugins, pluginClaims = m.pluginStates(ctx, fp, res.Plugins)
 		}
 	} else if m.claims == nil {
 		// Retry verifying the stored token (the JWKS may be reachable now).
@@ -742,6 +777,7 @@ func (m *Manager) Check(ctx context.Context) (Status, error) {
 			delete(m.st.Notified, EventInvalid)
 		}
 		m.claims = c
+		m.st.Plugins, m.pluginClaims = plugins, pluginClaims
 		m.st.NextCheckAt = m.nextCheck(now, c)
 	case errors.As(verr, &inv):
 		if !m.st.Invalid {

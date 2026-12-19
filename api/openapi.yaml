@@ -10259,6 +10259,52 @@ paths:
               schema:
                 type: string
                 format: binary
+  /scan-modules/admin/addon-keys:
+    post:
+      operationId: addScanModuleAddonKey
+      tags: [scanmodules]
+      summary: Enter the licence key of a scanner add-on (platform, needs `tenant:manage` and `settings:manage`), audited
+      description: |
+        Add-on keys (CNSS secret scan, CNSC configuration check, CNSH host check, CNSB SBOM) are separate licences in
+        ACTIV.8. CON10ER sends them along with its own licence key (plugin_keys) and stores the key encrypted only when
+        ACTIV.8 confirms it for this installation and its token verifies. 400 `key_format`; 409 `no_licence` (no online
+        licence key of CON10ER), `offline`, `duplicate`, `addon_invalid` (ACTIV.8 refused the key, `message` says why) or
+        `license_invalid`; 502 `unavailable`. Audited as `license.addon.add`.
+      requestBody:
+        required: true
+        content:
+          application/json:
+            schema:
+              $ref: "#/components/schemas/LicenseKeyRequest"
+      responses:
+        "200":
+          description: Settings
+          content:
+            application/json:
+              schema:
+                $ref: "#/components/schemas/ScanModuleAdmin"
+  /scan-modules/admin/addon-keys/{keyId}:
+    parameters:
+      - name: keyId
+        in: path
+        required: true
+        description: ID of the stored add-on key (keyId of the add-on)
+        schema:
+          type: string
+    delete:
+      operationId: removeScanModuleAddonKey
+      tags: [scanmodules]
+      summary: Remove a scanner add-on key (platform, needs `tenant:manage` and `settings:manage`), audited
+      description: |
+        Releases the key for this installation at ACTIV.8 and deletes it. If ACTIV.8 cannot be reached the key is removed
+        anyway and `warning` says so. Audited as `license.addon.remove`.
+      responses:
+        "200":
+          description: Settings
+          content:
+            application/json:
+              schema:
+                $ref: "#/components/schemas/ScanModuleAdmin"
 components:
   securitySchemes:
     sessionCookie:
@@ -25279,6 +25325,10 @@ components:
         since:
           type: string
           format: date-time
+        source:
+          type: string
+          description: Where the module comes from - licence (feature of the licence of CON10ER), addon (add-on key), both, none
+          enum: [licence, addon, both, none]
     ScanModuleAccess:
       type: object
       required: [mode, priceCents, booked, monthlyCapCents]
@@ -25921,12 +25971,23 @@ components:
                 maximum: 100000000
     ScanModuleAdmin:
       type: object
-      required: [licence, tenants, template, emptyQuota, month, shopUrl, totalCents]
+      required: [licence, addons, addonKeysAvailable, tenants, template, emptyQuota, month, shopUrl, totalCents]
       properties:
         licence:
           type: array
           items:
             $ref: "#/components/schemas/ScanModuleLicence"
+        addons:
+          type: array
+          description: Add-ons of the scanner modules from ACTIV.8 and the stored add-on keys
+          items:
+            $ref: "#/components/schemas/ScanModuleAddon"
+        addonKeysAvailable:
+          type: boolean
+          description: Add-on keys can be entered (an online licence key of CON10ER is stored)
+        warning:
+          type: string
+          description: Removing an add-on key could not release it at ACTIV.8
         tenants:
           type: array
           items:
@@ -25943,6 +26004,42 @@ components:
           type: string
         totalCents:
           type: integer
+    ScanModuleAddon:
+      type: object
+      required: [module, slug, source, valid, active, quota]
+      properties:
+        module:
+          $ref: "#/components/schemas/ScanModuleKey"
+        slug:
+          type: string
+          description: Plugin product in ACTIV.8, e.g. con10er-scan-secrets
+        source:
+          type: string
+          description: plan (granted by a feature of the licence of CON10ER), lifetime (included in a lifetime licence), license (own add-on key)
+          enum: [plan, lifetime, license]
+        keyId:
+          type: string
+          description: ID of a stored add-on key (to remove it)
+        keyMasked:
+          type: string
+        valid:
+          type: boolean
+          description: ACTIV.8 confirmed the add-on and its token verified
+        active:
+          type: boolean
+          description: The add-on counts now (valid, licence of CON10ER usable, not lapsed)
+        error:
+          type: string
+          description: Code of ACTIV.8 (not_found, expired, revoked, activation_limit, covered_by_plan, …), token_invalid or not_checked
+        errorText:
+          type: string
+        quota:
+          type: integer
+          description: Scans of the add-on (-1 unlimited, 0 unknown)
+        validUntil:
+          type: string
+          format: date-time
+          description: End of the add-on licence (missing without end)
     ScanModuleSettingsUpdate:
       type: object
       properties:

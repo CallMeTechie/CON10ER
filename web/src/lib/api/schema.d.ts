@@ -8297,6 +8297,54 @@ export interface paths {
 		patch?: never;
 		trace?: never;
 	};
+	'/scan-modules/admin/addon-keys': {
+		parameters: {
+			query?: never;
+			header?: never;
+			path?: never;
+			cookie?: never;
+		};
+		get?: never;
+		put?: never;
+		/**
+		 * Enter the licence key of a scanner add-on (platform, needs `tenant:manage` and `settings:manage`), audited
+		 * @description Add-on keys (CNSS secret scan, CNSC configuration check, CNSH host check, CNSB SBOM) are separate licences in
+		 *     ACTIV.8. CON10ER sends them along with its own licence key (plugin_keys) and stores the key encrypted only when
+		 *     ACTIV.8 confirms it for this installation and its token verifies. 400 `key_format`; 409 `no_licence` (no online
+		 *     licence key of CON10ER), `offline`, `duplicate`, `addon_invalid` (ACTIV.8 refused the key, `message` says why) or
+		 *     `license_invalid`; 502 `unavailable`. Audited as `license.addon.add`.
+		 */
+		post: operations['addScanModuleAddonKey'];
+		delete?: never;
+		options?: never;
+		head?: never;
+		patch?: never;
+		trace?: never;
+	};
+	'/scan-modules/admin/addon-keys/{keyId}': {
+		parameters: {
+			query?: never;
+			header?: never;
+			path: {
+				/** @description ID of the stored add-on key (keyId of the add-on) */
+				keyId: string;
+			};
+			cookie?: never;
+		};
+		get?: never;
+		put?: never;
+		post?: never;
+		/**
+		 * Remove a scanner add-on key (platform, needs `tenant:manage` and `settings:manage`), audited
+		 * @description Releases the key for this installation at ACTIV.8 and deletes it. If ACTIV.8 cannot be reached the key is removed
+		 *     anyway and `warning` says so. Audited as `license.addon.remove`.
+		 */
+		delete: operations['removeScanModuleAddonKey'];
+		options?: never;
+		head?: never;
+		patch?: never;
+		trace?: never;
+	};
 }
 export type webhooks = Record<string, never>;
 export interface components {
@@ -16621,6 +16669,11 @@ export interface components {
 			level: number;
 			/** Format: date-time */
 			since?: string;
+			/**
+			 * @description Where the module comes from - licence (feature of the licence of CON10ER), addon (add-on key), both, none
+			 * @enum {string}
+			 */
+			source?: 'licence' | 'addon' | 'both' | 'none';
 		};
 		ScanModuleAccess: {
 			mode: components['schemas']['ScanModuleMode'];
@@ -16949,6 +17002,12 @@ export interface components {
 		};
 		ScanModuleAdmin: {
 			licence: components['schemas']['ScanModuleLicence'][];
+			/** @description Add-ons of the scanner modules from ACTIV.8 and the stored add-on keys */
+			addons: components['schemas']['ScanModuleAddon'][];
+			/** @description Add-on keys can be entered (an online licence key of CON10ER is stored) */
+			addonKeysAvailable: boolean;
+			/** @description Removing an add-on key could not release it at ACTIV.8 */
+			warning?: string;
 			tenants: components['schemas']['ScanModuleTenantRow'][];
 			template: components['schemas']['ScanModuleTemplate'];
 			/**
@@ -16959,6 +17018,33 @@ export interface components {
 			month: string;
 			shopUrl: string;
 			totalCents: number;
+		};
+		ScanModuleAddon: {
+			module: components['schemas']['ScanModuleKey'];
+			/** @description Plugin product in ACTIV.8, e.g. con10er-scan-secrets */
+			slug: string;
+			/**
+			 * @description plan (granted by a feature of the licence of CON10ER), lifetime (included in a lifetime licence), license (own add-on key)
+			 * @enum {string}
+			 */
+			source: 'plan' | 'lifetime' | 'license';
+			/** @description ID of a stored add-on key (to remove it) */
+			keyId?: string;
+			keyMasked?: string;
+			/** @description ACTIV.8 confirmed the add-on and its token verified */
+			valid: boolean;
+			/** @description The add-on counts now (valid, licence of CON10ER usable, not lapsed) */
+			active: boolean;
+			/** @description Code of ACTIV.8 (not_found, expired, revoked, activation_limit, covered_by_plan, …), token_invalid or not_checked */
+			error?: string;
+			errorText?: string;
+			/** @description Scans of the add-on (-1 unlimited, 0 unknown) */
+			quota: number;
+			/**
+			 * Format: date-time
+			 * @description End of the add-on licence (missing without end)
+			 */
+			validUntil?: string;
 		};
 		ScanModuleSettingsUpdate: {
 			template?: components['schemas']['ScanModuleTemplate'];
@@ -30231,6 +30317,53 @@ export interface operations {
 				};
 				content: {
 					'application/octet-stream': string;
+				};
+			};
+		};
+	};
+	addScanModuleAddonKey: {
+		parameters: {
+			query?: never;
+			header?: never;
+			path?: never;
+			cookie?: never;
+		};
+		requestBody: {
+			content: {
+				'application/json': components['schemas']['LicenseKeyRequest'];
+			};
+		};
+		responses: {
+			/** @description Settings */
+			200: {
+				headers: {
+					[name: string]: unknown;
+				};
+				content: {
+					'application/json': components['schemas']['ScanModuleAdmin'];
+				};
+			};
+		};
+	};
+	removeScanModuleAddonKey: {
+		parameters: {
+			query?: never;
+			header?: never;
+			path: {
+				/** @description ID of the stored add-on key (keyId of the add-on) */
+				keyId: string;
+			};
+			cookie?: never;
+		};
+		requestBody?: never;
+		responses: {
+			/** @description Settings */
+			200: {
+				headers: {
+					[name: string]: unknown;
+				};
+				content: {
+					'application/json': components['schemas']['ScanModuleAdmin'];
 				};
 			};
 		};

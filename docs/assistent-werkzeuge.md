@@ -512,6 +512,8 @@ also genau die der API.
 
 | Operation | Methode und Pfad | Werkzeug | Stufe | Risiko | Hinweis |
 |---|---|---|---|---|---|
+| `removeScanModuleAddonKey` | `DELETE /scan-modules/admin/addon-keys/{keyId}` | – | ausgeschlossen | – | Lizenzschlüssel der Scanner-Add-ons entfernt nur ein Mensch (Einstellungen › Server › Scanner-Module) |
+| `addScanModuleAddonKey` | `POST /scan-modules/admin/addon-keys` | – | ausgeschlossen | – | Lizenzschlüssel der Scanner-Add-ons trägt nur ein Mensch ein (Einstellungen › Server › Scanner-Module) |
 | `exportScanModuleBilling` | `GET /scan-modules/admin/billing/export` | – | ausgeschlossen | – | Abrechnungsdatei für den Betreiber: Download im Browser |
 | `getScanModuleBilling` | `GET /scan-modules/admin/billing` | – | ausgeschlossen | – | Abrechnung der Scanner-Module: nur für den Betreiber in der Oberfläche |
 | `setScanModuleOffer` | `PUT /scan-modules/admin/offers/{tenantId}/{module}` | – | ausgeschlossen | – | Preise und Angebote der Scanner-Module verwaltet der Betreiber in der Oberfläche (Einstellungen › Server › Scanner-Module) |
@@ -793,4 +795,4 @@ also genau die der API.
 
 ## Summe
 
-560 Operationen: 339 mit Werkzeug, 221 ausgeschlossen. 368 Werkzeuge.
+562 Operationen: 339 mit Werkzeug, 223 ausgeschlossen. 368 Werkzeuge.

@@ -130,6 +130,7 @@ func (h *handlers) scanModuleAdmin(ctx context.Context, month time.Time) (api.Sc
 	now := time.Now().UTC()
 	out := api.ScanModuleAdmin{Licence: []api.ScanModuleLicence{}, Tenants: []api.ScanModuleTenantRow{}, Month: month.Format("2006-01"),
 		ShopUrl: h.shopModulesURL(), EmptyQuota: api.ScanModuleAdminEmptyQuota(h.emptyQuotaSetting(ctx))}
+	out.Addons, out.AddonKeysAvailable = h.scanModuleAddons(ctx)
 	for _, m := range scanmods.Paid {
 		l, err := h.moduleLicenceState(ctx, m, now)
 		if err != nil {

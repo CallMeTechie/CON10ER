@@ -6,9 +6,9 @@ runtimes: [docker]
 related: [schwachstellen/secret-scan, schwachstellen/konfiguration, schwachstellen/host-check, schwachstellen/sbom, schwachstellen/richtlinien, lizenz/eintragen]
 open_in: /settings/server/scan-modules
 open_in_label: Settings › Server › Scanner modules
-keywords: [scanner modules, book module, quota, scan pack, flat rate, per scan, billing, tenant prices, overdraft, not checked, scan_secrets, scan_config, scan_host_cis, scan_sbom]
+keywords: [scanner modules, book module, quota, scan pack, flat rate, per scan, billing, tenant prices, overdraft, not checked, scan_secrets, scan_config, scan_host_cis, scan_sbom, add-on, add-on key, cnss, cnsc, cnsh, cnsb]
 updated: 0.9.0
-questions: Which scanner modules are there? | What happens when the quota is empty? | How do I pass modules on to tenants? | What does a scan of the assistant cost?
+questions: Which scanner modules are there? | What happens when the quota is empty? | How do I pass modules on to tenants? | Where do I enter an add-on key? | What does a scan of the assistant cost?
 ---
 
 The **vulnerability scan of images** (Grype or Trivy) is always included. Four checks come as **scanner modules**:
@@ -24,7 +24,21 @@ The **vulnerability scan of images** (Grype or Trivy) is always included. Four c
 
 ## Licence and quota {#lizenz}
 
-Which modules an installation has is part of its licence (ACTIV.8): per module a switch (`scan_secrets`, `scan_config`, `scan_host_cis`, `scan_sbom`) and a quota (`…_quota`). A quota of −1 means **flat rate** (unlimited), a number means **scan packs**: that many scans, valid for 12 months. You buy them in the CON10ER shop; the next online check of the licence unlocks the module, no new key needed.
+A module is unlocked when it is licensed in one of two ways:
+
+- **In the CON10ER licence itself:** per module a switch (`scan_secrets`, `scan_config`, `scan_host_cis`, `scan_sbom`) and a quota (`…_quota`). Only internal plans do this; the plans of the shop contain no modules.
+- **As an add-on with its own key:** every module is sold on its own in the CON10ER shop – as a **pack** (500 scans, 100 for the host check, 12 months), as a **flat rate** (unlimited, yearly) or as a free **grant** of the vendor. SBOM & licences comes only as a flat rate. The key starts with `CNSS` (secret scan), `CNSC` (configuration check), `CNSH` (host check) or `CNSB` (SBOM & licences).
+
+A quota of −1 means **flat rate** (unlimited), a number means **scan packs**: that many scans, valid for 12 months. Several packs of the same module add up, as does a pack on top of the quota of the licence.
+
+### Enter an add-on key {#add-on}
+
+Under [Settings › Server › Scanner modules](app:/settings/server/scan-modules) enter the key in the box **Add-on licences** and click **Add** (permissions `tenant:manage` and `settings:manage`, operator tenant only). CON10ER sends the add-on keys along with the CON10ER licence key at every online check of ACTIV.8 and takes the module only from the **signed token** of the add-on, which it verifies with the public keys of ACTIV.8. A key is stored only when ACTIV.8 confirms it for this installation; otherwise CON10ER says why (unknown, expired, blocked, already active on another installation, already included in the plan).
+
+- Add-ons need a CON10ER licence key that is **checked online**. They cannot be checked with an offline licence file.
+- The table shows per add-on its source ("Own key", "Included in the licence", "With the lifetime licence"), status, quota and term. The cards at the top carry the note **Add-on** when a module comes (also) from an add-on.
+- If ACTIV.8 cannot be reached, an add-on keeps working like the licence until its token expires and then for 14 days of grace. If the CON10ER licence is invalid or expired, the add-ons are off too.
+- **Remove** releases the key for this installation at ACTIV.8 and deletes it (audit `license.addon.remove`). Removing the CON10ER licence releases all add-on keys as well.
 
 CON10ER counts every scan itself – the scans of all tenants together against the quota of the installation. At **80 %** and **100 %** a notification is sent (`scan.module.quota`).
 
@@ -44,7 +58,7 @@ Under **Settings › Server › Scanner modules** you set per tenant and module 
 - **per scan** – price per scan,
 - **no access** – the tenant does not see the module as a tab, only greyed out in the settings.
 
-You can only pass on what your licence contains. Your own tenant uses all modules of the licence without booking and free of charge. The **template for new tenants** gives new tenants offers; nothing is booked by that.
+You can only pass on what your licence or an add-on contains. Your own tenant uses all modules of the licence without booking and free of charge. The **template for new tenants** gives new tenants offers; nothing is booked by that.
 
 For your invoices you export per month **bookings, flat rates and single scans per tenant** as CSV or JSON. CON10ER collects no money. A flat rate counts fully in a month in which the module was booked.
 

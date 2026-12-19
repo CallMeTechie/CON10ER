@@ -884,6 +884,8 @@ var excludedOperations = map[string]string{ //nolint:gosec // reasons, not crede
 	"getScanModuleAdmin":        "Preise und Angebote der Scanner-Module verwaltet der Betreiber in der Oberfläche (Einstellungen › Server › Scanner-Module)",
 	"setScanModuleSettings":     "Preise und Angebote der Scanner-Module verwaltet der Betreiber in der Oberfläche (Einstellungen › Server › Scanner-Module)",
 	"setScanModuleOffer":        "Preise und Angebote der Scanner-Module verwaltet der Betreiber in der Oberfläche (Einstellungen › Server › Scanner-Module)",
+	"addScanModuleAddonKey":     "Lizenzschlüssel der Scanner-Add-ons trägt nur ein Mensch ein (Einstellungen › Server › Scanner-Module)",
+	"removeScanModuleAddonKey":  "Lizenzschlüssel der Scanner-Add-ons entfernt nur ein Mensch (Einstellungen › Server › Scanner-Module)",
 	"getScanModuleBilling":      "Abrechnung der Scanner-Module: nur für den Betreiber in der Oberfläche",
 	"exportScanModuleBilling":   "Abrechnungsdatei für den Betreiber: Download im Browser",
 	"exportModuleRun":           "Datei für den Browser; get_module_run liefert dieselben Befunde",

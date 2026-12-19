@@ -176,6 +176,8 @@
 	"kubernetes.workload.restart",
 	"kubernetes.workload.scale",
 	"license.activate",
+	"license.addon.add",
+	"license.addon.remove",
 	"license.check",
 	"license.eol_import",
 	"license.import",

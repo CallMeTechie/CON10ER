@@ -6,6 +6,7 @@
 	import PageHeader from '#lib/components/PageHeader.svelte';
 	import Spinner from '#lib/components/Spinner.svelte';
 	import Toggle from '#lib/components/Toggle.svelte';
+	import AddonKeys from '#lib/components/scanmods/AddonKeys.svelte';
 	import ModuleIcon from '#lib/components/scanmods/ModuleIcon.svelte';
 	import ServerScannerChoice from '#lib/components/scanmods/ServerScannerChoice.svelte';
 	import {
@@ -371,6 +372,13 @@
 							>
 								{l.kind === 'flat' ? m.sm_set_lic_flat() : m.sm_set_lic_packs()}
 							</span>
+							{#if l.source === 'addon' || l.source === 'both'}
+								<span
+									class="rounded-full bg-chip-neutral px-2 py-px text-[10px] font-bold whitespace-nowrap text-ink-muted uppercase"
+								>
+									{m.sm_set_lic_addon()}
+								</span>
+							{/if}
 							<span class="whitespace-nowrap text-ink-muted">
 								{l.kind === 'flat'
 									? m.sm_set_unlimited()
@@ -393,6 +401,8 @@
 				</section>
 			{/each}
 		</div>
+
+		<AddonKeys {data} onchange={(d) => (data = d)} />
 
 		<section class="card flex flex-col overflow-hidden">
 			<div class="flex flex-wrap items-baseline gap-3 px-4 py-3">

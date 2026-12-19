@@ -55,6 +55,7 @@ func paidModule(m string) (string, error) {
 // moduleLicence is the state of a module in the licence.
 type moduleLicence struct {
 	licensed bool
+	source   string // licence, addon, both, none
 	quota    int
 	used     int
 	overdraf int
@@ -82,10 +83,11 @@ func (h *handlers) quotaSince(ctx context.Context, module string, quota int, now
 // moduleLicenceState reads flag and quota of a module and counts its usage.
 func (h *handlers) moduleLicenceState(ctx context.Context, module string, now time.Time) (moduleLicence, error) {
 	l := h.licenseLimits()
-	out := moduleLicence{licensed: l.Has(scanmods.LicenceFlag(module)), quota: l.Limit(scanmods.QuotaKey(module))}
+	out := moduleLicence{licensed: l.Has(scanmods.LicenceFlag(module)), quota: l.Limit(scanmods.QuotaKey(module)), source: "none"}
 	if !out.licensed {
 		return out, nil
 	}
+	out.source = h.moduleSource(ctx, module)
 	out.since = h.quotaSince(ctx, module, out.quota, now)
 	if out.quota == -1 {
 		out.since = scanmods.MonthStart(now)
@@ -101,8 +103,12 @@ func (h *handlers) moduleLicenceState(ctx context.Context, module string, now ti
 }
 
 func (l moduleLicence) toAPI(module string) api.ScanModuleLicence {
+	src := l.source
+	if src == "" {
+		src = "none"
+	}
 	out := api.ScanModuleLicence{Module: api.ScanModuleKey(module), Licensed: l.licensed, Kind: "none", Quota: l.quota, Used: l.used,
-		Remaining: -1, OverdraftUsed: l.overdraf}
+		Remaining: -1, OverdraftUsed: l.overdraf, Source: ptr(api.ScanModuleLicenceSource(src))}
 	if !l.licensed {
 		out.Quota, out.Remaining = 0, 0
 		return out

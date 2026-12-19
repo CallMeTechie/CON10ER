@@ -278,6 +278,8 @@ export const ACTIVITY_PARTS: Record<string, readonly [object: string, verb: stri
 	'ingress.update': ['ingress', 'changed'],
 	'job.cancel': ['job', 'cancelled'],
 	'license.activate': ['license', 'activated'],
+	'license.addon.add': ['v090_obj_license_addon', 'added'],
+	'license.addon.remove': ['v090_obj_license_addon', 'removed'],
 	'license.check': ['license', 'checked'],
 	'license.eol_import': ['eol_data', 'imported'],
 	'license.import': ['license_file', 'imported'],

@@ -46,6 +46,29 @@
   ]
  },
  {
+  "id": "addScanModuleAddonKey",
+  "method": "POST",
+  "path": "/scan-modules/admin/addon-keys",
+  "summary": "Enter the licence key of a scanner add-on (platform, needs `tenant:manage` and `settings:manage`), audited",
+  "tags": [
+   "scanmodules"
+  ],
+  "body": {
+   "properties": {
+    "key": {
+     "description": "Licence key CNTR-XXXX-XXXX-XXXX-XXXX",
+     "maxLength": 64,
+     "type": "string"
+    }
+   },
+   "required": [
+    "key"
+   ],
+   "type": "object"
+  },
+  "bodyRequired": true
+ },
+ {
   "id": "addSupportRequestMessage",
   "method": "POST",
   "path": "/support/requests/{number}/messages",
@@ -12573,6 +12596,26 @@
     "schema": {
      "type": "string"
     }
+   }
+  ]
+ },
+ {
+  "id": "removeScanModuleAddonKey",
+  "method": "DELETE",
+  "path": "/scan-modules/admin/addon-keys/{keyId}",
+  "summary": "Remove a scanner add-on key (platform, needs `tenant:manage` and `settings:manage`), audited",
+  "tags": [
+   "scanmodules"
+  ],
+  "params": [
+   {
+    "name": "keyId",
+    "in": "path",
+    "required": true,
+    "schema": {
+     "type": "string"
+    },
+    "description": "ID of the stored add-on key (keyId of the add-on)"
    }
   ]
  },

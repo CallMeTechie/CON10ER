@@ -64,10 +64,27 @@ type Info struct {
 
 // ValidateResult is the answer 200 of a validation.
 type ValidateResult struct {
-	Valid      bool   `json:"valid"`
-	License    Info   `json:"license"`
-	Token      string `json:"token"`
-	ServerTime string `json:"server_time"`
+	Valid      bool           `json:"valid"`
+	License    Info           `json:"license"`
+	Token      string         `json:"token"`
+	Plugins    []PluginResult `json:"plugins"`
+	ServerTime string         `json:"server_time"`
+}
+
+// PluginResult is one entry of plugins[] in a validation: an add-on of the
+// product, granted by the plan (source plan), by a lifetime licence
+// (lifetime) or by an own key sent in plugin_keys (license). Only its
+// verified token counts; the other fields are shown.
+type PluginResult struct {
+	Slug         string  `json:"slug"`
+	Name         string  `json:"name"`
+	Source       string  `json:"source"`
+	KeyMasked    string  `json:"key_masked"`
+	Valid        bool    `json:"valid"`
+	Error        string  `json:"error"`
+	ExpiresAt    *string `json:"expires_at"`
+	UpdatesUntil *string `json:"updates_until"`
+	Token        string  `json:"token"`
 }
 
 // Client talks to the public licence endpoints of ACTIV.8 (no secrets).
@@ -125,10 +142,14 @@ func retryAfter(a *answer) time.Duration {
 }
 
 // Validate checks a key for this installation (POST /api/v2/licenses/validate).
-func (c *Client) Validate(ctx context.Context, key, fingerprint, device string) (*ValidateResult, error) {
+// pluginKeys are the keys of add-ons bought separately (plugin_keys).
+func (c *Client) Validate(ctx context.Context, key, fingerprint, device string, pluginKeys []string) (*ValidateResult, error) {
 	body := map[string]any{"license_key": key, "hardware_fingerprint": fingerprint, "product_slug": ProductSlug}
 	if device != "" {
 		body["device_name"] = device
+	}
+	if len(pluginKeys) > 0 {
+		body["plugin_keys"] = pluginKeys
 	}
 	resp, err := c.post(ctx, "/api/v2/licenses/validate", body)
 	if err != nil {

@@ -4727,6 +4727,27 @@ func (e ScanExceptionInputModule) Valid() bool {
 	}
 }
 
+// Defines values for ScanModuleAddonSource.
+const (
+	ScanModuleAddonSourceLicense  ScanModuleAddonSource = "license"
+	ScanModuleAddonSourceLifetime ScanModuleAddonSource = "lifetime"
+	ScanModuleAddonSourcePlan     ScanModuleAddonSource = "plan"
+)
+
+// Valid indicates whether the value is a known member of the ScanModuleAddonSource enum.
+func (e ScanModuleAddonSource) Valid() bool {
+	switch e {
+	case ScanModuleAddonSourceLicense:
+		return true
+	case ScanModuleAddonSourceLifetime:
+		return true
+	case ScanModuleAddonSourcePlan:
+		return true
+	default:
+		return false
+	}
+}
+
 // Defines values for ScanModuleAdminEmptyQuota.
 const (
 	ScanModuleAdminEmptyQuotaOverdraft ScanModuleAdminEmptyQuota = "overdraft"
@@ -4820,6 +4841,30 @@ func (e ScanModuleLicenceKind) Valid() bool {
 	case ScanModuleLicenceKindNone:
 		return true
 	case ScanModuleLicenceKindPacks:
+		return true
+	default:
+		return false
+	}
+}
+
+// Defines values for ScanModuleLicenceSource.
+const (
+	ScanModuleLicenceSourceAddon   ScanModuleLicenceSource = "addon"
+	ScanModuleLicenceSourceBoth    ScanModuleLicenceSource = "both"
+	ScanModuleLicenceSourceLicence ScanModuleLicenceSource = "licence"
+	ScanModuleLicenceSourceNone    ScanModuleLicenceSource = "none"
+)
+
+// Valid indicates whether the value is a known member of the ScanModuleLicenceSource enum.
+func (e ScanModuleLicenceSource) Valid() bool {
+	switch e {
+	case ScanModuleLicenceSourceAddon:
+		return true
+	case ScanModuleLicenceSourceBoth:
+		return true
+	case ScanModuleLicenceSourceLicence:
+		return true
+	case ScanModuleLicenceSourceNone:
 		return true
 	default:
 		return false
@@ -16114,8 +16159,47 @@ type ScanModuleAccess struct {
 	PriceCents int `json:"priceCents"`
 }
 
+// ScanModuleAddon defines model for ScanModuleAddon.
+type ScanModuleAddon struct {
+	// Active The add-on counts now (valid, licence of CON10ER usable, not lapsed)
+	Active bool `json:"active"`
+
+	// Error Code of ACTIV.8 (not_found, expired, revoked, activation_limit, covered_by_plan, …), token_invalid or not_checked
+	Error     *string `json:"error,omitempty"`
+	ErrorText *string `json:"errorText,omitempty"`
+
+	// KeyId ID of a stored add-on key (to remove it)
+	KeyId     *string       `json:"keyId,omitempty"`
+	KeyMasked *string       `json:"keyMasked,omitempty"`
+	Module    ScanModuleKey `json:"module"`
+
+	// Quota Scans of the add-on (-1 unlimited, 0 unknown)
+	Quota int `json:"quota"`
+
+	// Slug Plugin product in ACTIV.8, e.g. con10er-scan-secrets
+	Slug string `json:"slug"`
+
+	// Source plan (granted by a feature of the licence of CON10ER), lifetime (included in a lifetime licence), license (own add-on key)
+	Source ScanModuleAddonSource `json:"source"`
+
+	// Valid ACTIV.8 confirmed the add-on and its token verified
+	Valid bool `json:"valid"`
+
+	// ValidUntil End of the add-on licence (missing without end)
+	ValidUntil *time.Time `json:"validUntil,omitempty"`
+}
+
+// ScanModuleAddonSource plan (granted by a feature of the licence of CON10ER), lifetime (included in a lifetime licence), license (own add-on key)
+type ScanModuleAddonSource string
+
 // ScanModuleAdmin defines model for ScanModuleAdmin.
 type ScanModuleAdmin struct {
+	// AddonKeysAvailable Add-on keys can be entered (an online licence key of CON10ER is stored)
+	AddonKeysAvailable bool `json:"addonKeysAvailable"`
+
+	// Addons Add-ons of the scanner modules from ACTIV.8 and the stored add-on keys
+	Addons []ScanModuleAddon `json:"addons"`
+
 	// EmptyQuota overdraft (deploy checks go on up to +10 %), unchecked (deploys go on without a check)
 	EmptyQuota ScanModuleAdminEmptyQuota `json:"emptyQuota"`
 	Licence    []ScanModuleLicence       `json:"licence"`
@@ -16124,6 +16208,9 @@ type ScanModuleAdmin struct {
 	Template   ScanModuleTemplate        `json:"template"`
 	Tenants    []ScanModuleTenantRow     `json:"tenants"`
 	TotalCents int                       `json:"totalCents"`
+
+	// Warning Removing an add-on key could not release it at ACTIV.8
+	Warning *string `json:"warning,omitempty"`
 }
 
 // ScanModuleAdminEmptyQuota overdraft (deploy checks go on up to +10 %), unchecked (deploys go on without a check)
@@ -16252,12 +16339,18 @@ type ScanModuleLicence struct {
 	Remaining int        `json:"remaining"`
 	Since     *time.Time `json:"since,omitempty"`
 
+	// Source Where the module comes from - licence (feature of the licence of CON10ER), addon (add-on key), both, none
+	Source *ScanModuleLicenceSource `json:"source,omitempty"`
+
 	// Used Scans counted in the period of the packs (12 months)
 	Used int `json:"used"`
 }
 
 // ScanModuleLicenceKind flat (unlimited), packs (scan packs, quota), none (not in the licence)
 type ScanModuleLicenceKind string
+
+// ScanModuleLicenceSource Where the module comes from - licence (feature of the licence of CON10ER), addon (add-on key), both, none
+type ScanModuleLicenceSource string
 
 // ScanModuleMode included (base module), free, flat (price per month), per_scan (price per scan), none (no access)
 type ScanModuleMode string
@@ -21326,6 +21419,9 @@ type CreateScanExceptionJSONRequestBody = ScanExceptionInput
 // UpdateScanExceptionJSONRequestBody defines body for UpdateScanException for application/json ContentType.
 type UpdateScanExceptionJSONRequestBody = ScanExceptionInput
 
+// AddScanModuleAddonKeyJSONRequestBody defines body for AddScanModuleAddonKey for application/json ContentType.
+type AddScanModuleAddonKeyJSONRequestBody = LicenseKeyRequest
+
 // SetScanModuleOfferJSONRequestBody defines body for SetScanModuleOffer for application/json ContentType.
 type SetScanModuleOfferJSONRequestBody = ScanModuleOfferInput
 
@@ -22702,6 +22798,12 @@ type ServerInterface interface {
 	// GetScanModuleAdmin Licence of the modules and the offers per tenant (platform, needs `tenant:manage`)
 	// (GET /scan-modules/admin)
 	GetScanModuleAdmin(w http.ResponseWriter, r *http.Request, params GetScanModuleAdminParams)
+	// AddScanModuleAddonKey Enter the licence key of a scanner add-on (platform, needs `tenant:manage` and `settings:manage`), audited
+	// (POST /scan-modules/admin/addon-keys)
+	AddScanModuleAddonKey(w http.ResponseWriter, r *http.Request)
+	// RemoveScanModuleAddonKey Remove a scanner add-on key (platform, needs `tenant:manage` and `settings:manage`), audited
+	// (DELETE /scan-modules/admin/addon-keys/{keyId})
+	RemoveScanModuleAddonKey(w http.ResponseWriter, r *http.Request, keyId string)
 	// GetScanModuleBilling Billing of a month per tenant and module (platform, needs `tenant:manage`)
 	// (GET /scan-modules/admin/billing)
 	GetScanModuleBilling(w http.ResponseWriter, r *http.Request, params GetScanModuleBillingParams)
@@ -25563,6 +25665,18 @@ func (_ Unimplemented) GetScanModules(w http.ResponseWriter, r *http.Request) {
 // GetScanModuleAdmin Licence of the modules and the offers per tenant (platform, needs `tenant:manage`)
 // (GET /scan-modules/admin)
 func (_ Unimplemented) GetScanModuleAdmin(w http.ResponseWriter, r *http.Request, params GetScanModuleAdminParams) {
+	w.WriteHeader(http.StatusNotImplemented)
+}
+
+// AddScanModuleAddonKey Enter the licence key of a scanner add-on (platform, needs `tenant:manage` and `settings:manage`), audited
+// (POST /scan-modules/admin/addon-keys)
+func (_ Unimplemented) AddScanModuleAddonKey(w http.ResponseWriter, r *http.Request) {
+	w.WriteHeader(http.StatusNotImplemented)
+}
+
+// RemoveScanModuleAddonKey Remove a scanner add-on key (platform, needs `tenant:manage` and `settings:manage`), audited
+// (DELETE /scan-modules/admin/addon-keys/{keyId})
+func (_ Unimplemented) RemoveScanModuleAddonKey(w http.ResponseWriter, r *http.Request, keyId string) {
 	w.WriteHeader(http.StatusNotImplemented)
 }
 
@@ -37030,6 +37144,46 @@ func (siw *ServerInterfaceWrapper) GetScanModuleAdmin(w http.ResponseWriter, r *
 	handler.ServeHTTP(w, r)
 }
 
+// AddScanModuleAddonKey operation middleware
+func (siw *ServerInterfaceWrapper) AddScanModuleAddonKey(w http.ResponseWriter, r *http.Request) {
+
+	handler := http.Handler(http.HandlerFunc(func(w http.ResponseWriter, r *http.Request) {
+		siw.Handler.AddScanModuleAddonKey(w, r)
+	}))
+
+	for _, middleware := range siw.HandlerMiddlewares {
+		handler = middleware(handler)
+	}
+
+	handler.ServeHTTP(w, r)
+}
+
+// RemoveScanModuleAddonKey operation middleware
+func (siw *ServerInterfaceWrapper) RemoveScanModuleAddonKey(w http.ResponseWriter, r *http.Request) {
+
+	var err error
+	_ = err
+
+	// ------------- Path parameter "keyId" -------------
+	var keyId string
+
+	err = runtime.BindStyledParameterWithOptions("simple", "keyId", chi.URLParam(r, "keyId"), &keyId, runtime.BindStyledParameterOptions{ParamLocation: runtime.ParamLocationPath, Explode: false, Required: true, Type: "string", Format: "", ValueIsUnescaped: r.URL.RawPath == ""})
+	if err != nil {
+		siw.ErrorHandlerFunc(w, r, &InvalidParamFormatError{ParamName: "keyId", Err: err})
+		return
+	}
+
+	handler := http.Handler(http.HandlerFunc(func(w http.ResponseWriter, r *http.Request) {
+		siw.Handler.RemoveScanModuleAddonKey(w, r, keyId)
+	}))
+
+	for _, middleware := range siw.HandlerMiddlewares {
+		handler = middleware(handler)
+	}
+
+	handler.ServeHTTP(w, r)
+}
+
 // GetScanModuleBilling operation middleware
 func (siw *ServerInterfaceWrapper) GetScanModuleBilling(w http.ResponseWriter, r *http.Request) {
 
@@ -43544,6 +43698,12 @@ func HandlerWithOptions(si ServerInterface, options ChiServerOptions) http.Handl
 	})
 	r.Group(func(r chi.Router) {
 		r.Get(options.BaseURL+"/scan-modules/admin/billing/export", wrapper.ExportScanModuleBilling)
+	})
+	r.Group(func(r chi.Router) {
+		r.Post(options.BaseURL+"/scan-modules/admin/addon-keys", wrapper.AddScanModuleAddonKey)
+	})
+	r.Group(func(r chi.Router) {
+		r.Delete(options.BaseURL+"/scan-modules/admin/addon-keys/{keyId}", wrapper.RemoveScanModuleAddonKey)
 	})
 
 	return r
@@ -52047,6 +52207,50 @@ func (response GetScanModuleAdmin200JSONResponse) VisitGetScanModuleAdminRespons
 	return err
 }
 
+type AddScanModuleAddonKeyRequestObject struct {
+	Body *AddScanModuleAddonKeyJSONRequestBody
+}
+
+type AddScanModuleAddonKeyResponseObject interface {
+	VisitAddScanModuleAddonKeyResponse(w http.ResponseWriter) error
+}
+
+type AddScanModuleAddonKey200JSONResponse ScanModuleAdmin
+
+func (response AddScanModuleAddonKey200JSONResponse) VisitAddScanModuleAddonKeyResponse(w http.ResponseWriter) error {
+
+	var buf bytes.Buffer
+	if err := runtime.JSONMarshalWrite(&buf, response); err != nil {
+		return err
+	}
+	w.Header().Set("Content-Type", "application/json")
+	w.WriteHeader(200)
+	_, err := buf.WriteTo(w)
+	return err
+}
+
+type RemoveScanModuleAddonKeyRequestObject struct {
+	KeyId string `json:"keyId"`
+}
+
+type RemoveScanModuleAddonKeyResponseObject interface {
+	VisitRemoveScanModuleAddonKeyResponse(w http.ResponseWriter) error
+}
+
+type RemoveScanModuleAddonKey200JSONResponse ScanModuleAdmin
+
+func (response RemoveScanModuleAddonKey200JSONResponse) VisitRemoveScanModuleAddonKeyResponse(w http.ResponseWriter) error {
+
+	var buf bytes.Buffer
+	if err := runtime.JSONMarshalWrite(&buf, response); err != nil {
+		return err
+	}
+	w.Header().Set("Content-Type", "application/json")
+	w.WriteHeader(200)
+	_, err := buf.WriteTo(w)
+	return err
+}
+
 type GetScanModuleBillingRequestObject struct {
 	Params GetScanModuleBillingParams
 }
@@ -57039,6 +57243,12 @@ type StrictServerInterface interface {
 	// GetScanModuleAdmin Licence of the modules and the offers per tenant (platform, needs `tenant:manage`)
 	// (GET /scan-modules/admin)
 	GetScanModuleAdmin(ctx context.Context, request GetScanModuleAdminRequestObject) (GetScanModuleAdminResponseObject, error)
+	// AddScanModuleAddonKey Enter the licence key of a scanner add-on (platform, needs `tenant:manage` and `settings:manage`), audited
+	// (POST /scan-modules/admin/addon-keys)
+	AddScanModuleAddonKey(ctx context.Context, request AddScanModuleAddonKeyRequestObject) (AddScanModuleAddonKeyResponseObject, error)
+	// RemoveScanModuleAddonKey Remove a scanner add-on key (platform, needs `tenant:manage` and `settings:manage`), audited
+	// (DELETE /scan-modules/admin/addon-keys/{keyId})
+	RemoveScanModuleAddonKey(ctx context.Context, request RemoveScanModuleAddonKeyRequestObject) (RemoveScanModuleAddonKeyResponseObject, error)
 	// GetScanModuleBilling Billing of a month per tenant and module (platform, needs `tenant:manage`)
 	// (GET /scan-modules/admin/billing)
 	GetScanModuleBilling(ctx context.Context, request GetScanModuleBillingRequestObject) (GetScanModuleBillingResponseObject, error)
@@ -68716,6 +68926,63 @@ func (sh *strictHandler) GetScanModuleAdmin(w http.ResponseWriter, r *http.Reque
 		sh.options.ResponseErrorHandlerFunc(w, r, err)
 	} else if validResponse, ok := response.(GetScanModuleAdminResponseObject); ok {
 		if err := validResponse.VisitGetScanModuleAdminResponse(w); err != nil {
+			sh.options.ResponseErrorHandlerFunc(w, r, err)
+		}
+	} else if response != nil {
+		sh.options.ResponseErrorHandlerFunc(w, r, fmt.Errorf("unexpected response type: %T", response))
+	}
+}
+
+// AddScanModuleAddonKey operation middleware
+func (sh *strictHandler) AddScanModuleAddonKey(w http.ResponseWriter, r *http.Request) {
+	var request AddScanModuleAddonKeyRequestObject
+
+	var body AddScanModuleAddonKeyJSONRequestBody
+	if err := runtime.BindJSONBody(r, &body); err != nil {
+		sh.options.RequestErrorHandlerFunc(w, r, fmt.Errorf("can't decode JSON body: %w", err))
+		return
+	}
+	request.Body = &body
+
+	handler := func(ctx context.Context, w http.ResponseWriter, r *http.Request, request any) (any, error) {
+		return sh.ssi.AddScanModuleAddonKey(ctx, request.(AddScanModuleAddonKeyRequestObject))
+	}
+	for _, middleware := range sh.middlewares {
+		handler = middleware(handler, "AddScanModuleAddonKey")
+	}
+
+	response, err := handler(r.Context(), w, r, request)
+
+	if err != nil {
+		sh.options.ResponseErrorHandlerFunc(w, r, err)
+	} else if validResponse, ok := response.(AddScanModuleAddonKeyResponseObject); ok {
+		if err := validResponse.VisitAddScanModuleAddonKeyResponse(w); err != nil {
+			sh.options.ResponseErrorHandlerFunc(w, r, err)
+		}
+	} else if response != nil {
+		sh.options.ResponseErrorHandlerFunc(w, r, fmt.Errorf("unexpected response type: %T", response))
+	}
+}
+
+// RemoveScanModuleAddonKey operation middleware
+func (sh *strictHandler) RemoveScanModuleAddonKey(w http.ResponseWriter, r *http.Request, keyId string) {
+	var request RemoveScanModuleAddonKeyRequestObject
+
+	request.KeyId = keyId
+
+	handler := func(ctx context.Context, w http.ResponseWriter, r *http.Request, request any) (any, error) {
+		return sh.ssi.RemoveScanModuleAddonKey(ctx, request.(RemoveScanModuleAddonKeyRequestObject))
+	}
+	for _, middleware := range sh.middlewares {
+		handler = middleware(handler, "RemoveScanModuleAddonKey")
+	}
+
+	response, err := handler(r.Context(), w, r, request)
+
+	if err != nil {
+		sh.options.ResponseErrorHandlerFunc(w, r, err)
+	} else if validResponse, ok := response.(RemoveScanModuleAddonKeyResponseObject); ok {
+		if err := validResponse.VisitRemoveScanModuleAddonKeyResponse(w); err != nil {
 			sh.options.ResponseErrorHandlerFunc(w, r, err)
 		}
 	} else if response != nil {
