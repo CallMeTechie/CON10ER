@@ -47,7 +47,7 @@
 	<a
 		bind:this={link}
 		href={item.href}
-		class="flex scroll-mb-6 items-center gap-3 rounded-lg px-3 py-[9px] text-sm leading-[18px] font-medium transition-colors
+		class="flex shrink-0 scroll-mb-6 items-center gap-3 rounded-lg px-3 py-[9px] text-sm leading-[18px] font-medium transition-colors [@media(max-height:960px)]:py-[7px]
 			{dimmed ? 'opacity-50' : ''}
 			{active
 			? 'bg-brand-blue text-white shadow-[inset_3px_0_0_var(--color-brand-cyan)]'

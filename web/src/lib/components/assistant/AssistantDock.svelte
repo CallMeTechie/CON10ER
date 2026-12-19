@@ -36,7 +36,9 @@
 	 * help share it as tabs. It keeps its conversation across pages, its width per
 	 * user, and fits the window height (the content scrolls inside).
 	 */
-	const canAssistant = $derived(session.can('assistant:use') && !session.view);
+	const canAssistant = $derived(session.canAssistant);
+	/** Remote support: the vendor's conversations live only in this session (no history page). */
+	const vendor = $derived(!!session.vendorView);
 	const fullPage = $derived(page.url.pathname.startsWith('/assistant'));
 	const visible = $derived(
 		assistantDock.open &&
@@ -86,12 +88,16 @@
 			hint: formatRelative(c.updatedAt),
 			onselect: () => assistantDock.setConversation(c.id)
 		})),
-		'separator' as const,
-		{
-			label: m.dock_all_history(),
-			icon: History,
-			onselect: () => void goto('/assistant')
-		}
+		...(vendor
+			? []
+			: [
+					'separator' as const,
+					{
+						label: m.dock_all_history(),
+						icon: History,
+						onselect: () => void goto('/assistant')
+					}
+				])
 	]);
 
 	// ---- resizing ----
@@ -237,14 +243,16 @@
 					<Menu label={m.dock_history()} items={history} triggerClass={iconBtn}>
 						{#snippet trigger()}<History class="size-[15px]" aria-hidden="true" />{/snippet}
 					</Menu>
-					<a
-						href={fullHref}
-						class={iconBtn}
-						title={m.dock_fullscreen()}
-						aria-label={m.dock_fullscreen()}
-					>
-						<Maximize2 class="size-3.5" aria-hidden="true" />
-					</a>
+					{#if !vendor}
+						<a
+							href={fullHref}
+							class={iconBtn}
+							title={m.dock_fullscreen()}
+							aria-label={m.dock_fullscreen()}
+						>
+							<Maximize2 class="size-3.5" aria-hidden="true" />
+						</a>
+					{/if}
 				{/if}
 				<button
 					type="button"

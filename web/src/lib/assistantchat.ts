@@ -17,10 +17,33 @@ export interface ToolCall {
 	isError?: boolean;
 }
 
+/**
+ * A plan of the vendor's assistant in remote support with "Nur ansehen" (0.8.0): shown as a
+ * suggestion that nobody can run.
+ */
+export interface PlanSuggestion {
+	title: string;
+	reason?: string;
+	steps: { number: number; summary: string; risk: string }[];
+}
+
 export type Segment =
 	| { kind: 'text'; text: string }
 	| { kind: 'tools'; calls: ToolCall[] }
-	| { kind: 'plan'; approvalId: string };
+	| { kind: 'plan'; approvalId: string }
+	| { kind: 'suggestion'; suggestion: PlanSuggestion };
+
+/** Reads the suggestion a tool result carries, if any. */
+export function suggestionOf(output: string | undefined): PlanSuggestion | undefined {
+	if (!output || !output.startsWith('{')) return undefined;
+	try {
+		const v = JSON.parse(output) as { suggestion?: PlanSuggestion };
+		const sg = v.suggestion;
+		return sg && typeof sg.title === 'string' && Array.isArray(sg.steps) ? sg : undefined;
+	} catch {
+		return undefined;
+	}
+}
 
 export type Turn =
 	| { kind: 'user'; key: string; text: string }
@@ -31,11 +54,14 @@ export function buildTurns(messages: ChatMessage[]): Turn[] {
 	const turns: Turn[] = [];
 	const calls = new Map<string, ToolCall>();
 	const plans = new Map<string, string>(); // tool use id -> approval id
+	const suggestions = new Map<string, PlanSuggestion>(); // tool use id -> suggestion
 	// First pass: results by tool use id.
 	for (const msg of messages) {
 		for (const b of msg.blocks) {
 			if (b.type !== 'tool_result' || !b.toolUseId) continue;
 			if (b.approvalId) plans.set(b.toolUseId, b.approvalId);
+			const sg = b.isError ? undefined : suggestionOf(b.output);
+			if (sg) suggestions.set(b.toolUseId, sg);
 			calls.set(b.toolUseId, {
 				id: b.toolUseId,
 				name: b.toolName ?? '',
@@ -72,6 +98,11 @@ export function buildTurns(messages: ChatMessage[]): Turn[] {
 				const approvalId = plans.get(b.toolUseId);
 				if (approvalId) {
 					turn.segments.push({ kind: 'plan', approvalId });
+					continue;
+				}
+				const suggestion = suggestions.get(b.toolUseId);
+				if (suggestion) {
+					turn.segments.push({ kind: 'suggestion', suggestion });
 					continue;
 				}
 				const call: ToolCall = {

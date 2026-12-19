@@ -87,7 +87,7 @@
 	>
 		<Search class="size-5" />
 	</button>
-	{#if session.can('assistant:use') && !session.view}
+	{#if session.canAssistant}
 		{#if page.url.pathname.startsWith('/assistant')}
 			<a
 				href="/assistant"

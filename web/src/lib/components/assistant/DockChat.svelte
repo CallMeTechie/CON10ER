@@ -1,7 +1,18 @@
 <script lang="ts">
 	import { goto } from '$app/navigation';
 	import { page } from '$app/state';
-	import { ArrowRight, Check, Eye, Layers, ShieldCheck, Sparkles, X } from '@lucide/svelte';
+	import {
+		ArrowRight,
+		Check,
+		Eye,
+		Headset,
+		Layers,
+		Mail,
+		Pencil,
+		ShieldCheck,
+		Sparkles,
+		X
+	} from '@lucide/svelte';
 	import { tick } from 'svelte';
 	import AssistantPlanCard from '../AssistantPlanCard.svelte';
 	import HandbookSources from '../HandbookSources.svelte';
@@ -14,7 +25,12 @@
 		type ApprovalRequest,
 		type PlanStep
 	} from '#lib/approvals.svelte.ts';
-	import { inlineMarkdown, textBlocks, type ToolCall } from '#lib/assistantchat.ts';
+	import {
+		inlineMarkdown,
+		textBlocks,
+		type PlanSuggestion,
+		type ToolCall
+	} from '#lib/assistantchat.ts';
 	import {
 		assistantChanges,
 		assistantDock,
@@ -30,6 +46,9 @@
 	import { session } from '#lib/session.svelte.ts';
 	import { assistantState } from '#lib/shell.svelte.ts';
 	import { clockTime } from '#lib/approvals.svelte.ts';
+	import { errorMessage } from '#lib/api/client.ts';
+	import { toasts } from '#lib/toast.svelte.ts';
+	import { sendVendorNote, vendorNotes } from '#lib/viewas.svelte.ts';
 	import { m, roleLabel } from '#lib/i18n.ts';
 
 	let text = $state('');
@@ -41,6 +60,11 @@
 
 	const status = $derived(assistantState.status);
 	const ready = $derived(!!status?.enabled && !!status?.chatConfigured);
+	/** Remote support (0.8.0): the vendor's own assistant with the rights of the grant. */
+	const vendor = $derived(session.vendorView);
+	const vendorName = $derived(vendor?.remote?.vendorName ?? vendor?.operatorName ?? '');
+	const vendorCustomer = $derived(vendor?.remote?.customer ?? vendor?.tenantName ?? '');
+	const vendorRead = $derived(vendor?.mode === 'read');
 	const ctx = $derived(
 		pageContext(
 			page.url.pathname,
@@ -74,7 +98,7 @@
 		void dockChat.load(assistantDock.conversationId);
 	});
 	$effect(() => {
-		void assistantUsage.refresh();
+		if (!vendor) void assistantUsage.refresh();
 		const clock = setInterval(() => (now = Date.now()), 1000);
 		return () => clearInterval(clock);
 	});
@@ -164,18 +188,58 @@
 		const msg = dockChat.current?.messages.find((mm) => mm.seq === seq);
 		return msg;
 	};
-	const usage = $derived(assistantUsage.usage);
+	const usage = $derived(vendor ? undefined : assistantUsage.usage);
 	const meta = $derived(
-		[
-			session.user
-				? m.dock_as_user({ user: session.user.displayName || session.user.username })
-				: '',
-			session.user ? roleLabel(session.user.role) : '',
-			usage ? m.dock_actions_today({ used: usage.used, limit: usage.limit }) : ''
-		]
-			.filter(Boolean)
-			.join(' · ')
+		vendor
+			? m.dock_vendor_meta({ name: vendorName })
+			: [
+					session.user
+						? m.dock_as_user({ user: session.user.displayName || session.user.username })
+						: '',
+					session.user ? roleLabel(session.user.role) : '',
+					usage ? m.dock_actions_today({ used: usage.used, limit: usage.limit }) : ''
+				]
+					.filter(Boolean)
+					.join(' · ')
 	);
+
+	// "Nur ansehen": what the support person can do with a suggestion.
+	let requesting = $state('');
+	async function requestChanges(sg: PlanSuggestion) {
+		requesting = sg.title;
+		try {
+			await sendVendorNote(m.dock_vendor_request_note({ title: sg.title }));
+			toasts.success(m.dock_vendor_request_sent());
+		} catch (err) {
+			toasts.error(m.rs06_note_failed(), errorMessage(err));
+		} finally {
+			requesting = '';
+		}
+	}
+	function noteFor(sg: PlanSuggestion) {
+		vendorNotes.compose(
+			[
+				sg.title,
+				...sg.steps.map(
+					(st) => `${st.number}. ${st.summary.replaceAll('**', '').replaceAll('`', '')}`
+				)
+			]
+				.join('\n')
+				.slice(0, 500)
+		);
+	}
+	const riskClass = (r: string) =>
+		r === 'high' || r === 'critical'
+			? 'text-danger-ink'
+			: r === 'low'
+				? 'text-success-ink'
+				: 'text-[#b45309]';
+	const riskLabel = (r: string) =>
+		r === 'high' || r === 'critical'
+			? m.asst_risk_high()
+			: r === 'low'
+				? m.asst_risk_low()
+				: m.asst_risk_medium();
 	const continuation = (a: ApprovalRequest) =>
 		a.continuationId ? dockChat.plans[a.continuationId] : undefined;
 </script>
@@ -231,6 +295,26 @@
 	</div>
 </div>
 
+{#if vendor}
+	<div
+		class="flex flex-none items-start gap-2.5 border-b border-[#fbc4cf] bg-[#fff1f3] px-4 py-2.5"
+		data-testid="dock-vendor-band"
+	>
+		<span
+			class="grid size-7 flex-none place-items-center rounded-lg bg-[#be123c]"
+			aria-hidden="true"
+		>
+			<Headset class="size-[15px] text-white" />
+		</span>
+		<p class="min-w-0 flex-1 text-[12.6px] leading-[1.45] text-[#7f1d3a]">
+			<b class="text-[#be123c]">{m.dock_vendor_band_title()}</b>
+			· {m.dock_vendor_band_as()}
+			<b>{m.dock_vendor_band_who({ name: vendorName })}</b>
+			· {m.dock_vendor_band_rights()}{vendorRead ? ' · ' + m.vb06_mode_read() : ''}
+		</p>
+	</div>
+{/if}
+
 {#if chips.length}
 	<div
 		class="flex items-center gap-2 overflow-hidden border-b border-line-soft bg-[#fafbfd] px-4 py-2"
@@ -272,6 +356,16 @@
 >
 	{#if status && !status.enabled}
 		<Notice kind="error" title={m.ai_killswitch_banner()}>{m.ai_chat_disabled_text()}</Notice>
+	{:else if vendor && status?.vendor && !status.vendor.available}
+		<Notice kind="warning" title={m.dock_vendor_off_title()}>
+			<span data-testid="dock-vendor-off">
+				{status.vendor.reason === 'expired' || status.vendor.reason === 'rejected'
+					? m.dock_vendor_off_expired()
+					: m.dock_vendor_off_text()}
+			</span>
+		</Notice>
+	{:else if status?.paused}
+		<Notice kind="info" title={m.dock_paused_title()}>{m.dock_paused_text()}</Notice>
 	{:else if status && !status.chatConfigured}
 		<Notice kind="info" title={m.ai_chat_setup_title()}>{m.ai_chat_setup_text()}</Notice>
 	{/if}
@@ -337,6 +431,67 @@
 									</span>
 								{/each}
 							</div>
+						{:else if seg.kind === 'suggestion'}
+							{@const sg = seg.suggestion}
+							<article
+								class="overflow-hidden rounded-xl border border-dashed border-line-strong bg-white"
+								data-testid="dock-suggestion"
+							>
+								<div class="flex items-start gap-2 bg-[#f8fafc] px-4 py-3">
+									<div class="flex min-w-0 flex-1 flex-col gap-0.5">
+										<h3 class="text-[13.5px] leading-snug font-semibold">
+											{m.dock_suggestion_title({ title: sg.title })}
+										</h3>
+										<span class="text-xs text-ink-muted">{m.dock_suggestion_meta()}</span>
+									</div>
+									<span
+										class="inline-flex flex-none items-center gap-1 rounded-full border border-line bg-white px-2 py-0.5 text-[11px] font-semibold text-ink-muted"
+									>
+										<Eye class="size-3" aria-hidden="true" />{m.dock_suggestion_chip()}
+									</span>
+								</div>
+								<ol>
+									{#each sg.steps as st (st.number)}
+										<li
+											class="flex items-start gap-2.5 border-t border-line-soft px-4 py-2.5 text-[13px] text-ink-muted"
+										>
+											<span
+												class="grid size-5 flex-none place-items-center rounded-full bg-[#fff7e6] text-[11px] font-bold text-[#b45309]"
+											>
+												{st.number}
+											</span>
+											<span class="min-w-0 flex-1">{@render md(st.summary)}</span>
+											<span class="flex-none text-[11px] font-bold uppercase {riskClass(st.risk)}">
+												{riskLabel(st.risk)}
+											</span>
+										</li>
+									{/each}
+								</ol>
+								<div
+									class="flex flex-wrap items-center gap-2 border-t border-line bg-page px-4 py-3"
+								>
+									<span class="flex-[1_1_100%] text-[13px] text-ink-muted">
+										{m.dock_suggestion_foot({ customer: vendorCustomer })}
+									</span>
+									<span class="flex-1"></span>
+									<button
+										type="button"
+										class="btn btn-secondary btn-sm h-9"
+										onclick={() => noteFor(sg)}
+									>
+										<Mail class="size-3.5" aria-hidden="true" />{m.rs06_note()}
+									</button>
+									<button
+										type="button"
+										class="btn btn-primary btn-sm h-9"
+										disabled={requesting === sg.title}
+										onclick={() => void requestChanges(sg)}
+										data-testid="dock-suggestion-request"
+									>
+										<Pencil class="size-3.5" aria-hidden="true" />{m.dock_suggestion_request()}
+									</button>
+								</div>
+							</article>
 						{:else}
 							{@const a = dockChat.plans[seg.approvalId]}
 							{#if a}
@@ -430,7 +585,22 @@
 			<ArrowRight class="size-4" aria-hidden="true" />
 		</button>
 	</form>
-	<span class="flex items-center gap-1.5 text-[11.5px] text-ink-muted">
-		<ShieldCheck class="size-3.5" aria-hidden="true" />{m.dock_note()}
-	</span>
+	{#if vendor}
+		<span
+			class="flex items-center gap-1.5 text-[11.5px] text-ink-muted"
+			data-testid="dock-vendor-note"
+		>
+			{#if vendorRead}
+				<Eye class="size-3.5 text-[#be123c]" aria-hidden="true" />{m.dock_vendor_note_read()}
+			{:else}
+				<Headset class="size-3.5 text-[#be123c]" aria-hidden="true" />{m.dock_vendor_note_write({
+					name: vendorName
+				})}
+			{/if}
+		</span>
+	{:else}
+		<span class="flex items-center gap-1.5 text-[11.5px] text-ink-muted">
+			<ShieldCheck class="size-3.5" aria-hidden="true" />{m.dock_note()}
+		</span>
+	{/if}
 </div>

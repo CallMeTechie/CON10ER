@@ -119,6 +119,20 @@ class SessionStore {
 		return this.me?.view;
 	}
 
+	/** The vendor's remote support view (Fernsupport, 0.6.0). */
+	get vendorView() {
+		return this.me?.view?.kind === 'vendor' ? this.me.view : undefined;
+	}
+
+	/**
+	 * Whether the assistant panel is there: for people with `assistant:use` outside a
+	 * borrowed view, and in remote support as the vendor's own assistant (0.8.0).
+	 */
+	get canAssistant(): boolean {
+		if (this.me?.view) return this.me.view.kind === 'vendor';
+		return this.can('assistant:use');
+	}
+
 	/** In a borrowed view with "Nur ansehen". */
 	get readOnlyView(): boolean {
 		return this.me?.view?.mode === 'read';

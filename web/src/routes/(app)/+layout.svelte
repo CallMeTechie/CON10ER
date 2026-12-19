@@ -35,9 +35,7 @@
 		assistantDock.open &&
 			!assistantDock.collapsed &&
 			!page.url.pathname.startsWith('/assistant') &&
-			(assistantDock.tab === 'help'
-				? !!helpPanel.ref
-				: session.can('assistant:use') && !session.view)
+			(assistantDock.tab === 'help' ? !!helpPanel.ref : session.canAssistant)
 	);
 	let drawer: HTMLDialogElement | undefined = $state();
 

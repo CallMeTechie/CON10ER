@@ -215,6 +215,11 @@
 		color: var(--color-ink-muted);
 	}
 
+	/* The main list of the sidebar scrolls on low screens (0.8.0): a thin bar shows that it does. */
+	.nav-scroll {
+		scrollbar-width: thin;
+		scrollbar-color: #344563 transparent;
+	}
 	.data-table {
 		width: 100%;
 		border-collapse: collapse;

@@ -36,6 +36,7 @@
 		type PlanStep
 	} from '#lib/approvals.svelte.ts';
 	import { inlineMarkdown } from '#lib/assistantchat.ts';
+	import { session } from '#lib/session.svelte.ts';
 	import { m } from '#lib/i18n.ts';
 
 	let {
@@ -198,6 +199,11 @@
 	});
 
 	const footerText = $derived.by(() => {
+		const v = session.vendorView;
+		if (dock && v && deciding) {
+			// Remote support (0.8.0): the support person decides; the customer follows it live.
+			return m.dock_vendor_decide({ customer: v.remote?.customer ?? v.tenantName });
+		}
 		if (!deciding) {
 			return a.cannotDecideReason === 'own_request'
 				? m.asst_plan_waiting_own()

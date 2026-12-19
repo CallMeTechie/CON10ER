@@ -78,6 +78,15 @@ export async function endView(to = '/'): Promise<void> {
 /** The last note the vendor's support left in this view (shown in the banner). */
 class VendorNotes {
 	last = $state('');
+	/** The note dialog of the frame (opened from the bar or the assistant's suggestion). */
+	open = $state(false);
+	draft = $state('');
+
+	/** Opens the note dialog with a prepared text. */
+	compose(text: string) {
+		this.draft = text;
+		this.open = true;
+	}
 }
 export const vendorNotes = new VendorNotes();
 

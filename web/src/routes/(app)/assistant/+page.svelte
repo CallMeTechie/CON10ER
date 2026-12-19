@@ -722,7 +722,7 @@
 											{/if}
 										{/each}
 									</div>
-								{:else}
+								{:else if seg.kind === 'plan'}
 									{@const a = plans[seg.approvalId]}
 									{#if a && isVaultPlan(a)}
 										<AssistantVaultCard

@@ -2,7 +2,7 @@
 // for the browser tests of the assistant dock (0.8.0). It answers by the last
 // message of the person and walks through tool calls like a model would:
 //
-//   "Speicherlimit"  get_stack → propose_plan (compose 1G → 2G, deploy)
+//   "Speicherlimit … auf N GB"  get_stack → propose_plan (compose memory → N G, deploy)
 //   "Mailversand"    vault_read → propose_plan (stack_secret_set from the Tresor)
 //   "Tresor löschen" vault_entry_delete (refused by CON10ER)
 //   "Räum auf"       propose_plan (stack_delete with volumes)
@@ -51,17 +51,18 @@ function respond(body) {
 		switch (use?.name) {
 			case 'get_stack': {
 				const d = JSON.parse(out);
-				const compose = d.draft.compose.replace('memory: 1G', 'memory: 2G');
+				const gb = /auf (\d+) GB/.exec(textOf(msgs.at(-3)?.content ?? ''))?.[1] ?? '2';
+				const compose = d.draft.compose.replace(/memory: \d+G/, `memory: ${gb}G`);
 				return call(
 					'propose_plan',
 					{
-						title: `Speicherlimit ${d.name} auf 2 GB`,
+						title: `Speicherlimit ${d.name} auf ${gb} GB`,
 						steps: [
 							{ tool: 'stack_update_draft', arguments: { stackId: d.id, compose } },
 							{ tool: 'stack_deploy', arguments: { stackId: d.id } }
 						]
 					},
-					`**app** hat \`1G\` – ich erhöhe das Limit auf 2 GB.`
+					`**app** ist knapp bemessen – ich erhöhe das Limit auf ${gb} GB.`
 				);
 			}
 			case 'vault_read': {
