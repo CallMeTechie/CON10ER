@@ -205,6 +205,7 @@ func (h *handlers) createSubTenant(ctx context.Context, p *principal, prov store
 		return store.Tenant{}, err
 	}
 	h.applyShareDefaults(ctx, t.ID)
+	h.applyModuleTemplate(ctx, t.ID)
 	details := map[string]any{"slug": t.Slug, "provider": prov.Name, "providerId": prov.ID,
 		"quota": map[string]any{"hosts": hosts, "stacks": stacks, "storageBytes": storage}}
 	h.audit(ctx, auditEntry{Action: "tenant.create", ResourceType: "tenant", ResourceID: t.ID, ResourceName: t.Name, Outcome: outcomeSuccess,

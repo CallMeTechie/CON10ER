@@ -45,6 +45,19 @@ export function featureLabel(key: FeatureKey): string {
 			return m.lic_f_hosts();
 		case 'max_tenants':
 			return m.lic_f_tenants();
+		case 'scan_secrets':
+			return m.sm_mod_secrets();
+		case 'scan_config':
+			return m.sm_mod_config();
+		case 'scan_host_cis':
+			return m.sm_mod_host();
+		case 'scan_sbom':
+			return m.sm_mod_sbom();
+		case 'scan_secrets_quota':
+		case 'scan_config_quota':
+		case 'scan_host_cis_quota':
+		case 'scan_sbom_quota':
+			return m.lic_f_scan_quota({ module: featureLabel(key.replace('_quota', '') as FeatureKey) });
 	}
 }
 

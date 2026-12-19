@@ -49,6 +49,8 @@ type eventInfo struct {
 var notificationEvents = []eventInfo{
 	{eventJobFailed, "Ein Job ist endgültig fehlgeschlagen (nach allen Versuchen) oder ein Zeitplan konnte keinen Job starten", sevError},
 	{eventScanCompleted, "Ein Schwachstellen-Scan ist fertig; Schweregrad nach dem schwersten Befund (kritisch → critical, hoch → error, mittel → warning)", sevWarning},
+	{eventScanModuleQuota, "Ein Kontingent der Scanner-Module ist zu 80 % oder 100 % verbraucht", sevWarning},
+	{eventScanModuleUnchecked, "Ein Deploy lief ohne Prüfung eines Scanner-Moduls, weil das Kontingent aufgebraucht ist", sevWarning},
 	{eventImageUpdateAvailable, "Für ein verwendetes Image ist ein neuerer Stand in der Registry verfügbar", sevInfo},
 	{eventStackDeploySucceeded, "Ein Stack wurde erfolgreich deployt", sevInfo},
 	{eventStackDeployFailed, "Ein Stack-Deploy ist fehlgeschlagen", sevError},

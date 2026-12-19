@@ -25,6 +25,13 @@ type fakeLicenseServer struct {
 	invalid     bool
 	features    map[string]any
 	deactivated int
+	// addons maps add-on keys to plugin slug and quota.
+	addons map[string]fakeAddon
+}
+
+type fakeAddon struct {
+	slug  string
+	quota int
 }
 
 func newFakeLicenseServer(t *testing.T) (*fakeLicenseServer, *httptest.Server) {
@@ -44,22 +51,43 @@ func newFakeLicenseServer(t *testing.T) (*fakeLicenseServer, *httptest.Server) {
 			_ = json.NewEncoder(w).Encode(map[string]any{"keys": []map[string]any{{"kty": "OKP", "crv": "Ed25519", "kid": "k1",
 				"alg": "EdDSA", "use": "sig", "x": base64.RawURLEncoding.EncodeToString(priv.Public().(ed25519.PublicKey))}}})
 		case "/api/v2/licenses/validate":
-			var b map[string]string
+			var b struct {
+				Key        string   `json:"license_key"`
+				FP         string   `json:"hardware_fingerprint"`
+				PluginKeys []string `json:"plugin_keys"`
+			}
 			_ = json.NewDecoder(r.Body).Decode(&b)
-			if f.invalid || b["license_key"] != "CNTR-AAAA-BBBB-CCCC-DDDD" {
+			if f.invalid || b.Key != "CNTR-AAAA-BBBB-CCCC-DDDD" {
 				w.WriteHeader(403)
 				_, _ = w.Write([]byte(`{"valid":false,"error":"license_invalid","message":"unknown"}`))
 				return
 			}
 			now := time.Now()
 			claims, _ := json.Marshal(map[string]any{"iss": "callmetechie.de", "sub": "1", "pid": "con10er", "kind": "app",
-				"plan": "con10er-pro-yearly", "features": f.features, "fp": b["hardware_fingerprint"], "iat": now.Unix(),
+				"plan": "con10er-pro-yearly", "features": f.features, "fp": b.FP, "iat": now.Unix(),
 				"exp": now.Add(7 * 24 * time.Hour).Unix(), "lat": now.Add(365 * 24 * time.Hour).Unix()})
-			h, _ := json.Marshal(map[string]string{"alg": "EdDSA", "kid": "k1", "typ": "JWT"})
-			in := base64.RawURLEncoding.EncodeToString(h) + "." + base64.RawURLEncoding.EncodeToString(claims)
-			tok := in + "." + base64.RawURLEncoding.EncodeToString(ed25519.Sign(priv, []byte(in)))
-			_ = json.NewEncoder(w).Encode(map[string]any{"valid": true, "token": tok, "license": map[string]any{"product": "con10er",
-				"plan": "con10er-pro-yearly", "plan_type": "subscription", "max_activations": 1, "active_activations": 1}})
+			sign := func(claims []byte) string {
+				h, _ := json.Marshal(map[string]string{"alg": "EdDSA", "kid": "k1", "typ": "JWT"})
+				in := base64.RawURLEncoding.EncodeToString(h) + "." + base64.RawURLEncoding.EncodeToString(claims)
+				return in + "." + base64.RawURLEncoding.EncodeToString(ed25519.Sign(priv, []byte(in)))
+			}
+			plugins := []map[string]any{}
+			for _, k := range b.PluginKeys {
+				a, ok := f.addons[k]
+				if !ok {
+					plugins = append(plugins, map[string]any{"slug": "", "source": "license", "key_masked": license.MaskKey(k), "valid": false,
+						"error": "not_found"})
+					continue
+				}
+				pc, _ := json.Marshal(map[string]any{"iss": "callmetechie.de", "sub": "license:9", "pid": a.slug, "kind": "plugin",
+					"features": map[string]any{"quota": a.quota}, "fp": b.FP, "iat": now.Unix(),
+					"exp": now.Add(7 * 24 * time.Hour).Unix(), "lat": now.Add(365 * 24 * time.Hour).Unix()})
+				plugins = append(plugins, map[string]any{"slug": a.slug, "source": "license", "key_masked": license.MaskKey(k), "valid": true,
+					"token": sign(pc)})
+			}
+			_ = json.NewEncoder(w).Encode(map[string]any{"valid": true, "token": sign(claims), "plugins": plugins,
+				"license": map[string]any{"product": "con10er", "plan": "con10er-pro-yearly", "plan_type": "subscription",
+					"max_activations": 1, "active_activations": 1}})
 		case "/api/v2/licenses/deactivate":
 			f.deactivated++
 			_, _ = w.Write([]byte(`{"success":true}`))

@@ -3224,6 +3224,14 @@ const (
 	LicenseFeatureKeyMaxTenants       LicenseFeatureKey = "max_tenants"
 	LicenseFeatureKeyMonitoringAlerts LicenseFeatureKey = "monitoring_alerts"
 	LicenseFeatureKeyPrioritySupport  LicenseFeatureKey = "priority_support"
+	LicenseFeatureKeyScanConfig       LicenseFeatureKey = "scan_config"
+	LicenseFeatureKeyScanConfigQuota  LicenseFeatureKey = "scan_config_quota"
+	LicenseFeatureKeyScanHostCis      LicenseFeatureKey = "scan_host_cis"
+	LicenseFeatureKeyScanHostCisQuota LicenseFeatureKey = "scan_host_cis_quota"
+	LicenseFeatureKeyScanSbom         LicenseFeatureKey = "scan_sbom"
+	LicenseFeatureKeyScanSbomQuota    LicenseFeatureKey = "scan_sbom_quota"
+	LicenseFeatureKeyScanSecrets      LicenseFeatureKey = "scan_secrets"
+	LicenseFeatureKeyScanSecretsQuota LicenseFeatureKey = "scan_secrets_quota"
 	LicenseFeatureKeySso              LicenseFeatureKey = "sso"
 	LicenseFeatureKeyTenantIps        LicenseFeatureKey = "tenant_ips"
 	LicenseFeatureKeyWildcardCerts    LicenseFeatureKey = "wildcard_certs"
@@ -3245,6 +3253,22 @@ func (e LicenseFeatureKey) Valid() bool {
 	case LicenseFeatureKeyMonitoringAlerts:
 		return true
 	case LicenseFeatureKeyPrioritySupport:
+		return true
+	case LicenseFeatureKeyScanConfig:
+		return true
+	case LicenseFeatureKeyScanConfigQuota:
+		return true
+	case LicenseFeatureKeyScanHostCis:
+		return true
+	case LicenseFeatureKeyScanHostCisQuota:
+		return true
+	case LicenseFeatureKeyScanSbom:
+		return true
+	case LicenseFeatureKeyScanSbomQuota:
+		return true
+	case LicenseFeatureKeyScanSecrets:
+		return true
+	case LicenseFeatureKeyScanSecretsQuota:
 		return true
 	case LicenseFeatureKeySso:
 		return true
@@ -3494,6 +3518,129 @@ func (e MeAuthMethod) Valid() bool {
 	case MeAuthMethodSession:
 		return true
 	case MeAuthMethodToken:
+		return true
+	default:
+		return false
+	}
+}
+
+// Defines values for ModuleFindingResult.
+const (
+	ModuleFindingResultFail ModuleFindingResult = "fail"
+	ModuleFindingResultInfo ModuleFindingResult = "info"
+	ModuleFindingResultNa   ModuleFindingResult = "na"
+	ModuleFindingResultPass ModuleFindingResult = "pass"
+	ModuleFindingResultWarn ModuleFindingResult = "warn"
+)
+
+// Valid indicates whether the value is a known member of the ModuleFindingResult enum.
+func (e ModuleFindingResult) Valid() bool {
+	switch e {
+	case ModuleFindingResultFail:
+		return true
+	case ModuleFindingResultInfo:
+		return true
+	case ModuleFindingResultNa:
+		return true
+	case ModuleFindingResultPass:
+		return true
+	case ModuleFindingResultWarn:
+		return true
+	default:
+		return false
+	}
+}
+
+// Defines values for ModuleRunSource.
+const (
+	ModuleRunSourceAssistant ModuleRunSource = "assistant"
+	ModuleRunSourceDeploy    ModuleRunSource = "deploy"
+	ModuleRunSourceManual    ModuleRunSource = "manual"
+	ModuleRunSourceSchedule  ModuleRunSource = "schedule"
+)
+
+// Valid indicates whether the value is a known member of the ModuleRunSource enum.
+func (e ModuleRunSource) Valid() bool {
+	switch e {
+	case ModuleRunSourceAssistant:
+		return true
+	case ModuleRunSourceDeploy:
+		return true
+	case ModuleRunSourceManual:
+		return true
+	case ModuleRunSourceSchedule:
+		return true
+	default:
+		return false
+	}
+}
+
+// Defines values for ModuleRunStatus.
+const (
+	ModuleRunStatusFailed    ModuleRunStatus = "failed"
+	ModuleRunStatusRunning   ModuleRunStatus = "running"
+	ModuleRunStatusSucceeded ModuleRunStatus = "succeeded"
+	ModuleRunStatusUnchecked ModuleRunStatus = "unchecked"
+)
+
+// Valid indicates whether the value is a known member of the ModuleRunStatus enum.
+func (e ModuleRunStatus) Valid() bool {
+	switch e {
+	case ModuleRunStatusFailed:
+		return true
+	case ModuleRunStatusRunning:
+		return true
+	case ModuleRunStatusSucceeded:
+		return true
+	case ModuleRunStatusUnchecked:
+		return true
+	default:
+		return false
+	}
+}
+
+// Defines values for ModuleRunTargetKind.
+const (
+	ModuleRunTargetKindHost  ModuleRunTargetKind = "host"
+	ModuleRunTargetKindImage ModuleRunTargetKind = "image"
+	ModuleRunTargetKindStack ModuleRunTargetKind = "stack"
+)
+
+// Valid indicates whether the value is a known member of the ModuleRunTargetKind enum.
+func (e ModuleRunTargetKind) Valid() bool {
+	switch e {
+	case ModuleRunTargetKindHost:
+		return true
+	case ModuleRunTargetKindImage:
+		return true
+	case ModuleRunTargetKindStack:
+		return true
+	default:
+		return false
+	}
+}
+
+// Defines values for ModuleSeverity.
+const (
+	ModuleSeverityCritical ModuleSeverity = "critical"
+	ModuleSeverityHigh     ModuleSeverity = "high"
+	ModuleSeverityInfo     ModuleSeverity = "info"
+	ModuleSeverityLow      ModuleSeverity = "low"
+	ModuleSeverityMedium   ModuleSeverity = "medium"
+)
+
+// Valid indicates whether the value is a known member of the ModuleSeverity enum.
+func (e ModuleSeverity) Valid() bool {
+	switch e {
+	case ModuleSeverityCritical:
+		return true
+	case ModuleSeverityHigh:
+		return true
+	case ModuleSeverityInfo:
+		return true
+	case ModuleSeverityLow:
+		return true
+	case ModuleSeverityMedium:
 		return true
 	default:
 		return false
@@ -4430,6 +4577,27 @@ func (e RoleBindingScope) Valid() bool {
 	}
 }
 
+// Defines values for SbomPackageLicenseClass.
+const (
+	SbomPackageLicenseClassNone   SbomPackageLicenseClass = "none"
+	SbomPackageLicenseClassOk     SbomPackageLicenseClass = "ok"
+	SbomPackageLicenseClassReview SbomPackageLicenseClass = "review"
+)
+
+// Valid indicates whether the value is a known member of the SbomPackageLicenseClass enum.
+func (e SbomPackageLicenseClass) Valid() bool {
+	switch e {
+	case SbomPackageLicenseClassNone:
+		return true
+	case SbomPackageLicenseClassOk:
+		return true
+	case SbomPackageLicenseClassReview:
+		return true
+	default:
+		return false
+	}
+}
+
 // Defines values for ScanCheckDecision.
 const (
 	ScanCheckDecisionAllow ScanCheckDecision = "allow"
@@ -4505,6 +4673,342 @@ func (e ScanCheckItemClass) Valid() bool {
 	case ScanCheckItemClassCriticalUnfixed:
 		return true
 	case ScanCheckItemClassHighFixed:
+		return true
+	default:
+		return false
+	}
+}
+
+// Defines values for ScanExceptionModule.
+const (
+	ScanExceptionModuleConfig  ScanExceptionModule = "config"
+	ScanExceptionModuleHost    ScanExceptionModule = "host"
+	ScanExceptionModuleImages  ScanExceptionModule = "images"
+	ScanExceptionModuleSecrets ScanExceptionModule = "secrets"
+)
+
+// Valid indicates whether the value is a known member of the ScanExceptionModule enum.
+func (e ScanExceptionModule) Valid() bool {
+	switch e {
+	case ScanExceptionModuleConfig:
+		return true
+	case ScanExceptionModuleHost:
+		return true
+	case ScanExceptionModuleImages:
+		return true
+	case ScanExceptionModuleSecrets:
+		return true
+	default:
+		return false
+	}
+}
+
+// Defines values for ScanExceptionInputModule.
+const (
+	ScanExceptionInputModuleConfig  ScanExceptionInputModule = "config"
+	ScanExceptionInputModuleHost    ScanExceptionInputModule = "host"
+	ScanExceptionInputModuleImages  ScanExceptionInputModule = "images"
+	ScanExceptionInputModuleSecrets ScanExceptionInputModule = "secrets"
+)
+
+// Valid indicates whether the value is a known member of the ScanExceptionInputModule enum.
+func (e ScanExceptionInputModule) Valid() bool {
+	switch e {
+	case ScanExceptionInputModuleConfig:
+		return true
+	case ScanExceptionInputModuleHost:
+		return true
+	case ScanExceptionInputModuleImages:
+		return true
+	case ScanExceptionInputModuleSecrets:
+		return true
+	default:
+		return false
+	}
+}
+
+// Defines values for ScanModuleAddonSource.
+const (
+	ScanModuleAddonSourceLicense  ScanModuleAddonSource = "license"
+	ScanModuleAddonSourceLifetime ScanModuleAddonSource = "lifetime"
+	ScanModuleAddonSourcePlan     ScanModuleAddonSource = "plan"
+)
+
+// Valid indicates whether the value is a known member of the ScanModuleAddonSource enum.
+func (e ScanModuleAddonSource) Valid() bool {
+	switch e {
+	case ScanModuleAddonSourceLicense:
+		return true
+	case ScanModuleAddonSourceLifetime:
+		return true
+	case ScanModuleAddonSourcePlan:
+		return true
+	default:
+		return false
+	}
+}
+
+// Defines values for ScanModuleAdminEmptyQuota.
+const (
+	ScanModuleAdminEmptyQuotaOverdraft ScanModuleAdminEmptyQuota = "overdraft"
+	ScanModuleAdminEmptyQuotaUnchecked ScanModuleAdminEmptyQuota = "unchecked"
+)
+
+// Valid indicates whether the value is a known member of the ScanModuleAdminEmptyQuota enum.
+func (e ScanModuleAdminEmptyQuota) Valid() bool {
+	switch e {
+	case ScanModuleAdminEmptyQuotaOverdraft:
+		return true
+	case ScanModuleAdminEmptyQuotaUnchecked:
+		return true
+	default:
+		return false
+	}
+}
+
+// Defines values for ScanModuleInfoReason.
+const (
+	ScanModuleInfoReasonCapReached ScanModuleInfoReason = "cap_reached"
+	ScanModuleInfoReasonLicence    ScanModuleInfoReason = "licence"
+	ScanModuleInfoReasonNoAccess   ScanModuleInfoReason = "no_access"
+	ScanModuleInfoReasonNotBooked  ScanModuleInfoReason = "not_booked"
+	ScanModuleInfoReasonQuotaEmpty ScanModuleInfoReason = "quota_empty"
+)
+
+// Valid indicates whether the value is a known member of the ScanModuleInfoReason enum.
+func (e ScanModuleInfoReason) Valid() bool {
+	switch e {
+	case ScanModuleInfoReasonCapReached:
+		return true
+	case ScanModuleInfoReasonLicence:
+		return true
+	case ScanModuleInfoReasonNoAccess:
+		return true
+	case ScanModuleInfoReasonNotBooked:
+		return true
+	case ScanModuleInfoReasonQuotaEmpty:
+		return true
+	default:
+		return false
+	}
+}
+
+// Defines values for ScanModuleKey.
+const (
+	ScanModuleKeyConfig     ScanModuleKey = "config"
+	ScanModuleKeyExternal   ScanModuleKey = "external"
+	ScanModuleKeyHost       ScanModuleKey = "host"
+	ScanModuleKeyImages     ScanModuleKey = "images"
+	ScanModuleKeyKubernetes ScanModuleKey = "kubernetes"
+	ScanModuleKeySbom       ScanModuleKey = "sbom"
+	ScanModuleKeySecrets    ScanModuleKey = "secrets"
+)
+
+// Valid indicates whether the value is a known member of the ScanModuleKey enum.
+func (e ScanModuleKey) Valid() bool {
+	switch e {
+	case ScanModuleKeyConfig:
+		return true
+	case ScanModuleKeyExternal:
+		return true
+	case ScanModuleKeyHost:
+		return true
+	case ScanModuleKeyImages:
+		return true
+	case ScanModuleKeyKubernetes:
+		return true
+	case ScanModuleKeySbom:
+		return true
+	case ScanModuleKeySecrets:
+		return true
+	default:
+		return false
+	}
+}
+
+// Defines values for ScanModuleLicenceKind.
+const (
+	ScanModuleLicenceKindFlat  ScanModuleLicenceKind = "flat"
+	ScanModuleLicenceKindNone  ScanModuleLicenceKind = "none"
+	ScanModuleLicenceKindPacks ScanModuleLicenceKind = "packs"
+)
+
+// Valid indicates whether the value is a known member of the ScanModuleLicenceKind enum.
+func (e ScanModuleLicenceKind) Valid() bool {
+	switch e {
+	case ScanModuleLicenceKindFlat:
+		return true
+	case ScanModuleLicenceKindNone:
+		return true
+	case ScanModuleLicenceKindPacks:
+		return true
+	default:
+		return false
+	}
+}
+
+// Defines values for ScanModuleLicenceSource.
+const (
+	ScanModuleLicenceSourceAddon   ScanModuleLicenceSource = "addon"
+	ScanModuleLicenceSourceBoth    ScanModuleLicenceSource = "both"
+	ScanModuleLicenceSourceLicence ScanModuleLicenceSource = "licence"
+	ScanModuleLicenceSourceNone    ScanModuleLicenceSource = "none"
+)
+
+// Valid indicates whether the value is a known member of the ScanModuleLicenceSource enum.
+func (e ScanModuleLicenceSource) Valid() bool {
+	switch e {
+	case ScanModuleLicenceSourceAddon:
+		return true
+	case ScanModuleLicenceSourceBoth:
+		return true
+	case ScanModuleLicenceSourceLicence:
+		return true
+	case ScanModuleLicenceSourceNone:
+		return true
+	default:
+		return false
+	}
+}
+
+// Defines values for ScanModuleMode.
+const (
+	ScanModuleModeFlat     ScanModuleMode = "flat"
+	ScanModuleModeFree     ScanModuleMode = "free"
+	ScanModuleModeIncluded ScanModuleMode = "included"
+	ScanModuleModeNone     ScanModuleMode = "none"
+	ScanModuleModePerScan  ScanModuleMode = "per_scan"
+)
+
+// Valid indicates whether the value is a known member of the ScanModuleMode enum.
+func (e ScanModuleMode) Valid() bool {
+	switch e {
+	case ScanModuleModeFlat:
+		return true
+	case ScanModuleModeFree:
+		return true
+	case ScanModuleModeIncluded:
+		return true
+	case ScanModuleModeNone:
+		return true
+	case ScanModuleModePerScan:
+		return true
+	default:
+		return false
+	}
+}
+
+// Defines values for ScanModuleOfferMode.
+const (
+	ScanModuleOfferModeAlways  ScanModuleOfferMode = "always"
+	ScanModuleOfferModeFlat    ScanModuleOfferMode = "flat"
+	ScanModuleOfferModeFree    ScanModuleOfferMode = "free"
+	ScanModuleOfferModeNone    ScanModuleOfferMode = "none"
+	ScanModuleOfferModePerScan ScanModuleOfferMode = "per_scan"
+)
+
+// Valid indicates whether the value is a known member of the ScanModuleOfferMode enum.
+func (e ScanModuleOfferMode) Valid() bool {
+	switch e {
+	case ScanModuleOfferModeAlways:
+		return true
+	case ScanModuleOfferModeFlat:
+		return true
+	case ScanModuleOfferModeFree:
+		return true
+	case ScanModuleOfferModeNone:
+		return true
+	case ScanModuleOfferModePerScan:
+		return true
+	default:
+		return false
+	}
+}
+
+// Defines values for ScanModuleOfferInputMode.
+const (
+	ScanModuleOfferInputModeFlat    ScanModuleOfferInputMode = "flat"
+	ScanModuleOfferInputModeFree    ScanModuleOfferInputMode = "free"
+	ScanModuleOfferInputModeNone    ScanModuleOfferInputMode = "none"
+	ScanModuleOfferInputModePerScan ScanModuleOfferInputMode = "per_scan"
+)
+
+// Valid indicates whether the value is a known member of the ScanModuleOfferInputMode enum.
+func (e ScanModuleOfferInputMode) Valid() bool {
+	switch e {
+	case ScanModuleOfferInputModeFlat:
+		return true
+	case ScanModuleOfferInputModeFree:
+		return true
+	case ScanModuleOfferInputModeNone:
+		return true
+	case ScanModuleOfferInputModePerScan:
+		return true
+	default:
+		return false
+	}
+}
+
+// Defines values for ScanModuleSettingsUpdateEmptyQuota.
+const (
+	ScanModuleSettingsUpdateEmptyQuotaOverdraft ScanModuleSettingsUpdateEmptyQuota = "overdraft"
+	ScanModuleSettingsUpdateEmptyQuotaUnchecked ScanModuleSettingsUpdateEmptyQuota = "unchecked"
+)
+
+// Valid indicates whether the value is a known member of the ScanModuleSettingsUpdateEmptyQuota enum.
+func (e ScanModuleSettingsUpdateEmptyQuota) Valid() bool {
+	switch e {
+	case ScanModuleSettingsUpdateEmptyQuotaOverdraft:
+		return true
+	case ScanModuleSettingsUpdateEmptyQuotaUnchecked:
+		return true
+	default:
+		return false
+	}
+}
+
+// Defines values for ScanModuleTemplateOffersMode.
+const (
+	ScanModuleTemplateOffersModeFlat    ScanModuleTemplateOffersMode = "flat"
+	ScanModuleTemplateOffersModeFree    ScanModuleTemplateOffersMode = "free"
+	ScanModuleTemplateOffersModeNone    ScanModuleTemplateOffersMode = "none"
+	ScanModuleTemplateOffersModePerScan ScanModuleTemplateOffersMode = "per_scan"
+)
+
+// Valid indicates whether the value is a known member of the ScanModuleTemplateOffersMode enum.
+func (e ScanModuleTemplateOffersMode) Valid() bool {
+	switch e {
+	case ScanModuleTemplateOffersModeFlat:
+		return true
+	case ScanModuleTemplateOffersModeFree:
+		return true
+	case ScanModuleTemplateOffersModeNone:
+		return true
+	case ScanModuleTemplateOffersModePerScan:
+		return true
+	default:
+		return false
+	}
+}
+
+// Defines values for ScanModuleTenantRowKind.
+const (
+	ScanModuleTenantRowKindOwn      ScanModuleTenantRowKind = "own"
+	ScanModuleTenantRowKindProvider ScanModuleTenantRowKind = "provider"
+	ScanModuleTenantRowKindSub      ScanModuleTenantRowKind = "sub"
+	ScanModuleTenantRowKindTenant   ScanModuleTenantRowKind = "tenant"
+)
+
+// Valid indicates whether the value is a known member of the ScanModuleTenantRowKind enum.
+func (e ScanModuleTenantRowKind) Valid() bool {
+	switch e {
+	case ScanModuleTenantRowKindOwn:
+		return true
+	case ScanModuleTenantRowKindProvider:
+		return true
+	case ScanModuleTenantRowKindSub:
+		return true
+	case ScanModuleTenantRowKindTenant:
 		return true
 	default:
 		return false
@@ -6746,6 +7250,30 @@ func (e UptimeSuggestionKind) Valid() bool {
 	}
 }
 
+// Defines values for UrgentFindingAction.
+const (
+	UrgentFindingActionAssistant UrgentFindingAction = "assistant"
+	UrgentFindingActionUpdate    UrgentFindingAction = "update"
+	UrgentFindingActionVault     UrgentFindingAction = "vault"
+	UrgentFindingActionView      UrgentFindingAction = "view"
+)
+
+// Valid indicates whether the value is a known member of the UrgentFindingAction enum.
+func (e UrgentFindingAction) Valid() bool {
+	switch e {
+	case UrgentFindingActionAssistant:
+		return true
+	case UrgentFindingActionUpdate:
+		return true
+	case UrgentFindingActionVault:
+		return true
+	case UrgentFindingActionView:
+		return true
+	default:
+		return false
+	}
+}
+
 // Defines values for UserApprovalDecisionDecision.
 const (
 	UserApprovalDecisionDecisionApprove UserApprovalDecisionDecision = "approve"
@@ -7988,6 +8516,141 @@ func (e QueryMonitoringParamsRange) Valid() bool {
 	case QueryMonitoringParamsRangeN30d:
 		return true
 	case QueryMonitoringParamsRangeN7d:
+		return true
+	default:
+		return false
+	}
+}
+
+// Defines values for ExportScanModuleBillingParamsFormat.
+const (
+	ExportScanModuleBillingParamsFormatCsv  ExportScanModuleBillingParamsFormat = "csv"
+	ExportScanModuleBillingParamsFormatJson ExportScanModuleBillingParamsFormat = "json"
+)
+
+// Valid indicates whether the value is a known member of the ExportScanModuleBillingParamsFormat enum.
+func (e ExportScanModuleBillingParamsFormat) Valid() bool {
+	switch e {
+	case ExportScanModuleBillingParamsFormatCsv:
+		return true
+	case ExportScanModuleBillingParamsFormatJson:
+		return true
+	default:
+		return false
+	}
+}
+
+// Defines values for ExportModuleRunParamsFormat.
+const (
+	ExportModuleRunParamsFormatCsv       ExportModuleRunParamsFormat = "csv"
+	ExportModuleRunParamsFormatCyclonedx ExportModuleRunParamsFormat = "cyclonedx"
+	ExportModuleRunParamsFormatJson      ExportModuleRunParamsFormat = "json"
+	ExportModuleRunParamsFormatMd        ExportModuleRunParamsFormat = "md"
+	ExportModuleRunParamsFormatSarif     ExportModuleRunParamsFormat = "sarif"
+	ExportModuleRunParamsFormatSpdx      ExportModuleRunParamsFormat = "spdx"
+)
+
+// Valid indicates whether the value is a known member of the ExportModuleRunParamsFormat enum.
+func (e ExportModuleRunParamsFormat) Valid() bool {
+	switch e {
+	case ExportModuleRunParamsFormatCsv:
+		return true
+	case ExportModuleRunParamsFormatCyclonedx:
+		return true
+	case ExportModuleRunParamsFormatJson:
+		return true
+	case ExportModuleRunParamsFormatMd:
+		return true
+	case ExportModuleRunParamsFormatSarif:
+		return true
+	case ExportModuleRunParamsFormatSpdx:
+		return true
+	default:
+		return false
+	}
+}
+
+// Defines values for ExportModuleRunParamsLang.
+const (
+	ExportModuleRunParamsLangDe ExportModuleRunParamsLang = "de"
+	ExportModuleRunParamsLangEn ExportModuleRunParamsLang = "en"
+)
+
+// Valid indicates whether the value is a known member of the ExportModuleRunParamsLang enum.
+func (e ExportModuleRunParamsLang) Valid() bool {
+	switch e {
+	case ExportModuleRunParamsLangDe:
+		return true
+	case ExportModuleRunParamsLangEn:
+		return true
+	default:
+		return false
+	}
+}
+
+// Defines values for ListSbomPackagesParamsLicenseClass.
+const (
+	ListSbomPackagesParamsLicenseClassNone   ListSbomPackagesParamsLicenseClass = "none"
+	ListSbomPackagesParamsLicenseClassOk     ListSbomPackagesParamsLicenseClass = "ok"
+	ListSbomPackagesParamsLicenseClassReview ListSbomPackagesParamsLicenseClass = "review"
+)
+
+// Valid indicates whether the value is a known member of the ListSbomPackagesParamsLicenseClass enum.
+func (e ListSbomPackagesParamsLicenseClass) Valid() bool {
+	switch e {
+	case ListSbomPackagesParamsLicenseClassNone:
+		return true
+	case ListSbomPackagesParamsLicenseClassOk:
+		return true
+	case ListSbomPackagesParamsLicenseClassReview:
+		return true
+	default:
+		return false
+	}
+}
+
+// Defines values for ListModuleFindingsParamsStatus.
+const (
+	ListModuleFindingsParamsStatusAll      ListModuleFindingsParamsStatus = "all"
+	ListModuleFindingsParamsStatusExcepted ListModuleFindingsParamsStatus = "excepted"
+	ListModuleFindingsParamsStatusOpen     ListModuleFindingsParamsStatus = "open"
+)
+
+// Valid indicates whether the value is a known member of the ListModuleFindingsParamsStatus enum.
+func (e ListModuleFindingsParamsStatus) Valid() bool {
+	switch e {
+	case ListModuleFindingsParamsStatusAll:
+		return true
+	case ListModuleFindingsParamsStatusExcepted:
+		return true
+	case ListModuleFindingsParamsStatusOpen:
+		return true
+	default:
+		return false
+	}
+}
+
+// Defines values for ListModuleFindingsParamsResult.
+const (
+	ListModuleFindingsParamsResultFail ListModuleFindingsParamsResult = "fail"
+	ListModuleFindingsParamsResultInfo ListModuleFindingsParamsResult = "info"
+	ListModuleFindingsParamsResultNa   ListModuleFindingsParamsResult = "na"
+	ListModuleFindingsParamsResultPass ListModuleFindingsParamsResult = "pass"
+	ListModuleFindingsParamsResultWarn ListModuleFindingsParamsResult = "warn"
+)
+
+// Valid indicates whether the value is a known member of the ListModuleFindingsParamsResult enum.
+func (e ListModuleFindingsParamsResult) Valid() bool {
+	switch e {
+	case ListModuleFindingsParamsResultFail:
+		return true
+	case ListModuleFindingsParamsResultInfo:
+		return true
+	case ListModuleFindingsParamsResultNa:
+		return true
+	case ListModuleFindingsParamsResultPass:
+		return true
+	case ListModuleFindingsParamsResultWarn:
 		return true
 	default:
 		return false
@@ -10091,6 +10754,15 @@ type ChatMessage struct {
 
 // ChatMessageRole defines model for ChatMessage.Role.
 type ChatMessageRole string
+
+// ConfigRule defines model for ConfigRule.
+type ConfigRule struct {
+	DefaultAction ScanPolicyAction `json:"defaultAction"`
+	Id            string           `json:"id"`
+	Severity      ModuleSeverity   `json:"severity"`
+	Title         string           `json:"title"`
+	Why           string           `json:"why"`
+}
 
 // ContainerAction defines model for ContainerAction.
 type ContainerAction string
@@ -12738,6 +13410,18 @@ type HostLoadPoint struct {
 	MemoryPercent float32 `json:"memoryPercent"`
 }
 
+// HostScore defines model for HostScore.
+type HostScore struct {
+	DaemonFail int `json:"daemonFail"`
+	Fail       int `json:"fail"`
+	Info       int `json:"info"`
+	Na         int `json:"na"`
+	Pass       int `json:"pass"`
+	Percent    int `json:"percent"`
+	Total      int `json:"total"`
+	Warn       int `json:"warn"`
+}
+
 // HostStats defines model for HostStats.
 type HostStats struct {
 	CpuPercent       float32   `json:"cpuPercent"`
@@ -13657,6 +14341,134 @@ type MfaStatus struct {
 	WebauthnCredentials    int        `json:"webauthnCredentials"`
 }
 
+// ModuleCounts defines model for ModuleCounts.
+type ModuleCounts struct {
+	Critical int `json:"critical"`
+	High     int `json:"high"`
+	Info     int `json:"info"`
+	Low      int `json:"low"`
+	Medium   int `json:"medium"`
+}
+
+// ModuleFinding defines model for ModuleFinding.
+type ModuleFinding struct {
+	Action        *ScanPolicyAction   `json:"action,omitempty"`
+	Detail        ModuleFindingDetail `json:"detail"`
+	EnvironmentId string              `json:"environmentId"`
+
+	// Excepted Covered by an active exception or a false alarm
+	Excepted      bool                 `json:"excepted"`
+	ExceptionId   *string              `json:"exceptionId,omitempty"`
+	FalsePositive *bool                `json:"falsePositive,omitempty"`
+	Fingerprint   string               `json:"fingerprint"`
+	Line          *int                 `json:"line,omitempty"`
+	Location      *string              `json:"location,omitempty"`
+	Module        ScanModuleKey        `json:"module"`
+	Result        *ModuleFindingResult `json:"result,omitempty"`
+	RuleId        string               `json:"ruleId"`
+	RunId         string               `json:"runId"`
+	Section       *string              `json:"section,omitempty"`
+	Seq           int                  `json:"seq"`
+	Service       *string              `json:"service,omitempty"`
+	Severity      ModuleSeverity       `json:"severity"`
+	TargetId      string               `json:"targetId"`
+	TargetKind    string               `json:"targetKind"`
+	TargetName    string               `json:"targetName"`
+	Title         string               `json:"title"`
+}
+
+// ModuleFindingResult defines model for ModuleFinding.Result.
+type ModuleFindingResult string
+
+// ModuleFindingDetail defines model for ModuleFindingDetail.
+type ModuleFindingDetail struct {
+	After     *[]string `json:"after,omitempty"`
+	Automated *bool     `json:"automated,omitempty"`
+	Before    *[]string `json:"before,omitempty"`
+	Fix       *string   `json:"fix,omitempty"`
+	Kind      *string   `json:"kind,omitempty"`
+	Layer     *string   `json:"layer,omitempty"`
+	Length    *int      `json:"length,omitempty"`
+
+	// Masked Start, dots and end of a secret value (never the value)
+	Masked   *string `json:"masked,omitempty"`
+	Value    *string `json:"value,omitempty"`
+	Variable *string `json:"variable,omitempty"`
+	Why      *string `json:"why,omitempty"`
+}
+
+// ModuleFindingPage defines model for ModuleFindingPage.
+type ModuleFindingPage struct {
+	Blocking   *int            `json:"blocking,omitempty"`
+	Counts     ModuleCounts    `json:"counts"`
+	Excepted   int             `json:"excepted"`
+	Items      []ModuleFinding `json:"items"`
+	LastScanAt *time.Time      `json:"lastScanAt,omitempty"`
+	Runs       []ModuleRun     `json:"runs"`
+	Score      *HostScore      `json:"score,omitempty"`
+	Total      int             `json:"total"`
+}
+
+// ModuleRun defines model for ModuleRun.
+type ModuleRun struct {
+	Counts          ModuleCounts  `json:"counts"`
+	CreatedBy       *string       `json:"createdBy,omitempty"`
+	EnvironmentId   string        `json:"environmentId"`
+	EnvironmentName *string       `json:"environmentName,omitempty"`
+	Error           *string       `json:"error,omitempty"`
+	FinishedAt      *time.Time    `json:"finishedAt,omitempty"`
+	Id              string        `json:"id"`
+	JobId           *string       `json:"jobId,omitempty"`
+	Module          ScanModuleKey `json:"module"`
+
+	// Packages Packages of an SBOM run
+	Packages    *int                `json:"packages,omitempty"`
+	Score       *HostScore          `json:"score,omitempty"`
+	Source      ModuleRunSource     `json:"source"`
+	StartedAt   time.Time           `json:"startedAt"`
+	Status      ModuleRunStatus     `json:"status"`
+	TargetId    string              `json:"targetId"`
+	TargetKind  ModuleRunTargetKind `json:"targetKind"`
+	TargetName  string              `json:"targetName"`
+	Tool        *string             `json:"tool,omitempty"`
+	ToolVersion *string             `json:"toolVersion,omitempty"`
+	Total       int                 `json:"total"`
+}
+
+// ModuleRunSource defines model for ModuleRun.Source.
+type ModuleRunSource string
+
+// ModuleRunStatus defines model for ModuleRun.Status.
+type ModuleRunStatus string
+
+// ModuleRunTargetKind defines model for ModuleRun.TargetKind.
+type ModuleRunTargetKind string
+
+// ModuleRunDetail defines model for ModuleRunDetail.
+type ModuleRunDetail struct {
+	Findings      []ModuleFinding `json:"findings"`
+	FindingsTotal int             `json:"findingsTotal"`
+	Run           ModuleRun       `json:"run"`
+}
+
+// ModuleRunPage defines model for ModuleRunPage.
+type ModuleRunPage struct {
+	Items []ModuleRun `json:"items"`
+	Total int         `json:"total"`
+}
+
+// ModuleScanRequest defines model for ModuleScanRequest.
+type ModuleScanRequest struct {
+	// AcceptPriceCents The price the caller was shown; refused with 409 when it changed
+	AcceptPriceCents *int    `json:"acceptPriceCents,omitempty"`
+	EnvironmentId    string  `json:"environmentId"`
+	Image            *string `json:"image,omitempty"`
+	StackId          *string `json:"stackId,omitempty"`
+}
+
+// ModuleSeverity defines model for ModuleSeverity.
+type ModuleSeverity string
+
 // MonitoringContainerRank defines model for MonitoringContainerRank.
 type MonitoringContainerRank struct {
 	Container string `json:"container"`
@@ -13809,6 +14621,22 @@ type Mount struct {
 	ReadOnly    bool    `json:"readOnly"`
 	Source      *string `json:"source,omitempty"`
 	Type        string  `json:"type"`
+}
+
+// MoveSecretRequest defines model for MoveSecretRequest.
+type MoveSecretRequest struct {
+	// Name Name of the stack secret (default the variable)
+	Name  *string `json:"name,omitempty"`
+	RunId string  `json:"runId"`
+	Seq   int     `json:"seq"`
+}
+
+// MoveSecretResult defines model for MoveSecretResult.
+type MoveSecretResult struct {
+	DraftVersion int    `json:"draftVersion"`
+	File         string `json:"file"`
+	SecretName   string `json:"secretName"`
+	StackId      string `json:"stackId"`
 }
 
 // MoveToVaultRequest defines model for MoveToVaultRequest.
@@ -15110,6 +15938,46 @@ type SaveDraftRequest struct {
 	Version int     `json:"version"`
 }
 
+// SbomPackage defines model for SbomPackage.
+type SbomPackage struct {
+	Family       string                  `json:"family"`
+	Image        string                  `json:"image"`
+	LicenseClass SbomPackageLicenseClass `json:"licenseClass"`
+	Licenses     []string                `json:"licenses"`
+	Name         string                  `json:"name"`
+	Purl         *string                 `json:"purl,omitempty"`
+	Type         string                  `json:"type"`
+	Version      string                  `json:"version"`
+}
+
+// SbomPackageLicenseClass defines model for SbomPackage.LicenseClass.
+type SbomPackageLicenseClass string
+
+// SbomPackagePage defines model for SbomPackagePage.
+type SbomPackagePage struct {
+	Families []struct {
+		Count  int    `json:"count"`
+		Family string `json:"family"`
+	} `json:"families"`
+	GeneratedAt  *time.Time    `json:"generatedAt,omitempty"`
+	Images       []string      `json:"images"`
+	Items        []SbomPackage `json:"items"`
+	PackageCount int           `json:"packageCount"`
+
+	// Reviews Licences that need a look, with a hint (no legal advice)
+	Reviews []struct {
+		Hint     string `json:"hint"`
+		License  string `json:"license"`
+		Packages []struct {
+			Image   string `json:"image"`
+			Name    string `json:"name"`
+			Version string `json:"version"`
+		} `json:"packages"`
+	} `json:"reviews"`
+	Runs  []ModuleRun `json:"runs"`
+	Total int         `json:"total"`
+}
+
 // ScanCheck defines model for ScanCheck.
 type ScanCheck struct {
 	// CanOverride The caller may deploy despite a block (with a reason)
@@ -15199,10 +16067,16 @@ type ScanException struct {
 	// Expired Expired exceptions are no longer applied
 	Expired   bool      `json:"expired"`
 	ExpiresAt time.Time `json:"expiresAt"`
-	Id        string    `json:"id"`
+
+	// FalsePositive A secret marked as false alarm
+	FalsePositive *bool  `json:"falsePositive,omitempty"`
+	Id            string `json:"id"`
 
 	// Image Image reference; without tag it covers every tag
 	Image string `json:"image"`
+
+	// Module images (CVE in an image), config (rule in a stack; image = stack ID, package = service), secrets (vulnId = fingerprint; image = stack ID or image reference), host (check ID; image = host ID)
+	Module *ScanExceptionModule `json:"module,omitempty"`
 
 	// Package Only this package (empty = every package)
 	Package   *string   `json:"package,omitempty"`
@@ -15213,15 +16087,25 @@ type ScanException struct {
 	VulnId    string    `json:"vulnId"`
 }
 
+// ScanExceptionModule images (CVE in an image), config (rule in a stack; image = stack ID, package = service), secrets (vulnId = fingerprint; image = stack ID or image reference), host (check ID; image = host ID)
+type ScanExceptionModule string
+
 // ScanExceptionInput defines model for ScanExceptionInput.
 type ScanExceptionInput struct {
-	ExpiresAt time.Time `json:"expiresAt"`
-	Image     string    `json:"image"`
-	Package   *string   `json:"package,omitempty"`
-	Reason    string    `json:"reason"`
-	Severity  *string   `json:"severity,omitempty"`
-	VulnId    string    `json:"vulnId"`
+	ExpiresAt     time.Time `json:"expiresAt"`
+	FalsePositive *bool     `json:"falsePositive,omitempty"`
+	Image         string    `json:"image"`
+
+	// Module Module of the exception (default images)
+	Module   *ScanExceptionInputModule `json:"module,omitempty"`
+	Package  *string                   `json:"package,omitempty"`
+	Reason   string                    `json:"reason"`
+	Severity *string                   `json:"severity,omitempty"`
+	VulnId   string                    `json:"vulnId"`
 }
+
+// ScanExceptionInputModule Module of the exception (default images)
+type ScanExceptionInputModule string
 
 // ScanExport Machine-readable export of a scan run (`GET /scans/{scanId}/export?format=json`)
 type ScanExport struct {
@@ -15254,6 +16138,356 @@ type ScanExportFilter struct {
 	Severity *VulnerabilitySeverity `json:"severity,omitempty"`
 }
 
+// ScanModuleAccess defines model for ScanModuleAccess.
+type ScanModuleAccess struct {
+	// AlwaysFree The operator's own tenant
+	AlwaysFree *bool `json:"alwaysFree,omitempty"`
+
+	// Booked Booked now (a cancelled booking runs until cancelAt)
+	Booked   bool       `json:"booked"`
+	BookedAt *time.Time `json:"bookedAt,omitempty"`
+	BookedBy *string    `json:"bookedBy,omitempty"`
+	CancelAt *time.Time `json:"cancelAt,omitempty"`
+
+	// Mode included (base module), free, flat (price per month), per_scan (price per scan), none (no access)
+	Mode ScanModuleMode `json:"mode"`
+
+	// MonthlyCapCents Monthly cap of a per-scan module (0 none)
+	MonthlyCapCents int `json:"monthlyCapCents"`
+
+	// PriceCents Price in euro cents (per month or per scan), net
+	PriceCents int `json:"priceCents"`
+}
+
+// ScanModuleAddon defines model for ScanModuleAddon.
+type ScanModuleAddon struct {
+	// Active The add-on counts now (valid, licence of CON10ER usable, not lapsed)
+	Active bool `json:"active"`
+
+	// Error Code of ACTIV.8 (not_found, expired, revoked, activation_limit, covered_by_plan, …), token_invalid or not_checked
+	Error     *string `json:"error,omitempty"`
+	ErrorText *string `json:"errorText,omitempty"`
+
+	// KeyId ID of a stored add-on key (to remove it)
+	KeyId     *string       `json:"keyId,omitempty"`
+	KeyMasked *string       `json:"keyMasked,omitempty"`
+	Module    ScanModuleKey `json:"module"`
+
+	// Quota Scans of the add-on (-1 unlimited, 0 unknown)
+	Quota int `json:"quota"`
+
+	// Slug Plugin product in ACTIV.8, e.g. con10er-scan-secrets
+	Slug string `json:"slug"`
+
+	// Source plan (granted by a feature of the licence of CON10ER), lifetime (included in a lifetime licence), license (own add-on key)
+	Source ScanModuleAddonSource `json:"source"`
+
+	// Valid ACTIV.8 confirmed the add-on and its token verified
+	Valid bool `json:"valid"`
+
+	// ValidUntil End of the add-on licence (missing without end)
+	ValidUntil *time.Time `json:"validUntil,omitempty"`
+}
+
+// ScanModuleAddonSource plan (granted by a feature of the licence of CON10ER), lifetime (included in a lifetime licence), license (own add-on key)
+type ScanModuleAddonSource string
+
+// ScanModuleAdmin defines model for ScanModuleAdmin.
+type ScanModuleAdmin struct {
+	// AddonKeysAvailable Add-on keys can be entered (an online licence key of CON10ER is stored)
+	AddonKeysAvailable bool `json:"addonKeysAvailable"`
+
+	// Addons Add-ons of the scanner modules from ACTIV.8 and the stored add-on keys
+	Addons []ScanModuleAddon `json:"addons"`
+
+	// EmptyQuota overdraft (deploy checks go on up to +10 %), unchecked (deploys go on without a check)
+	EmptyQuota ScanModuleAdminEmptyQuota `json:"emptyQuota"`
+	Licence    []ScanModuleLicence       `json:"licence"`
+	Month      string                    `json:"month"`
+	ShopUrl    string                    `json:"shopUrl"`
+	Template   ScanModuleTemplate        `json:"template"`
+	Tenants    []ScanModuleTenantRow     `json:"tenants"`
+	TotalCents int                       `json:"totalCents"`
+
+	// Warning Removing an add-on key could not release it at ACTIV.8
+	Warning *string `json:"warning,omitempty"`
+}
+
+// ScanModuleAdminEmptyQuota overdraft (deploy checks go on up to +10 %), unchecked (deploys go on without a check)
+type ScanModuleAdminEmptyQuota string
+
+// ScanModuleBilling defines model for ScanModuleBilling.
+type ScanModuleBilling struct {
+	// Currency Example: EUR
+	Currency       string                 `json:"currency"`
+	GeneratedAt    time.Time              `json:"generatedAt"`
+	Month          string                 `json:"month"`
+	OverdraftScans int                    `json:"overdraftScans"`
+	Rows           []ScanModuleBillingRow `json:"rows"`
+	TotalCents     int                    `json:"totalCents"`
+}
+
+// ScanModuleBillingRow defines model for ScanModuleBillingRow.
+type ScanModuleBillingRow struct {
+	AssistantScans *int          `json:"assistantScans,omitempty"`
+	BillableScans  int           `json:"billableScans"`
+	Booked         bool          `json:"booked"`
+	BookedAt       *time.Time    `json:"bookedAt,omitempty"`
+	CancelAt       *time.Time    `json:"cancelAt,omitempty"`
+	FlatCents      int           `json:"flatCents"`
+	FreeScans      int           `json:"freeScans"`
+	Mode           string        `json:"mode"`
+	Module         ScanModuleKey `json:"module"`
+	OverdraftScans int           `json:"overdraftScans"`
+	PriceCents     int           `json:"priceCents"`
+	ScanCents      int           `json:"scanCents"`
+	Scans          int           `json:"scans"`
+	TenantId       string        `json:"tenantId"`
+	TenantName     string        `json:"tenantName"`
+	TotalCents     int           `json:"totalCents"`
+}
+
+// ScanModuleBookingRequest defines model for ScanModuleBookingRequest.
+type ScanModuleBookingRequest struct {
+	// Confirm The tenant admin confirmed the price
+	Confirm         bool `json:"confirm"`
+	MonthlyCapCents *int `json:"monthlyCapCents,omitempty"`
+}
+
+// ScanModuleCapRequest defines model for ScanModuleCapRequest.
+type ScanModuleCapRequest struct {
+	// MonthlyCapCents 0 removes the cap
+	MonthlyCapCents int `json:"monthlyCapCents"`
+}
+
+// ScanModuleCard defines model for ScanModuleCard.
+type ScanModuleCard struct {
+	Blocking    int           `json:"blocking"`
+	Counts      ModuleCounts  `json:"counts"`
+	FalseAlarms *int          `json:"falseAlarms,omitempty"`
+	Fixable     *int          `json:"fixable,omitempty"`
+	HostName    *string       `json:"hostName,omitempty"`
+	Key         ScanModuleKey `json:"key"`
+	LastScanAt  *time.Time    `json:"lastScanAt,omitempty"`
+	Locked      bool          `json:"locked"`
+
+	// Mode included (base module), free, flat (price per month), per_scan (price per scan), none (no access)
+	Mode     *ScanModuleMode `json:"mode,omitempty"`
+	Packages *int            `json:"packages,omitempty"`
+
+	// Percent Host check, worst host
+	Percent        *int      `json:"percent,omitempty"`
+	PriceCents     *int      `json:"priceCents,omitempty"`
+	Reason         *string   `json:"reason,omitempty"`
+	ReviewLicenses *[]string `json:"reviewLicenses,omitempty"`
+
+	// Targets Images, stacks or hosts with a result
+	Targets int `json:"targets"`
+
+	// Total Open findings (images, secrets, config), hints (SBOM), failed checks (host)
+	Total   int `json:"total"`
+	Warning int `json:"warning"`
+}
+
+// ScanModuleInfo defines model for ScanModuleInfo.
+type ScanModuleInfo struct {
+	Access ScanModuleAccess `json:"access"`
+
+	// Included Base module, always included
+	Included  bool          `json:"included"`
+	Key       ScanModuleKey `json:"key"`
+	LastRunAt *time.Time    `json:"lastRunAt,omitempty"`
+
+	// Licence The module in the licence of this installation (quota of all tenants together)
+	Licence  ScanModuleLicence     `json:"licence"`
+	Licensed bool                  `json:"licensed"`
+	Message  *string               `json:"message,omitempty"`
+	Month    ScanModuleMonth       `json:"month"`
+	Name     string                `json:"name"`
+	Reason   *ScanModuleInfoReason `json:"reason,omitempty"`
+
+	// Soon Announced, not available yet
+	Soon bool `json:"soon"`
+
+	// Usable A scan may start now
+	Usable bool `json:"usable"`
+}
+
+// ScanModuleInfoReason defines model for ScanModuleInfo.Reason.
+type ScanModuleInfoReason string
+
+// ScanModuleKey defines model for ScanModuleKey.
+type ScanModuleKey string
+
+// ScanModuleLicence The module in the licence of this installation (quota of all tenants together)
+type ScanModuleLicence struct {
+	// Kind flat (unlimited), packs (scan packs, quota), none (not in the licence)
+	Kind ScanModuleLicenceKind `json:"kind"`
+
+	// Level 80 or 100 when that much of the quota is used, else 0
+	Level    int           `json:"level"`
+	Licensed bool          `json:"licensed"`
+	Module   ScanModuleKey `json:"module"`
+
+	// OverdraftUsed Deploy checks after the quota was used up
+	OverdraftUsed int `json:"overdraftUsed"`
+
+	// Quota Scans of the packs (-1 unlimited)
+	Quota int `json:"quota"`
+
+	// Remaining Scans left (-1 unlimited)
+	Remaining int        `json:"remaining"`
+	Since     *time.Time `json:"since,omitempty"`
+
+	// Source Where the module comes from - licence (feature of the licence of CON10ER), addon (add-on key), both, none
+	Source *ScanModuleLicenceSource `json:"source,omitempty"`
+
+	// Used Scans counted in the period of the packs (12 months)
+	Used int `json:"used"`
+}
+
+// ScanModuleLicenceKind flat (unlimited), packs (scan packs, quota), none (not in the licence)
+type ScanModuleLicenceKind string
+
+// ScanModuleLicenceSource Where the module comes from - licence (feature of the licence of CON10ER), addon (add-on key), both, none
+type ScanModuleLicenceSource string
+
+// ScanModuleMode included (base module), free, flat (price per month), per_scan (price per scan), none (no access)
+type ScanModuleMode string
+
+// ScanModuleMonth defines model for ScanModuleMonth.
+type ScanModuleMonth struct {
+	AmountCents    int  `json:"amountCents"`
+	AssistantScans *int `json:"assistantScans,omitempty"`
+	BillableScans  int  `json:"billableScans"`
+	Scans          int  `json:"scans"`
+}
+
+// ScanModuleOffer defines model for ScanModuleOffer.
+type ScanModuleOffer struct {
+	Booked   bool       `json:"booked"`
+	BookedAt *time.Time `json:"bookedAt,omitempty"`
+	CancelAt *time.Time `json:"cancelAt,omitempty"`
+
+	// Mode always (own tenant), free, flat, per_scan, none
+	Mode             ScanModuleOfferMode `json:"mode"`
+	Module           ScanModuleKey       `json:"module"`
+	MonthAmountCents int                 `json:"monthAmountCents"`
+	MonthScans       int                 `json:"monthScans"`
+	MonthlyCapCents  int                 `json:"monthlyCapCents"`
+	PriceCents       int                 `json:"priceCents"`
+}
+
+// ScanModuleOfferMode always (own tenant), free, flat, per_scan, none
+type ScanModuleOfferMode string
+
+// ScanModuleOfferInput defines model for ScanModuleOfferInput.
+type ScanModuleOfferInput struct {
+	Mode       ScanModuleOfferInputMode `json:"mode"`
+	PriceCents *int                     `json:"priceCents,omitempty"`
+}
+
+// ScanModuleOfferInputMode defines model for ScanModuleOfferInput.Mode.
+type ScanModuleOfferInputMode string
+
+// ScanModuleOverview defines model for ScanModuleOverview.
+type ScanModuleOverview struct {
+	// Blocking Findings that block deploys
+	Blocking int              `json:"blocking"`
+	Counts   ModuleCounts     `json:"counts"`
+	Modules  []ScanModuleCard `json:"modules"`
+
+	// Open Open findings from medium on across all scanners
+	Open   int             `json:"open"`
+	Urgent []UrgentFinding `json:"urgent"`
+}
+
+// ScanModuleQuote defines model for ScanModuleQuote.
+type ScanModuleQuote struct {
+	Allowed  bool `json:"allowed"`
+	Billable bool `json:"billable"`
+
+	// Free Free re-check right after a fix by the assistant
+	Free    bool    `json:"free"`
+	Message *string `json:"message,omitempty"`
+
+	// Mode included (base module), free, flat (price per month), per_scan (price per scan), none (no access)
+	Mode             ScanModuleMode `json:"mode"`
+	Module           ScanModuleKey  `json:"module"`
+	MonthAmountCents int            `json:"monthAmountCents"`
+	MonthScans       int            `json:"monthScans"`
+	PriceCents       int            `json:"priceCents"`
+	Reason           *string        `json:"reason,omitempty"`
+
+	// Remaining Scans left in the licence (-1 unlimited)
+	Remaining int `json:"remaining"`
+}
+
+// ScanModuleSettingsUpdate defines model for ScanModuleSettingsUpdate.
+type ScanModuleSettingsUpdate struct {
+	EmptyQuota *ScanModuleSettingsUpdateEmptyQuota `json:"emptyQuota,omitempty"`
+	Template   *ScanModuleTemplate                 `json:"template,omitempty"`
+}
+
+// ScanModuleSettingsUpdateEmptyQuota defines model for ScanModuleSettingsUpdate.EmptyQuota.
+type ScanModuleSettingsUpdateEmptyQuota string
+
+// ScanModuleStatus defines model for ScanModuleStatus.
+type ScanModuleStatus struct {
+	// BilledBy Who bills the tenant (provider or operator)
+	BilledBy *string `json:"billedBy,omitempty"`
+
+	// CanBook The caller may book and cancel (`scan:book`)
+	CanBook bool             `json:"canBook"`
+	Modules []ScanModuleInfo `json:"modules"`
+	Month   struct {
+		AmountCents          int       `json:"amountCents"`
+		AssistantAmountCents int       `json:"assistantAmountCents"`
+		AssistantScans       int       `json:"assistantScans"`
+		Booked               int       `json:"booked"`
+		Offered              int       `json:"offered"`
+		Start                time.Time `json:"start"`
+	} `json:"month"`
+
+	// Operator The caller is a platform administrator (shop links)
+	Operator bool `json:"operator"`
+
+	// OwnTenant The operator's own tenant (modules of the licence are free)
+	OwnTenant bool `json:"ownTenant"`
+
+	// ShopUrl Module page of the CON10ER shop for the licence
+	ShopUrl    string `json:"shopUrl"`
+	TenantId   string `json:"tenantId"`
+	TenantName string `json:"tenantName"`
+}
+
+// ScanModuleTemplate defines model for ScanModuleTemplate.
+type ScanModuleTemplate struct {
+	// Enabled New tenants get these offers (not booked)
+	Enabled bool `json:"enabled"`
+	Offers  []struct {
+		Mode       ScanModuleTemplateOffersMode `json:"mode"`
+		Module     ScanModuleKey                `json:"module"`
+		PriceCents int                          `json:"priceCents"`
+	} `json:"offers"`
+}
+
+// ScanModuleTemplateOffersMode defines model for ScanModuleTemplate.Offers.Mode.
+type ScanModuleTemplateOffersMode string
+
+// ScanModuleTenantRow defines model for ScanModuleTenantRow.
+type ScanModuleTenantRow struct {
+	Kind             ScanModuleTenantRowKind `json:"kind"`
+	MonthAmountCents int                     `json:"monthAmountCents"`
+	Name             string                  `json:"name"`
+	Offers           []ScanModuleOffer       `json:"offers"`
+	ParentName       *string                 `json:"parentName,omitempty"`
+	TenantId         string                  `json:"tenantId"`
+}
+
+// ScanModuleTenantRowKind defines model for ScanModuleTenantRow.Kind.
+type ScanModuleTenantRowKind string
+
 // ScanPage defines model for ScanPage.
 type ScanPage struct {
 	Items []ScanRun `json:"items"`
@@ -15272,11 +16506,14 @@ type ScanPolicy struct {
 	AffectedImages int `json:"affectedImages"`
 
 	// AffectedStacks Stacks this policy currently applies to (that the caller may see)
-	AffectedStacks  int              `json:"affectedStacks"`
-	CreatedBy       *string          `json:"createdBy,omitempty"`
-	CriticalFixed   ScanPolicyAction `json:"criticalFixed"`
-	CriticalUnfixed ScanPolicyAction `json:"criticalUnfixed"`
-	Enabled         bool             `json:"enabled"`
+	AffectedStacks int `json:"affectedStacks"`
+
+	// ConfigActions Actions for rules of the configuration check (rules without an entry use their default action)
+	ConfigActions   *map[string]ScanPolicyAction `json:"configActions,omitempty"`
+	CreatedBy       *string                      `json:"createdBy,omitempty"`
+	CriticalFixed   ScanPolicyAction             `json:"criticalFixed"`
+	CriticalUnfixed ScanPolicyAction             `json:"criticalUnfixed"`
+	Enabled         bool                         `json:"enabled"`
 
 	// EnvironmentId Host of the stack (scope stack)
 	EnvironmentId   *string          `json:"environmentId,omitempty"`
@@ -15290,13 +16527,17 @@ type ScanPolicy struct {
 	// Label Label selector (scope label); all terms must match
 	Label []string `json:"label"`
 
+	// RequireCheck Block deploys that could not be checked because a quota of the licence was used up
+	RequireCheck *bool `json:"requireCheck,omitempty"`
+
 	// RescanHours Scan again before a deploy when the newest result is older (0 = never)
-	RescanHours int             `json:"rescanHours"`
-	Scope       ScanPolicyScope `json:"scope"`
-	StackId     *string         `json:"stackId,omitempty"`
-	StackName   *string         `json:"stackName,omitempty"`
-	UpdatedAt   time.Time       `json:"updatedAt"`
-	UpdatedBy   *string         `json:"updatedBy,omitempty"`
+	RescanHours   int               `json:"rescanHours"`
+	Scope         ScanPolicyScope   `json:"scope"`
+	SecretsAction *ScanPolicyAction `json:"secretsAction,omitempty"`
+	StackId       *string           `json:"stackId,omitempty"`
+	StackName     *string           `json:"stackName,omitempty"`
+	UpdatedAt     time.Time         `json:"updatedAt"`
+	UpdatedBy     *string           `json:"updatedBy,omitempty"`
 }
 
 // ScanPolicyAction defines model for ScanPolicyAction.
@@ -15304,16 +16545,19 @@ type ScanPolicyAction string
 
 // ScanPolicyInput defines model for ScanPolicyInput.
 type ScanPolicyInput struct {
-	AdminOverride   *bool            `json:"adminOverride,omitempty"`
-	CriticalFixed   ScanPolicyAction `json:"criticalFixed"`
-	CriticalUnfixed ScanPolicyAction `json:"criticalUnfixed"`
-	Enabled         *bool            `json:"enabled,omitempty"`
-	HighFixed       ScanPolicyAction `json:"highFixed"`
-	HighThreshold   *int             `json:"highThreshold,omitempty"`
-	Label           *[]string        `json:"label,omitempty"`
-	RescanHours     *int             `json:"rescanHours,omitempty"`
-	Scope           *ScanPolicyScope `json:"scope,omitempty"`
-	StackId         *string          `json:"stackId,omitempty"`
+	AdminOverride   *bool                        `json:"adminOverride,omitempty"`
+	ConfigActions   *map[string]ScanPolicyAction `json:"configActions,omitempty"`
+	CriticalFixed   ScanPolicyAction             `json:"criticalFixed"`
+	CriticalUnfixed ScanPolicyAction             `json:"criticalUnfixed"`
+	Enabled         *bool                        `json:"enabled,omitempty"`
+	HighFixed       ScanPolicyAction             `json:"highFixed"`
+	HighThreshold   *int                         `json:"highThreshold,omitempty"`
+	Label           *[]string                    `json:"label,omitempty"`
+	RequireCheck    *bool                        `json:"requireCheck,omitempty"`
+	RescanHours     *int                         `json:"rescanHours,omitempty"`
+	Scope           *ScanPolicyScope             `json:"scope,omitempty"`
+	SecretsAction   *ScanPolicyAction            `json:"secretsAction,omitempty"`
+	StackId         *string                      `json:"stackId,omitempty"`
 }
 
 // ScanPolicyScope defines model for ScanPolicyScope.
@@ -17975,6 +19219,28 @@ type UptimeSuggestion struct {
 // UptimeSuggestionKind defines model for UptimeSuggestion.Kind.
 type UptimeSuggestionKind string
 
+// UrgentFinding defines model for UrgentFinding.
+type UrgentFinding struct {
+	Action        UrgentFindingAction `json:"action"`
+	Blocking      bool                `json:"blocking"`
+	Detail        string              `json:"detail"`
+	EnvironmentId string              `json:"environmentId"`
+	Module        ScanModuleKey       `json:"module"`
+	RunId         *string             `json:"runId,omitempty"`
+
+	// ScanId Image scan of a CVE
+	ScanId     *string        `json:"scanId,omitempty"`
+	Seq        *int           `json:"seq,omitempty"`
+	Severity   ModuleSeverity `json:"severity"`
+	StackId    *string        `json:"stackId,omitempty"`
+	Target     string         `json:"target"`
+	TargetKind *string        `json:"targetKind,omitempty"`
+	Title      string         `json:"title"`
+}
+
+// UrgentFindingAction defines model for UrgentFinding.Action.
+type UrgentFindingAction string
+
 // User defines model for User.
 type User struct {
 	// AuthSource local: created by an administrator or setup (password sign-in); external: created on
@@ -18671,6 +19937,9 @@ type Lang string
 
 // Limit defines model for Limit.
 type Limit = int
+
+// ModuleRunId defines model for ModuleRunId.
+type ModuleRunId = string
 
 // Offset defines model for Offset.
 type Offset = int
@@ -19392,6 +20661,103 @@ type ListRoleBindingsParams struct {
 	EnvironmentId *string `form:"environmentId,omitempty" json:"environmentId,omitempty"`
 }
 
+// GetScanModuleAdminParams defines parameters for GetScanModuleAdmin.
+type GetScanModuleAdminParams struct {
+	// Month Month of the totals (YYYY-MM, default the current month)
+	Month *string `form:"month,omitempty" json:"month,omitempty"`
+}
+
+// GetScanModuleBillingParams defines parameters for GetScanModuleBilling.
+type GetScanModuleBillingParams struct {
+	Month *string `form:"month,omitempty" json:"month,omitempty"`
+}
+
+// ExportScanModuleBillingParams defines parameters for ExportScanModuleBilling.
+type ExportScanModuleBillingParams struct {
+	Month  *string                              `form:"month,omitempty" json:"month,omitempty"`
+	Format *ExportScanModuleBillingParamsFormat `form:"format,omitempty" json:"format,omitempty"`
+}
+
+// ExportScanModuleBillingParamsFormat defines parameters for ExportScanModuleBilling.
+type ExportScanModuleBillingParamsFormat string
+
+// GetScanModuleOverviewParams defines parameters for GetScanModuleOverview.
+type GetScanModuleOverviewParams struct {
+	// EnvironmentId Only this host
+	EnvironmentId *string `form:"environmentId,omitempty" json:"environmentId,omitempty"`
+}
+
+// ListModuleRunsParams defines parameters for ListModuleRuns.
+type ListModuleRunsParams struct {
+	Module        *ScanModuleKey `form:"module,omitempty" json:"module,omitempty"`
+	EnvironmentId *string        `form:"environmentId,omitempty" json:"environmentId,omitempty"`
+
+	// TargetId Stack ID, image reference or host ID
+	TargetId *string `form:"targetId,omitempty" json:"targetId,omitempty"`
+	Limit    *int    `form:"limit,omitempty" json:"limit,omitempty"`
+	Offset   *int    `form:"offset,omitempty" json:"offset,omitempty"`
+}
+
+// GetModuleRunParams defines parameters for GetModuleRun.
+type GetModuleRunParams struct {
+	Severity *ModuleSeverity `form:"severity,omitempty" json:"severity,omitempty"`
+	Q        *string         `form:"q,omitempty" json:"q,omitempty"`
+	Limit    *int            `form:"limit,omitempty" json:"limit,omitempty"`
+	Offset   *int            `form:"offset,omitempty" json:"offset,omitempty"`
+}
+
+// ExportModuleRunParams defines parameters for ExportModuleRun.
+type ExportModuleRunParams struct {
+	Format *ExportModuleRunParamsFormat `form:"format,omitempty" json:"format,omitempty"`
+	Lang   *ExportModuleRunParamsLang   `form:"lang,omitempty" json:"lang,omitempty"`
+}
+
+// ExportModuleRunParamsFormat defines parameters for ExportModuleRun.
+type ExportModuleRunParamsFormat string
+
+// ExportModuleRunParamsLang defines parameters for ExportModuleRun.
+type ExportModuleRunParamsLang string
+
+// ListSbomPackagesParams defines parameters for ListSbomPackages.
+type ListSbomPackagesParams struct {
+	EnvironmentId *string                             `form:"environmentId,omitempty" json:"environmentId,omitempty"`
+	StackId       *string                             `form:"stackId,omitempty" json:"stackId,omitempty"`
+	Image         *string                             `form:"image,omitempty" json:"image,omitempty"`
+	LicenseClass  *ListSbomPackagesParamsLicenseClass `form:"licenseClass,omitempty" json:"licenseClass,omitempty"`
+	Q             *string                             `form:"q,omitempty" json:"q,omitempty"`
+	Limit         *int                                `form:"limit,omitempty" json:"limit,omitempty"`
+	Offset        *int                                `form:"offset,omitempty" json:"offset,omitempty"`
+}
+
+// ListSbomPackagesParamsLicenseClass defines parameters for ListSbomPackages.
+type ListSbomPackagesParamsLicenseClass string
+
+// ListModuleFindingsParams defines parameters for ListModuleFindings.
+type ListModuleFindingsParams struct {
+	EnvironmentId *string `form:"environmentId,omitempty" json:"environmentId,omitempty"`
+	StackId       *string `form:"stackId,omitempty" json:"stackId,omitempty"`
+
+	// Severity Minimum severity
+	Severity *ModuleSeverity                 `form:"severity,omitempty" json:"severity,omitempty"`
+	Status   *ListModuleFindingsParamsStatus `form:"status,omitempty" json:"status,omitempty"`
+	Result   *ListModuleFindingsParamsResult `form:"result,omitempty" json:"result,omitempty"`
+	Q        *string                         `form:"q,omitempty" json:"q,omitempty"`
+	Limit    *int                            `form:"limit,omitempty" json:"limit,omitempty"`
+	Offset   *int                            `form:"offset,omitempty" json:"offset,omitempty"`
+}
+
+// ListModuleFindingsParamsStatus defines parameters for ListModuleFindings.
+type ListModuleFindingsParamsStatus string
+
+// ListModuleFindingsParamsResult defines parameters for ListModuleFindings.
+type ListModuleFindingsParamsResult string
+
+// QuoteScanModuleParams defines parameters for QuoteScanModule.
+type QuoteScanModuleParams struct {
+	EnvironmentId *string `form:"environmentId,omitempty" json:"environmentId,omitempty"`
+	StackId       *string `form:"stackId,omitempty" json:"stackId,omitempty"`
+}
+
 // ListScansParams defines parameters for ListScans.
 type ListScansParams struct {
 	EnvironmentId *string                `form:"environmentId,omitempty" json:"environmentId,omitempty"`
@@ -20052,6 +21418,27 @@ type CreateScanExceptionJSONRequestBody = ScanExceptionInput
 
 // UpdateScanExceptionJSONRequestBody defines body for UpdateScanException for application/json ContentType.
 type UpdateScanExceptionJSONRequestBody = ScanExceptionInput
+
+// AddScanModuleAddonKeyJSONRequestBody defines body for AddScanModuleAddonKey for application/json ContentType.
+type AddScanModuleAddonKeyJSONRequestBody = LicenseKeyRequest
+
+// SetScanModuleOfferJSONRequestBody defines body for SetScanModuleOffer for application/json ContentType.
+type SetScanModuleOfferJSONRequestBody = ScanModuleOfferInput
+
+// SetScanModuleSettingsJSONRequestBody defines body for SetScanModuleSettings for application/json ContentType.
+type SetScanModuleSettingsJSONRequestBody = ScanModuleSettingsUpdate
+
+// MoveSecretToVaultJSONRequestBody defines body for MoveSecretToVault for application/json ContentType.
+type MoveSecretToVaultJSONRequestBody = MoveSecretRequest
+
+// BookScanModuleJSONRequestBody defines body for BookScanModule for application/json ContentType.
+type BookScanModuleJSONRequestBody = ScanModuleBookingRequest
+
+// SetScanModuleCapJSONRequestBody defines body for SetScanModuleCap for application/json ContentType.
+type SetScanModuleCapJSONRequestBody = ScanModuleCapRequest
+
+// StartModuleScanJSONRequestBody defines body for StartModuleScan for application/json ContentType.
+type StartModuleScanJSONRequestBody = ModuleScanRequest
 
 // CreateScanPolicyJSONRequestBody defines body for CreateScanPolicy for application/json ContentType.
 type CreateScanPolicyJSONRequestBody = ScanPolicyInput
@@ -21396,7 +22783,7 @@ type ServerInterface interface {
 	// ListScanExceptions Exceptions from the scan policies, including expired ones (needs `scan:read`)
 	// (GET /scan-exceptions)
 	ListScanExceptions(w http.ResponseWriter, r *http.Request)
-	// CreateScanException Take a finding out of the evaluation until a date (needs `scan:policy`)
+	// CreateScanException Take a finding out of the evaluation until a date (needs `scan:policy`; module exceptions of a stack or host also `scan:run` on that host)
 	// (POST /scan-exceptions)
 	CreateScanException(w http.ResponseWriter, r *http.Request)
 	// DeleteScanException Delete an exception (needs `scan:policy`)
@@ -21405,6 +22792,72 @@ type ServerInterface interface {
 	// UpdateScanException Change reason, package or expiry of an exception, e.g. extend it (needs `scan:policy`)
 	// (PUT /scan-exceptions/{exceptionId})
 	UpdateScanException(w http.ResponseWriter, r *http.Request, exceptionId string)
+	// GetScanModules Scanner modules for the active tenant (licence, offer of the operator, booking, usage this month)
+	// (GET /scan-modules)
+	GetScanModules(w http.ResponseWriter, r *http.Request)
+	// GetScanModuleAdmin Licence of the modules and the offers per tenant (platform, needs `tenant:manage`)
+	// (GET /scan-modules/admin)
+	GetScanModuleAdmin(w http.ResponseWriter, r *http.Request, params GetScanModuleAdminParams)
+	// AddScanModuleAddonKey Enter the licence key of a scanner add-on (platform, needs `tenant:manage` and `settings:manage`), audited
+	// (POST /scan-modules/admin/addon-keys)
+	AddScanModuleAddonKey(w http.ResponseWriter, r *http.Request)
+	// RemoveScanModuleAddonKey Remove a scanner add-on key (platform, needs `tenant:manage` and `settings:manage`), audited
+	// (DELETE /scan-modules/admin/addon-keys/{keyId})
+	RemoveScanModuleAddonKey(w http.ResponseWriter, r *http.Request, keyId string)
+	// GetScanModuleBilling Billing of a month per tenant and module (platform, needs `tenant:manage`)
+	// (GET /scan-modules/admin/billing)
+	GetScanModuleBilling(w http.ResponseWriter, r *http.Request, params GetScanModuleBillingParams)
+	// ExportScanModuleBilling Billing of a month as CSV or JSON file (platform, needs `tenant:manage`), audited
+	// (GET /scan-modules/admin/billing/export)
+	ExportScanModuleBilling(w http.ResponseWriter, r *http.Request, params ExportScanModuleBillingParams)
+	// SetScanModuleOffer Offer a module to a tenant (platform, needs `tenant:manage`), audited
+	// (PUT /scan-modules/admin/offers/{tenantId}/{module})
+	SetScanModuleOffer(w http.ResponseWriter, r *http.Request, tenantId TenantId, module ScanModuleKey)
+	// SetScanModuleSettings Template for new tenants and the behaviour when a quota is empty (platform, needs `tenant:manage`), audited
+	// (PUT /scan-modules/admin/settings)
+	SetScanModuleSettings(w http.ResponseWriter, r *http.Request)
+	// ListConfigRules Rules of the configuration check with their default action in deploy policies
+	// (GET /scan-modules/config/rules)
+	ListConfigRules(w http.ResponseWriter, r *http.Request)
+	// GetScanModuleOverview Findings of all scanners at a glance (needs `scan:read`)
+	// (GET /scan-modules/overview)
+	GetScanModuleOverview(w http.ResponseWriter, r *http.Request, params GetScanModuleOverviewParams)
+	// ListModuleRuns Runs of the scanner modules, newest first (needs `scan:read`)
+	// (GET /scan-modules/runs)
+	ListModuleRuns(w http.ResponseWriter, r *http.Request, params ListModuleRunsParams)
+	// DeleteModuleRun Delete a finished run (needs `scan:run`), audited
+	// (DELETE /scan-modules/runs/{runId})
+	DeleteModuleRun(w http.ResponseWriter, r *http.Request, runId ModuleRunId)
+	// GetModuleRun A run of a scanner module with its findings (needs `scan:read`)
+	// (GET /scan-modules/runs/{runId})
+	GetModuleRun(w http.ResponseWriter, r *http.Request, runId ModuleRunId, params GetModuleRunParams)
+	// ExportModuleRun Export a run (needs `scan:read`), audited
+	// (GET /scan-modules/runs/{runId}/export)
+	ExportModuleRun(w http.ResponseWriter, r *http.Request, runId ModuleRunId, params ExportModuleRunParams)
+	// ListSbomPackages Packages and licences of the newest SBOM runs of a stack or host (needs `scan:read`)
+	// (GET /scan-modules/sbom/packages)
+	ListSbomPackages(w http.ResponseWriter, r *http.Request, params ListSbomPackagesParams)
+	// MoveSecretToVault Move a secret found in a stack file into a stack secret (needs `stack:write`), audited
+	// (POST /scan-modules/secrets/findings/vault)
+	MoveSecretToVault(w http.ResponseWriter, r *http.Request)
+	// CancelScanModule Cancel a booked module at the end of the month (needs `scan:book`), audited
+	// (DELETE /scan-modules/{module}/booking)
+	CancelScanModule(w http.ResponseWriter, r *http.Request, module ScanModuleKey)
+	// BookScanModule Book a module for the active tenant at the operator's price (needs `scan:book`), audited
+	// (POST /scan-modules/{module}/booking)
+	BookScanModule(w http.ResponseWriter, r *http.Request, module ScanModuleKey)
+	// SetScanModuleCap Monthly cap of a per-scan module for the active tenant (needs `scan:book`), audited
+	// (PUT /scan-modules/{module}/booking/cap)
+	SetScanModuleCap(w http.ResponseWriter, r *http.Request, module ScanModuleKey)
+	// ListModuleFindings Findings of the newest run per target of a module (needs `scan:read`)
+	// (GET /scan-modules/{module}/findings)
+	ListModuleFindings(w http.ResponseWriter, r *http.Request, module ScanModuleKey, params ListModuleFindingsParams)
+	// QuoteScanModule What a scan of the module would cost the active tenant now (shown before every paid scan)
+	// (GET /scan-modules/{module}/quote)
+	QuoteScanModule(w http.ResponseWriter, r *http.Request, module ScanModuleKey, params QuoteScanModuleParams)
+	// StartModuleScan Start a scan of a module (needs `scan:run` on the host), counted against the quota and the booking
+	// (POST /scan-modules/{module}/scans)
+	StartModuleScan(w http.ResponseWriter, r *http.Request, module ScanModuleKey)
 	// ListScanPolicies Scan policies for deploys (needs `scan:read`)
 	// (GET /scan-policies)
 	ListScanPolicies(w http.ResponseWriter, r *http.Request)
@@ -24185,7 +25638,7 @@ func (_ Unimplemented) ListScanExceptions(w http.ResponseWriter, r *http.Request
 	w.WriteHeader(http.StatusNotImplemented)
 }
 
-// CreateScanException Take a finding out of the evaluation until a date (needs `scan:policy`)
+// CreateScanException Take a finding out of the evaluation until a date (needs `scan:policy`; module exceptions of a stack or host also `scan:run` on that host)
 // (POST /scan-exceptions)
 func (_ Unimplemented) CreateScanException(w http.ResponseWriter, r *http.Request) {
 	w.WriteHeader(http.StatusNotImplemented)
@@ -24200,6 +25653,138 @@ func (_ Unimplemented) DeleteScanException(w http.ResponseWriter, r *http.Reques
 // UpdateScanException Change reason, package or expiry of an exception, e.g. extend it (needs `scan:policy`)
 // (PUT /scan-exceptions/{exceptionId})
 func (_ Unimplemented) UpdateScanException(w http.ResponseWriter, r *http.Request, exceptionId string) {
+	w.WriteHeader(http.StatusNotImplemented)
+}
+
+// GetScanModules Scanner modules for the active tenant (licence, offer of the operator, booking, usage this month)
+// (GET /scan-modules)
+func (_ Unimplemented) GetScanModules(w http.ResponseWriter, r *http.Request) {
+	w.WriteHeader(http.StatusNotImplemented)
+}
+
+// GetScanModuleAdmin Licence of the modules and the offers per tenant (platform, needs `tenant:manage`)
+// (GET /scan-modules/admin)
+func (_ Unimplemented) GetScanModuleAdmin(w http.ResponseWriter, r *http.Request, params GetScanModuleAdminParams) {
+	w.WriteHeader(http.StatusNotImplemented)
+}
+
+// AddScanModuleAddonKey Enter the licence key of a scanner add-on (platform, needs `tenant:manage` and `settings:manage`), audited
+// (POST /scan-modules/admin/addon-keys)
+func (_ Unimplemented) AddScanModuleAddonKey(w http.ResponseWriter, r *http.Request) {
+	w.WriteHeader(http.StatusNotImplemented)
+}
+
+// RemoveScanModuleAddonKey Remove a scanner add-on key (platform, needs `tenant:manage` and `settings:manage`), audited
+// (DELETE /scan-modules/admin/addon-keys/{keyId})
+func (_ Unimplemented) RemoveScanModuleAddonKey(w http.ResponseWriter, r *http.Request, keyId string) {
+	w.WriteHeader(http.StatusNotImplemented)
+}
+
+// GetScanModuleBilling Billing of a month per tenant and module (platform, needs `tenant:manage`)
+// (GET /scan-modules/admin/billing)
+func (_ Unimplemented) GetScanModuleBilling(w http.ResponseWriter, r *http.Request, params GetScanModuleBillingParams) {
+	w.WriteHeader(http.StatusNotImplemented)
+}
+
+// ExportScanModuleBilling Billing of a month as CSV or JSON file (platform, needs `tenant:manage`), audited
+// (GET /scan-modules/admin/billing/export)
+func (_ Unimplemented) ExportScanModuleBilling(w http.ResponseWriter, r *http.Request, params ExportScanModuleBillingParams) {
+	w.WriteHeader(http.StatusNotImplemented)
+}
+
+// SetScanModuleOffer Offer a module to a tenant (platform, needs `tenant:manage`), audited
+// (PUT /scan-modules/admin/offers/{tenantId}/{module})
+func (_ Unimplemented) SetScanModuleOffer(w http.ResponseWriter, r *http.Request, tenantId TenantId, module ScanModuleKey) {
+	w.WriteHeader(http.StatusNotImplemented)
+}
+
+// SetScanModuleSettings Template for new tenants and the behaviour when a quota is empty (platform, needs `tenant:manage`), audited
+// (PUT /scan-modules/admin/settings)
+func (_ Unimplemented) SetScanModuleSettings(w http.ResponseWriter, r *http.Request) {
+	w.WriteHeader(http.StatusNotImplemented)
+}
+
+// ListConfigRules Rules of the configuration check with their default action in deploy policies
+// (GET /scan-modules/config/rules)
+func (_ Unimplemented) ListConfigRules(w http.ResponseWriter, r *http.Request) {
+	w.WriteHeader(http.StatusNotImplemented)
+}
+
+// GetScanModuleOverview Findings of all scanners at a glance (needs `scan:read`)
+// (GET /scan-modules/overview)
+func (_ Unimplemented) GetScanModuleOverview(w http.ResponseWriter, r *http.Request, params GetScanModuleOverviewParams) {
+	w.WriteHeader(http.StatusNotImplemented)
+}
+
+// ListModuleRuns Runs of the scanner modules, newest first (needs `scan:read`)
+// (GET /scan-modules/runs)
+func (_ Unimplemented) ListModuleRuns(w http.ResponseWriter, r *http.Request, params ListModuleRunsParams) {
+	w.WriteHeader(http.StatusNotImplemented)
+}
+
+// DeleteModuleRun Delete a finished run (needs `scan:run`), audited
+// (DELETE /scan-modules/runs/{runId})
+func (_ Unimplemented) DeleteModuleRun(w http.ResponseWriter, r *http.Request, runId ModuleRunId) {
+	w.WriteHeader(http.StatusNotImplemented)
+}
+
+// GetModuleRun A run of a scanner module with its findings (needs `scan:read`)
+// (GET /scan-modules/runs/{runId})
+func (_ Unimplemented) GetModuleRun(w http.ResponseWriter, r *http.Request, runId ModuleRunId, params GetModuleRunParams) {
+	w.WriteHeader(http.StatusNotImplemented)
+}
+
+// ExportModuleRun Export a run (needs `scan:read`), audited
+// (GET /scan-modules/runs/{runId}/export)
+func (_ Unimplemented) ExportModuleRun(w http.ResponseWriter, r *http.Request, runId ModuleRunId, params ExportModuleRunParams) {
+	w.WriteHeader(http.StatusNotImplemented)
+}
+
+// ListSbomPackages Packages and licences of the newest SBOM runs of a stack or host (needs `scan:read`)
+// (GET /scan-modules/sbom/packages)
+func (_ Unimplemented) ListSbomPackages(w http.ResponseWriter, r *http.Request, params ListSbomPackagesParams) {
+	w.WriteHeader(http.StatusNotImplemented)
+}
+
+// MoveSecretToVault Move a secret found in a stack file into a stack secret (needs `stack:write`), audited
+// (POST /scan-modules/secrets/findings/vault)
+func (_ Unimplemented) MoveSecretToVault(w http.ResponseWriter, r *http.Request) {
+	w.WriteHeader(http.StatusNotImplemented)
+}
+
+// CancelScanModule Cancel a booked module at the end of the month (needs `scan:book`), audited
+// (DELETE /scan-modules/{module}/booking)
+func (_ Unimplemented) CancelScanModule(w http.ResponseWriter, r *http.Request, module ScanModuleKey) {
+	w.WriteHeader(http.StatusNotImplemented)
+}
+
+// BookScanModule Book a module for the active tenant at the operator's price (needs `scan:book`), audited
+// (POST /scan-modules/{module}/booking)
+func (_ Unimplemented) BookScanModule(w http.ResponseWriter, r *http.Request, module ScanModuleKey) {
+	w.WriteHeader(http.StatusNotImplemented)
+}
+
+// SetScanModuleCap Monthly cap of a per-scan module for the active tenant (needs `scan:book`), audited
+// (PUT /scan-modules/{module}/booking/cap)
+func (_ Unimplemented) SetScanModuleCap(w http.ResponseWriter, r *http.Request, module ScanModuleKey) {
+	w.WriteHeader(http.StatusNotImplemented)
+}
+
+// ListModuleFindings Findings of the newest run per target of a module (needs `scan:read`)
+// (GET /scan-modules/{module}/findings)
+func (_ Unimplemented) ListModuleFindings(w http.ResponseWriter, r *http.Request, module ScanModuleKey, params ListModuleFindingsParams) {
+	w.WriteHeader(http.StatusNotImplemented)
+}
+
+// QuoteScanModule What a scan of the module would cost the active tenant now (shown before every paid scan)
+// (GET /scan-modules/{module}/quote)
+func (_ Unimplemented) QuoteScanModule(w http.ResponseWriter, r *http.Request, module ScanModuleKey, params QuoteScanModuleParams) {
+	w.WriteHeader(http.StatusNotImplemented)
+}
+
+// StartModuleScan Start a scan of a module (needs `scan:run` on the host), counted against the quota and the booking
+// (POST /scan-modules/{module}/scans)
+func (_ Unimplemented) StartModuleScan(w http.ResponseWriter, r *http.Request, module ScanModuleKey) {
 	w.WriteHeader(http.StatusNotImplemented)
 }
 
@@ -35512,6 +37097,932 @@ func (siw *ServerInterfaceWrapper) UpdateScanException(w http.ResponseWriter, r 
 	handler.ServeHTTP(w, r)
 }
 
+// GetScanModules operation middleware
+func (siw *ServerInterfaceWrapper) GetScanModules(w http.ResponseWriter, r *http.Request) {
+
+	handler := http.Handler(http.HandlerFunc(func(w http.ResponseWriter, r *http.Request) {
+		siw.Handler.GetScanModules(w, r)
+	}))
+
+	for _, middleware := range siw.HandlerMiddlewares {
+		handler = middleware(handler)
+	}
+
+	handler.ServeHTTP(w, r)
+}
+
+// GetScanModuleAdmin operation middleware
+func (siw *ServerInterfaceWrapper) GetScanModuleAdmin(w http.ResponseWriter, r *http.Request) {
+
+	var err error
+	_ = err
+
+	// Parameter object where we will unmarshal all parameters from the context
+	var params GetScanModuleAdminParams
+
+	// ------------- Optional query parameter "month" -------------
+
+	err = runtime.BindQueryParameterWithOptions("form", true, false, "month", r.URL.Query(), &params.Month, runtime.BindQueryParameterOptions{Type: "string", Format: ""})
+	if err != nil {
+		var requiredError *runtime.RequiredParameterError
+		if errors.As(err, &requiredError) {
+			siw.ErrorHandlerFunc(w, r, &RequiredParamError{ParamName: "month"})
+		} else {
+			siw.ErrorHandlerFunc(w, r, &InvalidParamFormatError{ParamName: "month", Err: err})
+		}
+		return
+	}
+
+	handler := http.Handler(http.HandlerFunc(func(w http.ResponseWriter, r *http.Request) {
+		siw.Handler.GetScanModuleAdmin(w, r, params)
+	}))
+
+	for _, middleware := range siw.HandlerMiddlewares {
+		handler = middleware(handler)
+	}
+
+	handler.ServeHTTP(w, r)
+}
+
+// AddScanModuleAddonKey operation middleware
+func (siw *ServerInterfaceWrapper) AddScanModuleAddonKey(w http.ResponseWriter, r *http.Request) {
+
+	handler := http.Handler(http.HandlerFunc(func(w http.ResponseWriter, r *http.Request) {
+		siw.Handler.AddScanModuleAddonKey(w, r)
+	}))
+
+	for _, middleware := range siw.HandlerMiddlewares {
+		handler = middleware(handler)
+	}
+
+	handler.ServeHTTP(w, r)
+}
+
+// RemoveScanModuleAddonKey operation middleware
+func (siw *ServerInterfaceWrapper) RemoveScanModuleAddonKey(w http.ResponseWriter, r *http.Request) {
+
+	var err error
+	_ = err
+
+	// ------------- Path parameter "keyId" -------------
+	var keyId string
+
+	err = runtime.BindStyledParameterWithOptions("simple", "keyId", chi.URLParam(r, "keyId"), &keyId, runtime.BindStyledParameterOptions{ParamLocation: runtime.ParamLocationPath, Explode: false, Required: true, Type: "string", Format: "", ValueIsUnescaped: r.URL.RawPath == ""})
+	if err != nil {
+		siw.ErrorHandlerFunc(w, r, &InvalidParamFormatError{ParamName: "keyId", Err: err})
+		return
+	}
+
+	handler := http.Handler(http.HandlerFunc(func(w http.ResponseWriter, r *http.Request) {
+		siw.Handler.RemoveScanModuleAddonKey(w, r, keyId)
+	}))
+
+	for _, middleware := range siw.HandlerMiddlewares {
+		handler = middleware(handler)
+	}
+
+	handler.ServeHTTP(w, r)
+}
+
+// GetScanModuleBilling operation middleware
+func (siw *ServerInterfaceWrapper) GetScanModuleBilling(w http.ResponseWriter, r *http.Request) {
+
+	var err error
+	_ = err
+
+	// Parameter object where we will unmarshal all parameters from the context
+	var params GetScanModuleBillingParams
+
+	// ------------- Optional query parameter "month" -------------
+
+	err = runtime.BindQueryParameterWithOptions("form", true, false, "month", r.URL.Query(), &params.Month, runtime.BindQueryParameterOptions{Type: "string", Format: ""})
+	if err != nil {
+		var requiredError *runtime.RequiredParameterError
+		if errors.As(err, &requiredError) {
+			siw.ErrorHandlerFunc(w, r, &RequiredParamError{ParamName: "month"})
+		} else {
+			siw.ErrorHandlerFunc(w, r, &InvalidParamFormatError{ParamName: "month", Err: err})
+		}
+		return
+	}
+
+	handler := http.Handler(http.HandlerFunc(func(w http.ResponseWriter, r *http.Request) {
+		siw.Handler.GetScanModuleBilling(w, r, params)
+	}))
+
+	for _, middleware := range siw.HandlerMiddlewares {
+		handler = middleware(handler)
+	}
+
+	handler.ServeHTTP(w, r)
+}
+
+// ExportScanModuleBilling operation middleware
+func (siw *ServerInterfaceWrapper) ExportScanModuleBilling(w http.ResponseWriter, r *http.Request) {
+
+	var err error
+	_ = err
+
+	// Parameter object where we will unmarshal all parameters from the context
+	var params ExportScanModuleBillingParams
+
+	// ------------- Optional query parameter "month" -------------
+
+	err = runtime.BindQueryParameterWithOptions("form", true, false, "month", r.URL.Query(), &params.Month, runtime.BindQueryParameterOptions{Type: "string", Format: ""})
+	if err != nil {
+		var requiredError *runtime.RequiredParameterError
+		if errors.As(err, &requiredError) {
+			siw.ErrorHandlerFunc(w, r, &RequiredParamError{ParamName: "month"})
+		} else {
+			siw.ErrorHandlerFunc(w, r, &InvalidParamFormatError{ParamName: "month", Err: err})
+		}
+		return
+	}
+
+	// ------------- Optional query parameter "format" -------------
+
+	err = runtime.BindQueryParameterWithOptions("form", true, false, "format", r.URL.Query(), &params.Format, runtime.BindQueryParameterOptions{Type: "string", Format: ""})
+	if err != nil {
+		var requiredError *runtime.RequiredParameterError
+		if errors.As(err, &requiredError) {
+			siw.ErrorHandlerFunc(w, r, &RequiredParamError{ParamName: "format"})
+		} else {
+			siw.ErrorHandlerFunc(w, r, &InvalidParamFormatError{ParamName: "format", Err: err})
+		}
+		return
+	}
+
+	handler := http.Handler(http.HandlerFunc(func(w http.ResponseWriter, r *http.Request) {
+		siw.Handler.ExportScanModuleBilling(w, r, params)
+	}))
+
+	for _, middleware := range siw.HandlerMiddlewares {
+		handler = middleware(handler)
+	}
+
+	handler.ServeHTTP(w, r)
+}
+
+// SetScanModuleOffer operation middleware
+func (siw *ServerInterfaceWrapper) SetScanModuleOffer(w http.ResponseWriter, r *http.Request) {
+
+	var err error
+	_ = err
+
+	// ------------- Path parameter "tenantId" -------------
+	var tenantId TenantId
+
+	err = runtime.BindStyledParameterWithOptions("simple", "tenantId", chi.URLParam(r, "tenantId"), &tenantId, runtime.BindStyledParameterOptions{ParamLocation: runtime.ParamLocationPath, Explode: false, Required: true, Type: "string", Format: "", ValueIsUnescaped: r.URL.RawPath == ""})
+	if err != nil {
+		siw.ErrorHandlerFunc(w, r, &InvalidParamFormatError{ParamName: "tenantId", Err: err})
+		return
+	}
+
+	// ------------- Path parameter "module" -------------
+	var module ScanModuleKey
+
+	err = runtime.BindStyledParameterWithOptions("simple", "module", chi.URLParam(r, "module"), &module, runtime.BindStyledParameterOptions{ParamLocation: runtime.ParamLocationPath, Explode: false, Required: true, Type: "string", Format: "", ValueIsUnescaped: r.URL.RawPath == ""})
+	if err != nil {
+		siw.ErrorHandlerFunc(w, r, &InvalidParamFormatError{ParamName: "module", Err: err})
+		return
+	}
+
+	handler := http.Handler(http.HandlerFunc(func(w http.ResponseWriter, r *http.Request) {
+		siw.Handler.SetScanModuleOffer(w, r, tenantId, module)
+	}))
+
+	for _, middleware := range siw.HandlerMiddlewares {
+		handler = middleware(handler)
+	}
+
+	handler.ServeHTTP(w, r)
+}
+
+// SetScanModuleSettings operation middleware
+func (siw *ServerInterfaceWrapper) SetScanModuleSettings(w http.ResponseWriter, r *http.Request) {
+
+	handler := http.Handler(http.HandlerFunc(func(w http.ResponseWriter, r *http.Request) {
+		siw.Handler.SetScanModuleSettings(w, r)
+	}))
+
+	for _, middleware := range siw.HandlerMiddlewares {
+		handler = middleware(handler)
+	}
+
+	handler.ServeHTTP(w, r)
+}
+
+// ListConfigRules operation middleware
+func (siw *ServerInterfaceWrapper) ListConfigRules(w http.ResponseWriter, r *http.Request) {
+
+	handler := http.Handler(http.HandlerFunc(func(w http.ResponseWriter, r *http.Request) {
+		siw.Handler.ListConfigRules(w, r)
+	}))
+
+	for _, middleware := range siw.HandlerMiddlewares {
+		handler = middleware(handler)
+	}
+
+	handler.ServeHTTP(w, r)
+}
+
+// GetScanModuleOverview operation middleware
+func (siw *ServerInterfaceWrapper) GetScanModuleOverview(w http.ResponseWriter, r *http.Request) {
+
+	var err error
+	_ = err
+
+	// Parameter object where we will unmarshal all parameters from the context
+	var params GetScanModuleOverviewParams
+
+	// ------------- Optional query parameter "environmentId" -------------
+
+	err = runtime.BindQueryParameterWithOptions("form", true, false, "environmentId", r.URL.Query(), &params.EnvironmentId, runtime.BindQueryParameterOptions{Type: "string", Format: ""})
+	if err != nil {
+		var requiredError *runtime.RequiredParameterError
+		if errors.As(err, &requiredError) {
+			siw.ErrorHandlerFunc(w, r, &RequiredParamError{ParamName: "environmentId"})
+		} else {
+			siw.ErrorHandlerFunc(w, r, &InvalidParamFormatError{ParamName: "environmentId", Err: err})
+		}
+		return
+	}
+
+	handler := http.Handler(http.HandlerFunc(func(w http.ResponseWriter, r *http.Request) {
+		siw.Handler.GetScanModuleOverview(w, r, params)
+	}))
+
+	for _, middleware := range siw.HandlerMiddlewares {
+		handler = middleware(handler)
+	}
+
+	handler.ServeHTTP(w, r)
+}
+
+// ListModuleRuns operation middleware
+func (siw *ServerInterfaceWrapper) ListModuleRuns(w http.ResponseWriter, r *http.Request) {
+
+	var err error
+	_ = err
+
+	// Parameter object where we will unmarshal all parameters from the context
+	var params ListModuleRunsParams
+
+	// ------------- Optional query parameter "module" -------------
+
+	err = runtime.BindQueryParameterWithOptions("form", true, false, "module", r.URL.Query(), &params.Module, runtime.BindQueryParameterOptions{Type: "string", Format: ""})
+	if err != nil {
+		var requiredError *runtime.RequiredParameterError
+		if errors.As(err, &requiredError) {
+			siw.ErrorHandlerFunc(w, r, &RequiredParamError{ParamName: "module"})
+		} else {
+			siw.ErrorHandlerFunc(w, r, &InvalidParamFormatError{ParamName: "module", Err: err})
+		}
+		return
+	}
+
+	// ------------- Optional query parameter "environmentId" -------------
+
+	err = runtime.BindQueryParameterWithOptions("form", true, false, "environmentId", r.URL.Query(), &params.EnvironmentId, runtime.BindQueryParameterOptions{Type: "string", Format: ""})
+	if err != nil {
+		var requiredError *runtime.RequiredParameterError
+		if errors.As(err, &requiredError) {
+			siw.ErrorHandlerFunc(w, r, &RequiredParamError{ParamName: "environmentId"})
+		} else {
+			siw.ErrorHandlerFunc(w, r, &InvalidParamFormatError{ParamName: "environmentId", Err: err})
+		}
+		return
+	}
+
+	// ------------- Optional query parameter "targetId" -------------
+
+	err = runtime.BindQueryParameterWithOptions("form", true, false, "targetId", r.URL.Query(), &params.TargetId, runtime.BindQueryParameterOptions{Type: "string", Format: ""})
+	if err != nil {
+		var requiredError *runtime.RequiredParameterError
+		if errors.As(err, &requiredError) {
+			siw.ErrorHandlerFunc(w, r, &RequiredParamError{ParamName: "targetId"})
+		} else {
+			siw.ErrorHandlerFunc(w, r, &InvalidParamFormatError{ParamName: "targetId", Err: err})
+		}
+		return
+	}
+
+	// ------------- Optional query parameter "limit" -------------
+
+	err = runtime.BindQueryParameterWithOptions("form", true, false, "limit", r.URL.Query(), &params.Limit, runtime.BindQueryParameterOptions{Type: "integer", Format: ""})
+	if err != nil {
+		var requiredError *runtime.RequiredParameterError
+		if errors.As(err, &requiredError) {
+			siw.ErrorHandlerFunc(w, r, &RequiredParamError{ParamName: "limit"})
+		} else {
+			siw.ErrorHandlerFunc(w, r, &InvalidParamFormatError{ParamName: "limit", Err: err})
+		}
+		return
+	}
+
+	// ------------- Optional query parameter "offset" -------------
+
+	err = runtime.BindQueryParameterWithOptions("form", true, false, "offset", r.URL.Query(), &params.Offset, runtime.BindQueryParameterOptions{Type: "integer", Format: ""})
+	if err != nil {
+		var requiredError *runtime.RequiredParameterError
+		if errors.As(err, &requiredError) {
+			siw.ErrorHandlerFunc(w, r, &RequiredParamError{ParamName: "offset"})
+		} else {
+			siw.ErrorHandlerFunc(w, r, &InvalidParamFormatError{ParamName: "offset", Err: err})
+		}
+		return
+	}
+
+	handler := http.Handler(http.HandlerFunc(func(w http.ResponseWriter, r *http.Request) {
+		siw.Handler.ListModuleRuns(w, r, params)
+	}))
+
+	for _, middleware := range siw.HandlerMiddlewares {
+		handler = middleware(handler)
+	}
+
+	handler.ServeHTTP(w, r)
+}
+
+// DeleteModuleRun operation middleware
+func (siw *ServerInterfaceWrapper) DeleteModuleRun(w http.ResponseWriter, r *http.Request) {
+
+	var err error
+	_ = err
+
+	// ------------- Path parameter "runId" -------------
+	var runId ModuleRunId
+
+	err = runtime.BindStyledParameterWithOptions("simple", "runId", chi.URLParam(r, "runId"), &runId, runtime.BindStyledParameterOptions{ParamLocation: runtime.ParamLocationPath, Explode: false, Required: true, Type: "string", Format: "", ValueIsUnescaped: r.URL.RawPath == ""})
+	if err != nil {
+		siw.ErrorHandlerFunc(w, r, &InvalidParamFormatError{ParamName: "runId", Err: err})
+		return
+	}
+
+	handler := http.Handler(http.HandlerFunc(func(w http.ResponseWriter, r *http.Request) {
+		siw.Handler.DeleteModuleRun(w, r, runId)
+	}))
+
+	for _, middleware := range siw.HandlerMiddlewares {
+		handler = middleware(handler)
+	}
+
+	handler.ServeHTTP(w, r)
+}
+
+// GetModuleRun operation middleware
+func (siw *ServerInterfaceWrapper) GetModuleRun(w http.ResponseWriter, r *http.Request) {
+
+	var err error
+	_ = err
+
+	// ------------- Path parameter "runId" -------------
+	var runId ModuleRunId
+
+	err = runtime.BindStyledParameterWithOptions("simple", "runId", chi.URLParam(r, "runId"), &runId, runtime.BindStyledParameterOptions{ParamLocation: runtime.ParamLocationPath, Explode: false, Required: true, Type: "string", Format: "", ValueIsUnescaped: r.URL.RawPath == ""})
+	if err != nil {
+		siw.ErrorHandlerFunc(w, r, &InvalidParamFormatError{ParamName: "runId", Err: err})
+		return
+	}
+
+	// Parameter object where we will unmarshal all parameters from the context
+	var params GetModuleRunParams
+
+	// ------------- Optional query parameter "severity" -------------
+
+	err = runtime.BindQueryParameterWithOptions("form", true, false, "severity", r.URL.Query(), &params.Severity, runtime.BindQueryParameterOptions{Type: "string", Format: ""})
+	if err != nil {
+		var requiredError *runtime.RequiredParameterError
+		if errors.As(err, &requiredError) {
+			siw.ErrorHandlerFunc(w, r, &RequiredParamError{ParamName: "severity"})
+		} else {
+			siw.ErrorHandlerFunc(w, r, &InvalidParamFormatError{ParamName: "severity", Err: err})
+		}
+		return
+	}
+
+	// ------------- Optional query parameter "q" -------------
+
+	err = runtime.BindQueryParameterWithOptions("form", true, false, "q", r.URL.Query(), &params.Q, runtime.BindQueryParameterOptions{Type: "string", Format: ""})
+	if err != nil {
+		var requiredError *runtime.RequiredParameterError
+		if errors.As(err, &requiredError) {
+			siw.ErrorHandlerFunc(w, r, &RequiredParamError{ParamName: "q"})
+		} else {
+			siw.ErrorHandlerFunc(w, r, &InvalidParamFormatError{ParamName: "q", Err: err})
+		}
+		return
+	}
+
+	// ------------- Optional query parameter "limit" -------------
+
+	err = runtime.BindQueryParameterWithOptions("form", true, false, "limit", r.URL.Query(), &params.Limit, runtime.BindQueryParameterOptions{Type: "integer", Format: ""})
+	if err != nil {
+		var requiredError *runtime.RequiredParameterError
+		if errors.As(err, &requiredError) {
+			siw.ErrorHandlerFunc(w, r, &RequiredParamError{ParamName: "limit"})
+		} else {
+			siw.ErrorHandlerFunc(w, r, &InvalidParamFormatError{ParamName: "limit", Err: err})
+		}
+		return
+	}
+
+	// ------------- Optional query parameter "offset" -------------
+
+	err = runtime.BindQueryParameterWithOptions("form", true, false, "offset", r.URL.Query(), &params.Offset, runtime.BindQueryParameterOptions{Type: "integer", Format: ""})
+	if err != nil {
+		var requiredError *runtime.RequiredParameterError
+		if errors.As(err, &requiredError) {
+			siw.ErrorHandlerFunc(w, r, &RequiredParamError{ParamName: "offset"})
+		} else {
+			siw.ErrorHandlerFunc(w, r, &InvalidParamFormatError{ParamName: "offset", Err: err})
+		}
+		return
+	}
+
+	handler := http.Handler(http.HandlerFunc(func(w http.ResponseWriter, r *http.Request) {
+		siw.Handler.GetModuleRun(w, r, runId, params)
+	}))
+
+	for _, middleware := range siw.HandlerMiddlewares {
+		handler = middleware(handler)
+	}
+
+	handler.ServeHTTP(w, r)
+}
+
+// ExportModuleRun operation middleware
+func (siw *ServerInterfaceWrapper) ExportModuleRun(w http.ResponseWriter, r *http.Request) {
+
+	var err error
+	_ = err
+
+	// ------------- Path parameter "runId" -------------
+	var runId ModuleRunId
+
+	err = runtime.BindStyledParameterWithOptions("simple", "runId", chi.URLParam(r, "runId"), &runId, runtime.BindStyledParameterOptions{ParamLocation: runtime.ParamLocationPath, Explode: false, Required: true, Type: "string", Format: "", ValueIsUnescaped: r.URL.RawPath == ""})
+	if err != nil {
+		siw.ErrorHandlerFunc(w, r, &InvalidParamFormatError{ParamName: "runId", Err: err})
+		return
+	}
+
+	// Parameter object where we will unmarshal all parameters from the context
+	var params ExportModuleRunParams
+
+	// ------------- Optional query parameter "format" -------------
+
+	err = runtime.BindQueryParameterWithOptions("form", true, false, "format", r.URL.Query(), &params.Format, runtime.BindQueryParameterOptions{Type: "string", Format: ""})
+	if err != nil {
+		var requiredError *runtime.RequiredParameterError
+		if errors.As(err, &requiredError) {
+			siw.ErrorHandlerFunc(w, r, &RequiredParamError{ParamName: "format"})
+		} else {
+			siw.ErrorHandlerFunc(w, r, &InvalidParamFormatError{ParamName: "format", Err: err})
+		}
+		return
+	}
+
+	// ------------- Optional query parameter "lang" -------------
+
+	err = runtime.BindQueryParameterWithOptions("form", true, false, "lang", r.URL.Query(), &params.Lang, runtime.BindQueryParameterOptions{Type: "string", Format: ""})
+	if err != nil {
+		var requiredError *runtime.RequiredParameterError
+		if errors.As(err, &requiredError) {
+			siw.ErrorHandlerFunc(w, r, &RequiredParamError{ParamName: "lang"})
+		} else {
+			siw.ErrorHandlerFunc(w, r, &InvalidParamFormatError{ParamName: "lang", Err: err})
+		}
+		return
+	}
+
+	handler := http.Handler(http.HandlerFunc(func(w http.ResponseWriter, r *http.Request) {
+		siw.Handler.ExportModuleRun(w, r, runId, params)
+	}))
+
+	for _, middleware := range siw.HandlerMiddlewares {
+		handler = middleware(handler)
+	}
+
+	handler.ServeHTTP(w, r)
+}
+
+// ListSbomPackages operation middleware
+func (siw *ServerInterfaceWrapper) ListSbomPackages(w http.ResponseWriter, r *http.Request) {
+
+	var err error
+	_ = err
+
+	// Parameter object where we will unmarshal all parameters from the context
+	var params ListSbomPackagesParams
+
+	// ------------- Optional query parameter "environmentId" -------------
+
+	err = runtime.BindQueryParameterWithOptions("form", true, false, "environmentId", r.URL.Query(), &params.EnvironmentId, runtime.BindQueryParameterOptions{Type: "string", Format: ""})
+	if err != nil {
+		var requiredError *runtime.RequiredParameterError
+		if errors.As(err, &requiredError) {
+			siw.ErrorHandlerFunc(w, r, &RequiredParamError{ParamName: "environmentId"})
+		} else {
+			siw.ErrorHandlerFunc(w, r, &InvalidParamFormatError{ParamName: "environmentId", Err: err})
+		}
+		return
+	}
+
+	// ------------- Optional query parameter "stackId" -------------
+
+	err = runtime.BindQueryParameterWithOptions("form", true, false, "stackId", r.URL.Query(), &params.StackId, runtime.BindQueryParameterOptions{Type: "string", Format: ""})
+	if err != nil {
+		var requiredError *runtime.RequiredParameterError
+		if errors.As(err, &requiredError) {
+			siw.ErrorHandlerFunc(w, r, &RequiredParamError{ParamName: "stackId"})
+		} else {
+			siw.ErrorHandlerFunc(w, r, &InvalidParamFormatError{ParamName: "stackId", Err: err})
+		}
+		return
+	}
+
+	// ------------- Optional query parameter "image" -------------
+
+	err = runtime.BindQueryParameterWithOptions("form", true, false, "image", r.URL.Query(), &params.Image, runtime.BindQueryParameterOptions{Type: "string", Format: ""})
+	if err != nil {
+		var requiredError *runtime.RequiredParameterError
+		if errors.As(err, &requiredError) {
+			siw.ErrorHandlerFunc(w, r, &RequiredParamError{ParamName: "image"})
+		} else {
+			siw.ErrorHandlerFunc(w, r, &InvalidParamFormatError{ParamName: "image", Err: err})
+		}
+		return
+	}
+
+	// ------------- Optional query parameter "licenseClass" -------------
+
+	err = runtime.BindQueryParameterWithOptions("form", true, false, "licenseClass", r.URL.Query(), &params.LicenseClass, runtime.BindQueryParameterOptions{Type: "string", Format: ""})
+	if err != nil {
+		var requiredError *runtime.RequiredParameterError
+		if errors.As(err, &requiredError) {
+			siw.ErrorHandlerFunc(w, r, &RequiredParamError{ParamName: "licenseClass"})
+		} else {
+			siw.ErrorHandlerFunc(w, r, &InvalidParamFormatError{ParamName: "licenseClass", Err: err})
+		}
+		return
+	}
+
+	// ------------- Optional query parameter "q" -------------
+
+	err = runtime.BindQueryParameterWithOptions("form", true, false, "q", r.URL.Query(), &params.Q, runtime.BindQueryParameterOptions{Type: "string", Format: ""})
+	if err != nil {
+		var requiredError *runtime.RequiredParameterError
+		if errors.As(err, &requiredError) {
+			siw.ErrorHandlerFunc(w, r, &RequiredParamError{ParamName: "q"})
+		} else {
+			siw.ErrorHandlerFunc(w, r, &InvalidParamFormatError{ParamName: "q", Err: err})
+		}
+		return
+	}
+
+	// ------------- Optional query parameter "limit" -------------
+
+	err = runtime.BindQueryParameterWithOptions("form", true, false, "limit", r.URL.Query(), &params.Limit, runtime.BindQueryParameterOptions{Type: "integer", Format: ""})
+	if err != nil {
+		var requiredError *runtime.RequiredParameterError
+		if errors.As(err, &requiredError) {
+			siw.ErrorHandlerFunc(w, r, &RequiredParamError{ParamName: "limit"})
+		} else {
+			siw.ErrorHandlerFunc(w, r, &InvalidParamFormatError{ParamName: "limit", Err: err})
+		}
+		return
+	}
+
+	// ------------- Optional query parameter "offset" -------------
+
+	err = runtime.BindQueryParameterWithOptions("form", true, false, "offset", r.URL.Query(), &params.Offset, runtime.BindQueryParameterOptions{Type: "integer", Format: ""})
+	if err != nil {
+		var requiredError *runtime.RequiredParameterError
+		if errors.As(err, &requiredError) {
+			siw.ErrorHandlerFunc(w, r, &RequiredParamError{ParamName: "offset"})
+		} else {
+			siw.ErrorHandlerFunc(w, r, &InvalidParamFormatError{ParamName: "offset", Err: err})
+		}
+		return
+	}
+
+	handler := http.Handler(http.HandlerFunc(func(w http.ResponseWriter, r *http.Request) {
+		siw.Handler.ListSbomPackages(w, r, params)
+	}))
+
+	for _, middleware := range siw.HandlerMiddlewares {
+		handler = middleware(handler)
+	}
+
+	handler.ServeHTTP(w, r)
+}
+
+// MoveSecretToVault operation middleware
+func (siw *ServerInterfaceWrapper) MoveSecretToVault(w http.ResponseWriter, r *http.Request) {
+
+	handler := http.Handler(http.HandlerFunc(func(w http.ResponseWriter, r *http.Request) {
+		siw.Handler.MoveSecretToVault(w, r)
+	}))
+
+	for _, middleware := range siw.HandlerMiddlewares {
+		handler = middleware(handler)
+	}
+
+	handler.ServeHTTP(w, r)
+}
+
+// CancelScanModule operation middleware
+func (siw *ServerInterfaceWrapper) CancelScanModule(w http.ResponseWriter, r *http.Request) {
+
+	var err error
+	_ = err
+
+	// ------------- Path parameter "module" -------------
+	var module ScanModuleKey
+
+	err = runtime.BindStyledParameterWithOptions("simple", "module", chi.URLParam(r, "module"), &module, runtime.BindStyledParameterOptions{ParamLocation: runtime.ParamLocationPath, Explode: false, Required: true, Type: "string", Format: "", ValueIsUnescaped: r.URL.RawPath == ""})
+	if err != nil {
+		siw.ErrorHandlerFunc(w, r, &InvalidParamFormatError{ParamName: "module", Err: err})
+		return
+	}
+
+	handler := http.Handler(http.HandlerFunc(func(w http.ResponseWriter, r *http.Request) {
+		siw.Handler.CancelScanModule(w, r, module)
+	}))
+
+	for _, middleware := range siw.HandlerMiddlewares {
+		handler = middleware(handler)
+	}
+
+	handler.ServeHTTP(w, r)
+}
+
+// BookScanModule operation middleware
+func (siw *ServerInterfaceWrapper) BookScanModule(w http.ResponseWriter, r *http.Request) {
+
+	var err error
+	_ = err
+
+	// ------------- Path parameter "module" -------------
+	var module ScanModuleKey
+
+	err = runtime.BindStyledParameterWithOptions("simple", "module", chi.URLParam(r, "module"), &module, runtime.BindStyledParameterOptions{ParamLocation: runtime.ParamLocationPath, Explode: false, Required: true, Type: "string", Format: "", ValueIsUnescaped: r.URL.RawPath == ""})
+	if err != nil {
+		siw.ErrorHandlerFunc(w, r, &InvalidParamFormatError{ParamName: "module", Err: err})
+		return
+	}
+
+	handler := http.Handler(http.HandlerFunc(func(w http.ResponseWriter, r *http.Request) {
+		siw.Handler.BookScanModule(w, r, module)
+	}))
+
+	for _, middleware := range siw.HandlerMiddlewares {
+		handler = middleware(handler)
+	}
+
+	handler.ServeHTTP(w, r)
+}
+
+// SetScanModuleCap operation middleware
+func (siw *ServerInterfaceWrapper) SetScanModuleCap(w http.ResponseWriter, r *http.Request) {
+
+	var err error
+	_ = err
+
+	// ------------- Path parameter "module" -------------
+	var module ScanModuleKey
+
+	err = runtime.BindStyledParameterWithOptions("simple", "module", chi.URLParam(r, "module"), &module, runtime.BindStyledParameterOptions{ParamLocation: runtime.ParamLocationPath, Explode: false, Required: true, Type: "string", Format: "", ValueIsUnescaped: r.URL.RawPath == ""})
+	if err != nil {
+		siw.ErrorHandlerFunc(w, r, &InvalidParamFormatError{ParamName: "module", Err: err})
+		return
+	}
+
+	handler := http.Handler(http.HandlerFunc(func(w http.ResponseWriter, r *http.Request) {
+		siw.Handler.SetScanModuleCap(w, r, module)
+	}))
+
+	for _, middleware := range siw.HandlerMiddlewares {
+		handler = middleware(handler)
+	}
+
+	handler.ServeHTTP(w, r)
+}
+
+// ListModuleFindings operation middleware
+func (siw *ServerInterfaceWrapper) ListModuleFindings(w http.ResponseWriter, r *http.Request) {
+
+	var err error
+	_ = err
+
+	// ------------- Path parameter "module" -------------
+	var module ScanModuleKey
+
+	err = runtime.BindStyledParameterWithOptions("simple", "module", chi.URLParam(r, "module"), &module, runtime.BindStyledParameterOptions{ParamLocation: runtime.ParamLocationPath, Explode: false, Required: true, Type: "string", Format: "", ValueIsUnescaped: r.URL.RawPath == ""})
+	if err != nil {
+		siw.ErrorHandlerFunc(w, r, &InvalidParamFormatError{ParamName: "module", Err: err})
+		return
+	}
+
+	// Parameter object where we will unmarshal all parameters from the context
+	var params ListModuleFindingsParams
+
+	// ------------- Optional query parameter "environmentId" -------------
+
+	err = runtime.BindQueryParameterWithOptions("form", true, false, "environmentId", r.URL.Query(), &params.EnvironmentId, runtime.BindQueryParameterOptions{Type: "string", Format: ""})
+	if err != nil {
+		var requiredError *runtime.RequiredParameterError
+		if errors.As(err, &requiredError) {
+			siw.ErrorHandlerFunc(w, r, &RequiredParamError{ParamName: "environmentId"})
+		} else {
+			siw.ErrorHandlerFunc(w, r, &InvalidParamFormatError{ParamName: "environmentId", Err: err})
+		}
+		return
+	}
+
+	// ------------- Optional query parameter "stackId" -------------
+
+	err = runtime.BindQueryParameterWithOptions("form", true, false, "stackId", r.URL.Query(), &params.StackId, runtime.BindQueryParameterOptions{Type: "string", Format: ""})
+	if err != nil {
+		var requiredError *runtime.RequiredParameterError
+		if errors.As(err, &requiredError) {
+			siw.ErrorHandlerFunc(w, r, &RequiredParamError{ParamName: "stackId"})
+		} else {
+			siw.ErrorHandlerFunc(w, r, &InvalidParamFormatError{ParamName: "stackId", Err: err})
+		}
+		return
+	}
+
+	// ------------- Optional query parameter "severity" -------------
+
+	err = runtime.BindQueryParameterWithOptions("form", true, false, "severity", r.URL.Query(), &params.Severity, runtime.BindQueryParameterOptions{Type: "string", Format: ""})
+	if err != nil {
+		var requiredError *runtime.RequiredParameterError
+		if errors.As(err, &requiredError) {
+			siw.ErrorHandlerFunc(w, r, &RequiredParamError{ParamName: "severity"})
+		} else {
+			siw.ErrorHandlerFunc(w, r, &InvalidParamFormatError{ParamName: "severity", Err: err})
+		}
+		return
+	}
+
+	// ------------- Optional query parameter "status" -------------
+
+	err = runtime.BindQueryParameterWithOptions("form", true, false, "status", r.URL.Query(), &params.Status, runtime.BindQueryParameterOptions{Type: "string", Format: ""})
+	if err != nil {
+		var requiredError *runtime.RequiredParameterError
+		if errors.As(err, &requiredError) {
+			siw.ErrorHandlerFunc(w, r, &RequiredParamError{ParamName: "status"})
+		} else {
+			siw.ErrorHandlerFunc(w, r, &InvalidParamFormatError{ParamName: "status", Err: err})
+		}
+		return
+	}
+
+	// ------------- Optional query parameter "result" -------------
+
+	err = runtime.BindQueryParameterWithOptions("form", true, false, "result", r.URL.Query(), &params.Result, runtime.BindQueryParameterOptions{Type: "string", Format: ""})
+	if err != nil {
+		var requiredError *runtime.RequiredParameterError
+		if errors.As(err, &requiredError) {
+			siw.ErrorHandlerFunc(w, r, &RequiredParamError{ParamName: "result"})
+		} else {
+			siw.ErrorHandlerFunc(w, r, &InvalidParamFormatError{ParamName: "result", Err: err})
+		}
+		return
+	}
+
+	// ------------- Optional query parameter "q" -------------
+
+	err = runtime.BindQueryParameterWithOptions("form", true, false, "q", r.URL.Query(), &params.Q, runtime.BindQueryParameterOptions{Type: "string", Format: ""})
+	if err != nil {
+		var requiredError *runtime.RequiredParameterError
+		if errors.As(err, &requiredError) {
+			siw.ErrorHandlerFunc(w, r, &RequiredParamError{ParamName: "q"})
+		} else {
+			siw.ErrorHandlerFunc(w, r, &InvalidParamFormatError{ParamName: "q", Err: err})
+		}
+		return
+	}
+
+	// ------------- Optional query parameter "limit" -------------
+
+	err = runtime.BindQueryParameterWithOptions("form", true, false, "limit", r.URL.Query(), &params.Limit, runtime.BindQueryParameterOptions{Type: "integer", Format: ""})
+	if err != nil {
+		var requiredError *runtime.RequiredParameterError
+		if errors.As(err, &requiredError) {
+			siw.ErrorHandlerFunc(w, r, &RequiredParamError{ParamName: "limit"})
+		} else {
+			siw.ErrorHandlerFunc(w, r, &InvalidParamFormatError{ParamName: "limit", Err: err})
+		}
+		return
+	}
+
+	// ------------- Optional query parameter "offset" -------------
+
+	err = runtime.BindQueryParameterWithOptions("form", true, false, "offset", r.URL.Query(), &params.Offset, runtime.BindQueryParameterOptions{Type: "integer", Format: ""})
+	if err != nil {
+		var requiredError *runtime.RequiredParameterError
+		if errors.As(err, &requiredError) {
+			siw.ErrorHandlerFunc(w, r, &RequiredParamError{ParamName: "offset"})
+		} else {
+			siw.ErrorHandlerFunc(w, r, &InvalidParamFormatError{ParamName: "offset", Err: err})
+		}
+		return
+	}
+
+	handler := http.Handler(http.HandlerFunc(func(w http.ResponseWriter, r *http.Request) {
+		siw.Handler.ListModuleFindings(w, r, module, params)
+	}))
+
+	for _, middleware := range siw.HandlerMiddlewares {
+		handler = middleware(handler)
+	}
+
+	handler.ServeHTTP(w, r)
+}
+
+// QuoteScanModule operation middleware
+func (siw *ServerInterfaceWrapper) QuoteScanModule(w http.ResponseWriter, r *http.Request) {
+
+	var err error
+	_ = err
+
+	// ------------- Path parameter "module" -------------
+	var module ScanModuleKey
+
+	err = runtime.BindStyledParameterWithOptions("simple", "module", chi.URLParam(r, "module"), &module, runtime.BindStyledParameterOptions{ParamLocation: runtime.ParamLocationPath, Explode: false, Required: true, Type: "string", Format: "", ValueIsUnescaped: r.URL.RawPath == ""})
+	if err != nil {
+		siw.ErrorHandlerFunc(w, r, &InvalidParamFormatError{ParamName: "module", Err: err})
+		return
+	}
+
+	// Parameter object where we will unmarshal all parameters from the context
+	var params QuoteScanModuleParams
+
+	// ------------- Optional query parameter "environmentId" -------------
+
+	err = runtime.BindQueryParameterWithOptions("form", true, false, "environmentId", r.URL.Query(), &params.EnvironmentId, runtime.BindQueryParameterOptions{Type: "string", Format: ""})
+	if err != nil {
+		var requiredError *runtime.RequiredParameterError
+		if errors.As(err, &requiredError) {
+			siw.ErrorHandlerFunc(w, r, &RequiredParamError{ParamName: "environmentId"})
+		} else {
+			siw.ErrorHandlerFunc(w, r, &InvalidParamFormatError{ParamName: "environmentId", Err: err})
+		}
+		return
+	}
+
+	// ------------- Optional query parameter "stackId" -------------
+
+	err = runtime.BindQueryParameterWithOptions("form", true, false, "stackId", r.URL.Query(), &params.StackId, runtime.BindQueryParameterOptions{Type: "string", Format: ""})
+	if err != nil {
+		var requiredError *runtime.RequiredParameterError
+		if errors.As(err, &requiredError) {
+			siw.ErrorHandlerFunc(w, r, &RequiredParamError{ParamName: "stackId"})
+		} else {
+			siw.ErrorHandlerFunc(w, r, &InvalidParamFormatError{ParamName: "stackId", Err: err})
+		}
+		return
+	}
+
+	handler := http.Handler(http.HandlerFunc(func(w http.ResponseWriter, r *http.Request) {
+		siw.Handler.QuoteScanModule(w, r, module, params)
+	}))
+
+	for _, middleware := range siw.HandlerMiddlewares {
+		handler = middleware(handler)
+	}
+
+	handler.ServeHTTP(w, r)
+}
+
+// StartModuleScan operation middleware
+func (siw *ServerInterfaceWrapper) StartModuleScan(w http.ResponseWriter, r *http.Request) {
+
+	var err error
+	_ = err
+
+	// ------------- Path parameter "module" -------------
+	var module ScanModuleKey
+
+	err = runtime.BindStyledParameterWithOptions("simple", "module", chi.URLParam(r, "module"), &module, runtime.BindStyledParameterOptions{ParamLocation: runtime.ParamLocationPath, Explode: false, Required: true, Type: "string", Format: "", ValueIsUnescaped: r.URL.RawPath == ""})
+	if err != nil {
+		siw.ErrorHandlerFunc(w, r, &InvalidParamFormatError{ParamName: "module", Err: err})
+		return
+	}
+
+	handler := http.Handler(http.HandlerFunc(func(w http.ResponseWriter, r *http.Request) {
+		siw.Handler.StartModuleScan(w, r, module)
+	}))
+
+	for _, middleware := range siw.HandlerMiddlewares {
+		handler = middleware(handler)
+	}
+
+	handler.ServeHTTP(w, r)
+}
+
 // ListScanPolicies operation middleware
 func (siw *ServerInterfaceWrapper) ListScanPolicies(w http.ResponseWriter, r *http.Request) {
 
@@ -41127,6 +43638,72 @@ func HandlerWithOptions(si ServerInterface, options ChiServerOptions) http.Handl
 	})
 	r.Group(func(r chi.Router) {
 		r.Post(options.BaseURL+"/setup/restore/{importId}/apply", wrapper.ApplySetupRestore)
+	})
+	r.Group(func(r chi.Router) {
+		r.Get(options.BaseURL+"/scan-modules", wrapper.GetScanModules)
+	})
+	r.Group(func(r chi.Router) {
+		r.Get(options.BaseURL+"/scan-modules/overview", wrapper.GetScanModuleOverview)
+	})
+	r.Group(func(r chi.Router) {
+		r.Get(options.BaseURL+"/scan-modules/config/rules", wrapper.ListConfigRules)
+	})
+	r.Group(func(r chi.Router) {
+		r.Get(options.BaseURL+"/scan-modules/{module}/quote", wrapper.QuoteScanModule)
+	})
+	r.Group(func(r chi.Router) {
+		r.Post(options.BaseURL+"/scan-modules/{module}/scans", wrapper.StartModuleScan)
+	})
+	r.Group(func(r chi.Router) {
+		r.Get(options.BaseURL+"/scan-modules/{module}/findings", wrapper.ListModuleFindings)
+	})
+	r.Group(func(r chi.Router) {
+		r.Get(options.BaseURL+"/scan-modules/runs", wrapper.ListModuleRuns)
+	})
+	r.Group(func(r chi.Router) {
+		r.Delete(options.BaseURL+"/scan-modules/runs/{runId}", wrapper.DeleteModuleRun)
+	})
+	r.Group(func(r chi.Router) {
+		r.Get(options.BaseURL+"/scan-modules/runs/{runId}", wrapper.GetModuleRun)
+	})
+	r.Group(func(r chi.Router) {
+		r.Get(options.BaseURL+"/scan-modules/runs/{runId}/export", wrapper.ExportModuleRun)
+	})
+	r.Group(func(r chi.Router) {
+		r.Get(options.BaseURL+"/scan-modules/sbom/packages", wrapper.ListSbomPackages)
+	})
+	r.Group(func(r chi.Router) {
+		r.Post(options.BaseURL+"/scan-modules/secrets/findings/vault", wrapper.MoveSecretToVault)
+	})
+	r.Group(func(r chi.Router) {
+		r.Delete(options.BaseURL+"/scan-modules/{module}/booking", wrapper.CancelScanModule)
+	})
+	r.Group(func(r chi.Router) {
+		r.Post(options.BaseURL+"/scan-modules/{module}/booking", wrapper.BookScanModule)
+	})
+	r.Group(func(r chi.Router) {
+		r.Put(options.BaseURL+"/scan-modules/{module}/booking/cap", wrapper.SetScanModuleCap)
+	})
+	r.Group(func(r chi.Router) {
+		r.Get(options.BaseURL+"/scan-modules/admin", wrapper.GetScanModuleAdmin)
+	})
+	r.Group(func(r chi.Router) {
+		r.Put(options.BaseURL+"/scan-modules/admin/settings", wrapper.SetScanModuleSettings)
+	})
+	r.Group(func(r chi.Router) {
+		r.Put(options.BaseURL+"/scan-modules/admin/offers/{tenantId}/{module}", wrapper.SetScanModuleOffer)
+	})
+	r.Group(func(r chi.Router) {
+		r.Get(options.BaseURL+"/scan-modules/admin/billing", wrapper.GetScanModuleBilling)
+	})
+	r.Group(func(r chi.Router) {
+		r.Get(options.BaseURL+"/scan-modules/admin/billing/export", wrapper.ExportScanModuleBilling)
+	})
+	r.Group(func(r chi.Router) {
+		r.Post(options.BaseURL+"/scan-modules/admin/addon-keys", wrapper.AddScanModuleAddonKey)
+	})
+	r.Group(func(r chi.Router) {
+		r.Delete(options.BaseURL+"/scan-modules/admin/addon-keys/{keyId}", wrapper.RemoveScanModuleAddonKey)
 	})
 
 	return r
@@ -49587,6 +52164,531 @@ func (response UpdateScanException200JSONResponse) VisitUpdateScanExceptionRespo
 	return err
 }
 
+type GetScanModulesRequestObject struct {
+}
+
+type GetScanModulesResponseObject interface {
+	VisitGetScanModulesResponse(w http.ResponseWriter) error
+}
+
+type GetScanModules200JSONResponse ScanModuleStatus
+
+func (response GetScanModules200JSONResponse) VisitGetScanModulesResponse(w http.ResponseWriter) error {
+
+	var buf bytes.Buffer
+	if err := runtime.JSONMarshalWrite(&buf, response); err != nil {
+		return err
+	}
+	w.Header().Set("Content-Type", "application/json")
+	w.WriteHeader(200)
+	_, err := buf.WriteTo(w)
+	return err
+}
+
+type GetScanModuleAdminRequestObject struct {
+	Params GetScanModuleAdminParams
+}
+
+type GetScanModuleAdminResponseObject interface {
+	VisitGetScanModuleAdminResponse(w http.ResponseWriter) error
+}
+
+type GetScanModuleAdmin200JSONResponse ScanModuleAdmin
+
+func (response GetScanModuleAdmin200JSONResponse) VisitGetScanModuleAdminResponse(w http.ResponseWriter) error {
+
+	var buf bytes.Buffer
+	if err := runtime.JSONMarshalWrite(&buf, response); err != nil {
+		return err
+	}
+	w.Header().Set("Content-Type", "application/json")
+	w.WriteHeader(200)
+	_, err := buf.WriteTo(w)
+	return err
+}
+
+type AddScanModuleAddonKeyRequestObject struct {
+	Body *AddScanModuleAddonKeyJSONRequestBody
+}
+
+type AddScanModuleAddonKeyResponseObject interface {
+	VisitAddScanModuleAddonKeyResponse(w http.ResponseWriter) error
+}
+
+type AddScanModuleAddonKey200JSONResponse ScanModuleAdmin
+
+func (response AddScanModuleAddonKey200JSONResponse) VisitAddScanModuleAddonKeyResponse(w http.ResponseWriter) error {
+
+	var buf bytes.Buffer
+	if err := runtime.JSONMarshalWrite(&buf, response); err != nil {
+		return err
+	}
+	w.Header().Set("Content-Type", "application/json")
+	w.WriteHeader(200)
+	_, err := buf.WriteTo(w)
+	return err
+}
+
+type RemoveScanModuleAddonKeyRequestObject struct {
+	KeyId string `json:"keyId"`
+}
+
+type RemoveScanModuleAddonKeyResponseObject interface {
+	VisitRemoveScanModuleAddonKeyResponse(w http.ResponseWriter) error
+}
+
+type RemoveScanModuleAddonKey200JSONResponse ScanModuleAdmin
+
+func (response RemoveScanModuleAddonKey200JSONResponse) VisitRemoveScanModuleAddonKeyResponse(w http.ResponseWriter) error {
+
+	var buf bytes.Buffer
+	if err := runtime.JSONMarshalWrite(&buf, response); err != nil {
+		return err
+	}
+	w.Header().Set("Content-Type", "application/json")
+	w.WriteHeader(200)
+	_, err := buf.WriteTo(w)
+	return err
+}
+
+type GetScanModuleBillingRequestObject struct {
+	Params GetScanModuleBillingParams
+}
+
+type GetScanModuleBillingResponseObject interface {
+	VisitGetScanModuleBillingResponse(w http.ResponseWriter) error
+}
+
+type GetScanModuleBilling200JSONResponse ScanModuleBilling
+
+func (response GetScanModuleBilling200JSONResponse) VisitGetScanModuleBillingResponse(w http.ResponseWriter) error {
+
+	var buf bytes.Buffer
+	if err := runtime.JSONMarshalWrite(&buf, response); err != nil {
+		return err
+	}
+	w.Header().Set("Content-Type", "application/json")
+	w.WriteHeader(200)
+	_, err := buf.WriteTo(w)
+	return err
+}
+
+type ExportScanModuleBillingRequestObject struct {
+	Params ExportScanModuleBillingParams
+}
+
+type ExportScanModuleBillingResponseObject interface {
+	VisitExportScanModuleBillingResponse(w http.ResponseWriter) error
+}
+
+type ExportScanModuleBilling200ResponseHeaders struct {
+	ContentDisposition *string
+}
+
+type ExportScanModuleBilling200ApplicationoctetStreamResponse struct {
+	Body          io.Reader
+	Headers       ExportScanModuleBilling200ResponseHeaders
+	ContentLength int64
+}
+
+func (response ExportScanModuleBilling200ApplicationoctetStreamResponse) VisitExportScanModuleBillingResponse(w http.ResponseWriter) error {
+
+	w.Header().Set("Content-Type", "application/octet-stream")
+	if response.ContentLength != 0 {
+		w.Header().Set("Content-Length", fmt.Sprint(response.ContentLength))
+	}
+	if response.Headers.ContentDisposition != nil {
+		{
+			v, err := runtime.StyleParamWithOptions("simple", false, "Content-Disposition", *response.Headers.ContentDisposition, runtime.StyleParamOptions{ParamLocation: runtime.ParamLocationHeader, Type: "string", Format: ""})
+			if err != nil {
+				return fmt.Errorf("error styling response header Content-Disposition: %w", err)
+			}
+			w.Header().Set("Content-Disposition", v)
+		}
+	}
+	w.WriteHeader(200)
+
+	if closer, ok := response.Body.(io.ReadCloser); ok {
+		defer closer.Close()
+	}
+	_, err := io.Copy(w, response.Body)
+	return err
+}
+
+type SetScanModuleOfferRequestObject struct {
+	TenantId TenantId      `json:"tenantId"`
+	Module   ScanModuleKey `json:"module"`
+	Body     *SetScanModuleOfferJSONRequestBody
+}
+
+type SetScanModuleOfferResponseObject interface {
+	VisitSetScanModuleOfferResponse(w http.ResponseWriter) error
+}
+
+type SetScanModuleOffer200JSONResponse ScanModuleAdmin
+
+func (response SetScanModuleOffer200JSONResponse) VisitSetScanModuleOfferResponse(w http.ResponseWriter) error {
+
+	var buf bytes.Buffer
+	if err := runtime.JSONMarshalWrite(&buf, response); err != nil {
+		return err
+	}
+	w.Header().Set("Content-Type", "application/json")
+	w.WriteHeader(200)
+	_, err := buf.WriteTo(w)
+	return err
+}
+
+type SetScanModuleSettingsRequestObject struct {
+	Body *SetScanModuleSettingsJSONRequestBody
+}
+
+type SetScanModuleSettingsResponseObject interface {
+	VisitSetScanModuleSettingsResponse(w http.ResponseWriter) error
+}
+
+type SetScanModuleSettings200JSONResponse ScanModuleAdmin
+
+func (response SetScanModuleSettings200JSONResponse) VisitSetScanModuleSettingsResponse(w http.ResponseWriter) error {
+
+	var buf bytes.Buffer
+	if err := runtime.JSONMarshalWrite(&buf, response); err != nil {
+		return err
+	}
+	w.Header().Set("Content-Type", "application/json")
+	w.WriteHeader(200)
+	_, err := buf.WriteTo(w)
+	return err
+}
+
+type ListConfigRulesRequestObject struct {
+}
+
+type ListConfigRulesResponseObject interface {
+	VisitListConfigRulesResponse(w http.ResponseWriter) error
+}
+
+type ListConfigRules200JSONResponse []ConfigRule
+
+func (response ListConfigRules200JSONResponse) VisitListConfigRulesResponse(w http.ResponseWriter) error {
+
+	var buf bytes.Buffer
+	if err := runtime.JSONMarshalWrite(&buf, response); err != nil {
+		return err
+	}
+	w.Header().Set("Content-Type", "application/json")
+	w.WriteHeader(200)
+	_, err := buf.WriteTo(w)
+	return err
+}
+
+type GetScanModuleOverviewRequestObject struct {
+	Params GetScanModuleOverviewParams
+}
+
+type GetScanModuleOverviewResponseObject interface {
+	VisitGetScanModuleOverviewResponse(w http.ResponseWriter) error
+}
+
+type GetScanModuleOverview200JSONResponse ScanModuleOverview
+
+func (response GetScanModuleOverview200JSONResponse) VisitGetScanModuleOverviewResponse(w http.ResponseWriter) error {
+
+	var buf bytes.Buffer
+	if err := runtime.JSONMarshalWrite(&buf, response); err != nil {
+		return err
+	}
+	w.Header().Set("Content-Type", "application/json")
+	w.WriteHeader(200)
+	_, err := buf.WriteTo(w)
+	return err
+}
+
+type ListModuleRunsRequestObject struct {
+	Params ListModuleRunsParams
+}
+
+type ListModuleRunsResponseObject interface {
+	VisitListModuleRunsResponse(w http.ResponseWriter) error
+}
+
+type ListModuleRuns200JSONResponse ModuleRunPage
+
+func (response ListModuleRuns200JSONResponse) VisitListModuleRunsResponse(w http.ResponseWriter) error {
+
+	var buf bytes.Buffer
+	if err := runtime.JSONMarshalWrite(&buf, response); err != nil {
+		return err
+	}
+	w.Header().Set("Content-Type", "application/json")
+	w.WriteHeader(200)
+	_, err := buf.WriteTo(w)
+	return err
+}
+
+type DeleteModuleRunRequestObject struct {
+	RunId ModuleRunId `json:"runId"`
+}
+
+type DeleteModuleRunResponseObject interface {
+	VisitDeleteModuleRunResponse(w http.ResponseWriter) error
+}
+
+type DeleteModuleRun204Response struct {
+}
+
+func (response DeleteModuleRun204Response) VisitDeleteModuleRunResponse(w http.ResponseWriter) error {
+	w.WriteHeader(204)
+	return nil
+}
+
+type GetModuleRunRequestObject struct {
+	RunId  ModuleRunId `json:"runId"`
+	Params GetModuleRunParams
+}
+
+type GetModuleRunResponseObject interface {
+	VisitGetModuleRunResponse(w http.ResponseWriter) error
+}
+
+type GetModuleRun200JSONResponse ModuleRunDetail
+
+func (response GetModuleRun200JSONResponse) VisitGetModuleRunResponse(w http.ResponseWriter) error {
+
+	var buf bytes.Buffer
+	if err := runtime.JSONMarshalWrite(&buf, response); err != nil {
+		return err
+	}
+	w.Header().Set("Content-Type", "application/json")
+	w.WriteHeader(200)
+	_, err := buf.WriteTo(w)
+	return err
+}
+
+type ExportModuleRunRequestObject struct {
+	RunId  ModuleRunId `json:"runId"`
+	Params ExportModuleRunParams
+}
+
+type ExportModuleRunResponseObject interface {
+	VisitExportModuleRunResponse(w http.ResponseWriter) error
+}
+
+type ExportModuleRun200ResponseHeaders struct {
+	ContentDisposition *string
+}
+
+type ExportModuleRun200ApplicationoctetStreamResponse struct {
+	Body          io.Reader
+	Headers       ExportModuleRun200ResponseHeaders
+	ContentLength int64
+}
+
+func (response ExportModuleRun200ApplicationoctetStreamResponse) VisitExportModuleRunResponse(w http.ResponseWriter) error {
+
+	w.Header().Set("Content-Type", "application/octet-stream")
+	if response.ContentLength != 0 {
+		w.Header().Set("Content-Length", fmt.Sprint(response.ContentLength))
+	}
+	if response.Headers.ContentDisposition != nil {
+		{
+			v, err := runtime.StyleParamWithOptions("simple", false, "Content-Disposition", *response.Headers.ContentDisposition, runtime.StyleParamOptions{ParamLocation: runtime.ParamLocationHeader, Type: "string", Format: ""})
+			if err != nil {
+				return fmt.Errorf("error styling response header Content-Disposition: %w", err)
+			}
+			w.Header().Set("Content-Disposition", v)
+		}
+	}
+	w.WriteHeader(200)
+
+	if closer, ok := response.Body.(io.ReadCloser); ok {
+		defer closer.Close()
+	}
+	_, err := io.Copy(w, response.Body)
+	return err
+}
+
+type ListSbomPackagesRequestObject struct {
+	Params ListSbomPackagesParams
+}
+
+type ListSbomPackagesResponseObject interface {
+	VisitListSbomPackagesResponse(w http.ResponseWriter) error
+}
+
+type ListSbomPackages200JSONResponse SbomPackagePage
+
+func (response ListSbomPackages200JSONResponse) VisitListSbomPackagesResponse(w http.ResponseWriter) error {
+
+	var buf bytes.Buffer
+	if err := runtime.JSONMarshalWrite(&buf, response); err != nil {
+		return err
+	}
+	w.Header().Set("Content-Type", "application/json")
+	w.WriteHeader(200)
+	_, err := buf.WriteTo(w)
+	return err
+}
+
+type MoveSecretToVaultRequestObject struct {
+	Body *MoveSecretToVaultJSONRequestBody
+}
+
+type MoveSecretToVaultResponseObject interface {
+	VisitMoveSecretToVaultResponse(w http.ResponseWriter) error
+}
+
+type MoveSecretToVault200JSONResponse MoveSecretResult
+
+func (response MoveSecretToVault200JSONResponse) VisitMoveSecretToVaultResponse(w http.ResponseWriter) error {
+
+	var buf bytes.Buffer
+	if err := runtime.JSONMarshalWrite(&buf, response); err != nil {
+		return err
+	}
+	w.Header().Set("Content-Type", "application/json")
+	w.WriteHeader(200)
+	_, err := buf.WriteTo(w)
+	return err
+}
+
+type CancelScanModuleRequestObject struct {
+	Module ScanModuleKey `json:"module"`
+}
+
+type CancelScanModuleResponseObject interface {
+	VisitCancelScanModuleResponse(w http.ResponseWriter) error
+}
+
+type CancelScanModule200JSONResponse ScanModuleInfo
+
+func (response CancelScanModule200JSONResponse) VisitCancelScanModuleResponse(w http.ResponseWriter) error {
+
+	var buf bytes.Buffer
+	if err := runtime.JSONMarshalWrite(&buf, response); err != nil {
+		return err
+	}
+	w.Header().Set("Content-Type", "application/json")
+	w.WriteHeader(200)
+	_, err := buf.WriteTo(w)
+	return err
+}
+
+type BookScanModuleRequestObject struct {
+	Module ScanModuleKey `json:"module"`
+	Body   *BookScanModuleJSONRequestBody
+}
+
+type BookScanModuleResponseObject interface {
+	VisitBookScanModuleResponse(w http.ResponseWriter) error
+}
+
+type BookScanModule200JSONResponse ScanModuleInfo
+
+func (response BookScanModule200JSONResponse) VisitBookScanModuleResponse(w http.ResponseWriter) error {
+
+	var buf bytes.Buffer
+	if err := runtime.JSONMarshalWrite(&buf, response); err != nil {
+		return err
+	}
+	w.Header().Set("Content-Type", "application/json")
+	w.WriteHeader(200)
+	_, err := buf.WriteTo(w)
+	return err
+}
+
+type SetScanModuleCapRequestObject struct {
+	Module ScanModuleKey `json:"module"`
+	Body   *SetScanModuleCapJSONRequestBody
+}
+
+type SetScanModuleCapResponseObject interface {
+	VisitSetScanModuleCapResponse(w http.ResponseWriter) error
+}
+
+type SetScanModuleCap200JSONResponse ScanModuleInfo
+
+func (response SetScanModuleCap200JSONResponse) VisitSetScanModuleCapResponse(w http.ResponseWriter) error {
+
+	var buf bytes.Buffer
+	if err := runtime.JSONMarshalWrite(&buf, response); err != nil {
+		return err
+	}
+	w.Header().Set("Content-Type", "application/json")
+	w.WriteHeader(200)
+	_, err := buf.WriteTo(w)
+	return err
+}
+
+type ListModuleFindingsRequestObject struct {
+	Module ScanModuleKey `json:"module"`
+	Params ListModuleFindingsParams
+}
+
+type ListModuleFindingsResponseObject interface {
+	VisitListModuleFindingsResponse(w http.ResponseWriter) error
+}
+
+type ListModuleFindings200JSONResponse ModuleFindingPage
+
+func (response ListModuleFindings200JSONResponse) VisitListModuleFindingsResponse(w http.ResponseWriter) error {
+
+	var buf bytes.Buffer
+	if err := runtime.JSONMarshalWrite(&buf, response); err != nil {
+		return err
+	}
+	w.Header().Set("Content-Type", "application/json")
+	w.WriteHeader(200)
+	_, err := buf.WriteTo(w)
+	return err
+}
+
+type QuoteScanModuleRequestObject struct {
+	Module ScanModuleKey `json:"module"`
+	Params QuoteScanModuleParams
+}
+
+type QuoteScanModuleResponseObject interface {
+	VisitQuoteScanModuleResponse(w http.ResponseWriter) error
+}
+
+type QuoteScanModule200JSONResponse ScanModuleQuote
+
+func (response QuoteScanModule200JSONResponse) VisitQuoteScanModuleResponse(w http.ResponseWriter) error {
+
+	var buf bytes.Buffer
+	if err := runtime.JSONMarshalWrite(&buf, response); err != nil {
+		return err
+	}
+	w.Header().Set("Content-Type", "application/json")
+	w.WriteHeader(200)
+	_, err := buf.WriteTo(w)
+	return err
+}
+
+type StartModuleScanRequestObject struct {
+	Module ScanModuleKey `json:"module"`
+	Body   *StartModuleScanJSONRequestBody
+}
+
+type StartModuleScanResponseObject interface {
+	VisitStartModuleScanResponse(w http.ResponseWriter) error
+}
+
+type StartModuleScan202JSONResponse Job
+
+func (response StartModuleScan202JSONResponse) VisitStartModuleScanResponse(w http.ResponseWriter) error {
+
+	var buf bytes.Buffer
+	if err := runtime.JSONMarshalWrite(&buf, response); err != nil {
+		return err
+	}
+	w.Header().Set("Content-Type", "application/json")
+	w.WriteHeader(202)
+	_, err := buf.WriteTo(w)
+	return err
+}
+
 type ListScanPoliciesRequestObject struct {
 }
 
@@ -54126,7 +57228,7 @@ type StrictServerInterface interface {
 	// ListScanExceptions Exceptions from the scan policies, including expired ones (needs `scan:read`)
 	// (GET /scan-exceptions)
 	ListScanExceptions(ctx context.Context, request ListScanExceptionsRequestObject) (ListScanExceptionsResponseObject, error)
-	// CreateScanException Take a finding out of the evaluation until a date (needs `scan:policy`)
+	// CreateScanException Take a finding out of the evaluation until a date (needs `scan:policy`; module exceptions of a stack or host also `scan:run` on that host)
 	// (POST /scan-exceptions)
 	CreateScanException(ctx context.Context, request CreateScanExceptionRequestObject) (CreateScanExceptionResponseObject, error)
 	// DeleteScanException Delete an exception (needs `scan:policy`)
@@ -54135,6 +57237,72 @@ type StrictServerInterface interface {
 	// UpdateScanException Change reason, package or expiry of an exception, e.g. extend it (needs `scan:policy`)
 	// (PUT /scan-exceptions/{exceptionId})
 	UpdateScanException(ctx context.Context, request UpdateScanExceptionRequestObject) (UpdateScanExceptionResponseObject, error)
+	// GetScanModules Scanner modules for the active tenant (licence, offer of the operator, booking, usage this month)
+	// (GET /scan-modules)
+	GetScanModules(ctx context.Context, request GetScanModulesRequestObject) (GetScanModulesResponseObject, error)
+	// GetScanModuleAdmin Licence of the modules and the offers per tenant (platform, needs `tenant:manage`)
+	// (GET /scan-modules/admin)
+	GetScanModuleAdmin(ctx context.Context, request GetScanModuleAdminRequestObject) (GetScanModuleAdminResponseObject, error)
+	// AddScanModuleAddonKey Enter the licence key of a scanner add-on (platform, needs `tenant:manage` and `settings:manage`), audited
+	// (POST /scan-modules/admin/addon-keys)
+	AddScanModuleAddonKey(ctx context.Context, request AddScanModuleAddonKeyRequestObject) (AddScanModuleAddonKeyResponseObject, error)
+	// RemoveScanModuleAddonKey Remove a scanner add-on key (platform, needs `tenant:manage` and `settings:manage`), audited
+	// (DELETE /scan-modules/admin/addon-keys/{keyId})
+	RemoveScanModuleAddonKey(ctx context.Context, request RemoveScanModuleAddonKeyRequestObject) (RemoveScanModuleAddonKeyResponseObject, error)
+	// GetScanModuleBilling Billing of a month per tenant and module (platform, needs `tenant:manage`)
+	// (GET /scan-modules/admin/billing)
+	GetScanModuleBilling(ctx context.Context, request GetScanModuleBillingRequestObject) (GetScanModuleBillingResponseObject, error)
+	// ExportScanModuleBilling Billing of a month as CSV or JSON file (platform, needs `tenant:manage`), audited
+	// (GET /scan-modules/admin/billing/export)
+	ExportScanModuleBilling(ctx context.Context, request ExportScanModuleBillingRequestObject) (ExportScanModuleBillingResponseObject, error)
+	// SetScanModuleOffer Offer a module to a tenant (platform, needs `tenant:manage`), audited
+	// (PUT /scan-modules/admin/offers/{tenantId}/{module})
+	SetScanModuleOffer(ctx context.Context, request SetScanModuleOfferRequestObject) (SetScanModuleOfferResponseObject, error)
+	// SetScanModuleSettings Template for new tenants and the behaviour when a quota is empty (platform, needs `tenant:manage`), audited
+	// (PUT /scan-modules/admin/settings)
+	SetScanModuleSettings(ctx context.Context, request SetScanModuleSettingsRequestObject) (SetScanModuleSettingsResponseObject, error)
+	// ListConfigRules Rules of the configuration check with their default action in deploy policies
+	// (GET /scan-modules/config/rules)
+	ListConfigRules(ctx context.Context, request ListConfigRulesRequestObject) (ListConfigRulesResponseObject, error)
+	// GetScanModuleOverview Findings of all scanners at a glance (needs `scan:read`)
+	// (GET /scan-modules/overview)
+	GetScanModuleOverview(ctx context.Context, request GetScanModuleOverviewRequestObject) (GetScanModuleOverviewResponseObject, error)
+	// ListModuleRuns Runs of the scanner modules, newest first (needs `scan:read`)
+	// (GET /scan-modules/runs)
+	ListModuleRuns(ctx context.Context, request ListModuleRunsRequestObject) (ListModuleRunsResponseObject, error)
+	// DeleteModuleRun Delete a finished run (needs `scan:run`), audited
+	// (DELETE /scan-modules/runs/{runId})
+	DeleteModuleRun(ctx context.Context, request DeleteModuleRunRequestObject) (DeleteModuleRunResponseObject, error)
+	// GetModuleRun A run of a scanner module with its findings (needs `scan:read`)
+	// (GET /scan-modules/runs/{runId})
+	GetModuleRun(ctx context.Context, request GetModuleRunRequestObject) (GetModuleRunResponseObject, error)
+	// ExportModuleRun Export a run (needs `scan:read`), audited
+	// (GET /scan-modules/runs/{runId}/export)
+	ExportModuleRun(ctx context.Context, request ExportModuleRunRequestObject) (ExportModuleRunResponseObject, error)
+	// ListSbomPackages Packages and licences of the newest SBOM runs of a stack or host (needs `scan:read`)
+	// (GET /scan-modules/sbom/packages)
+	ListSbomPackages(ctx context.Context, request ListSbomPackagesRequestObject) (ListSbomPackagesResponseObject, error)
+	// MoveSecretToVault Move a secret found in a stack file into a stack secret (needs `stack:write`), audited
+	// (POST /scan-modules/secrets/findings/vault)
+	MoveSecretToVault(ctx context.Context, request MoveSecretToVaultRequestObject) (MoveSecretToVaultResponseObject, error)
+	// CancelScanModule Cancel a booked module at the end of the month (needs `scan:book`), audited
+	// (DELETE /scan-modules/{module}/booking)
+	CancelScanModule(ctx context.Context, request CancelScanModuleRequestObject) (CancelScanModuleResponseObject, error)
+	// BookScanModule Book a module for the active tenant at the operator's price (needs `scan:book`), audited
+	// (POST /scan-modules/{module}/booking)
+	BookScanModule(ctx context.Context, request BookScanModuleRequestObject) (BookScanModuleResponseObject, error)
+	// SetScanModuleCap Monthly cap of a per-scan module for the active tenant (needs `scan:book`), audited
+	// (PUT /scan-modules/{module}/booking/cap)
+	SetScanModuleCap(ctx context.Context, request SetScanModuleCapRequestObject) (SetScanModuleCapResponseObject, error)
+	// ListModuleFindings Findings of the newest run per target of a module (needs `scan:read`)
+	// (GET /scan-modules/{module}/findings)
+	ListModuleFindings(ctx context.Context, request ListModuleFindingsRequestObject) (ListModuleFindingsResponseObject, error)
+	// QuoteScanModule What a scan of the module would cost the active tenant now (shown before every paid scan)
+	// (GET /scan-modules/{module}/quote)
+	QuoteScanModule(ctx context.Context, request QuoteScanModuleRequestObject) (QuoteScanModuleResponseObject, error)
+	// StartModuleScan Start a scan of a module (needs `scan:run` on the host), counted against the quota and the booking
+	// (POST /scan-modules/{module}/scans)
+	StartModuleScan(ctx context.Context, request StartModuleScanRequestObject) (StartModuleScanResponseObject, error)
 	// ListScanPolicies Scan policies for deploys (needs `scan:read`)
 	// (GET /scan-policies)
 	ListScanPolicies(ctx context.Context, request ListScanPoliciesRequestObject) (ListScanPoliciesResponseObject, error)
@@ -65708,6 +68876,622 @@ func (sh *strictHandler) UpdateScanException(w http.ResponseWriter, r *http.Requ
 		sh.options.ResponseErrorHandlerFunc(w, r, err)
 	} else if validResponse, ok := response.(UpdateScanExceptionResponseObject); ok {
 		if err := validResponse.VisitUpdateScanExceptionResponse(w); err != nil {
+			sh.options.ResponseErrorHandlerFunc(w, r, err)
+		}
+	} else if response != nil {
+		sh.options.ResponseErrorHandlerFunc(w, r, fmt.Errorf("unexpected response type: %T", response))
+	}
+}
+
+// GetScanModules operation middleware
+func (sh *strictHandler) GetScanModules(w http.ResponseWriter, r *http.Request) {
+	var request GetScanModulesRequestObject
+
+	handler := func(ctx context.Context, w http.ResponseWriter, r *http.Request, request any) (any, error) {
+		return sh.ssi.GetScanModules(ctx, request.(GetScanModulesRequestObject))
+	}
+	for _, middleware := range sh.middlewares {
+		handler = middleware(handler, "GetScanModules")
+	}
+
+	response, err := handler(r.Context(), w, r, request)
+
+	if err != nil {
+		sh.options.ResponseErrorHandlerFunc(w, r, err)
+	} else if validResponse, ok := response.(GetScanModulesResponseObject); ok {
+		if err := validResponse.VisitGetScanModulesResponse(w); err != nil {
+			sh.options.ResponseErrorHandlerFunc(w, r, err)
+		}
+	} else if response != nil {
+		sh.options.ResponseErrorHandlerFunc(w, r, fmt.Errorf("unexpected response type: %T", response))
+	}
+}
+
+// GetScanModuleAdmin operation middleware
+func (sh *strictHandler) GetScanModuleAdmin(w http.ResponseWriter, r *http.Request, params GetScanModuleAdminParams) {
+	var request GetScanModuleAdminRequestObject
+
+	request.Params = params
+
+	handler := func(ctx context.Context, w http.ResponseWriter, r *http.Request, request any) (any, error) {
+		return sh.ssi.GetScanModuleAdmin(ctx, request.(GetScanModuleAdminRequestObject))
+	}
+	for _, middleware := range sh.middlewares {
+		handler = middleware(handler, "GetScanModuleAdmin")
+	}
+
+	response, err := handler(r.Context(), w, r, request)
+
+	if err != nil {
+		sh.options.ResponseErrorHandlerFunc(w, r, err)
+	} else if validResponse, ok := response.(GetScanModuleAdminResponseObject); ok {
+		if err := validResponse.VisitGetScanModuleAdminResponse(w); err != nil {
+			sh.options.ResponseErrorHandlerFunc(w, r, err)
+		}
+	} else if response != nil {
+		sh.options.ResponseErrorHandlerFunc(w, r, fmt.Errorf("unexpected response type: %T", response))
+	}
+}
+
+// AddScanModuleAddonKey operation middleware
+func (sh *strictHandler) AddScanModuleAddonKey(w http.ResponseWriter, r *http.Request) {
+	var request AddScanModuleAddonKeyRequestObject
+
+	var body AddScanModuleAddonKeyJSONRequestBody
+	if err := runtime.BindJSONBody(r, &body); err != nil {
+		sh.options.RequestErrorHandlerFunc(w, r, fmt.Errorf("can't decode JSON body: %w", err))
+		return
+	}
+	request.Body = &body
+
+	handler := func(ctx context.Context, w http.ResponseWriter, r *http.Request, request any) (any, error) {
+		return sh.ssi.AddScanModuleAddonKey(ctx, request.(AddScanModuleAddonKeyRequestObject))
+	}
+	for _, middleware := range sh.middlewares {
+		handler = middleware(handler, "AddScanModuleAddonKey")
+	}
+
+	response, err := handler(r.Context(), w, r, request)
+
+	if err != nil {
+		sh.options.ResponseErrorHandlerFunc(w, r, err)
+	} else if validResponse, ok := response.(AddScanModuleAddonKeyResponseObject); ok {
+		if err := validResponse.VisitAddScanModuleAddonKeyResponse(w); err != nil {
+			sh.options.ResponseErrorHandlerFunc(w, r, err)
+		}
+	} else if response != nil {
+		sh.options.ResponseErrorHandlerFunc(w, r, fmt.Errorf("unexpected response type: %T", response))
+	}
+}
+
+// RemoveScanModuleAddonKey operation middleware
+func (sh *strictHandler) RemoveScanModuleAddonKey(w http.ResponseWriter, r *http.Request, keyId string) {
+	var request RemoveScanModuleAddonKeyRequestObject
+
+	request.KeyId = keyId
+
+	handler := func(ctx context.Context, w http.ResponseWriter, r *http.Request, request any) (any, error) {
+		return sh.ssi.RemoveScanModuleAddonKey(ctx, request.(RemoveScanModuleAddonKeyRequestObject))
+	}
+	for _, middleware := range sh.middlewares {
+		handler = middleware(handler, "RemoveScanModuleAddonKey")
+	}
+
+	response, err := handler(r.Context(), w, r, request)
+
+	if err != nil {
+		sh.options.ResponseErrorHandlerFunc(w, r, err)
+	} else if validResponse, ok := response.(RemoveScanModuleAddonKeyResponseObject); ok {
+		if err := validResponse.VisitRemoveScanModuleAddonKeyResponse(w); err != nil {
+			sh.options.ResponseErrorHandlerFunc(w, r, err)
+		}
+	} else if response != nil {
+		sh.options.ResponseErrorHandlerFunc(w, r, fmt.Errorf("unexpected response type: %T", response))
+	}
+}
+
+// GetScanModuleBilling operation middleware
+func (sh *strictHandler) GetScanModuleBilling(w http.ResponseWriter, r *http.Request, params GetScanModuleBillingParams) {
+	var request GetScanModuleBillingRequestObject
+
+	request.Params = params
+
+	handler := func(ctx context.Context, w http.ResponseWriter, r *http.Request, request any) (any, error) {
+		return sh.ssi.GetScanModuleBilling(ctx, request.(GetScanModuleBillingRequestObject))
+	}
+	for _, middleware := range sh.middlewares {
+		handler = middleware(handler, "GetScanModuleBilling")
+	}
+
+	response, err := handler(r.Context(), w, r, request)
+
+	if err != nil {
+		sh.options.ResponseErrorHandlerFunc(w, r, err)
+	} else if validResponse, ok := response.(GetScanModuleBillingResponseObject); ok {
+		if err := validResponse.VisitGetScanModuleBillingResponse(w); err != nil {
+			sh.options.ResponseErrorHandlerFunc(w, r, err)
+		}
+	} else if response != nil {
+		sh.options.ResponseErrorHandlerFunc(w, r, fmt.Errorf("unexpected response type: %T", response))
+	}
+}
+
+// ExportScanModuleBilling operation middleware
+func (sh *strictHandler) ExportScanModuleBilling(w http.ResponseWriter, r *http.Request, params ExportScanModuleBillingParams) {
+	var request ExportScanModuleBillingRequestObject
+
+	request.Params = params
+
+	handler := func(ctx context.Context, w http.ResponseWriter, r *http.Request, request any) (any, error) {
+		return sh.ssi.ExportScanModuleBilling(ctx, request.(ExportScanModuleBillingRequestObject))
+	}
+	for _, middleware := range sh.middlewares {
+		handler = middleware(handler, "ExportScanModuleBilling")
+	}
+
+	response, err := handler(r.Context(), w, r, request)
+
+	if err != nil {
+		sh.options.ResponseErrorHandlerFunc(w, r, err)
+	} else if validResponse, ok := response.(ExportScanModuleBillingResponseObject); ok {
+		if err := validResponse.VisitExportScanModuleBillingResponse(w); err != nil {
+			sh.options.ResponseErrorHandlerFunc(w, r, err)
+		}
+	} else if response != nil {
+		sh.options.ResponseErrorHandlerFunc(w, r, fmt.Errorf("unexpected response type: %T", response))
+	}
+}
+
+// SetScanModuleOffer operation middleware
+func (sh *strictHandler) SetScanModuleOffer(w http.ResponseWriter, r *http.Request, tenantId TenantId, module ScanModuleKey) {
+	var request SetScanModuleOfferRequestObject
+
+	request.TenantId = tenantId
+	request.Module = module
+
+	var body SetScanModuleOfferJSONRequestBody
+	if err := runtime.BindJSONBody(r, &body); err != nil {
+		sh.options.RequestErrorHandlerFunc(w, r, fmt.Errorf("can't decode JSON body: %w", err))
+		return
+	}
+	request.Body = &body
+
+	handler := func(ctx context.Context, w http.ResponseWriter, r *http.Request, request any) (any, error) {
+		return sh.ssi.SetScanModuleOffer(ctx, request.(SetScanModuleOfferRequestObject))
+	}
+	for _, middleware := range sh.middlewares {
+		handler = middleware(handler, "SetScanModuleOffer")
+	}
+
+	response, err := handler(r.Context(), w, r, request)
+
+	if err != nil {
+		sh.options.ResponseErrorHandlerFunc(w, r, err)
+	} else if validResponse, ok := response.(SetScanModuleOfferResponseObject); ok {
+		if err := validResponse.VisitSetScanModuleOfferResponse(w); err != nil {
+			sh.options.ResponseErrorHandlerFunc(w, r, err)
+		}
+	} else if response != nil {
+		sh.options.ResponseErrorHandlerFunc(w, r, fmt.Errorf("unexpected response type: %T", response))
+	}
+}
+
+// SetScanModuleSettings operation middleware
+func (sh *strictHandler) SetScanModuleSettings(w http.ResponseWriter, r *http.Request) {
+	var request SetScanModuleSettingsRequestObject
+
+	var body SetScanModuleSettingsJSONRequestBody
+	if err := runtime.BindJSONBody(r, &body); err != nil {
+		sh.options.RequestErrorHandlerFunc(w, r, fmt.Errorf("can't decode JSON body: %w", err))
+		return
+	}
+	request.Body = &body
+
+	handler := func(ctx context.Context, w http.ResponseWriter, r *http.Request, request any) (any, error) {
+		return sh.ssi.SetScanModuleSettings(ctx, request.(SetScanModuleSettingsRequestObject))
+	}
+	for _, middleware := range sh.middlewares {
+		handler = middleware(handler, "SetScanModuleSettings")
+	}
+
+	response, err := handler(r.Context(), w, r, request)
+
+	if err != nil {
+		sh.options.ResponseErrorHandlerFunc(w, r, err)
+	} else if validResponse, ok := response.(SetScanModuleSettingsResponseObject); ok {
+		if err := validResponse.VisitSetScanModuleSettingsResponse(w); err != nil {
+			sh.options.ResponseErrorHandlerFunc(w, r, err)
+		}
+	} else if response != nil {
+		sh.options.ResponseErrorHandlerFunc(w, r, fmt.Errorf("unexpected response type: %T", response))
+	}
+}
+
+// ListConfigRules operation middleware
+func (sh *strictHandler) ListConfigRules(w http.ResponseWriter, r *http.Request) {
+	var request ListConfigRulesRequestObject
+
+	handler := func(ctx context.Context, w http.ResponseWriter, r *http.Request, request any) (any, error) {
+		return sh.ssi.ListConfigRules(ctx, request.(ListConfigRulesRequestObject))
+	}
+	for _, middleware := range sh.middlewares {
+		handler = middleware(handler, "ListConfigRules")
+	}
+
+	response, err := handler(r.Context(), w, r, request)
+
+	if err != nil {
+		sh.options.ResponseErrorHandlerFunc(w, r, err)
+	} else if validResponse, ok := response.(ListConfigRulesResponseObject); ok {
+		if err := validResponse.VisitListConfigRulesResponse(w); err != nil {
+			sh.options.ResponseErrorHandlerFunc(w, r, err)
+		}
+	} else if response != nil {
+		sh.options.ResponseErrorHandlerFunc(w, r, fmt.Errorf("unexpected response type: %T", response))
+	}
+}
+
+// GetScanModuleOverview operation middleware
+func (sh *strictHandler) GetScanModuleOverview(w http.ResponseWriter, r *http.Request, params GetScanModuleOverviewParams) {
+	var request GetScanModuleOverviewRequestObject
+
+	request.Params = params
+
+	handler := func(ctx context.Context, w http.ResponseWriter, r *http.Request, request any) (any, error) {
+		return sh.ssi.GetScanModuleOverview(ctx, request.(GetScanModuleOverviewRequestObject))
+	}
+	for _, middleware := range sh.middlewares {
+		handler = middleware(handler, "GetScanModuleOverview")
+	}
+
+	response, err := handler(r.Context(), w, r, request)
+
+	if err != nil {
+		sh.options.ResponseErrorHandlerFunc(w, r, err)
+	} else if validResponse, ok := response.(GetScanModuleOverviewResponseObject); ok {
+		if err := validResponse.VisitGetScanModuleOverviewResponse(w); err != nil {
+			sh.options.ResponseErrorHandlerFunc(w, r, err)
+		}
+	} else if response != nil {
+		sh.options.ResponseErrorHandlerFunc(w, r, fmt.Errorf("unexpected response type: %T", response))
+	}
+}
+
+// ListModuleRuns operation middleware
+func (sh *strictHandler) ListModuleRuns(w http.ResponseWriter, r *http.Request, params ListModuleRunsParams) {
+	var request ListModuleRunsRequestObject
+
+	request.Params = params
+
+	handler := func(ctx context.Context, w http.ResponseWriter, r *http.Request, request any) (any, error) {
+		return sh.ssi.ListModuleRuns(ctx, request.(ListModuleRunsRequestObject))
+	}
+	for _, middleware := range sh.middlewares {
+		handler = middleware(handler, "ListModuleRuns")
+	}
+
+	response, err := handler(r.Context(), w, r, request)
+
+	if err != nil {
+		sh.options.ResponseErrorHandlerFunc(w, r, err)
+	} else if validResponse, ok := response.(ListModuleRunsResponseObject); ok {
+		if err := validResponse.VisitListModuleRunsResponse(w); err != nil {
+			sh.options.ResponseErrorHandlerFunc(w, r, err)
+		}
+	} else if response != nil {
+		sh.options.ResponseErrorHandlerFunc(w, r, fmt.Errorf("unexpected response type: %T", response))
+	}
+}
+
+// DeleteModuleRun operation middleware
+func (sh *strictHandler) DeleteModuleRun(w http.ResponseWriter, r *http.Request, runId ModuleRunId) {
+	var request DeleteModuleRunRequestObject
+
+	request.RunId = runId
+
+	handler := func(ctx context.Context, w http.ResponseWriter, r *http.Request, request any) (any, error) {
+		return sh.ssi.DeleteModuleRun(ctx, request.(DeleteModuleRunRequestObject))
+	}
+	for _, middleware := range sh.middlewares {
+		handler = middleware(handler, "DeleteModuleRun")
+	}
+
+	response, err := handler(r.Context(), w, r, request)
+
+	if err != nil {
+		sh.options.ResponseErrorHandlerFunc(w, r, err)
+	} else if validResponse, ok := response.(DeleteModuleRunResponseObject); ok {
+		if err := validResponse.VisitDeleteModuleRunResponse(w); err != nil {
+			sh.options.ResponseErrorHandlerFunc(w, r, err)
+		}
+	} else if response != nil {
+		sh.options.ResponseErrorHandlerFunc(w, r, fmt.Errorf("unexpected response type: %T", response))
+	}
+}
+
+// GetModuleRun operation middleware
+func (sh *strictHandler) GetModuleRun(w http.ResponseWriter, r *http.Request, runId ModuleRunId, params GetModuleRunParams) {
+	var request GetModuleRunRequestObject
+
+	request.RunId = runId
+	request.Params = params
+
+	handler := func(ctx context.Context, w http.ResponseWriter, r *http.Request, request any) (any, error) {
+		return sh.ssi.GetModuleRun(ctx, request.(GetModuleRunRequestObject))
+	}
+	for _, middleware := range sh.middlewares {
+		handler = middleware(handler, "GetModuleRun")
+	}
+
+	response, err := handler(r.Context(), w, r, request)
+
+	if err != nil {
+		sh.options.ResponseErrorHandlerFunc(w, r, err)
+	} else if validResponse, ok := response.(GetModuleRunResponseObject); ok {
+		if err := validResponse.VisitGetModuleRunResponse(w); err != nil {
+			sh.options.ResponseErrorHandlerFunc(w, r, err)
+		}
+	} else if response != nil {
+		sh.options.ResponseErrorHandlerFunc(w, r, fmt.Errorf("unexpected response type: %T", response))
+	}
+}
+
+// ExportModuleRun operation middleware
+func (sh *strictHandler) ExportModuleRun(w http.ResponseWriter, r *http.Request, runId ModuleRunId, params ExportModuleRunParams) {
+	var request ExportModuleRunRequestObject
+
+	request.RunId = runId
+	request.Params = params
+
+	handler := func(ctx context.Context, w http.ResponseWriter, r *http.Request, request any) (any, error) {
+		return sh.ssi.ExportModuleRun(ctx, request.(ExportModuleRunRequestObject))
+	}
+	for _, middleware := range sh.middlewares {
+		handler = middleware(handler, "ExportModuleRun")
+	}
+
+	response, err := handler(r.Context(), w, r, request)
+
+	if err != nil {
+		sh.options.ResponseErrorHandlerFunc(w, r, err)
+	} else if validResponse, ok := response.(ExportModuleRunResponseObject); ok {
+		if err := validResponse.VisitExportModuleRunResponse(w); err != nil {
+			sh.options.ResponseErrorHandlerFunc(w, r, err)
+		}
+	} else if response != nil {
+		sh.options.ResponseErrorHandlerFunc(w, r, fmt.Errorf("unexpected response type: %T", response))
+	}
+}
+
+// ListSbomPackages operation middleware
+func (sh *strictHandler) ListSbomPackages(w http.ResponseWriter, r *http.Request, params ListSbomPackagesParams) {
+	var request ListSbomPackagesRequestObject
+
+	request.Params = params
+
+	handler := func(ctx context.Context, w http.ResponseWriter, r *http.Request, request any) (any, error) {
+		return sh.ssi.ListSbomPackages(ctx, request.(ListSbomPackagesRequestObject))
+	}
+	for _, middleware := range sh.middlewares {
+		handler = middleware(handler, "ListSbomPackages")
+	}
+
+	response, err := handler(r.Context(), w, r, request)
+
+	if err != nil {
+		sh.options.ResponseErrorHandlerFunc(w, r, err)
+	} else if validResponse, ok := response.(ListSbomPackagesResponseObject); ok {
+		if err := validResponse.VisitListSbomPackagesResponse(w); err != nil {
+			sh.options.ResponseErrorHandlerFunc(w, r, err)
+		}
+	} else if response != nil {
+		sh.options.ResponseErrorHandlerFunc(w, r, fmt.Errorf("unexpected response type: %T", response))
+	}
+}
+
+// MoveSecretToVault operation middleware
+func (sh *strictHandler) MoveSecretToVault(w http.ResponseWriter, r *http.Request) {
+	var request MoveSecretToVaultRequestObject
+
+	var body MoveSecretToVaultJSONRequestBody
+	if err := runtime.BindJSONBody(r, &body); err != nil {
+		sh.options.RequestErrorHandlerFunc(w, r, fmt.Errorf("can't decode JSON body: %w", err))
+		return
+	}
+	request.Body = &body
+
+	handler := func(ctx context.Context, w http.ResponseWriter, r *http.Request, request any) (any, error) {
+		return sh.ssi.MoveSecretToVault(ctx, request.(MoveSecretToVaultRequestObject))
+	}
+	for _, middleware := range sh.middlewares {
+		handler = middleware(handler, "MoveSecretToVault")
+	}
+
+	response, err := handler(r.Context(), w, r, request)
+
+	if err != nil {
+		sh.options.ResponseErrorHandlerFunc(w, r, err)
+	} else if validResponse, ok := response.(MoveSecretToVaultResponseObject); ok {
+		if err := validResponse.VisitMoveSecretToVaultResponse(w); err != nil {
+			sh.options.ResponseErrorHandlerFunc(w, r, err)
+		}
+	} else if response != nil {
+		sh.options.ResponseErrorHandlerFunc(w, r, fmt.Errorf("unexpected response type: %T", response))
+	}
+}
+
+// CancelScanModule operation middleware
+func (sh *strictHandler) CancelScanModule(w http.ResponseWriter, r *http.Request, module ScanModuleKey) {
+	var request CancelScanModuleRequestObject
+
+	request.Module = module
+
+	handler := func(ctx context.Context, w http.ResponseWriter, r *http.Request, request any) (any, error) {
+		return sh.ssi.CancelScanModule(ctx, request.(CancelScanModuleRequestObject))
+	}
+	for _, middleware := range sh.middlewares {
+		handler = middleware(handler, "CancelScanModule")
+	}
+
+	response, err := handler(r.Context(), w, r, request)
+
+	if err != nil {
+		sh.options.ResponseErrorHandlerFunc(w, r, err)
+	} else if validResponse, ok := response.(CancelScanModuleResponseObject); ok {
+		if err := validResponse.VisitCancelScanModuleResponse(w); err != nil {
+			sh.options.ResponseErrorHandlerFunc(w, r, err)
+		}
+	} else if response != nil {
+		sh.options.ResponseErrorHandlerFunc(w, r, fmt.Errorf("unexpected response type: %T", response))
+	}
+}
+
+// BookScanModule operation middleware
+func (sh *strictHandler) BookScanModule(w http.ResponseWriter, r *http.Request, module ScanModuleKey) {
+	var request BookScanModuleRequestObject
+
+	request.Module = module
+
+	var body BookScanModuleJSONRequestBody
+	if err := runtime.BindJSONBody(r, &body); err != nil {
+		sh.options.RequestErrorHandlerFunc(w, r, fmt.Errorf("can't decode JSON body: %w", err))
+		return
+	}
+	request.Body = &body
+
+	handler := func(ctx context.Context, w http.ResponseWriter, r *http.Request, request any) (any, error) {
+		return sh.ssi.BookScanModule(ctx, request.(BookScanModuleRequestObject))
+	}
+	for _, middleware := range sh.middlewares {
+		handler = middleware(handler, "BookScanModule")
+	}
+
+	response, err := handler(r.Context(), w, r, request)
+
+	if err != nil {
+		sh.options.ResponseErrorHandlerFunc(w, r, err)
+	} else if validResponse, ok := response.(BookScanModuleResponseObject); ok {
+		if err := validResponse.VisitBookScanModuleResponse(w); err != nil {
+			sh.options.ResponseErrorHandlerFunc(w, r, err)
+		}
+	} else if response != nil {
+		sh.options.ResponseErrorHandlerFunc(w, r, fmt.Errorf("unexpected response type: %T", response))
+	}
+}
+
+// SetScanModuleCap operation middleware
+func (sh *strictHandler) SetScanModuleCap(w http.ResponseWriter, r *http.Request, module ScanModuleKey) {
+	var request SetScanModuleCapRequestObject
+
+	request.Module = module
+
+	var body SetScanModuleCapJSONRequestBody
+	if err := runtime.BindJSONBody(r, &body); err != nil {
+		sh.options.RequestErrorHandlerFunc(w, r, fmt.Errorf("can't decode JSON body: %w", err))
+		return
+	}
+	request.Body = &body
+
+	handler := func(ctx context.Context, w http.ResponseWriter, r *http.Request, request any) (any, error) {
+		return sh.ssi.SetScanModuleCap(ctx, request.(SetScanModuleCapRequestObject))
+	}
+	for _, middleware := range sh.middlewares {
+		handler = middleware(handler, "SetScanModuleCap")
+	}
+
+	response, err := handler(r.Context(), w, r, request)
+
+	if err != nil {
+		sh.options.ResponseErrorHandlerFunc(w, r, err)
+	} else if validResponse, ok := response.(SetScanModuleCapResponseObject); ok {
+		if err := validResponse.VisitSetScanModuleCapResponse(w); err != nil {
+			sh.options.ResponseErrorHandlerFunc(w, r, err)
+		}
+	} else if response != nil {
+		sh.options.ResponseErrorHandlerFunc(w, r, fmt.Errorf("unexpected response type: %T", response))
+	}
+}
+
+// ListModuleFindings operation middleware
+func (sh *strictHandler) ListModuleFindings(w http.ResponseWriter, r *http.Request, module ScanModuleKey, params ListModuleFindingsParams) {
+	var request ListModuleFindingsRequestObject
+
+	request.Module = module
+	request.Params = params
+
+	handler := func(ctx context.Context, w http.ResponseWriter, r *http.Request, request any) (any, error) {
+		return sh.ssi.ListModuleFindings(ctx, request.(ListModuleFindingsRequestObject))
+	}
+	for _, middleware := range sh.middlewares {
+		handler = middleware(handler, "ListModuleFindings")
+	}
+
+	response, err := handler(r.Context(), w, r, request)
+
+	if err != nil {
+		sh.options.ResponseErrorHandlerFunc(w, r, err)
+	} else if validResponse, ok := response.(ListModuleFindingsResponseObject); ok {
+		if err := validResponse.VisitListModuleFindingsResponse(w); err != nil {
+			sh.options.ResponseErrorHandlerFunc(w, r, err)
+		}
+	} else if response != nil {
+		sh.options.ResponseErrorHandlerFunc(w, r, fmt.Errorf("unexpected response type: %T", response))
+	}
+}
+
+// QuoteScanModule operation middleware
+func (sh *strictHandler) QuoteScanModule(w http.ResponseWriter, r *http.Request, module ScanModuleKey, params QuoteScanModuleParams) {
+	var request QuoteScanModuleRequestObject
+
+	request.Module = module
+	request.Params = params
+
+	handler := func(ctx context.Context, w http.ResponseWriter, r *http.Request, request any) (any, error) {
+		return sh.ssi.QuoteScanModule(ctx, request.(QuoteScanModuleRequestObject))
+	}
+	for _, middleware := range sh.middlewares {
+		handler = middleware(handler, "QuoteScanModule")
+	}
+
+	response, err := handler(r.Context(), w, r, request)
+
+	if err != nil {
+		sh.options.ResponseErrorHandlerFunc(w, r, err)
+	} else if validResponse, ok := response.(QuoteScanModuleResponseObject); ok {
+		if err := validResponse.VisitQuoteScanModuleResponse(w); err != nil {
+			sh.options.ResponseErrorHandlerFunc(w, r, err)
+		}
+	} else if response != nil {
+		sh.options.ResponseErrorHandlerFunc(w, r, fmt.Errorf("unexpected response type: %T", response))
+	}
+}
+
+// StartModuleScan operation middleware
+func (sh *strictHandler) StartModuleScan(w http.ResponseWriter, r *http.Request, module ScanModuleKey) {
+	var request StartModuleScanRequestObject
+
+	request.Module = module
+
+	var body StartModuleScanJSONRequestBody
+	if err := runtime.BindJSONBody(r, &body); err != nil {
+		sh.options.RequestErrorHandlerFunc(w, r, fmt.Errorf("can't decode JSON body: %w", err))
+		return
+	}
+	request.Body = &body
+
+	handler := func(ctx context.Context, w http.ResponseWriter, r *http.Request, request any) (any, error) {
+		return sh.ssi.StartModuleScan(ctx, request.(StartModuleScanRequestObject))
+	}
+	for _, middleware := range sh.middlewares {
+		handler = middleware(handler, "StartModuleScan")
+	}
+
+	response, err := handler(r.Context(), w, r, request)
+
+	if err != nil {
+		sh.options.ResponseErrorHandlerFunc(w, r, err)
+	} else if validResponse, ok := response.(StartModuleScanResponseObject); ok {
+		if err := validResponse.VisitStartModuleScanResponse(w); err != nil {
 			sh.options.ResponseErrorHandlerFunc(w, r, err)
 		}
 	} else if response != nil {

@@ -10,8 +10,9 @@ linters:
     - unconvert
   settings:
     misspell:
-      # Image name of the MQTT broker (eclipse-mosquitto).
-      ignore-rules: [mosquitto]
+      # Image name of the MQTT broker (eclipse-mosquitto); German words of
+      # the scanner modules.
+      ignore-rules: [mosquitto, konfiguration, privilegien]
     gosec:
       excludes:
         - G104 # unchecked errors are covered by errcheck

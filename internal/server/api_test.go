@@ -84,7 +84,9 @@ func newEnvWith(t *testing.T, mod func(*Options)) *env {
 		Hub: hub, Compose: testCompose(t), Secrets: box, SocketDir: t.TempDir(), TerminalRecordingDir: filepath.Join(t.TempDir(), "rec"), LocalStats: hoststats.NewSampler("/proc", t.TempDir())}
 	o.JobPollInterval, o.ScheduleTick = 200*time.Millisecond, time.Second
 	// Tests run unrestricted unless they test the licence (license_test.go).
-	o.License = LicenseOptions{Limits: license.Unrestricted(), NoLoop: true}
+	// Scanner modules are add-ons: off unless a test switches them on.
+	o.License = LicenseOptions{Limits: license.With(license.Unrestricted(), map[string]int{license.ScanSecrets: 0, license.ScanConfig: 0,
+		license.ScanHostCIS: 0, license.ScanSBOM: 0}), NoLoop: true}
 	if mod != nil {
 		mod(&o)
 	}

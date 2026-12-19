@@ -7,7 +7,7 @@ related: [schwachstellen/richtlinien, schwachstellen/scans, zugriff/audit-log]
 open_in: /scans?tab=policies
 open_in_label: Vulnerabilities › Policies
 keywords: [exception, ignore cve, reason, expiry date, false positive]
-updated: 0.2.0
+updated: 0.9.0
 ---
 
 Not every vulnerability affects you. If it sits in a part your container never uses, for example, you create an **exception**. Then the finding no longer counts for policies.
@@ -26,3 +26,14 @@ Not every vulnerability affects you. If it sits in a part your container never u
 ## Who manages exceptions {#rechte}
 
 Managing exceptions and policies needs the permission `scan:policy`. Every change goes into the audit log.
+
+## Exceptions and false alarms of the modules {#module}
+
+Findings of the [scanner modules](hb:schwachstellen/scanner-module) can be excepted as well – always with a reason and an end date:
+
+- **Configuration:** a rule in a stack, optionally only for one service.
+- **Host check:** a check on a host.
+- **Secret scan:** a finding as a **false alarm** (e.g. a test key).
+
+These exceptions only apply to the one stack or host. Whoever has `scan:policy` or may scan on the host (`scan:run`), e.g. a tenant's admin, may create them. The AI assistant never creates exceptions or false alarms.
+

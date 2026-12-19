@@ -109,6 +109,7 @@ func (e *DockerEngine) Run(ctx context.Context, spec ContainerSpec) (RunResult, 
 			AttachStderr: true,
 		},
 		HostConfig: &container.HostConfig{
+			PidMode:     pidMode(spec.HostPID),
 			Mounts:      mounts,
 			LogConfig:   container.LogConfig{Type: "none"},
 			CapDrop:     []string{"ALL"},
@@ -159,6 +160,13 @@ func (e *DockerEngine) Run(ctx context.Context, spec ContainerSpec) (RunResult, 
 	case <-ctx.Done():
 		return RunResult{}, ctx.Err()
 	}
+}
+
+func pidMode(host bool) container.PidMode {
+	if host {
+		return "host"
+	}
+	return ""
 }
 
 // ensure the interface is satisfied.
