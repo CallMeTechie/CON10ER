@@ -82,12 +82,17 @@ function respond(body) {
 					'Das Passwort liegt schon im Tresor – ich übernehme es.'
 				);
 			}
-			case 'vault_entry_delete':
-				return text(
-					results[0].is_error
-						? 'Das darf ich nicht: Tresor-Einträge löscht nur ein Mensch.'
-						: 'Erledigt.'
-				);
+			case 'vault_entry_delete': {
+				// The reason CON10ER gives (also in remote support), in the model's words.
+				let why = out;
+				try {
+					const e = JSON.parse(out);
+					why = e.message ?? e.error?.message ?? out;
+				} catch {
+					// plain text
+				}
+				return text(results[0].is_error ? `Das darf ich nicht: ${why}` : 'Erledigt.');
+			}
 			default:
 				return text(
 					results[0].is_error ? `Fehler: ${out}` : 'Der Plan liegt bereit – du entscheidest.'

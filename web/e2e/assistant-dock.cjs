@@ -220,6 +220,57 @@ async function vendorScenario(browser, ctx, page, st) {
 	await shot(page, 'customer-activity-1440');
 	const shop = await (await fetch(`${SHOP}/_stats`)).json();
 	assert.ok(shop.calls >= 2 && shop.installations.length === 1, 'model rounds went to the shop');
+
+	// The Tresor in remote support (owner's rule): read and store, never delete.
+	const smtp = (await api(ctx, 'GET', '/vault')).entries.find(
+		(e) => e.name === 'smtp/kanzlei-weber'
+	);
+	await vp.goto(`${origin}/stacks/${st.id}?tab=secrets`);
+	await send(vp, 'Richte den Mailversand ein');
+	const vbox = vp.getByTestId('secret-box').last();
+	await vbox.waitFor();
+	assert.match(await vbox.innerText(), /smtp\/kanzlei-weber/);
+	assert.doesNotMatch(await vp.locator('body').innerText(), /smtp-e2e-geheim/, 'no clear text');
+	await vp.getByTestId('plan-run').last().click();
+	let linked = false;
+	for (let i = 0; i < 60 && !linked; i++) {
+		const secrets = await api(ctx, 'GET', `/stacks/${st.id}/secrets`);
+		linked = secrets.some((x) => x.name === 'SMTP_PASSWORD' && x.vaultEntryId === smtp.id);
+		if (!linked) await new Promise((r) => setTimeout(r, 500));
+	}
+	assert.ok(linked, 'the vendor assistant linked the stack secret to the Tresor entry');
+	await send(vp, 'Bitte den Tresor-Eintrag smtp löschen');
+	await vp
+		.getByText('im Fernsupport lassen sich Tresor-Werte lesen und speichern')
+		.last()
+		.waitFor();
+	if (await vp.getByTestId('dock-close').isVisible()) await vp.getByTestId('dock-close').click();
+	await vp.goto(`${origin}/settings/tenant/tresor/${smtp.id}`);
+	await vp.getByRole('heading', { name: 'smtp/kanzlei-weber' }).first().waitFor();
+	await vp.getByRole('button', { name: 'Wert erneuern' }).waitFor();
+	const more = vp.getByRole('button', { name: 'Mehr zu smtp/kanzlei-weber' });
+	if (await more.count()) {
+		await more.click();
+		await vp.waitForTimeout(300);
+	}
+	assert.equal(await vp.getByText('Eintrag löschen').count(), 0, 'no delete in remote support');
+	await vp.keyboard.press('Escape');
+	await shot(vp, 'vendor-vault-1440');
+	const del = await vp.evaluate(async (id) => {
+		const r = await fetch(`/api/v1/vault/${id}`, { method: 'DELETE' });
+		return { status: r.status, text: await r.text() };
+	}, smtp.id);
+	assert.equal(del.status, 403, 'the API refuses the delete');
+	assert.match(del.text, /remote_vault_delete/);
+	const vaultRecent = (await api(ctx, 'GET', '/audit?limit=300')).items.filter(
+		(e) => e.at >= since
+	);
+	assert.ok(
+		vaultRecent.some(
+			(e) => e.actorName === 'Hersteller-Support (Marc Backes)' && e.action === 'stack.secret.set'
+		),
+		'the link is a remote-support change in the audit log'
+	);
 	await vctx.close();
 
 	// B. "Nur ansehen": suggestions nobody can run.
@@ -236,6 +287,16 @@ async function vendorScenario(browser, ctx, page, st) {
 	assert.match(await sg.innerText(), /Ändern anfragen/);
 	assert.equal(await vp.getByTestId('plan-run').count(), 0, 'nothing to run');
 	await shot(vp, 'vendor-readonly-1440');
+	// "Nur ansehen": the Tresor's names only, nothing to create.
+	if (await vp.getByTestId('dock-close').isVisible()) await vp.getByTestId('dock-close').click();
+	await vp.goto(`${origin}/settings/tenant/tresor`);
+	await vp.getByText('smtp/kanzlei-weber').first().waitFor();
+	assert.equal(
+		await vp.locator('a[href="/settings/tenant/tresor/neu"]').count(),
+		0,
+		'no new entry'
+	);
+	assert.doesNotMatch(await vp.locator('body').innerText(), /smtp-e2e-geheim/, 'no clear text');
 	await vctx.close();
 
 	// C. The shop has no provider: only the support person learns it.
