@@ -60,6 +60,8 @@ type planStep struct {
 	Actions int `json:"actions,omitempty"`
 	// Ref identifies the step for later steps that use its result.
 	Ref string `json:"ref,omitempty"`
+	// Details are facts for the people who decide (route, target …).
+	Details []planDetail `json:"details,omitempty"`
 }
 
 func (s planStep) actions() int {
@@ -208,6 +210,9 @@ func (h *handlers) proposePlan(ctx context.Context, p *principal, in planInput) 
 	}
 	for i, s := range in.steps {
 		t, ok := h.toolByName(s.tool)
+		if kind == "assistant" && isAssistantVaultDelete(s.tool) {
+			return api.ApprovalRequest{}, errAssistantVaultDelete
+		}
 		if !ok || t.name == toolAssistantBackup || t.name == toolProposePlan {
 			return api.ApprovalRequest{}, badRequest(fmt.Sprintf("Schritt %d: unbekanntes Werkzeug %q", i+1, s.tool))
 		}
@@ -248,7 +253,7 @@ func (h *handlers) proposePlan(ctx context.Context, p *principal, in planInput) 
 		}
 		steps = append(steps, planStep{Tool: t.name, Arguments: norm, Summary: prep.summary, Category: t.category,
 			Permissions: perms, EnvironmentID: prep.envID, Diff: truncate(h.redact(ctx, prep.diff), 64<<10), Status: stepPending,
-			Number: i + 1, Actions: max(prep.actions, 1), Ref: ref})
+			Number: i + 1, Actions: max(prep.actions, 1), Ref: ref, Details: prep.details})
 		ps.stepRefs[i+1] = ref
 		for _, ha := range prep.humanAfter {
 			st, err := humanStep(ha, i+1)
@@ -452,11 +457,24 @@ func (h *handlers) toAPIApproval(ctx context.Context, p *principal, r store.Appr
 		ExecutedAt: r.ExecutedAt, Error: nonEmpty(r.Error), Steps: make([]api.PlanStep, 0, len(steps)),
 		Decisions: make([]api.ApprovalDecision, 0, len(decisions))}
 	names := map[string]string{}
+	stacks := stackNames{}
 	for _, s := range steps {
 		st := api.PlanStep{Tool: s.Tool, Summary: s.Summary, Category: api.ToolCategory(s.Category), Permissions: s.Permissions,
 			EnvironmentId: nonEmpty(s.EnvironmentID), Diff: nonEmpty(s.Diff), Status: api.PlanStepStatus(s.Status), Error: nonEmpty(s.Error),
 			Arguments: map[string]any{}, Risk: ptr(h.stepRisk(s.Tool, s.Category)), Number: ptr(s.Number), Actions: ptr(s.actions())}
 		st.Vault = h.stepVault(s)
+		st.Target = h.stepTarget(ctx, stacks, s)
+		st.Secret = h.stepSecret(ctx, p, s)
+		if name := h.stepConfirmName(ctx, stacks, r, s); name != "" {
+			st.ConfirmName = ptr(name)
+		}
+		if len(s.Details) > 0 {
+			ds := make([]api.PlanStepDetail, 0, len(s.Details))
+			for _, d := range s.Details {
+				ds = append(ds, api.PlanStepDetail{Label: d.Label, Value: d.Value})
+			}
+			st.Details = &ds
+		}
 		if s.Tool == toolHumanStep {
 			st.Human = toAPIHuman(ctx, p, r, s)
 			if recs := h.humanDNSRecords(ctx, s); recs != nil {
@@ -502,6 +520,14 @@ func (h *handlers) toAPIApproval(ctx context.Context, p *principal, r store.Appr
 		out.CannotDecideReason = ptr(why)
 	}
 	out.FourEyes, out.Rule = ptr(r.FourEyes), nonEmpty(r.Rule)
+	out.Undo = h.planUndo(ctx, r, steps)
+	if status == store.ApprovalApproved && h.pauseRequested(r.ID) {
+		out.PauseRequested = ptr(true)
+	}
+	out.ContinuationId = nonEmpty(h.continuationOf(ctx, r))
+	if by := approverNames(decisions); len(by) > 0 {
+		out.ApprovedBy = ptr(strings.Join(by, ", "))
+	}
 	if v := h.approvalVault(ctx, steps); len(v) > 0 {
 		out.Vault = &v
 	}
@@ -693,7 +719,7 @@ var decideErrors = map[string]error{
 }
 
 func (h *handlers) decide(ctx context.Context, id string, approve bool, comment string, positions *[]int,
-	choice *api.ApprovalScheduleChoice,
+	choice *api.ApprovalScheduleChoice, confirmations []string, secrets []api.ApprovalSecretChoice,
 ) (api.ApprovalRequest, error) {
 	p, r, err := h.loadApproval(ctx, id)
 	if err != nil {
@@ -729,6 +755,21 @@ func (h *handlers) decide(ctx context.Context, id string, approve bool, comment 
 		return api.ApprovalRequest{}, decideErrors[why]
 	}
 	if approve {
+		if r, err = h.applySecretChoices(ctx, p, r, secrets); err != nil {
+			return api.ApprovalRequest{}, err
+		}
+		steps = decodePlan(r)
+		want := decodeSelection(r, len(steps))
+		if r.ScheduleMode == "" && positions != nil {
+			if want, err = selectionFrom(steps, positions); err != nil {
+				return api.ApprovalRequest{}, err
+			}
+		}
+		if err := h.checkConfirmations(ctx, r, steps, want, confirmations); err != nil {
+			entry.Outcome, entry.Details["reason"] = outcomeDenied, "confirmation_required"
+			h.audit(ctx, entry)
+			return api.ApprovalRequest{}, err
+		}
 		if r, err = h.chooseSchedule(ctx, r, positions, choice); err != nil {
 			return api.ApprovalRequest{}, err
 		}
@@ -805,13 +846,16 @@ func (h *handlers) ApproveApproval(ctx context.Context, req api.ApproveApprovalR
 		comment = deref(req.Body.Comment)
 	}
 	var (
-		positions *[]int
-		choice    *api.ApprovalScheduleChoice
+		positions     *[]int
+		choice        *api.ApprovalScheduleChoice
+		confirmations []string
+		secrets       []api.ApprovalSecretChoice
 	)
 	if req.Body != nil {
 		positions, choice = req.Body.Steps, req.Body.Schedule
+		confirmations, secrets = deref(req.Body.Confirmations), deref(req.Body.Secrets)
 	}
-	a, err := h.decide(ctx, req.ApprovalId, true, comment, positions, choice)
+	a, err := h.decide(ctx, req.ApprovalId, true, comment, positions, choice, confirmations, secrets)
 	if err != nil {
 		return nil, err
 	}
@@ -823,7 +867,7 @@ func (h *handlers) RejectApproval(ctx context.Context, req api.RejectApprovalReq
 	if req.Body != nil {
 		comment = deref(req.Body.Comment)
 	}
-	a, err := h.decide(ctx, req.ApprovalId, false, comment, nil, nil)
+	a, err := h.decide(ctx, req.ApprovalId, false, comment, nil, nil, nil, nil)
 	if err != nil {
 		return nil, err
 	}
@@ -925,7 +969,7 @@ func (h *handlers) requesterPrincipal(ctx context.Context, r store.ApprovalReque
 		return nil, err
 	}
 	if r.Connection == connChat {
-		ag, err := h.assistantRoleGrants(ctx)
+		ag, err := h.assistantRoleGrantsFor(ctx, connChat)
 		if err != nil {
 			return nil, err
 		}
@@ -938,15 +982,6 @@ func (h *handlers) requesterPrincipal(ctx context.Context, r store.ApprovalReque
 	}
 	p.Grants = g
 	return p, nil
-}
-
-// assistantRoleGrants returns what the assistant role allows on its own.
-func (h *handlers) assistantRoleGrants(ctx context.Context) (*auth.Grants, error) {
-	set, err := h.opts.Auth.RoleSet(ctx)
-	if err != nil {
-		return nil, err
-	}
-	return auth.ComputeGrants(set, auth.RoleAssistant, nil), nil
 }
 
 // executePlan runs the steps of an approved request in order, each with
@@ -1051,7 +1086,11 @@ func (h *handlers) executePlan(id string, scheduled bool) {
 		}
 		steps[i].Status = stepSucceeded
 		save()
+		if h.pauseRequested(r.ID) && pauseAt(steps, i) && h.stopAfter(ctx, r, steps, i) {
+			return
+		}
 	}
+	h.clearPause(r.ID)
 	if _, err := h.opts.Store.TransitionApproval(ctx, r.ID, store.ApprovalApproved, store.ApprovalExecuted, time.Now().UTC(), ""); err != nil {
 		h.log.ErrorContext(ctx, "finish plan", "error", err)
 	}

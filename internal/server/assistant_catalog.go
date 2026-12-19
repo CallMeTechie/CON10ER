@@ -161,8 +161,9 @@ func apiToolCatalog() []toolDef {
 				"Secrets mit stack_secret_set (Wert per human_step), sonst in die .env. Werte bekommst du nie.")),
 		changeTool("stack_secret_set", "setStackSecret", auth.PermStackWrite, "Secret setzen", "Secret {name} von Stack {stack} setzen",
 			withRisk(medium), withSecrets("value"),
-			withDesc("Setzt ein Secret eines Stacks (in Compose als ${NAME}). Den Wert trägt am besten ein Mensch ein: human_step "+
-				"(kind secret) davor und value \"$step:N\".")),
+			withDesc("Setzt ein Secret eines Stacks (in Compose als ${NAME}). Der Wert kommt aus dem Tresor (vaultEntryId, vorher "+
+				"vault_read), wird von CON10ER erzeugt (value \"$generate\", 32 zufällige Zeichen) oder ein Mensch trägt ihn ein: "+
+				"human_step (kind secret) davor und value \"$step:N\". Wer freigibt, kann die Quelle noch wechseln.")),
 		changeTool("stack_secret_delete", "deleteStackSecret", auth.PermStackWrite, "Secret löschen",
 			"Secret {name} von Stack {stack} löschen", withRisk(medium)),
 		readTool("check_stack_scan_policy", "checkStackScanPolicy", auth.PermStackDeploy, "Scan-Richtlinie prüfen"),
@@ -980,6 +981,9 @@ var excludedOperations = map[string]string{ //nolint:gosec // reasons, not crede
 	"rejectApproval":           "Ablehnen dürfen nur Menschen",
 	"rescheduleApproval":       "Den Zeitpunkt wählen die Menschen, die freigeben",
 	"cancelApproval":           "Zurückziehen in der Oberfläche; der Assistent schlägt stattdessen einen neuen Plan vor",
+	"pauseApproval":            "Anhalten nach einem Schritt entscheidet der Mensch, der zusieht",
+	"undoApproval":             "Rückgängig macht der Mensch mit einem Klick; der Assistent schlägt sonst einen neuen Plan vor",
+	"revealApprovalSecret":     "Secret-Werte erreichen nie ein Modell",
 	"completeApprovalStep":     "Schritte für Menschen (DU) erledigen nur Menschen",
 	"getApprovalSummary":       "Zähler der Glocke für die Oberfläche; list_approvals liefert die Anfragen",
 	"listAssistantTools":       "Der Werkzeugkatalog selbst (MCP: tools/list)",
@@ -994,9 +998,7 @@ var excludedOperations = map[string]string{ //nolint:gosec // reasons, not crede
 	"revealStackSecret": "Secret-Werte erreichen nie ein Modell",
 	// Tresor (0.5.0): values are set and replaced by people only; the
 	// assistant uses entries server-side without seeing them (phase 2).
-	"createVaultEntry":            "Tresor-Werte trägt nur ein Mensch ein (der Wert darf kein Modell erreichen)",
-	"updateVaultEntry":            "Tresor-Einträge (KI-Nutzung, Ziele, Werte) ändert nur ein Mensch",
-	"deleteVaultEntry":            "Tresor-Einträge löscht nur ein Mensch",
+	"deleteVaultEntry":            "Tresor-Einträge löscht nur ein Mensch (0.8.0: auch der eingebaute Assistent nie, im Werkzeug und im API-Handler gesperrt)",
 	"rotateVaultEntry":            "Neue Tresor-Werte trägt nur ein Mensch ein",
 	"testVaultEntry":              "Nutzt den gespeicherten Wert; kommt mit den KI-Werkzeugen des Tresors (Phase 2)",
 	"moveStackSecretToVault":      "Verschiebt einen Secret-Wert; entscheidet nur ein Mensch",
@@ -1072,6 +1074,8 @@ var handWrittenOps = map[string][]string{
 	"backup_run":           {"runBackupPolicy"},
 	"job_create":           {"createJob"},
 	"propose_plan":         {"createApproval"},
+	toolVaultCreate:        {"createVaultEntry"},
+	toolVaultSetValue:      {"updateVaultEntry"},
 	toolDomainsApply:       {"applyStackDomains"},
 	toolDomainsDNS:         {"setStackDomainDNSRecords"},
 	toolHandbookSearch:     {"searchHandbook"},

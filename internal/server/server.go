@@ -281,7 +281,7 @@ func newServer(o Options) (*handlers, http.Handler) {
 	}
 	h.notifier = newNotifier(o)
 	h.tools = assistantTools()
-	h.assistant = &assistantState{busy: map[string]bool{}, limiters: map[string]*tokenLimiter{}}
+	h.assistant = &assistantState{busy: map[string]bool{}, pauses: map[string]bool{}, limiters: map[string]*tokenLimiter{}}
 	h.startApprovals()
 	h.initOAuth()
 	h.startVault()

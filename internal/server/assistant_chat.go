@@ -141,6 +141,11 @@ func chatSystemPrompt(user string) string {
 - Nach einem ändernden Werkzeug: Nenne die Freigabe-ID und dass die Aktion unter „Freigaben“ entschieden wird.
 - Quellen aus dem Handbuch zitierst du im Chat als [hb:kapitel/artikel#abschnitt] direkt hinter der Aussage (ref aus
   handbook.search oder handbook.read, ohne Link). Die Oberfläche macht daraus nummerierte Quellen.
+- Du läufst als Seitenleiste neben jeder Seite. Der Mensch sieht deine Pläne als Karte mit „Ausführen“ und verfolgt die
+  Schritte live; schlage Änderungen als einen Plan vor (propose_plan) und erkläre kurz, was sich ändert.
+- Tresor: Du darfst Einträge lesen (vault_read, der Wert bleibt verdeckt) und Werte speichern (vault_entry_create,
+  vault_entry_set_value, stack_secret_set mit vaultEntryId oder value "$generate"), aber nie löschen. Werte nennst du
+  nie im Klartext; im Chat stehen sie als ••••.
 Heute ist ` + time.Now().UTC().Format("2006-01-02") + `.`
 }
 
@@ -166,15 +171,15 @@ func (h *handlers) SendChatMessage(ctx context.Context, req api.SendChatMessageR
 	if !h.assistantEnabled(ctx) {
 		return nil, errAssistantDisabled
 	}
-	key, err := h.providerKey(ctx)
+	pageCtx, ctxJSON, err := cleanContext(req.Body.Context)
 	if err != nil {
 		return nil, err
 	}
-	cfg, err := h.assistantConfig(ctx)
+	conn, err := h.resolveProvider(ctx)
 	if err != nil {
 		return nil, err
 	}
-	if key == "" || cfg.Model == "" {
+	if !conn.configured() {
 		return nil, errAssistantNotConfigured
 	}
 	s := h.assistant
@@ -193,17 +198,11 @@ func (h *handlers) SendChatMessage(ctx context.Context, req api.SendChatMessageR
 
 	// The assistant acts with the user's permissions limited to what the
 	// assistant role may do.
-	ag, err := h.assistantRoleGrants(ctx)
+	ts, err := h.newToolSession(ctx, actingPrincipal{p: p, kind: actingUser}, connChat, c.ID)
 	if err != nil {
 		return nil, err
 	}
-	cp := *p
-	if cp.Grants, err = h.limitAssistant(ctx, p.Grants.Intersect(ag)); err != nil {
-		return nil, err
-	}
-	actx := withAssistant(context.WithValue(ctx, ctxPrincipal, &cp),
-		assistantCtx{Assistant: true, Connection: connChat, Conversation: c.ID})
-	actx, cancel := context.WithTimeout(actx, 10*time.Minute)
+	actx, cancel := context.WithTimeout(ts.ctx, 10*time.Minute)
 	defer cancel()
 
 	history, err := h.opts.Store.ListChatMessages(ctx, c.ID)
@@ -226,74 +225,28 @@ func (h *handlers) SendChatMessage(ctx context.Context, req api.SendChatMessageR
 	for _, m := range history {
 		msgs = append(msgs, assistant.Message{Role: m.Role, Content: json.RawMessage(m.Content)})
 	}
-	add := func(role string, content json.RawMessage) error {
+	addWith := func(role string, content json.RawMessage, pc string) error {
 		_, err := h.opts.Store.AppendChatMessage(ctx, store.ChatMessage{ConversationID: c.ID, Role: role,
-			Content: string(content), CreatedAt: time.Now().UTC()})
+			Content: string(content), CreatedAt: time.Now().UTC(), Context: pc})
 		msgs = append(msgs, assistant.Message{Role: role, Content: content})
 		return err
 	}
-	if err := add("user", assistant.TextBlock(text)); err != nil {
+	add := func(role string, content json.RawMessage) error { return addWith(role, content, "") }
+	if err := addWith("user", assistant.TextBlock(text), ctxJSON); err != nil {
 		return nil, err
 	}
-	var tools []assistant.Tool
-	for _, t := range h.tools {
-		if toolAvailable(&cp, t) {
-			desc := t.description
-			if t.category != catRead {
-				desc += " Führt nichts aus, sondern legt eine Freigabe-Anfrage an."
-			}
-			tools = append(tools, assistant.Tool{Name: chatToolName(t.name), Description: desc, InputSchema: t.schema})
-		}
+	rounds, err := h.chatRounds(actx, ts, h.backendFor(conn), chatSystemPrompt(p.User.Username)+contextPrompt(pageCtx), &msgs, add, c)
+	if err != nil {
+		return nil, err
 	}
-	client := &assistant.Client{BaseURL: cfg.ProviderURL, APIKey: key, Model: cfg.Model, HTTP: h.providerClient()}
-	system := chatSystemPrompt(p.User.Username)
 	entry := auditEntry{Action: "assistant.chat", ResourceType: "conversation", ResourceID: c.ID, ResourceName: c.Title,
-		Details: map[string]any{"model": cfg.Model}}
-	rounds := 0
-	for ; rounds < maxChatRounds; rounds++ {
-		if !h.assistantEnabled(ctx) {
-			_ = add("user", assistant.TextBlock("[Der KI-Assistent wurde per Not-Aus abgeschaltet.]"))
-			break
+		Details: map[string]any{"model": conn.Model, "provider": conn.Source}}
+	if len(pageCtx) > 0 {
+		labels := make([]string, 0, len(pageCtx))
+		for _, pc := range pageCtx {
+			labels = append(labels, pc.Label)
 		}
-		resp, err := client.Create(actx, system, mergeRoles(msgs), tools)
-		if err != nil {
-			entry.Outcome, entry.Details["error"] = outcomeFailure, h.redact(ctx, err.Error())
-			entry.Details["rounds"] = rounds
-			h.audit(actx, entry)
-			h.log.WarnContext(ctx, "assistant provider call failed", "error", err)
-			msg := "Der Modell-Anbieter hat nicht geantwortet"
-			var ae *assistant.APIError
-			if errors.As(err, &ae) {
-				msg = h.redact(ctx, "Der Modell-Anbieter meldet: "+ae.Error())
-			}
-			return nil, errStatus(http.StatusBadGateway, "provider_error", msg)
-		}
-		if err := add("assistant", resp.Content); err != nil {
-			return nil, err
-		}
-		if resp.StopReason != "tool_use" {
-			break
-		}
-		var results []assistant.ToolResult
-		for _, b := range resp.Blocks {
-			if b.Type != "tool_use" {
-				continue
-			}
-			out, isErr, err := h.callTool(actx, toolFromChat(b.Name), b.Input, connChat, c.ID)
-			switch {
-			case errors.Is(err, errUnknownTool):
-				out, isErr = "Unbekanntes Werkzeug: "+b.Name, true
-			case err != nil:
-				out, isErr = h.redact(ctx, toolError(err)), true
-			}
-			results = append(results, assistant.ToolResult{ToolUseID: b.ID, Content: out, IsError: isErr})
-		}
-		if len(results) == 0 {
-			break
-		}
-		if err := add("user", assistant.ToolResults(results)); err != nil {
-			return nil, err
-		}
+		entry.Details["context"] = labels
 	}
 	entry.Outcome, entry.Details["rounds"] = outcomeSuccess, rounds
 	h.audit(actx, entry)
@@ -310,6 +263,57 @@ func (h *handlers) SendChatMessage(ctx context.Context, req api.SendChatMessageR
 		}
 	}
 	return api.SendChatMessage200JSONResponse(toAPIChatMessages(added, toolNames(prior))), nil
+}
+
+// chatRounds runs the model rounds of one turn: model call, tool calls,
+// until the model answers or maxChatRounds is reached. A failing provider
+// is audited and reported as provider_error.
+func (h *handlers) chatRounds(actx context.Context, ts *toolSession, backend modelBackend, system string,
+	msgs *[]assistant.Message, add func(role string, content json.RawMessage) error, c store.Conversation,
+) (int, error) {
+	ctx := ts.ctx
+	tools := ts.Tools()
+	rounds := 0
+	for ; rounds < maxChatRounds; rounds++ {
+		if !h.assistantEnabled(ctx) {
+			_ = add("user", assistant.TextBlock("[Der KI-Assistent wurde per Not-Aus abgeschaltet.]"))
+			break
+		}
+		resp, err := backend.Create(actx, system, mergeRoles(*msgs), tools)
+		if err != nil {
+			entry := auditEntry{Action: "assistant.chat", ResourceType: "conversation", ResourceID: c.ID, ResourceName: c.Title,
+				Outcome: outcomeFailure, Details: map[string]any{"error": h.redact(ctx, err.Error()), "rounds": rounds}}
+			h.audit(actx, entry)
+			h.log.WarnContext(ctx, "assistant provider call failed", "error", err)
+			msg := "Der Modell-Anbieter hat nicht geantwortet"
+			var ae *assistant.APIError
+			if errors.As(err, &ae) {
+				msg = h.redact(ctx, "Der Modell-Anbieter meldet: "+ae.Error())
+			}
+			return rounds, errStatus(http.StatusBadGateway, "provider_error", msg)
+		}
+		if err := add("assistant", resp.Content); err != nil {
+			return rounds, err
+		}
+		if resp.StopReason != "tool_use" {
+			break
+		}
+		var results []assistant.ToolResult
+		for _, b := range resp.Blocks {
+			if b.Type != "tool_use" {
+				continue
+			}
+			out, isErr := ts.Call(actx, b.Name, b.Input)
+			results = append(results, assistant.ToolResult{ToolUseID: b.ID, Content: out, IsError: isErr})
+		}
+		if len(results) == 0 {
+			break
+		}
+		if err := add("user", assistant.ToolResults(results)); err != nil {
+			return rounds, err
+		}
+	}
+	return rounds, nil
 }
 
 // mergeRoles joins consecutive messages of the same role, as the Messages
@@ -395,7 +399,11 @@ func toAPIChatMessages(msgs []store.ChatMessage, names map[string]string) []api.
 				blocks = append(blocks, api.ChatBlock{Type: api.ChatBlockTypeOther})
 			}
 		}
-		out = append(out, api.ChatMessage{Seq: m.Seq, Role: api.ChatMessageRole(m.Role), CreatedAt: m.CreatedAt, Blocks: blocks})
+		cm := api.ChatMessage{Seq: m.Seq, Role: api.ChatMessageRole(m.Role), CreatedAt: m.CreatedAt, Blocks: blocks}
+		if pc := decodeContext(m.Context); len(pc) > 0 {
+			cm.Context = &pc
+		}
+		out = append(out, cm)
 	}
 	return out
 }

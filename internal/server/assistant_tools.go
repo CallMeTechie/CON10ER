@@ -47,6 +47,8 @@ type toolPrep struct {
 	// human are steps for a person inserted before (and after) this step,
 	// e.g. confirming an SSH host key before an SFTP target is created.
 	humanBefore, humanAfter []humanArgs
+	// details are facts of the step for the people who decide (0.8.0).
+	details []planDetail
 }
 
 type toolDef struct {
@@ -224,7 +226,7 @@ func envRead(field string) func(ctx context.Context, a *envArgs) error {
 // assistantTools returns the catalog.
 func assistantTools() []toolDef {
 	envSchema := objSchema(map[string]any{"environmentId": strProp("ID der Umgebung (aus list_environments)")}, "environmentId")
-	out := append(append(append(handbookTools(), kubernetesTools()...), githubTools()...), []toolDef{
+	out := append(append(append(append(handbookTools(), kubernetesTools()...), githubTools()...), vaultTools()...), []toolDef{
 		readOnly(toolDef{name: "list_environments", title: "Umgebungen auflisten", perm: auth.PermEnvironmentRead,
 			description: "Listet die Umgebungen (Docker- und Podman-Hosts, Swarms, Kubernetes-Cluster) mit Status, Laufzeit (runtime), Verbindung (connection: socket, agent, tcp-tls, token, kubeconfig) und verfügbaren Funktionen (features), die du sehen darfst. " +
 				"Alle Container- und Stack-Werkzeuge arbeiten auf jeder Docker-Laufzeit gleich; host_stats und Host-Terminal gibt es nur, wenn features sie nennt. " +
@@ -632,8 +634,17 @@ func assistantTools() []toolDef {
 				if comment == "" {
 					comment = "Deploy nach Freigabe"
 				}
-				return h.deployAndWait(ctx, api.DeployStackRequestObject{StackId: a.StackID,
+				op, err := h.deployAndWait(ctx, api.DeployStackRequestObject{StackId: a.StackID,
 					Body: &api.DeployStackJSONRequestBody{Pull: ptr(a.Pull), Comment: ptr(comment)}})
+				if err != nil {
+					return op, err
+				}
+				// The revision before is what "Rückgängig" goes back to (0.8.0).
+				res := deployResult{StackOperation: op, PreviousRevision: deref(s.ActiveRevision), StackName: s.Name}
+				if now, err := h.opts.Store.GetStack(ctx, s.ID); err == nil && now.ActiveRevision != nil {
+					res.NewRevision = *now.ActiveRevision
+				}
+				return res, nil
 			}),
 		tool(toolDef{name: "stack_redeploy", title: "Stack neu ausrollen", category: catChange, perm: auth.PermStackDeploy,
 			description: "Rollt die aktive Revision eines Stacks erneut aus, standardmäßig mit frischen Images.",
@@ -922,6 +933,12 @@ func (h *handlers) callTool(ctx context.Context, name string, args json.RawMessa
 	}
 	t, ok := h.toolByName(name)
 	if !ok {
+		if isAssistantVaultDelete(name) {
+			// Refused with its reason (0.8.0), not as an unknown tool.
+			h.audit(ctx, auditEntry{Action: "assistant.tool.call", ResourceType: "tool", ResourceID: name, ResourceName: name,
+				Outcome: outcomeDenied, Details: map[string]any{"reason": "assistant_vault_delete"}})
+			return toolError(errAssistantVaultDelete), true, nil
+		}
 		return "", true, errUnknownTool
 	}
 	if len(args) == 0 || string(args) == "null" {

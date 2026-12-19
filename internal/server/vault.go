@@ -664,6 +664,13 @@ func (h *handlers) DeleteVaultEntry(ctx context.Context, req api.DeleteVaultEntr
 	if _, err := require(ctx, auth.PermVaultManage); err != nil {
 		return nil, err
 	}
+	// The assistant reads and writes the Tresor but never deletes (0.8.0),
+	// whichever way a call reaches this handler.
+	if a, ok := assistantFrom(ctx); ok && a.Assistant {
+		h.audit(ctx, auditEntry{Action: "vault.entry.delete", ResourceType: "vault_entry", ResourceID: req.EntryId,
+			Outcome: outcomeDenied, Details: map[string]any{"reason": "assistant"}})
+		return nil, errAssistantVaultDelete
+	}
 	e, err := h.vaultEntry(ctx, req.EntryId)
 	if err != nil {
 		return nil, err

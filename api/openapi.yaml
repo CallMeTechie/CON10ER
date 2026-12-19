@@ -3417,6 +3417,63 @@ paths:
             application/json:
               schema:
                 $ref: "#/components/schemas/ApprovalRequest"
+  /approvals/{approvalId}/pause:
+    post:
+      operationId: pauseApproval
+      tags: [approvals]
+      summary: Stop a running plan after the current step (0.8.0)
+      description: |
+        Session only; the requester or a person who manages approvals. The step that runs now finishes, the
+        steps after it stay open as a new pending request (`continuationId`). Errors: `not_running`.
+      parameters:
+        - $ref: "#/components/parameters/ApprovalId"
+      responses:
+        "200":
+          description: Stop requested
+          content:
+            application/json:
+              schema:
+                $ref: "#/components/schemas/ApprovalRequest"
+  /approvals/{approvalId}/undo:
+    post:
+      operationId: undoApproval
+      tags: [approvals]
+      summary: Undo the changes of an executed plan of the assistant (0.8.0)
+      description: |
+        Session only; needs the permissions to deploy the stack. Compose changes go back to the revision before
+        the plan (a new deploy of that revision, audited as the caller's action). Only while nothing else changed
+        the stack since. Errors: `changed_since` (let the assistant plan anew), `not_supported`, `not_executed`.
+      parameters:
+        - $ref: "#/components/parameters/ApprovalId"
+      responses:
+        "200":
+          description: Undone
+          content:
+            application/json:
+              schema:
+                $ref: "#/components/schemas/ApprovalUndo"
+  /approvals/{approvalId}/steps/{step}/secret:
+    post:
+      operationId: revealApprovalSecret
+      tags: [approvals]
+      summary: Show the sealed value of a secret step (audited, 0.8.0)
+      description: |
+        Session only. Needs the right to read the secrets of the stack (`stack:secrets.read`). Values from Tresor
+        entries cannot be shown (the Tresor has no readable values). Errors: `not_revealable`.
+      parameters:
+        - $ref: "#/components/parameters/ApprovalId"
+        - name: step
+          in: path
+          required: true
+          schema:
+            type: integer
+      responses:
+        "200":
+          description: Value
+          content:
+            application/json:
+              schema:
+                $ref: "#/components/schemas/SecretValue"
   /approvals/{approvalId}/cancel:
     post:
       operationId: cancelApproval
@@ -3594,6 +3651,14 @@ paths:
                   type: string
                   minLength: 1
                   maxLength: 20000
+                context:
+                  type: array
+                  description: |
+                    What the person looks at while writing (0.8.0, assistant panel): the page and the objects on it.
+                    Sent to the model as context of this message and stored with it.
+                  maxItems: 4
+                  items:
+                    $ref: "#/components/schemas/AssistantContextItem"
       responses:
         "200":
           description: The new messages (the user's and the assistant's)
@@ -12865,6 +12930,103 @@ components:
           $ref: "#/components/schemas/PlanStepHuman"
         vault:
           $ref: "#/components/schemas/PlanStepVault"
+        target:
+          $ref: "#/components/schemas/PlanStepTarget"
+        details:
+          type: array
+          description: Facts of the step for the people who decide (e.g. route, target service, certificate, DNS)
+          items:
+            $ref: "#/components/schemas/PlanStepDetail"
+        confirmName:
+          type: string
+          description: |
+            Dangerous step (0.8.0): to run it, the person types this name (stack, volume …) and sends it in
+            `confirmations` of the approval
+        secret:
+          $ref: "#/components/schemas/PlanStepSecret"
+    PlanStepTarget:
+      type: object
+      description: 'The object a step changes (0.8.0): the panel opens its page ("Zeig mir") and highlights the change'
+      required: [kind, id]
+      properties:
+        kind:
+          type: string
+          enum: [stack, domain, container, volume, environment, vault, backup, other]
+        id:
+          type: string
+        name:
+          type: string
+        environmentId:
+          type: string
+        section:
+          type: string
+          description: Part of the page (compose, secrets, domains)
+        href:
+          type: string
+          description: Page of the object in the web interface
+    PlanStepDetail:
+      type: object
+      required: [label, value]
+      properties:
+        label:
+          type: string
+        value:
+          type: string
+    PlanStepSecret:
+      type: object
+      description: |
+        Where the value of a secret step comes from (0.8.0). Values never appear here: `vault` takes it from a
+        Tresor entry, `value` is a sealed value (entered by a person or generated by CON10ER), `step` comes from
+        a step for a person. The first person to approve may choose another source (`secrets` of the approval).
+      required: [name, source]
+      properties:
+        name:
+          type: string
+        source:
+          type: string
+          enum: [vault, value, step, generated]
+        vaultEntryId:
+          type: string
+        vaultEntryName:
+          type: string
+        canReveal:
+          type: boolean
+          description: Whether the caller may show a sealed value of this step (revealApprovalSecret)
+    ApprovalUndo:
+      type: object
+      description: |
+        Whether the changes of an executed plan can be undone with one click (0.8.0): only while nothing else
+        changed the same object since; compose changes go back to the revision before the plan.
+      required: [available]
+      properties:
+        available:
+          type: boolean
+        label:
+          type: string
+          description: What undoing does, e.g. "Revision 14"
+        reason:
+          type: string
+          description: Why not (changed_since, not_supported, not_executed, done)
+        stackId:
+          type: string
+        revision:
+          type: integer
+    ApprovalSecretChoice:
+      type: object
+      required: [step, source]
+      properties:
+        step:
+          type: integer
+          description: Position of the secret step (1-based)
+        source:
+          type: string
+          enum: [vault, generate, input]
+        vaultEntryId:
+          type: string
+        value:
+          type: string
+          maxLength: 65536
+          description: The value for source input (sealed at once, never returned)
     ApprovalDecision:
       type: object
       required: [username, decision, at]
@@ -12892,6 +13054,17 @@ components:
             type: integer
         schedule:
           $ref: "#/components/schemas/ApprovalScheduleChoice"
+        confirmations:
+          type: array
+          description: Names typed by the person for dangerous steps (`confirmName` of the steps, 0.8.0)
+          items:
+            type: string
+            maxLength: 200
+        secrets:
+          type: array
+          description: Other sources for the values of secret steps (first approver only, 0.8.0)
+          items:
+            $ref: "#/components/schemas/ApprovalSecretChoice"
     ApprovalRequest:
       type: object
       required: [id, title, reason, status, level, requiredApprovals, approvalCount, requestedBy, actorKind, connection,
@@ -12995,6 +13168,17 @@ components:
           description: Tresor entries the steps use (never their values)
           items:
             $ref: "#/components/schemas/ApprovalVaultEntry"
+        undo:
+          $ref: "#/components/schemas/ApprovalUndo"
+        pauseRequested:
+          type: boolean
+          description: Someone asked to stop after the running step (0.8.0)
+        continuationId:
+          type: string
+          description: The request with the steps left open when the plan was stopped after a step (0.8.0)
+        approvedBy:
+          type: string
+          description: Who approved, for "durch Assistent, freigegeben von …"
     ApprovalSummary:
       type: object
       required: [pendingForMe, myPending, assistantEnabled]
@@ -13163,6 +13347,43 @@ components:
           type: array
           items:
             $ref: "#/components/schemas/ChatBlock"
+        context:
+          type: array
+          description: Page context the message was written on (user messages, 0.8.0)
+          items:
+            $ref: "#/components/schemas/AssistantContextItem"
+    AssistantContextItem:
+      type: object
+      description: |
+        A page or object the person sees (0.8.0). `kind` names the type (page, stack, container, volume, image,
+        network, domains, domain, environment, backups, vault, scans, approval, settings …), `label` is the text of
+        the chip ("Stack nextcloud · compose.yaml").
+      required: [kind, label]
+      properties:
+        kind:
+          type: string
+          pattern: "^[a-z][a-z0-9_]{0,31}$"
+        label:
+          type: string
+          minLength: 1
+          maxLength: 200
+        id:
+          type: string
+          maxLength: 200
+        name:
+          type: string
+          maxLength: 200
+        environmentId:
+          type: string
+          maxLength: 100
+        section:
+          type: string
+          maxLength: 100
+          description: Part of the page (tab, file), e.g. compose.yaml or secrets
+        path:
+          type: string
+          maxLength: 500
+          description: Path of the page in the web interface
     ChatBlock:
       type: object
       required: [type]

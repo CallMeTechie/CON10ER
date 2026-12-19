@@ -61,6 +61,9 @@ type assistantCtx struct {
 	// FourEyes marks a plan that four eyes approved (people allowed to
 	// grant four-eyes approvals, not the requester).
 	FourEyes bool
+	// Acting is who the assistant acts for (actingUser, or
+	// actingRemoteSupport in a remote-support session, 0.8.0).
+	Acting string
 }
 
 const ctxAssistant ctxKey = 100
@@ -124,6 +127,8 @@ func defaultAssistantConfig() assistantConfig {
 type assistantState struct {
 	mu   sync.Mutex
 	busy map[string]bool // conversations with a running turn
+	// pauses are running plans asked to stop after their current step.
+	pauses map[string]bool
 	// limiters of MCP tokens
 	limMu    sync.Mutex
 	limiters map[string]*tokenLimiter
@@ -262,9 +267,16 @@ func (h *handlers) assistantStatus(ctx context.Context) (api.AssistantStatus, er
 	if err != nil {
 		return api.AssistantStatus{}, err
 	}
-	key, _, _ := h.opts.Store.LookupSetting(ctx, settingAssistantKey)
-	st := api.AssistantStatus{Enabled: h.assistantEnabled(ctx), ChatConfigured: key != "" && cfg.Model != "", McpUrl: h.mcpURL(ctx),
-		Model: ptr(cfg.Model)}
+	conn, err := h.resolveProvider(ctx)
+	if err != nil {
+		h.log.WarnContext(ctx, "resolve assistant provider", "error", err)
+	}
+	model := cfg.Model
+	if conn.Model != "" {
+		model = conn.Model
+	}
+	st := api.AssistantStatus{Enabled: h.assistantEnabled(ctx), ChatConfigured: conn.configured(), McpUrl: h.mcpURL(ctx),
+		Model: ptr(model)}
 	if v, ok, _ := h.tenantSetting(ctx, settingAssistantChanged); ok {
 		var c struct {
 			By string    `json:"by"`

@@ -60,9 +60,12 @@ also genau die der API.
 | `getApprovalSummary` | `GET /approvals/summary` | – | ausgeschlossen | – | Zähler der Glocke für die Oberfläche; list_approvals liefert die Anfragen |
 | `approveApproval` | `POST /approvals/{approvalId}/approve` | – | ausgeschlossen | – | Freigeben dürfen nur Menschen |
 | `cancelApproval` | `POST /approvals/{approvalId}/cancel` | – | ausgeschlossen | – | Zurückziehen in der Oberfläche; der Assistent schlägt stattdessen einen neuen Plan vor |
+| `pauseApproval` | `POST /approvals/{approvalId}/pause` | – | ausgeschlossen | – | Anhalten nach einem Schritt entscheidet der Mensch, der zusieht |
 | `rejectApproval` | `POST /approvals/{approvalId}/reject` | – | ausgeschlossen | – | Ablehnen dürfen nur Menschen |
 | `rescheduleApproval` | `POST /approvals/{approvalId}/reschedule` | – | ausgeschlossen | – | Den Zeitpunkt wählen die Menschen, die freigeben |
 | `completeApprovalStep` | `POST /approvals/{approvalId}/steps/{stepNumber}/complete` | – | ausgeschlossen | – | Schritte für Menschen (DU) erledigen nur Menschen |
+| `revealApprovalSecret` | `POST /approvals/{approvalId}/steps/{step}/secret` | – | ausgeschlossen | – | Secret-Werte erreichen nie ein Modell |
+| `undoApproval` | `POST /approvals/{approvalId}/undo` | – | ausgeschlossen | – | Rückgängig macht der Mensch mit einem Klick; der Assistent schlägt sonst einen neuen Plan vor |
 | `getApproval` | `GET /approvals/{approvalId}` | `get_approval` | lesen (automatisch) | – | Status einer Freigabe |
 | `listApprovals` | `GET /approvals` | `list_approvals` | lesen (automatisch) | – | Freigabe-Anfragen |
 | `createApproval` | `POST /approvals` | `propose_plan` | Freigabe | mittel | Plan vorschlagen |
@@ -716,11 +719,11 @@ also genau die der API.
 | `rotateVaultEntry` | `POST /vault/{entryId}/rotate` | – | ausgeschlossen | – | Neue Tresor-Werte trägt nur ein Mensch ein |
 | `testVaultEntry` | `POST /vault/{entryId}/test` | – | ausgeschlossen | – | Nutzt den gespeicherten Wert; kommt mit den KI-Werkzeugen des Tresors (Phase 2) |
 | `listVaultUsage` | `GET /vault/{entryId}/usage` | `list_vault_usage` | lesen (automatisch) | – | Nutzungsprotokoll eines Tresor-Eintrags |
-| `deleteVaultEntry` | `DELETE /vault/{entryId}` | – | ausgeschlossen | – | Tresor-Einträge löscht nur ein Mensch |
+| `deleteVaultEntry` | `DELETE /vault/{entryId}` | – | ausgeschlossen | – | Tresor-Einträge löscht nur ein Mensch (0.8.0: auch der eingebaute Assistent nie, im Werkzeug und im API-Handler gesperrt) |
 | `getVaultEntry` | `GET /vault/{entryId}` | `get_vault_entry` | lesen (automatisch) | – | Tresor-Eintrag |
-| `updateVaultEntry` | `PATCH /vault/{entryId}` | – | ausgeschlossen | – | Tresor-Einträge (KI-Nutzung, Ziele, Werte) ändert nur ein Mensch |
+| `updateVaultEntry` | `PATCH /vault/{entryId}` | `vault_entry_set_value` | Freigabe | mittel | Tresor-Wert speichern |
 | `listVault` | `GET /vault` | `list_vault_entries` | lesen (automatisch) | – | Tresor-Einträge |
-| `createVaultEntry` | `POST /vault` | – | ausgeschlossen | – | Tresor-Werte trägt nur ein Mensch ein (der Wert darf kein Modell erreichen) |
+| `createVaultEntry` | `POST /vault` | `vault_entry_create` | Freigabe | mittel | Tresor-Eintrag anlegen |
 
 ## Werkzeuge ohne eigene Operation
 
@@ -744,7 +747,8 @@ also genau die der API.
 - `k8s_get_pod_logs` – Pod-Logs
 - `stack_redeploy` – Stack neu ausrollen
 - `stack_verify` – Healthchecks prüfen
+- `vault_read` – Tresor-Eintrag lesen
 
 ## Summe
 
-520 Operationen: 319 mit Werkzeug, 201 ausgeschlossen. 347 Werkzeuge.
+523 Operationen: 321 mit Werkzeug, 202 ausgeschlossen. 350 Werkzeuge.

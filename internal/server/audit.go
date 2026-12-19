@@ -101,6 +101,9 @@ func (h *handlers) audit(ctx context.Context, e auditEntry) {
 		if a.Conversation != "" {
 			e.Details["conversationId"] = a.Conversation
 		}
+		if a.Acting == actingRemoteSupport {
+			e.Details["actingFor"] = actingRemoteSupport
+		}
 		if a.ApprovalID != "" {
 			e.Details["approvalId"] = a.ApprovalID
 			e.Details["approvedBy"] = a.Approvers

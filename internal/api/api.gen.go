@@ -497,6 +497,27 @@ func (e ApprovalScheduleChoiceMode) Valid() bool {
 	}
 }
 
+// Defines values for ApprovalSecretChoiceSource.
+const (
+	ApprovalSecretChoiceSourceGenerate ApprovalSecretChoiceSource = "generate"
+	ApprovalSecretChoiceSourceInput    ApprovalSecretChoiceSource = "input"
+	ApprovalSecretChoiceSourceVault    ApprovalSecretChoiceSource = "vault"
+)
+
+// Valid indicates whether the value is a known member of the ApprovalSecretChoiceSource enum.
+func (e ApprovalSecretChoiceSource) Valid() bool {
+	switch e {
+	case ApprovalSecretChoiceSourceGenerate:
+		return true
+	case ApprovalSecretChoiceSourceInput:
+		return true
+	case ApprovalSecretChoiceSourceVault:
+		return true
+	default:
+		return false
+	}
+}
+
 // Defines values for ApprovalStatus.
 const (
 	ApprovalStatusApproved  ApprovalStatus = "approved"
@@ -3734,6 +3755,66 @@ func (e PlanStepHumanKind) Valid() bool {
 	case PlanStepHumanKindManual:
 		return true
 	case PlanStepHumanKindSecret:
+		return true
+	default:
+		return false
+	}
+}
+
+// Defines values for PlanStepSecretSource.
+const (
+	PlanStepSecretSourceGenerated PlanStepSecretSource = "generated"
+	PlanStepSecretSourceStep      PlanStepSecretSource = "step"
+	PlanStepSecretSourceValue     PlanStepSecretSource = "value"
+	PlanStepSecretSourceVault     PlanStepSecretSource = "vault"
+)
+
+// Valid indicates whether the value is a known member of the PlanStepSecretSource enum.
+func (e PlanStepSecretSource) Valid() bool {
+	switch e {
+	case PlanStepSecretSourceGenerated:
+		return true
+	case PlanStepSecretSourceStep:
+		return true
+	case PlanStepSecretSourceValue:
+		return true
+	case PlanStepSecretSourceVault:
+		return true
+	default:
+		return false
+	}
+}
+
+// Defines values for PlanStepTargetKind.
+const (
+	PlanStepTargetKindBackup      PlanStepTargetKind = "backup"
+	PlanStepTargetKindContainer   PlanStepTargetKind = "container"
+	PlanStepTargetKindDomain      PlanStepTargetKind = "domain"
+	PlanStepTargetKindEnvironment PlanStepTargetKind = "environment"
+	PlanStepTargetKindOther       PlanStepTargetKind = "other"
+	PlanStepTargetKindStack       PlanStepTargetKind = "stack"
+	PlanStepTargetKindVault       PlanStepTargetKind = "vault"
+	PlanStepTargetKindVolume      PlanStepTargetKind = "volume"
+)
+
+// Valid indicates whether the value is a known member of the PlanStepTargetKind enum.
+func (e PlanStepTargetKind) Valid() bool {
+	switch e {
+	case PlanStepTargetKindBackup:
+		return true
+	case PlanStepTargetKindContainer:
+		return true
+	case PlanStepTargetKindDomain:
+		return true
+	case PlanStepTargetKindEnvironment:
+		return true
+	case PlanStepTargetKindOther:
+		return true
+	case PlanStepTargetKindStack:
+		return true
+	case PlanStepTargetKindVault:
+		return true
+	case PlanStepTargetKindVolume:
 		return true
 	default:
 		return false
@@ -8481,8 +8562,14 @@ type ApprovalDecisionDecision string
 
 // ApprovalDecisionRequest defines model for ApprovalDecisionRequest.
 type ApprovalDecisionRequest struct {
-	Comment  *string                 `json:"comment,omitempty"`
-	Schedule *ApprovalScheduleChoice `json:"schedule,omitempty"`
+	Comment *string `json:"comment,omitempty"`
+
+	// Confirmations Names typed by the person for dangerous steps (`confirmName` of the steps, 0.8.0)
+	Confirmations *[]string               `json:"confirmations,omitempty"`
+	Schedule      *ApprovalScheduleChoice `json:"schedule,omitempty"`
+
+	// Secrets Other sources for the values of secret steps (first approver only, 0.8.0)
+	Secrets *[]ApprovalSecretChoice `json:"secrets,omitempty"`
 
 	// Steps Approve only these steps (1-based positions in this request); omitted means all
 	Steps *[]int `json:"steps,omitempty"`
@@ -8497,7 +8584,10 @@ type ApprovalRequest struct {
 	Actions       *int                     `json:"actions,omitempty"`
 	ActorKind     ApprovalRequestActorKind `json:"actorKind"`
 	ApprovalCount int                      `json:"approvalCount"`
-	CanCancel     bool                     `json:"canCancel"`
+
+	// ApprovedBy Who approved, for "durch Assistent, freigegeben von …"
+	ApprovedBy *string `json:"approvedBy,omitempty"`
+	CanCancel  bool    `json:"canCancel"`
 
 	// CanDecide Whether the caller may approve or reject now
 	CanDecide     bool  `json:"canDecide"`
@@ -8506,13 +8596,16 @@ type ApprovalRequest struct {
 	// CannotDecideReason Why not: own_request, already_decided, session_required, service_account, forbidden, not_pending, not_approver
 	CannotDecideReason *string                   `json:"cannotDecideReason,omitempty"`
 	Connection         ApprovalRequestConnection `json:"connection"`
-	ConversationId     *string                   `json:"conversationId,omitempty"`
-	CreatedAt          time.Time                 `json:"createdAt"`
-	DecidedAt          *time.Time                `json:"decidedAt,omitempty"`
-	Decisions          []ApprovalDecision        `json:"decisions"`
-	Error              *string                   `json:"error,omitempty"`
-	ExecutedAt         *time.Time                `json:"executedAt,omitempty"`
-	ExpiresAt          time.Time                 `json:"expiresAt"`
+
+	// ContinuationId The request with the steps left open when the plan was stopped after a step (0.8.0)
+	ContinuationId *string            `json:"continuationId,omitempty"`
+	ConversationId *string            `json:"conversationId,omitempty"`
+	CreatedAt      time.Time          `json:"createdAt"`
+	DecidedAt      *time.Time         `json:"decidedAt,omitempty"`
+	Decisions      []ApprovalDecision `json:"decisions"`
+	Error          *string            `json:"error,omitempty"`
+	ExecutedAt     *time.Time         `json:"executedAt,omitempty"`
+	ExpiresAt      time.Time          `json:"expiresAt"`
 
 	// FourEyes Only people allowed to grant four-eyes approvals decide (never the requester)
 	FourEyes *bool  `json:"fourEyes,omitempty"`
@@ -8523,9 +8616,12 @@ type ApprovalRequest struct {
 	Level ApprovalLevel `json:"level"`
 
 	// ParentId The request these steps were left open from (partial approval)
-	ParentId    *string `json:"parentId,omitempty"`
-	Reason      string  `json:"reason"`
-	RequestedBy string  `json:"requestedBy"`
+	ParentId *string `json:"parentId,omitempty"`
+
+	// PauseRequested Someone asked to stop after the running step (0.8.0)
+	PauseRequested *bool  `json:"pauseRequested,omitempty"`
+	Reason         string `json:"reason"`
+	RequestedBy    string `json:"requestedBy"`
 
 	// RequiredApprovals 1, or 2 distinct people (four-eyes)
 	RequiredApprovals int `json:"requiredApprovals"`
@@ -8546,6 +8642,10 @@ type ApprovalRequest struct {
 	Status ApprovalStatus `json:"status"`
 	Steps  []PlanStep     `json:"steps"`
 	Title  string         `json:"title"`
+
+	// Undo Whether the changes of an executed plan can be undone with one click (0.8.0): only while nothing else
+	// changed the same object since; compose changes go back to the revision before the plan.
+	Undo *ApprovalUndo `json:"undo,omitempty"`
 
 	// Vault Tresor entries the steps use (never their values)
 	Vault      *[]ApprovalVaultEntry `json:"vault,omitempty"`
@@ -8639,6 +8739,21 @@ type ApprovalScheduleOptions struct {
 	WindowsApply bool `json:"windowsApply"`
 }
 
+// ApprovalSecretChoice defines model for ApprovalSecretChoice.
+type ApprovalSecretChoice struct {
+	Source ApprovalSecretChoiceSource `json:"source"`
+
+	// Step Position of the secret step (1-based)
+	Step int `json:"step"`
+
+	// Value The value for source input (sealed at once, never returned)
+	Value        *string `json:"value,omitempty"`
+	VaultEntryId *string `json:"vaultEntryId,omitempty"`
+}
+
+// ApprovalSecretChoiceSource defines model for ApprovalSecretChoice.Source.
+type ApprovalSecretChoiceSource string
+
 // ApprovalStatus `scheduled`: approved, waits for its time (maintenance window); `approved`: enough approvals, the plan is being executed; `waiting`: the plan paused at a step for a person (`human`) and continues when it is done
 type ApprovalStatus string
 
@@ -8667,6 +8782,20 @@ type ApprovalSummary struct {
 	Scheduled *int `json:"scheduled,omitempty"`
 }
 
+// ApprovalUndo Whether the changes of an executed plan can be undone with one click (0.8.0): only while nothing else
+// changed the same object since; compose changes go back to the revision before the plan.
+type ApprovalUndo struct {
+	Available bool `json:"available"`
+
+	// Label What undoing does, e.g. "Revision 14"
+	Label *string `json:"label,omitempty"`
+
+	// Reason Why not (changed_since, not_supported, not_executed, done)
+	Reason   *string `json:"reason,omitempty"`
+	Revision *int    `json:"revision,omitempty"`
+	StackId  *string `json:"stackId,omitempty"`
+}
+
 // ApprovalVaultEntry defines model for ApprovalVaultEntry.
 type ApprovalVaultEntry struct {
 	AiAccess           VaultAIAccess `json:"aiAccess"`
@@ -8687,6 +8816,23 @@ type AssignmentSource = string
 
 // AssistantAccess What the assistant may do: read only, or read and propose changes (approval needed)
 type AssistantAccess string
+
+// AssistantContextItem A page or object the person sees (0.8.0). `kind` names the type (page, stack, container, volume, image,
+// network, domains, domain, environment, backups, vault, scans, approval, settings …), `label` is the text of
+// the chip ("Stack nextcloud · compose.yaml").
+type AssistantContextItem struct {
+	EnvironmentId *string `json:"environmentId,omitempty"`
+	Id            *string `json:"id,omitempty"`
+	Kind          string  `json:"kind"`
+	Label         string  `json:"label"`
+	Name          *string `json:"name,omitempty"`
+
+	// Path Path of the page in the web interface
+	Path *string `json:"path,omitempty"`
+
+	// Section Part of the page (tab, file), e.g. compose.yaml or secrets
+	Section *string `json:"section,omitempty"`
+}
 
 // AssistantLevels defines model for AssistantLevels.
 type AssistantLevels struct {
@@ -9607,10 +9753,13 @@ type ChatBlockType string
 
 // ChatMessage defines model for ChatMessage.
 type ChatMessage struct {
-	Blocks    []ChatBlock     `json:"blocks"`
-	CreatedAt time.Time       `json:"createdAt"`
-	Role      ChatMessageRole `json:"role"`
-	Seq       int64           `json:"seq"`
+	Blocks []ChatBlock `json:"blocks"`
+
+	// Context Page context the message was written on (user messages, 0.8.0)
+	Context   *[]AssistantContextItem `json:"context,omitempty"`
+	CreatedAt time.Time               `json:"createdAt"`
+	Role      ChatMessageRole         `json:"role"`
+	Seq       int64                   `json:"seq"`
 }
 
 // ChatMessageRole defines model for ChatMessage.Role.
@@ -13621,6 +13770,13 @@ type PlanStep struct {
 	// Category `read` runs directly; `change` and `critical` only through an approved plan
 	Category ToolCategory `json:"category"`
 
+	// ConfirmName Dangerous step (0.8.0): to run it, the person types this name (stack, volume …) and sends it in
+	// `confirmations` of the approval
+	ConfirmName *string `json:"confirmName,omitempty"`
+
+	// Details Facts of the step for the people who decide (e.g. route, target service, certificate, DNS)
+	Details *[]PlanStepDetail `json:"details,omitempty"`
+
 	// Diff Unified diff for stack changes (secret values filtered)
 	Diff            *string `json:"diff,omitempty"`
 	EnvironmentId   *string `json:"environmentId,omitempty"`
@@ -13640,12 +13796,20 @@ type PlanStep struct {
 	// Risk Risk of the step, derived by the server from the tool: low (no running service is touched), medium, high (destructive), critical (hard to undo, e.g. restore or server update); human: a step a person does (shown as DU)
 	Risk *PlanStepRisk `json:"risk,omitempty"`
 
+	// Secret Where the value of a secret step comes from (0.8.0). Values never appear here: `vault` takes it from a
+	// Tresor entry, `value` is a sealed value (entered by a person or generated by CON10ER), `step` comes from
+	// a step for a person. The first person to approve may choose another source (`secrets` of the approval).
+	Secret *PlanStepSecret `json:"secret,omitempty"`
+
 	// Status `waiting`: a step for a person (tool `human_step`) is due; the plan continues when it is marked done
 	Status PlanStepStatus `json:"status"`
 
 	// Summary What the step does, written by the server (not by the requester)
 	Summary string `json:"summary"`
-	Tool    string `json:"tool"`
+
+	// Target The object a step changes (0.8.0): the panel opens its page ("Zeig mir") and highlights the change
+	Target *PlanStepTarget `json:"target,omitempty"`
+	Tool   string          `json:"tool"`
 
 	// Vault The Tresor entry a step uses; CON10ER sets the value server-side, the step never contains it
 	Vault *PlanStepVault `json:"vault,omitempty"`
@@ -13659,6 +13823,12 @@ type PlanStepRisk string
 
 // PlanStepStatus `waiting`: a step for a person (tool `human_step`) is due; the plan continues when it is marked done
 type PlanStepStatus string
+
+// PlanStepDetail defines model for PlanStepDetail.
+type PlanStepDetail struct {
+	Label string `json:"label"`
+	Value string `json:"value"`
+}
 
 // PlanStepHuman A step a person does (shown as "DU"); the plan pauses there
 type PlanStepHuman struct {
@@ -13705,6 +13875,38 @@ type PlanStepInput struct {
 	// Tool Example: container_restart
 	Tool string `json:"tool"`
 }
+
+// PlanStepSecret Where the value of a secret step comes from (0.8.0). Values never appear here: `vault` takes it from a
+// Tresor entry, `value` is a sealed value (entered by a person or generated by CON10ER), `step` comes from
+// a step for a person. The first person to approve may choose another source (`secrets` of the approval).
+type PlanStepSecret struct {
+	// CanReveal Whether the caller may show a sealed value of this step (revealApprovalSecret)
+	CanReveal      *bool                `json:"canReveal,omitempty"`
+	Name           string               `json:"name"`
+	Source         PlanStepSecretSource `json:"source"`
+	VaultEntryId   *string              `json:"vaultEntryId,omitempty"`
+	VaultEntryName *string              `json:"vaultEntryName,omitempty"`
+}
+
+// PlanStepSecretSource defines model for PlanStepSecret.Source.
+type PlanStepSecretSource string
+
+// PlanStepTarget The object a step changes (0.8.0): the panel opens its page ("Zeig mir") and highlights the change
+type PlanStepTarget struct {
+	EnvironmentId *string `json:"environmentId,omitempty"`
+
+	// Href Page of the object in the web interface
+	Href *string            `json:"href,omitempty"`
+	Id   string             `json:"id"`
+	Kind PlanStepTargetKind `json:"kind"`
+	Name *string            `json:"name,omitempty"`
+
+	// Section Part of the page (compose, secrets, domains)
+	Section *string `json:"section,omitempty"`
+}
+
+// PlanStepTargetKind defines model for PlanStepTarget.Kind.
+type PlanStepTargetKind string
 
 // PlanStepVault The Tresor entry a step uses; CON10ER sets the value server-side, the step never contains it
 type PlanStepVault struct {
@@ -18077,7 +18279,10 @@ type CreateConversationJSONBody struct {
 
 // SendChatMessageJSONBody defines body for SendChatMessage for application/json ContentType.
 type SendChatMessageJSONBody struct {
-	Text string `json:"text"`
+	// Context What the person looks at while writing (0.8.0, assistant panel): the page and the objects on it.
+	// Sent to the model as context of this message and stored with it.
+	Context *[]AssistantContextItem `json:"context,omitempty"`
+	Text    string                  `json:"text"`
 }
 
 // SetAssistantEnabledJSONBody defines body for SetAssistantEnabled for application/json ContentType.
@@ -19501,6 +19706,9 @@ type ServerInterface interface {
 	// CancelApproval Withdraw an own pending request or cancel a scheduled plan
 	// (POST /approvals/{approvalId}/cancel)
 	CancelApproval(w http.ResponseWriter, r *http.Request, approvalId ApprovalId)
+	// PauseApproval Stop a running plan after the current step (0.8.0)
+	// (POST /approvals/{approvalId}/pause)
+	PauseApproval(w http.ResponseWriter, r *http.Request, approvalId ApprovalId)
 	// RejectApproval Reject a pending request (same rules as approve; one rejection ends the request)
 	// (POST /approvals/{approvalId}/reject)
 	RejectApproval(w http.ResponseWriter, r *http.Request, approvalId ApprovalId)
@@ -19510,6 +19718,12 @@ type ServerInterface interface {
 	// CompleteApprovalStep Mark a step for a person (`human_step`) as done; the paused plan continues
 	// (POST /approvals/{approvalId}/steps/{stepNumber}/complete)
 	CompleteApprovalStep(w http.ResponseWriter, r *http.Request, approvalId ApprovalId, stepNumber int)
+	// RevealApprovalSecret Show the sealed value of a secret step (audited, 0.8.0)
+	// (POST /approvals/{approvalId}/steps/{step}/secret)
+	RevealApprovalSecret(w http.ResponseWriter, r *http.Request, approvalId ApprovalId, step int)
+	// UndoApproval Undo the changes of an executed plan of the assistant (0.8.0)
+	// (POST /approvals/{approvalId}/undo)
+	UndoApproval(w http.ResponseWriter, r *http.Request, approvalId ApprovalId)
 	// ListApps App templates of the official catalog and the tenant's own catalogs (signed in)
 	// (GET /apps)
 	ListApps(w http.ResponseWriter, r *http.Request, params ListAppsParams)
@@ -21114,6 +21328,12 @@ func (_ Unimplemented) CancelApproval(w http.ResponseWriter, r *http.Request, ap
 	w.WriteHeader(http.StatusNotImplemented)
 }
 
+// PauseApproval Stop a running plan after the current step (0.8.0)
+// (POST /approvals/{approvalId}/pause)
+func (_ Unimplemented) PauseApproval(w http.ResponseWriter, r *http.Request, approvalId ApprovalId) {
+	w.WriteHeader(http.StatusNotImplemented)
+}
+
 // RejectApproval Reject a pending request (same rules as approve; one rejection ends the request)
 // (POST /approvals/{approvalId}/reject)
 func (_ Unimplemented) RejectApproval(w http.ResponseWriter, r *http.Request, approvalId ApprovalId) {
@@ -21129,6 +21349,18 @@ func (_ Unimplemented) RescheduleApproval(w http.ResponseWriter, r *http.Request
 // CompleteApprovalStep Mark a step for a person (`human_step`) as done; the paused plan continues
 // (POST /approvals/{approvalId}/steps/{stepNumber}/complete)
 func (_ Unimplemented) CompleteApprovalStep(w http.ResponseWriter, r *http.Request, approvalId ApprovalId, stepNumber int) {
+	w.WriteHeader(http.StatusNotImplemented)
+}
+
+// RevealApprovalSecret Show the sealed value of a secret step (audited, 0.8.0)
+// (POST /approvals/{approvalId}/steps/{step}/secret)
+func (_ Unimplemented) RevealApprovalSecret(w http.ResponseWriter, r *http.Request, approvalId ApprovalId, step int) {
+	w.WriteHeader(http.StatusNotImplemented)
+}
+
+// UndoApproval Undo the changes of an executed plan of the assistant (0.8.0)
+// (POST /approvals/{approvalId}/undo)
+func (_ Unimplemented) UndoApproval(w http.ResponseWriter, r *http.Request, approvalId ApprovalId) {
 	w.WriteHeader(http.StatusNotImplemented)
 }
 
@@ -24512,6 +24744,32 @@ func (siw *ServerInterfaceWrapper) CancelApproval(w http.ResponseWriter, r *http
 	handler.ServeHTTP(w, r)
 }
 
+// PauseApproval operation middleware
+func (siw *ServerInterfaceWrapper) PauseApproval(w http.ResponseWriter, r *http.Request) {
+
+	var err error
+	_ = err
+
+	// ------------- Path parameter "approvalId" -------------
+	var approvalId ApprovalId
+
+	err = runtime.BindStyledParameterWithOptions("simple", "approvalId", chi.URLParam(r, "approvalId"), &approvalId, runtime.BindStyledParameterOptions{ParamLocation: runtime.ParamLocationPath, Explode: false, Required: true, Type: "string", Format: "", ValueIsUnescaped: r.URL.RawPath == ""})
+	if err != nil {
+		siw.ErrorHandlerFunc(w, r, &InvalidParamFormatError{ParamName: "approvalId", Err: err})
+		return
+	}
+
+	handler := http.Handler(http.HandlerFunc(func(w http.ResponseWriter, r *http.Request) {
+		siw.Handler.PauseApproval(w, r, approvalId)
+	}))
+
+	for _, middleware := range siw.HandlerMiddlewares {
+		handler = middleware(handler)
+	}
+
+	handler.ServeHTTP(w, r)
+}
+
 // RejectApproval operation middleware
 func (siw *ServerInterfaceWrapper) RejectApproval(w http.ResponseWriter, r *http.Request) {
 
@@ -24590,6 +24848,67 @@ func (siw *ServerInterfaceWrapper) CompleteApprovalStep(w http.ResponseWriter, r
 
 	handler := http.Handler(http.HandlerFunc(func(w http.ResponseWriter, r *http.Request) {
 		siw.Handler.CompleteApprovalStep(w, r, approvalId, stepNumber)
+	}))
+
+	for _, middleware := range siw.HandlerMiddlewares {
+		handler = middleware(handler)
+	}
+
+	handler.ServeHTTP(w, r)
+}
+
+// RevealApprovalSecret operation middleware
+func (siw *ServerInterfaceWrapper) RevealApprovalSecret(w http.ResponseWriter, r *http.Request) {
+
+	var err error
+	_ = err
+
+	// ------------- Path parameter "approvalId" -------------
+	var approvalId ApprovalId
+
+	err = runtime.BindStyledParameterWithOptions("simple", "approvalId", chi.URLParam(r, "approvalId"), &approvalId, runtime.BindStyledParameterOptions{ParamLocation: runtime.ParamLocationPath, Explode: false, Required: true, Type: "string", Format: "", ValueIsUnescaped: r.URL.RawPath == ""})
+	if err != nil {
+		siw.ErrorHandlerFunc(w, r, &InvalidParamFormatError{ParamName: "approvalId", Err: err})
+		return
+	}
+
+	// ------------- Path parameter "step" -------------
+	var step int
+
+	err = runtime.BindStyledParameterWithOptions("simple", "step", chi.URLParam(r, "step"), &step, runtime.BindStyledParameterOptions{ParamLocation: runtime.ParamLocationPath, Explode: false, Required: true, Type: "integer", Format: "", ValueIsUnescaped: r.URL.RawPath == ""})
+	if err != nil {
+		siw.ErrorHandlerFunc(w, r, &InvalidParamFormatError{ParamName: "step", Err: err})
+		return
+	}
+
+	handler := http.Handler(http.HandlerFunc(func(w http.ResponseWriter, r *http.Request) {
+		siw.Handler.RevealApprovalSecret(w, r, approvalId, step)
+	}))
+
+	for _, middleware := range siw.HandlerMiddlewares {
+		handler = middleware(handler)
+	}
+
+	handler.ServeHTTP(w, r)
+}
+
+// UndoApproval operation middleware
+func (siw *ServerInterfaceWrapper) UndoApproval(w http.ResponseWriter, r *http.Request) {
+
+	var err error
+	_ = err
+
+	// ------------- Path parameter "approvalId" -------------
+	var approvalId ApprovalId
+
+	err = runtime.BindStyledParameterWithOptions("simple", "approvalId", chi.URLParam(r, "approvalId"), &approvalId, runtime.BindStyledParameterOptions{ParamLocation: runtime.ParamLocationPath, Explode: false, Required: true, Type: "string", Format: "", ValueIsUnescaped: r.URL.RawPath == ""})
+	if err != nil {
+		siw.ErrorHandlerFunc(w, r, &InvalidParamFormatError{ParamName: "approvalId", Err: err})
+		return
+	}
+
+	handler := http.Handler(http.HandlerFunc(func(w http.ResponseWriter, r *http.Request) {
+		siw.Handler.UndoApproval(w, r, approvalId)
 	}))
 
 	for _, middleware := range siw.HandlerMiddlewares {
@@ -38622,6 +38941,15 @@ func HandlerWithOptions(si ServerInterface, options ChiServerOptions) http.Handl
 		r.Post(options.BaseURL+"/approvals/{approvalId}/reject", wrapper.RejectApproval)
 	})
 	r.Group(func(r chi.Router) {
+		r.Post(options.BaseURL+"/approvals/{approvalId}/pause", wrapper.PauseApproval)
+	})
+	r.Group(func(r chi.Router) {
+		r.Post(options.BaseURL+"/approvals/{approvalId}/undo", wrapper.UndoApproval)
+	})
+	r.Group(func(r chi.Router) {
+		r.Post(options.BaseURL+"/approvals/{approvalId}/steps/{step}/secret", wrapper.RevealApprovalSecret)
+	})
+	r.Group(func(r chi.Router) {
 		r.Post(options.BaseURL+"/approvals/{approvalId}/cancel", wrapper.CancelApproval)
 	})
 	r.Group(func(r chi.Router) {
@@ -39970,6 +40298,28 @@ func (response CancelApproval200JSONResponse) VisitCancelApprovalResponse(w http
 	return err
 }
 
+type PauseApprovalRequestObject struct {
+	ApprovalId ApprovalId `json:"approvalId"`
+}
+
+type PauseApprovalResponseObject interface {
+	VisitPauseApprovalResponse(w http.ResponseWriter) error
+}
+
+type PauseApproval200JSONResponse ApprovalRequest
+
+func (response PauseApproval200JSONResponse) VisitPauseApprovalResponse(w http.ResponseWriter) error {
+
+	var buf bytes.Buffer
+	if err := runtime.JSONMarshalWrite(&buf, response); err != nil {
+		return err
+	}
+	w.Header().Set("Content-Type", "application/json")
+	w.WriteHeader(200)
+	_, err := buf.WriteTo(w)
+	return err
+}
+
 type RejectApprovalRequestObject struct {
 	ApprovalId ApprovalId `json:"approvalId"`
 	Body       *RejectApprovalJSONRequestBody
@@ -40029,6 +40379,51 @@ type CompleteApprovalStepResponseObject interface {
 type CompleteApprovalStep200JSONResponse ApprovalRequest
 
 func (response CompleteApprovalStep200JSONResponse) VisitCompleteApprovalStepResponse(w http.ResponseWriter) error {
+
+	var buf bytes.Buffer
+	if err := runtime.JSONMarshalWrite(&buf, response); err != nil {
+		return err
+	}
+	w.Header().Set("Content-Type", "application/json")
+	w.WriteHeader(200)
+	_, err := buf.WriteTo(w)
+	return err
+}
+
+type RevealApprovalSecretRequestObject struct {
+	ApprovalId ApprovalId `json:"approvalId"`
+	Step       int        `json:"step"`
+}
+
+type RevealApprovalSecretResponseObject interface {
+	VisitRevealApprovalSecretResponse(w http.ResponseWriter) error
+}
+
+type RevealApprovalSecret200JSONResponse SecretValue
+
+func (response RevealApprovalSecret200JSONResponse) VisitRevealApprovalSecretResponse(w http.ResponseWriter) error {
+
+	var buf bytes.Buffer
+	if err := runtime.JSONMarshalWrite(&buf, response); err != nil {
+		return err
+	}
+	w.Header().Set("Content-Type", "application/json")
+	w.WriteHeader(200)
+	_, err := buf.WriteTo(w)
+	return err
+}
+
+type UndoApprovalRequestObject struct {
+	ApprovalId ApprovalId `json:"approvalId"`
+}
+
+type UndoApprovalResponseObject interface {
+	VisitUndoApprovalResponse(w http.ResponseWriter) error
+}
+
+type UndoApproval200JSONResponse ApprovalUndo
+
+func (response UndoApproval200JSONResponse) VisitUndoApprovalResponse(w http.ResponseWriter) error {
 
 	var buf bytes.Buffer
 	if err := runtime.JSONMarshalWrite(&buf, response); err != nil {
@@ -50977,6 +51372,9 @@ type StrictServerInterface interface {
 	// CancelApproval Withdraw an own pending request or cancel a scheduled plan
 	// (POST /approvals/{approvalId}/cancel)
 	CancelApproval(ctx context.Context, request CancelApprovalRequestObject) (CancelApprovalResponseObject, error)
+	// PauseApproval Stop a running plan after the current step (0.8.0)
+	// (POST /approvals/{approvalId}/pause)
+	PauseApproval(ctx context.Context, request PauseApprovalRequestObject) (PauseApprovalResponseObject, error)
 	// RejectApproval Reject a pending request (same rules as approve; one rejection ends the request)
 	// (POST /approvals/{approvalId}/reject)
 	RejectApproval(ctx context.Context, request RejectApprovalRequestObject) (RejectApprovalResponseObject, error)
@@ -50986,6 +51384,12 @@ type StrictServerInterface interface {
 	// CompleteApprovalStep Mark a step for a person (`human_step`) as done; the paused plan continues
 	// (POST /approvals/{approvalId}/steps/{stepNumber}/complete)
 	CompleteApprovalStep(ctx context.Context, request CompleteApprovalStepRequestObject) (CompleteApprovalStepResponseObject, error)
+	// RevealApprovalSecret Show the sealed value of a secret step (audited, 0.8.0)
+	// (POST /approvals/{approvalId}/steps/{step}/secret)
+	RevealApprovalSecret(ctx context.Context, request RevealApprovalSecretRequestObject) (RevealApprovalSecretResponseObject, error)
+	// UndoApproval Undo the changes of an executed plan of the assistant (0.8.0)
+	// (POST /approvals/{approvalId}/undo)
+	UndoApproval(ctx context.Context, request UndoApprovalRequestObject) (UndoApprovalResponseObject, error)
 	// ListApps App templates of the official catalog and the tenant's own catalogs (signed in)
 	// (GET /apps)
 	ListApps(ctx context.Context, request ListAppsRequestObject) (ListAppsResponseObject, error)
@@ -52973,6 +53377,32 @@ func (sh *strictHandler) CancelApproval(w http.ResponseWriter, r *http.Request, 
 	}
 }
 
+// PauseApproval operation middleware
+func (sh *strictHandler) PauseApproval(w http.ResponseWriter, r *http.Request, approvalId ApprovalId) {
+	var request PauseApprovalRequestObject
+
+	request.ApprovalId = approvalId
+
+	handler := func(ctx context.Context, w http.ResponseWriter, r *http.Request, request any) (any, error) {
+		return sh.ssi.PauseApproval(ctx, request.(PauseApprovalRequestObject))
+	}
+	for _, middleware := range sh.middlewares {
+		handler = middleware(handler, "PauseApproval")
+	}
+
+	response, err := handler(r.Context(), w, r, request)
+
+	if err != nil {
+		sh.options.ResponseErrorHandlerFunc(w, r, err)
+	} else if validResponse, ok := response.(PauseApprovalResponseObject); ok {
+		if err := validResponse.VisitPauseApprovalResponse(w); err != nil {
+			sh.options.ResponseErrorHandlerFunc(w, r, err)
+		}
+	} else if response != nil {
+		sh.options.ResponseErrorHandlerFunc(w, r, fmt.Errorf("unexpected response type: %T", response))
+	}
+}
+
 // RejectApproval operation middleware
 func (sh *strictHandler) RejectApproval(w http.ResponseWriter, r *http.Request, approvalId ApprovalId) {
 	var request RejectApprovalRequestObject
@@ -53072,6 +53502,59 @@ func (sh *strictHandler) CompleteApprovalStep(w http.ResponseWriter, r *http.Req
 		sh.options.ResponseErrorHandlerFunc(w, r, err)
 	} else if validResponse, ok := response.(CompleteApprovalStepResponseObject); ok {
 		if err := validResponse.VisitCompleteApprovalStepResponse(w); err != nil {
+			sh.options.ResponseErrorHandlerFunc(w, r, err)
+		}
+	} else if response != nil {
+		sh.options.ResponseErrorHandlerFunc(w, r, fmt.Errorf("unexpected response type: %T", response))
+	}
+}
+
+// RevealApprovalSecret operation middleware
+func (sh *strictHandler) RevealApprovalSecret(w http.ResponseWriter, r *http.Request, approvalId ApprovalId, step int) {
+	var request RevealApprovalSecretRequestObject
+
+	request.ApprovalId = approvalId
+	request.Step = step
+
+	handler := func(ctx context.Context, w http.ResponseWriter, r *http.Request, request any) (any, error) {
+		return sh.ssi.RevealApprovalSecret(ctx, request.(RevealApprovalSecretRequestObject))
+	}
+	for _, middleware := range sh.middlewares {
+		handler = middleware(handler, "RevealApprovalSecret")
+	}
+
+	response, err := handler(r.Context(), w, r, request)
+
+	if err != nil {
+		sh.options.ResponseErrorHandlerFunc(w, r, err)
+	} else if validResponse, ok := response.(RevealApprovalSecretResponseObject); ok {
+		if err := validResponse.VisitRevealApprovalSecretResponse(w); err != nil {
+			sh.options.ResponseErrorHandlerFunc(w, r, err)
+		}
+	} else if response != nil {
+		sh.options.ResponseErrorHandlerFunc(w, r, fmt.Errorf("unexpected response type: %T", response))
+	}
+}
+
+// UndoApproval operation middleware
+func (sh *strictHandler) UndoApproval(w http.ResponseWriter, r *http.Request, approvalId ApprovalId) {
+	var request UndoApprovalRequestObject
+
+	request.ApprovalId = approvalId
+
+	handler := func(ctx context.Context, w http.ResponseWriter, r *http.Request, request any) (any, error) {
+		return sh.ssi.UndoApproval(ctx, request.(UndoApprovalRequestObject))
+	}
+	for _, middleware := range sh.middlewares {
+		handler = middleware(handler, "UndoApproval")
+	}
+
+	response, err := handler(r.Context(), w, r, request)
+
+	if err != nil {
+		sh.options.ResponseErrorHandlerFunc(w, r, err)
+	} else if validResponse, ok := response.(UndoApprovalResponseObject); ok {
+		if err := validResponse.VisitUndoApprovalResponse(w); err != nil {
 			sh.options.ResponseErrorHandlerFunc(w, r, err)
 		}
 	} else if response != nil {
