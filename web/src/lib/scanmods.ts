@@ -77,6 +77,12 @@ export const MODULE_ICONS: Record<string, Component> = {
 	external: Globe
 };
 
+/** Short euro amount: "29 €" for whole euros, else "0,40 €". */
+export function euroShort(cents: number): string {
+	if (cents % 100 === 0) return formatEuro(cents / 100).replace(/[,.]00(?=\s?€|$)/, '');
+	return euro(cents);
+}
+
 /** Euro amount of cents, e.g. "0,40 €". */
 export function euro(cents: number): string {
 	return formatEuro(cents / 100);

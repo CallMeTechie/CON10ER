@@ -104,6 +104,7 @@ export type ScanModuleTenantRow = Schemas['ScanModuleTenantRow'];
 export type ScanModuleOffer = Schemas['ScanModuleOffer'];
 export type ScanModuleBilling = Schemas['ScanModuleBilling'];
 export type ScanModuleTemplate = Schemas['ScanModuleTemplate'];
+export type Schedule = Schemas['Schedule'];
 export type ScanCheckItem = Schemas['ScanCheckItem'];
 export type RegistryCredential = Schemas['RegistryCredential'];
 export type RegistryCredentialInput = Schemas['RegistryCredentialInput'];
