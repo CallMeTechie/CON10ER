@@ -42,7 +42,8 @@
 		expected = [],
 		onswitchvar,
 		onchanged,
-		onstarted
+		onstarted,
+		highlight = ''
 	}: {
 		stackId: string;
 		environmentId?: string;
@@ -56,7 +57,13 @@
 		onchanged?: () => void;
 		/** A restart for new vault values started. */
 		onstarted?: (op: StackOperation) => void;
+		/** A secret the assistant just set (0.8.0): reloaded and highlighted. */
+		highlight?: string;
 	} = $props();
+
+	$effect(() => {
+		if (highlight) void load();
+	});
 
 	const canVault = $derived(session.can('vault:manage'));
 	const canVaultRead = $derived(session.can('vault:read'));
@@ -443,7 +450,14 @@
 					{#each secrets as s (s.name)}
 						{@const act = action(s)}
 						{@const items = menu(s)}
-						<tr class={editOpen && editFixed && editName === s.name ? 'bg-[#f4f7fc]' : ''}>
+						<tr
+							class={highlight === s.name
+								? 'bg-[#ecfdf3] shadow-[inset_3px_0_0_#16a34a]'
+								: editOpen && editFixed && editName === s.name
+									? 'bg-[#f4f7fc]'
+									: ''}
+							data-assistant-highlight={highlight === s.name || undefined}
+						>
 							<td>
 								<span class="vt-mono flex items-center gap-2 text-[13px] font-semibold">
 									<KeyRound class="size-3.5 text-[#98a2b3]" aria-hidden="true" />{s.name}

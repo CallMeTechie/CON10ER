@@ -203,6 +203,21 @@
 		if (env !== text) onEnvChange(text);
 	}
 
+	/**
+	 * Shows the saved draft again when nothing is unsaved and highlights the lines
+	 * the assistant changed (0.8.0).
+	 */
+	export async function followAssistant(lines: number[]) {
+		if (dirty) return;
+		try {
+			const fresh = await call(api.GET('/stacks/{stackId}', { params: { path: { stackId } } }));
+			if (fresh.draft.version !== base.version) loadDraft(fresh.draft);
+		} catch {
+			// The page's polling picks the change up later.
+		}
+		if (lines.length) setTimeout(() => composeEditor?.flashLines(lines), 50);
+	}
+
 	/** Validates and predicts the deploy now. */
 	export function check() {
 		void validate();
