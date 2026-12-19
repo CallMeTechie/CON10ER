@@ -5,13 +5,16 @@
 	import Inbox from './Inbox.svelte';
 	import UserMenu from './UserMenu.svelte';
 	import AssistantIcon from './icons/AssistantIcon.svelte';
+	import { page } from '$app/state';
 	import { breadcrumbs } from '#lib/breadcrumbs.svelte.ts';
+	import { assistantDock } from '#lib/assistantdock.svelte.ts';
 	import { session } from '#lib/session.svelte.ts';
 	import { m } from '#lib/i18n.ts';
 
 	let { onmenu, menuOpen = false }: { onmenu: () => void; menuOpen?: boolean } = $props();
 
 	let paletteOpen = $state(false);
+	const dockOpen = $derived(assistantDock.open && !assistantDock.collapsed);
 	let mac = $state(false);
 	const shortcut = $derived(mac ? '⌘K' : `${m.shell_shortcut_ctrl()} K`);
 
@@ -85,13 +88,31 @@
 		<Search class="size-5" />
 	</button>
 	{#if session.can('assistant:use') && !session.view}
-		<a
-			href="/assistant"
-			class="hidden h-[38px] shrink-0 items-center gap-2 rounded-lg border border-chip-info-line bg-chip-info px-3.5 text-sm font-semibold whitespace-nowrap text-ink hover:border-brand-cyan sm:inline-flex"
-		>
-			<AssistantIcon class="size-4 text-brand-blue" />
-			{m.shell_assistant()}
-		</a>
+		{#if page.url.pathname.startsWith('/assistant')}
+			<a
+				href="/assistant"
+				class="hidden h-[38px] shrink-0 items-center gap-2 rounded-lg border border-brand-blue bg-brand-blue px-3.5 text-sm font-semibold whitespace-nowrap text-white sm:inline-flex"
+				aria-current="page"
+			>
+				<AssistantIcon class="size-4 text-white" />
+				{m.shell_assistant()}
+			</a>
+		{:else}
+			<!-- Opens the dock on the right (0.8.0); filled while it is open. -->
+			<button
+				type="button"
+				class="hidden h-[38px] shrink-0 items-center gap-2 rounded-lg border px-3.5 text-sm font-semibold whitespace-nowrap sm:inline-flex {dockOpen
+					? 'border-brand-blue bg-brand-blue text-white hover:bg-brand-blue-dark'
+					: 'border-chip-info-line bg-chip-info text-ink hover:border-brand-cyan'}"
+				aria-pressed={dockOpen}
+				aria-controls="assistant-dock"
+				onclick={() => assistantDock.toggle()}
+				data-testid="topbar-assistant"
+			>
+				<AssistantIcon class="size-4 {dockOpen ? 'text-white' : 'text-brand-blue'}" />
+				{m.shell_assistant()}
+			</button>
+		{/if}
 	{/if}
 	<div class="hidden sm:block"><LanguageSwitch variant="topbar" /></div>
 	<Inbox />
