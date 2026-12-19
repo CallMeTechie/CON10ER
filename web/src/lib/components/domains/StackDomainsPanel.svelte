@@ -22,6 +22,7 @@
 		modeLabel,
 		providerName,
 		reasonText,
+		routeCertView,
 		shortHost,
 		type DomainMode,
 		type StackDomainChoice,
@@ -109,9 +110,40 @@
 	const dirty = $derived(
 		Object.keys(edits).length > 0 || (!!saved && domain.trim().toLowerCase() !== saved.domain)
 	);
+	// Routes that already target the stack (created under Domains or with the routes API).
+	const existing = $derived(saved?.existingRoutes ?? []);
+	const adoptable = $derived(
+		!!saved && !saved.configured && existing.length > 0 && !!saved.adoptDomain && !saved.adoptError
+	);
 	$effect(() => {
-		pending = !!saved && (!saved.configured || saved.stale || dirty);
+		pending = !!saved && ((!saved.configured && existing.length === 0) || saved.stale || dirty);
 	});
+	/** The domain typed differs from the one the existing routes form. */
+	const replacesRoutes = $derived.by(() => {
+		if (!saved || !existing.length) return false;
+		const d = domain.trim().toLowerCase();
+		const current = saved.configured ? saved.domain : (saved.adoptDomain ?? '');
+		return !!d && d !== current;
+	});
+	let adopting = $state(false);
+
+	async function adoptRoutes() {
+		adopting = true;
+		try {
+			const p = await call(
+				api.POST('/stacks/{stackId}/domains/adopt', { params: { path: { stackId } } })
+			);
+			edits = {};
+			saved = p;
+			proposal = p;
+			domain = p.domain;
+			toasts.success(m.domad_done({ domain: p.domain, name: stack.name }));
+		} catch (err) {
+			toasts.error(m.domad_failed(), errorMessage(err));
+		} finally {
+			adopting = false;
+		}
+	}
 
 	let timer: ReturnType<typeof setTimeout> | undefined;
 	function schedulePropose(delay = 400) {
@@ -217,7 +249,9 @@
 		!!proposal &&
 			!!proposal.domain &&
 			canManage &&
-			(dirty || !proposal.configured || proposal.stale) &&
+			// Existing routes that can be taken over are the current state:
+			// "Bestehende Route übernehmen" is the action, not applying.
+			(dirty || (!proposal.configured && !adoptable) || proposal.stale) &&
 			(httpPublic.length + tcpPublic.length > 0 || (pv?.removedRoutes.length ?? 0) > 0)
 	);
 	const wildcardRecord = $derived(
@@ -291,6 +325,100 @@
 				{/if}
 			</div>
 		{/if}
+		{#if saved && !saved.configured && existing.length > 0}
+			<section
+				class="card flex flex-col gap-3 rounded-xl px-[18px] py-4"
+				aria-labelledby="{uid}-ex"
+			>
+				<div class="grid items-start gap-3 lg:grid-cols-[minmax(0,1fr)_auto]">
+					<div class="max-w-3xl">
+						<h2 id="{uid}-ex" class="font-display text-base font-bold">{m.domad_title()}</h2>
+						<p class="mt-1 text-[13px] text-ink-muted">{m.domad_text()}</p>
+					</div>
+					{#if canManage && adoptable}
+						<div class="flex flex-col gap-1 lg:items-end">
+							<button
+								type="button"
+								class="btn btn-primary h-9 px-3.5 text-[13px]"
+								disabled={adopting || busy}
+								onclick={adoptRoutes}
+							>
+								{m.domad_button()}
+							</button>
+							<span class="max-w-80 text-xs text-ink-muted lg:text-right">
+								{m.domad_button_hint({ domain: saved.adoptDomain ?? '' })}
+							</span>
+						</div>
+					{/if}
+				</div>
+				{#if saved.adoptError}
+					<p class="text-[13px] text-ink-muted" role="status">
+						{m.domad_error({ reason: saved.adoptError })}
+					</p>
+				{/if}
+				<div class="overflow-x-auto">
+					<table class="t w-full min-w-[760px]">
+						<caption class="sr-only">{m.domad_title()}</caption>
+						<thead>
+							<tr>
+								<th scope="col">{m.domad_col_hostname()}</th>
+								<th scope="col">{m.domad_col_target()}</th>
+								<th scope="col">{m.dom_col_dns()}</th>
+								<th scope="col">{m.dom_col_cert()}</th>
+								<th scope="col">{m.domad_col_source()}</th>
+							</tr>
+						</thead>
+						<tbody>
+							{#each existing as r (r.id)}
+								{@const dv = dnsView(r.dns)}
+								{@const cv = routeCertView(r.certificate)}
+								<tr>
+									<th scope="row" class="text-left">
+										<span class="font-mono text-[13px]">
+											{r.kind === 'tcp'
+												? `${r.hostname}:${r.entryPort}`
+												: r.hostname + (r.pathPrefix ?? '')}
+										</span>
+										{#if r.aliases.length}
+											<span
+												class="block font-mono text-[11px] font-normal text-ink-muted"
+												title={r.aliases.join(', ')}
+											>
+												{m.domad_aliases({ count: r.aliases.length })}{r.redirectAliases
+													? ` · ${m.domad_redirect()}`
+													: ''}: {r.aliases.join(', ')}
+											</span>
+										{/if}
+									</th>
+									<td class="font-mono text-[13px]">{r.service}:{r.port}</td>
+									<td>
+										{#if dv}<DotLabel tone={dv.tone} label={dv.label} />{:else}–{/if}
+									</td>
+									<td>
+										{#if cv}<DotLabel tone={cv.tone} label={cv.label} />{:else}–{/if}
+									</td>
+									<td class="text-[13px] whitespace-nowrap text-ink-muted">
+										{r.source === 'stack'
+											? m.domad_source_stack()
+											: m.domad_source_manual()}{r.enabled ? '' : ` · ${m.domad_disabled()}`}
+									</td>
+								</tr>
+							{/each}
+						</tbody>
+					</table>
+				</div>
+			</section>
+		{/if}
+		{#if replacesRoutes && canManage}
+			<div class="banner" role="status">
+				<span>
+					{m.domad_replace_warn({
+						hosts: existing.map((r) => r.hostname).join(', '),
+						domain: domain.trim()
+					})}
+				</span>
+			</div>
+		{/if}
 		{#if held}
 			<div class="banner" role="status">
 				<span>{m.dom4e_held_banner()}</span>
@@ -320,7 +448,7 @@
 						<input
 							class="h-10 rounded-lg border border-line-strong px-3 font-mono text-sm text-ink"
 							bind:value={domain}
-							placeholder="shop.example.de"
+							placeholder={saved?.adoptDomain ?? 'shop.example.de'}
 							disabled={!canManage || !proposal.supported}
 							oninput={() => schedulePropose()}
 							spellcheck="false"

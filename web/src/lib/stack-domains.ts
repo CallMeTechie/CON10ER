@@ -230,6 +230,25 @@ export function certCell(
 	}
 }
 
+/** Certificate state of an existing route (Domains tab, before it is taken over). */
+export function routeCertView(
+	c: StackDomainService['certificate']
+): { tone: DotTone; label: string } | null {
+	switch (c?.status) {
+		case undefined:
+		case 'none':
+			return null;
+		case 'valid':
+			return { tone: 'ok', label: itext('gc_sd_cert_valid') };
+		case 'expiring':
+			return { tone: 'warn', label: m.px_cert_expiring({ days: daysLeft(c.notAfter) }) };
+		case 'failed':
+			return { tone: 'error', label: m.px_cert_failed() };
+		default:
+			return { tone: 'info', label: itext('dom_cert_issuing') };
+	}
+}
+
 const providerNames: Record<string, string> = {
 	hetzner: 'Hetzner DNS',
 	cloudflare: 'Cloudflare',
