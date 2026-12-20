@@ -27,7 +27,7 @@ Der **Schwachstellen-Scan der Images** (Grype oder Trivy) ist immer dabei. Vier 
 Ein Modul ist frei, wenn es auf einem von zwei Wegen in der Lizenz steckt:
 
 - **In der CON10ER-Lizenz selbst:** je Modul ein Schalter (`scan_secrets`, `scan_config`, `scan_host_cis`, `scan_sbom`) und ein Kontingent (`…_quota`). So ist es nur in internen Plänen; die Pläne des Shops enthalten keine Module.
-- **Als Add-on mit eigenem Schlüssel:** Jedes Modul gibt es im CON10ER-Shop einzeln – als **Paket** (500 Scans, beim Host-Check 100 Scans, 12 Monate), als **Pauschale** (unbegrenzt, jährlich) oder als kostenlose **Freigabe** des Herstellers. SBOM & Lizenzen gibt es nur als Pauschale. Der Schlüssel beginnt mit `CNSS` (Secret-Scan), `CNSC` (Konfigurations-Prüfung), `CNSH` (Host-Check) oder `CNSB` (SBOM & Lizenzen).
+- **Als Add-on mit eigenem Schlüssel:** Jedes Modul gibt es im CON10ER-Shop einzeln – als **Paket** (100 Scans, beim Host-Check 50 Scans, 12 Monate), als **Pauschale** (unbegrenzt, jährlich) oder als kostenlose **Freigabe** des Herstellers. SBOM & Lizenzen gibt es nur als Pauschale. Der Schlüssel beginnt mit `CNSS` (Secret-Scan), `CNSC` (Konfigurations-Prüfung), `CNSH` (Host-Check) oder `CNSB` (SBOM & Lizenzen).
 
 Ein Kontingent von −1 heißt **Pauschale** (unbegrenzt), eine Zahl heißt **Scan-Pakete**: so viele Scans, 12 Monate gültig. Mehrere Pakete desselben Moduls zählen zusammen, ebenso ein Paket zusätzlich zum Kontingent der Lizenz.
 

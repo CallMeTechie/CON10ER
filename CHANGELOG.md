@@ -4,6 +4,12 @@ Alle nennenswerten Änderungen an CON10ER stehen in dieser Datei. Das Format fol
 [Keep a Changelog](https://keepachangelog.com/de/1.1.0/), die Versionen folgen
 [Semantic Versioning](https://semver.org/lang/de/).
 
+## [Unreleased]
+
+### Behoben
+
+- Handbuch Scanner-Module: Paketgrößen korrigiert (100 Scans, beim Host-Check 50 Scans, 12 Monate).
+
 ## [0.9.0] – 2026-12-20
 
 ### Hinzugefügt
