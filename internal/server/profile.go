@@ -1397,14 +1397,25 @@ func (h *handlers) sendUserEmail(ctx context.Context, c store.NotificationChanne
 	sent, skipped := 0, 0
 	var failed []string
 	for _, name := range names {
-		u, err := h.opts.Store.GetUserByUsername(store.Unscoped(ctx), strings.TrimSpace(name))
+		// People are named by e-mail address (0.10.0) or, as before, by username.
+		name = strings.TrimSpace(name)
+		var (
+			u   store.User
+			err error
+		)
+		if strings.Contains(name, "@") {
+			u, err = h.opts.Store.GetUserByEmail(store.Unscoped(ctx), name)
+		}
+		if u.ID == "" {
+			u, err = h.opts.Store.GetUserByUsername(store.Unscoped(ctx), name)
+		}
 		if err != nil || u.Kind != store.UserKindUser || u.Disabled || !u.EmailVerified() || !prefsOf(u).Alerts ||
 			(scoped && tenant != "" && u.TenantID != tenant) {
 			skipped++
 			continue
 		}
 		if err := h.sendSystemMail(ctx, u.Email, notificationMail(mailLang(u.Locale), u.DisplayName, m, msg.Link)); err != nil {
-			failed = append(failed, u.Username+": "+truncate(err.Error(), 200))
+			failed = append(failed, u.LoginName()+": "+truncate(err.Error(), 200))
 			continue
 		}
 		sent++

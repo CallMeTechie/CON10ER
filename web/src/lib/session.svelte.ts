@@ -159,6 +159,11 @@ class SessionStore {
 	}
 
 	/** A role requires a second factor that is not set up yet; only account pages work. */
+	/** An administrator set the first password: a new one is asked for first (0.10.0). */
+	get passwordChangeRequired(): boolean {
+		return (!this.view && this.me?.user.passwordChangeRequired) ?? false;
+	}
+
 	get mfaSetupRequired(): boolean {
 		return this.me?.mfa?.setupRequired ?? false;
 	}

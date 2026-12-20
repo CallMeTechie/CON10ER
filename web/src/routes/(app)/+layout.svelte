@@ -5,6 +5,7 @@
 	import AssistantDock from '#lib/components/assistant/AssistantDock.svelte';
 	import AssistantWorkingBanner from '#lib/components/assistant/AssistantWorkingBanner.svelte';
 	import AssistantOffBanner from '#lib/components/AssistantOffBanner.svelte';
+	import EmailLoginNotice from '#lib/components/EmailLoginNotice.svelte';
 	import EmailMissingBanner from '#lib/components/EmailMissingBanner.svelte';
 	import LicenseBanner from '#lib/components/LicenseBanner.svelte';
 	import Notice from '#lib/components/Notice.svelte';
@@ -153,6 +154,18 @@
 					class="@container mx-auto w-full max-w-[1600px] flex-1 p-4 sm:p-6 lg:px-8 lg:pt-7 lg:pb-8"
 					tabindex="-1"
 				>
+					{#if session.passwordChangeRequired}
+						<div class="mb-6">
+							<Notice kind="warning" title={m.email_pw_required_title()}>
+								{m.email_pw_required_text()}
+								{#if !page.url.pathname.startsWith('/settings/security')}
+									<a href="/settings/security" class="font-semibold text-brand-blue underline">
+										{m.mfa_setup_required_link()}
+									</a>
+								{/if}
+							</Notice>
+						</div>
+					{/if}
 					{#if session.mfaSetupRequired}
 						<div class="mb-6">
 							<Notice kind="warning" title={m.mfa_setup_required_title()}>
@@ -172,6 +185,7 @@
 						<AssistantOffBanner />
 						<LicenseBanner />
 						<EmailMissingBanner />
+						<EmailLoginNotice />
 					{/if}
 					<!-- The sidebar's host switcher restarts host-bound pages with the new host. -->
 					{#key environmentSelection.version}

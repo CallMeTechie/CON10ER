@@ -37,6 +37,19 @@ export function formatDateTime(value: string | undefined | null): string {
 	}).format(d);
 }
 
+/** A date without time, e.g. "31.03.2027". */
+export function formatDate(value: string | undefined | null): string {
+	if (!value) return '–';
+	const d = new Date(value);
+	if (Number.isNaN(d.getTime()) || d.getFullYear() < 1971) return '–';
+	return new Intl.DateTimeFormat(tag(), {
+		day: '2-digit',
+		month: '2-digit',
+		year: 'numeric',
+		timeZone
+	}).format(d);
+}
+
 export function formatRelative(value: string | undefined | null): string {
 	if (!value) return '–';
 	const t = new Date(value).getTime();
