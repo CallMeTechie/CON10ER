@@ -465,7 +465,7 @@ func fourEyesTools() []toolDef {
 				p, _ := principalFrom(ctx)
 				who := ""
 				if p != nil {
-					who = " für " + p.User.Username
+					who = " für " + p.User.LoginName()
 				}
 				return toolPrep{envID: a.EnvironmentID, summary: fmt.Sprintf("Host-Terminal auf **%s** eine Stunde lang öffnen%s",
 					h.envName(ctx, a.EnvironmentID), who)}, nil
@@ -487,7 +487,7 @@ func fourEyesTools() []toolDef {
 				}
 				h.audit(ctx, auditEntry{Action: "host.shell.grant", ResourceType: "environment", ResourceID: a.EnvironmentID,
 					ResourceName: h.envName(ctx, a.EnvironmentID), EnvironmentID: a.EnvironmentID, Outcome: outcomeSuccess,
-					Details: map[string]any{"user": p.User.Username, "expiresAt": g.ExpiresAt}})
+					Details: map[string]any{"user": p.User.LoginName(), "expiresAt": g.ExpiresAt}})
 				return map[string]any{"environmentId": a.EnvironmentID, "until": g.ExpiresAt}, nil
 			}),
 	}

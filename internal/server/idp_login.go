@@ -165,7 +165,7 @@ func (h *handlers) syncGroups(ctx context.Context, p store.IdentityProvider, u s
 		}
 		return out
 	}
-	h.audit(ctx, auditEntry{Action: "groupsync.apply", ResourceType: "user", ResourceID: u.ID, ResourceName: u.Username,
+	h.audit(ctx, auditEntry{Action: "groupsync.apply", ResourceType: "user", ResourceID: u.ID, ResourceName: u.LoginName(),
 		Outcome: outcomeSuccess, Details: map[string]any{
 			"providerId": p.ID, "provider": p.Name,
 			"addBindings": ch.AddBindings, "removeBindings": ch.RemoveBindings,
@@ -225,7 +225,7 @@ func (h *handlers) resolveExternalUser(ctx context.Context, p store.IdentityProv
 			}
 			return u, err
 		}
-		h.audit(ctx, auditEntry{Action: "user.create", ResourceType: "user", ResourceID: u.ID, ResourceName: u.Username,
+		h.audit(ctx, auditEntry{Action: "user.create", ResourceType: "user", ResourceID: u.ID, ResourceName: u.LoginName(),
 			Outcome: outcomeSuccess, Details: map[string]any{"role": u.Role, "source": "jit", "providerId": p.ID, "provider": p.Name,
 				"externalId": ext.externalID}})
 	default:
@@ -258,7 +258,7 @@ func (h *handlers) externalLoginFailed(ctx context.Context, p store.IdentityProv
 func (h *handlers) externalSignedIn(ctx context.Context, p store.IdentityProvider, u store.User, token string) {
 	ri := reqFrom(ctx)
 	actx := context.WithValue(ctx, ctxPrincipal, &principal{User: u})
-	h.audit(actx, auditEntry{Action: "auth.login", ResourceType: "user", ResourceID: u.ID, ResourceName: u.Username,
+	h.audit(actx, auditEntry{Action: "auth.login", ResourceType: "user", ResourceID: u.ID, ResourceName: u.LoginName(),
 		Outcome: outcomeSuccess, Details: map[string]any{"method": p.Kind, "providerId": p.ID, "provider": p.Name}})
 	h.clearPendingCookie(ri)
 	h.setCookie(ri, token)
@@ -293,7 +293,7 @@ func (h *handlers) LdapLogin(ctx context.Context, req api.LdapLoginRequestObject
 	if !h.opts.Auth.AllowLogin(ri.meta.IP) {
 		return nil, h.loginError(ctx, auth.ErrRateLimited, "")
 	}
-	username := strings.TrimSpace(req.Body.Username)
+	username := loginIdent(*req.Body)
 	// The lockout belongs to the linked local account; it is checked before
 	// the directory is asked, so a locked account cannot be probed.
 	var linked *store.User

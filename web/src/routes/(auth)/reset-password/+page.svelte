@@ -8,6 +8,8 @@
 	import { m } from '#lib/i18n.ts';
 
 	const token = page.url.searchParams.get('token') ?? '';
+	/** The link of an invitation (0.10.0): sets the first password and confirms the address. */
+	const invite = page.url.searchParams.get('invite') === '1';
 	let password = $state('');
 	let repeat = $state('');
 	let busy = $state(false);
@@ -33,24 +35,34 @@
 	}
 </script>
 
-<svelte:head><title>{m.prof_reset_title()} · CON10ER</title></svelte:head>
+<svelte:head>
+	<title>{invite ? m.email_invite_title() : m.prof_reset_title()} · CON10ER</title>
+</svelte:head>
 
-<h1 class="text-center font-display text-2xl font-bold">{m.prof_reset_title()}</h1>
+<h1 class="text-center font-display text-2xl font-bold">
+	{invite ? m.email_invite_title() : m.prof_reset_title()}
+</h1>
 {#if done}
 	<div class="mt-8 flex flex-col items-center gap-3 text-center" role="status">
 		<span class="grid size-12 place-items-center rounded-full bg-chip-ok text-success-ink">
 			<CircleCheck class="size-6" aria-hidden="true" />
 		</span>
-		<p class="text-sm text-ink-muted">{m.prof_reset_done()}</p>
+		<p class="text-sm text-ink-muted">{invite ? m.email_invite_done() : m.prof_reset_done()}</p>
 	</div>
 	<a href="/login" class="btn btn-primary mt-6 w-full">{m.prof_back_to_login()}</a>
 {:else if !token}
 	<div class="mt-8"><Notice kind="error">{m.prof_link_invalid()}</Notice></div>
-	<a href="/forgot-password" class="btn btn-secondary mt-6 w-full">{m.prof_reset_new_link()}</a>
+	{#if !invite}
+		<a href="/forgot-password" class="btn btn-secondary mt-6 w-full">{m.prof_reset_new_link()}</a>
+	{/if}
 {:else}
-	<p class="mt-2 text-center text-sm text-ink-muted">{m.prof_reset_intro()}</p>
+	<p class="mt-2 text-center text-sm text-ink-muted">
+		{invite ? m.email_invite_intro() : m.prof_reset_intro()}
+	</p>
 	<form class="mt-8 flex flex-col gap-5" onsubmit={submit} novalidate>
-		{#if failure}<Notice kind="error">{failure}</Notice>{/if}
+		{#if failure}<Notice kind="error">
+				{failure}{#if invite}<br />{m.email_invite_expired_hint()}{/if}
+			</Notice>{/if}
 		<Field
 			label={m.users_new_password()}
 			hint={m.password_rule({ min: MIN_PASSWORD_LENGTH })}
@@ -76,7 +88,7 @@
 			{m.prof_reset_submit()}
 		</button>
 	</form>
-	<p class="mt-4 text-center text-xs text-ink-faint">{m.prof_reset_note()}</p>
+	{#if !invite}<p class="mt-4 text-center text-xs text-ink-faint">{m.prof_reset_note()}</p>{/if}
 	<a href="/login" class="btn btn-ghost mt-6 w-full">
 		<ArrowLeft class="size-4" aria-hidden="true" />{m.prof_back_to_login()}
 	</a>

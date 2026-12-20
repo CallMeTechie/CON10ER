@@ -4116,15 +4116,24 @@
      "type": "string"
     },
     "email": {
-     "description": "Optional e-mail address",
+     "description": "E-mail address: the login name, unique on the server (case does not matter). Required unless an\nold client sends `username`.\n",
      "type": "string"
     },
     "emailVerified": {
      "description": "Treat the address as confirmed at once. Otherwise the user gets a confirmation\ne-mail (when the system e-mail is set up).\n",
      "type": "boolean"
     },
+    "invite": {
+     "description": "Send an invitation instead of a password: the person sets the password through a link (7 days,\nonce) that also confirms the address. Needs `email` and the system e-mail.\n",
+     "type": "boolean"
+    },
     "password": {
+     "description": "First password; leave it out with `invite`",
      "type": "string"
+    },
+    "passwordChangeRequired": {
+     "description": "With `password`, ask for a new password at the first sign-in",
+     "type": "boolean"
     },
     "role": {
      "description": "Name of a role (see `GET /roles`). Built-in: administrator, operator, deployer,\nviewer, auditor, assistant; custom roles are possible.\n",
@@ -4135,12 +4144,11 @@
      "type": "string"
     },
     "username": {
+     "description": "Old login name; only for clients that do not send `email`",
      "type": "string"
     }
    },
    "required": [
-    "username",
-    "password",
     "role"
    ],
    "type": "object"
@@ -4619,15 +4627,24 @@
      "type": "string"
     },
     "email": {
-     "description": "Optional e-mail address",
+     "description": "E-mail address: the login name, unique on the server (case does not matter). Required unless an\nold client sends `username`.\n",
      "type": "string"
     },
     "emailVerified": {
      "description": "Treat the address as confirmed at once. Otherwise the user gets a confirmation\ne-mail (when the system e-mail is set up).\n",
      "type": "boolean"
     },
+    "invite": {
+     "description": "Send an invitation instead of a password: the person sets the password through a link (7 days,\nonce) that also confirms the address. Needs `email` and the system e-mail.\n",
+     "type": "boolean"
+    },
     "password": {
+     "description": "First password; leave it out with `invite`",
      "type": "string"
+    },
+    "passwordChangeRequired": {
+     "description": "With `password`, ask for a new password at the first sign-in",
+     "type": "boolean"
     },
     "role": {
      "description": "Name of a role (see `GET /roles`). Built-in: administrator, operator, deployer,\nviewer, auditor, assistant; custom roles are possible.\n",
@@ -4638,12 +4655,11 @@
      "type": "string"
     },
     "username": {
+     "description": "Old login name; only for clients that do not send `email`",
      "type": "string"
     }
    },
    "required": [
-    "username",
-    "password",
     "role"
    ],
    "type": "object"
@@ -4748,15 +4764,24 @@
      "type": "string"
     },
     "email": {
-     "description": "Optional e-mail address",
+     "description": "E-mail address: the login name, unique on the server (case does not matter). Required unless an\nold client sends `username`.\n",
      "type": "string"
     },
     "emailVerified": {
      "description": "Treat the address as confirmed at once. Otherwise the user gets a confirmation\ne-mail (when the system e-mail is set up).\n",
      "type": "boolean"
     },
+    "invite": {
+     "description": "Send an invitation instead of a password: the person sets the password through a link (7 days,\nonce) that also confirms the address. Needs `email` and the system e-mail.\n",
+     "type": "boolean"
+    },
     "password": {
+     "description": "First password; leave it out with `invite`",
      "type": "string"
+    },
+    "passwordChangeRequired": {
+     "description": "With `password`, ask for a new password at the first sign-in",
+     "type": "boolean"
     },
     "role": {
      "description": "Name of a role (see `GET /roles`). Built-in: administrator, operator, deployer,\nviewer, auditor, assistant; custom roles are possible.\n",
@@ -4767,12 +4792,11 @@
      "type": "string"
     },
     "username": {
+     "description": "Old login name; only for clients that do not send `email`",
      "type": "string"
     }
    },
    "required": [
-    "username",
-    "password",
     "role"
    ],
    "type": "object"
@@ -5976,6 +6000,15 @@
   ]
  },
  {
+  "id": "dismissEmailLoginNotice",
+  "method": "DELETE",
+  "path": "/auth/email-login/notice",
+  "summary": "Dismiss the one-time notice about sign-in with the e-mail address (for the caller)",
+  "tags": [
+   "auth"
+  ]
+ },
+ {
   "id": "downloadSupportRequestFile",
   "method": "GET",
   "path": "/support/requests/{number}/files/{fileId}",
@@ -6444,7 +6477,7 @@
   "body": {
    "properties": {
     "login": {
-     "description": "Username or e-mail address",
+     "description": "E-mail address (during the transition also the old username)",
      "type": "string"
     }
    },
@@ -6994,6 +7027,15 @@
   "summary": "State of CON10ER Edge (listeners, routes, certificates, problems; needs `proxy:read` somewhere)",
   "tags": [
    "proxy"
+  ]
+ },
+ {
+  "id": "getEmailLoginReport",
+  "method": "GET",
+  "path": "/auth/email-login",
+  "summary": "Accounts that cannot sign in with their e-mail address yet (needs `user:manage`)",
+  "tags": [
+   "auth"
   ]
  },
  {
@@ -8884,15 +8926,19 @@
   ],
   "body": {
    "properties": {
+    "email": {
+     "description": "E-mail address (case does not matter). During the transition the old username works in this\nfield as well (see `usernameLoginUntil` of the user).\n",
+     "type": "string"
+    },
     "password": {
      "type": "string"
     },
     "username": {
+     "description": "Old name of the field, same meaning as `email`; used when `email` is missing",
      "type": "string"
     }
    },
    "required": [
-    "username",
     "password"
    ],
    "type": "object"
@@ -11079,15 +11125,19 @@
   ],
   "body": {
    "properties": {
+    "email": {
+     "description": "E-mail address (case does not matter). During the transition the old username works in this\nfield as well (see `usernameLoginUntil` of the user).\n",
+     "type": "string"
+    },
     "password": {
      "type": "string"
     },
     "username": {
+     "description": "Old name of the field, same meaning as `email`; used when `email` is missing",
      "type": "string"
     }
    },
    "required": [
-    "username",
     "password"
    ],
    "type": "object"
@@ -13094,10 +13144,29 @@
   ]
  },
  {
+  "id": "resendUserInvitation",
+  "method": "POST",
+  "path": "/users/{userId}/invitation",
+  "summary": "Send the invitation of a user again (needs `user:manage`), audited",
+  "tags": [
+   "users"
+  ],
+  "params": [
+   {
+    "name": "userId",
+    "in": "path",
+    "required": true,
+    "schema": {
+     "type": "string"
+    }
+   }
+  ]
+ },
+ {
   "id": "resetPassword",
   "method": "POST",
   "path": "/auth/password/reset",
-  "summary": "Set a new password with the token from the reset link",
+  "summary": "Set a new password with the token from the reset link or an invitation",
   "tags": [
    "auth"
   ],
@@ -13341,6 +13410,27 @@
     }
    }
   ]
+ },
+ {
+  "id": "revertEmailChange",
+  "method": "POST",
+  "path": "/auth/email/revert",
+  "summary": "\"Das war ich nicht\": undo a change of the e-mail address with the token sent to the old address",
+  "tags": [
+   "auth"
+  ],
+  "body": {
+   "properties": {
+    "token": {
+     "type": "string"
+    }
+   },
+   "required": [
+    "token"
+   ],
+   "type": "object"
+  },
+  "bodyRequired": true
  },
  {
   "id": "revokeOAuthGrant",
@@ -14519,7 +14609,7 @@
      "type": "string"
     },
     "email": {
-     "description": "Optional e-mail address (confirmed later, once the system e-mail is set up)",
+     "description": "E-mail address of the first administrator: the login name (confirmed later, once the system\ne-mail is set up). Required unless an old client sends `username`.\n",
      "type": "string"
     },
     "password": {
@@ -14529,12 +14619,12 @@
      "type": "string"
     },
     "username": {
+     "description": "Old login name; only for clients that do not send `email`",
      "type": "string"
     }
    },
    "required": [
     "setupToken",
-    "username",
     "password"
    ],
    "type": "object"
@@ -18846,6 +18936,10 @@
     },
     "password": {
      "type": "string"
+    },
+    "passwordChangeRequired": {
+     "description": "Ask for a new password at the next sign-in",
+     "type": "boolean"
     },
     "resetMfa": {
      "description": "Remove all second factors of the user (lost device)",

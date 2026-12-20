@@ -1,4 +1,5 @@
 <script lang="ts">
+	import { userLabel } from '#lib/users.ts';
 	import { Bot, User as UserIcon, UserMinus, UserPlus } from '@lucide/svelte';
 	import Modal from './Modal.svelte';
 	import Notice from './Notice.svelte';
@@ -52,7 +53,8 @@
 					params: { path: { groupId: g.id, userId: adding } }
 				})
 			);
-			const name = candidates.find((u) => u.id === adding)?.username ?? '';
+			const found = candidates.find((u) => u.id === adding);
+			const name = found ? userLabel(found) : '';
 			current = updated;
 			adding = '';
 			toasts.success(m.group_member_added({ name, group: g.name }));
@@ -98,7 +100,7 @@
 					</option>
 					{#each addable as u (u.id)}
 						<option value={u.id}>
-							{u.kind === 'service' ? m.binding_service_option({ name: u.username }) : u.username}
+							{u.kind === 'service' ? m.binding_service_option({ name: u.username }) : userLabel(u)}
 						</option>
 					{/each}
 				</select>

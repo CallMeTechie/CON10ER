@@ -857,7 +857,7 @@ func (h *handlers) decide(ctx context.Context, id string, approve bool, comment 
 			return api.ApprovalRequest{}, err
 		} else if ok {
 			h.notify(ctx, first(stepEnvs(steps)), message{event: eventApprovalDecided, severity: sevInfo,
-				title: "Abgelehnt: " + r.Title, body: fmt.Sprintf("%s hat abgelehnt. %s", p.User.Username, comment),
+				title: "Abgelehnt: " + r.Title, body: fmt.Sprintf("%s hat abgelehnt. %s", p.User.LoginName(), comment),
 				link: "/approvals/" + r.ID})
 			h.closeChildren(ctx, r.ID, "Abgebrochen: Der vorherige Teil des Plans wurde abgelehnt")
 		}
@@ -953,14 +953,14 @@ func (h *handlers) CancelApproval(ctx context.Context, req api.CancelApprovalReq
 		if err := h.opts.Store.SetApprovalPlan(ctx, r.ID, string(plan)); err != nil {
 			return nil, err
 		}
-		if !h.closeRequest(ctx, r, store.ApprovalCancelled, "Abgebrochen von "+p.User.Username) {
+		if !h.closeRequest(ctx, r, store.ApprovalCancelled, "Abgebrochen von "+p.User.LoginName()) {
 			return nil, decideErrors["not_pending"]
 		}
 	case store.ApprovalScheduled:
 		if !canManageScheduled(ctx, p, r, decodePlan(r)) {
 			return nil, errForbidden
 		}
-		if !h.closeRequest(ctx, r, store.ApprovalCancelled, "Abgebrochen von "+p.User.Username) {
+		if !h.closeRequest(ctx, r, store.ApprovalCancelled, "Abgebrochen von "+p.User.LoginName()) {
 			return nil, decideErrors["not_pending"]
 		}
 	default:
@@ -968,7 +968,7 @@ func (h *handlers) CancelApproval(ctx context.Context, req api.CancelApprovalReq
 			return nil, errForbidden
 		}
 		ok, err := h.opts.Store.TransitionApproval(ctx, r.ID, store.ApprovalPending, store.ApprovalCancelled, time.Now().UTC(),
-			"Zurückgezogen von "+p.User.Username)
+			"Zurückgezogen von "+p.User.LoginName())
 		if err != nil {
 			return nil, err
 		}

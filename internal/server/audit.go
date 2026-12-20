@@ -57,7 +57,7 @@ func (h *handlers) audit(ctx context.Context, e auditEntry) {
 		ev.ActorType, ev.ActorName = a.Type, a.Name
 	}
 	if p, ok := principalFrom(ctx); ok {
-		ev.ActorType, ev.ActorID, ev.ActorName = "user", p.User.ID, p.User.Username
+		ev.ActorType, ev.ActorID, ev.ActorName = "user", p.User.ID, p.User.LoginName()
 		if p.Grants.PlatformAdmin() {
 			// Marks actions of platform administrators in the audit log of a tenant.
 			if e.Details == nil {
@@ -68,7 +68,7 @@ func (h *handlers) audit(ctx context.Context, e auditEntry) {
 		if p.View != nil {
 			// Borrowed view (0.6.0): the operator acts "für" the target, in the target's tenant.
 			v := p.View.S
-			ev.ActorID, ev.ActorName = p.View.Operator.ID, p.View.Operator.Username
+			ev.ActorID, ev.ActorName = p.View.Operator.ID, p.View.Operator.LoginName()
 			if e.Details == nil {
 				e.Details = map[string]any{}
 			}
@@ -214,8 +214,14 @@ func (h *handlers) ListAuditEvents(ctx context.Context, req api.ListAuditEventsR
 		return nil, err
 	}
 	page := api.AuditPage{Items: make([]api.AuditEvent, 0, len(events))}
+	hide := h.hidesEmails(ctx)
 	for _, e := range events {
-		page.Items = append(page.Items, toAPIAudit(e))
+		a := toAPIAudit(e)
+		if hide {
+			// Login names are e-mail addresses (0.10.0); the assistant does not see them.
+			a = hideAddresses(a)
+		}
+		page.Items = append(page.Items, a)
 	}
 	if len(events) == limit {
 		page.NextBefore = ptr(events[len(events)-1].Seq)

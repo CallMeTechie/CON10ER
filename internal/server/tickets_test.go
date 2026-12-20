@@ -220,12 +220,12 @@ func newTicketFixture(t *testing.T) *ticketFixture {
 	}
 	login := func(name, role string) (*cl, string) {
 		var u api.User
-		if code := f.adminB.do("POST", "/provider/sub-tenants/"+f.sub.Id+"/users", api.CreateUserRequest{Username: name,
-			DisplayName: ptr(strings.ToUpper(name[:1]) + name[1:] + " Muster"), Password: "user password 12", Role: role}, &u); code != 201 {
+		if code := f.adminB.do("POST", "/provider/sub-tenants/"+f.sub.Id+"/users", api.CreateUserRequest{Username: ptr(name),
+			DisplayName: ptr(strings.ToUpper(name[:1]) + name[1:] + " Muster"), Password: ptr("user password 12"), Role: role}, &u); code != 201 {
 			t.Fatalf("create %s: %d", name, code)
 		}
 		c := f.e.client()
-		if code := c.do("POST", "/auth/login", api.LoginRequest{Username: name, Password: "user password 12"}, nil); code != 200 {
+		if code := c.do("POST", "/auth/login", api.LoginRequest{Username: ptr(name), Password: "user password 12"}, nil); code != 200 {
 			t.Fatalf("login %s: %d", name, code)
 		}
 		return c, u.Id
@@ -425,12 +425,12 @@ func TestSupportRequestSkippedLevels(t *testing.T) {
 	f := newTicketFixture(t)
 	// Tenant A has no provider: Lena → anna → operator.
 	var u api.User
-	if code := f.admin.do("POST", "/tenants/"+f.a.Id+"/users", api.CreateUserRequest{Username: "eva", Password: "user password 12",
+	if code := f.admin.do("POST", "/tenants/"+f.a.Id+"/users", api.CreateUserRequest{Username: ptr("eva"), Password: ptr("user password 12"),
 		Role: auth.RoleViewer}, &u); code != 201 {
 		t.Fatalf("eva: %d", code)
 	}
 	eva := f.e.client()
-	eva.do("POST", "/auth/login", api.LoginRequest{Username: "eva", Password: "user password 12"}, nil)
+	eva.do("POST", "/auth/login", api.LoginRequest{Username: ptr("eva"), Password: "user password 12"}, nil)
 	r := f.create(t, eva, "Ohne Provider")
 	var lv []string
 	for _, p := range r.Path {

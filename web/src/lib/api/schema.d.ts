@@ -479,6 +479,68 @@ export interface paths {
 		patch: operations['updateUser'];
 		trace?: never;
 	};
+	'/users/{userId}/invitation': {
+		parameters: {
+			query?: never;
+			header?: never;
+			path: {
+				userId: components['parameters']['UserId'];
+			};
+			cookie?: never;
+		};
+		get?: never;
+		put?: never;
+		/**
+		 * Send the invitation of a user again (needs `user:manage`), audited
+		 * @description Only for local accounts with an e-mail address that have no password yet. The new link
+		 *     (valid for 7 days, once) replaces the earlier one. Needs the system e-mail.
+		 */
+		post: operations['resendUserInvitation'];
+		delete?: never;
+		options?: never;
+		head?: never;
+		patch?: never;
+		trace?: never;
+	};
+	'/auth/email-login': {
+		parameters: {
+			query?: never;
+			header?: never;
+			path?: never;
+			cookie?: never;
+		};
+		/**
+		 * Accounts that cannot sign in with their e-mail address yet (needs `user:manage`)
+		 * @description Sign-in with the e-mail address (0.10.0). Platform administrators get the whole server, everybody
+		 *     else with `user:manage` the active tenant. `notice` is true for platform administrators until they
+		 *     dismissed the one-time notice after the update.
+		 */
+		get: operations['getEmailLoginReport'];
+		put?: never;
+		post?: never;
+		delete?: never;
+		options?: never;
+		head?: never;
+		patch?: never;
+		trace?: never;
+	};
+	'/auth/email-login/notice': {
+		parameters: {
+			query?: never;
+			header?: never;
+			path?: never;
+			cookie?: never;
+		};
+		get?: never;
+		put?: never;
+		post?: never;
+		/** Dismiss the one-time notice about sign-in with the e-mail address (for the caller) */
+		delete: operations['dismissEmailLoginNotice'];
+		options?: never;
+		head?: never;
+		patch?: never;
+		trace?: never;
+	};
 	'/environments': {
 		parameters: {
 			query?: never;
@@ -6429,6 +6491,27 @@ export interface paths {
 		patch?: never;
 		trace?: never;
 	};
+	'/auth/email/revert': {
+		parameters: {
+			query?: never;
+			header?: never;
+			path?: never;
+			cookie?: never;
+		};
+		get?: never;
+		put?: never;
+		/**
+		 * "Das war ich nicht": undo a change of the e-mail address with the token sent to the old address
+		 * @description The token works once and for 7 days. A change that waits for confirmation is dropped; a change
+		 *     already confirmed is undone (the old address is in force again). Every session of the account ends.
+		 */
+		post: operations['revertEmailChange'];
+		delete?: never;
+		options?: never;
+		head?: never;
+		patch?: never;
+		trace?: never;
+	};
 	'/auth/me/avatar': {
 		parameters: {
 			query?: never;
@@ -6501,8 +6584,9 @@ export interface paths {
 		get?: never;
 		put?: never;
 		/**
-		 * Set a new password with the token from the reset link
+		 * Set a new password with the token from the reset link or an invitation
 		 * @description Ends every session of the account. A second factor stays required at the next sign-in.
+		 *     The token of an invitation link (0.10.0) sets the first password and confirms the e-mail address.
 		 */
 		post: operations['resetPassword'];
 		delete?: never;
@@ -8391,14 +8475,30 @@ export interface components {
 		};
 		SetupRequest: {
 			setupToken: string;
-			username: string;
+			/**
+			 * @description E-mail address of the first administrator: the login name (confirmed later, once the system
+			 *     e-mail is set up). Required unless an old client sends `username`.
+			 */
+			email?: string;
+			/**
+			 * @deprecated
+			 * @description Old login name; only for clients that do not send `email`
+			 */
+			username?: string;
 			displayName?: string;
 			password: string;
-			/** @description Optional e-mail address (confirmed later, once the system e-mail is set up) */
-			email?: string;
 		};
 		LoginRequest: {
-			username: string;
+			/**
+			 * @description E-mail address (case does not matter). During the transition the old username works in this
+			 *     field as well (see `usernameLoginUntil` of the user).
+			 */
+			email?: string;
+			/**
+			 * @deprecated
+			 * @description Old name of the field, same meaning as `email`; used when `email` is missing
+			 */
+			username?: string;
 			password: string;
 		};
 		ChangePasswordRequest: {
@@ -8449,6 +8549,61 @@ export interface components {
 			 * @description Time of the last avatar upload (absent = initials); see `GET /users/{userId}/avatar`
 			 */
 			avatarAt?: string;
+			/**
+			 * @description What the person signs in with: the e-mail address, or the old username for accounts without an
+			 *     address or with an address shared by several accounts.
+			 */
+			loginName?: string;
+			/** @description The old username still signs the person in (transition, no address, shared address) */
+			usernameLogin?: boolean;
+			/**
+			 * Format: date-time
+			 * @description End of the transition for the old username (absent = no deadline or not applicable)
+			 */
+			usernameLoginUntil?: string;
+			/** @description Another account has the same address; neither signs in with it until an administrator fixes it */
+			emailShared?: boolean;
+			/** @description A local password exists (false for open invitations and accounts of an identity provider) */
+			passwordSet?: boolean;
+			/**
+			 * Format: date-time
+			 * @description The invitation link (set the first password) is open until then
+			 */
+			inviteExpiresAt?: string;
+			/** @description A new password is asked for at the next sign-in */
+			passwordChangeRequired?: boolean;
+		};
+		EmailLoginAccount: {
+			id: string;
+			displayName: string;
+			/** @description The old login name the account still signs in with */
+			username: string;
+			email?: string;
+			tenantId?: string;
+			tenantName?: string;
+		};
+		EmailLoginReport: {
+			/**
+			 * Format: date-time
+			 * @description Time of the switch to sign-in with the e-mail address
+			 */
+			since?: string;
+			/**
+			 * Format: date-time
+			 * @description End of the 90-day transition for old usernames
+			 */
+			usernameUntil?: string;
+			/** @description Local accounts of people */
+			total: number;
+			/** @description Local accounts with an address of their own (sign in with it) */
+			ready: number;
+			withoutEmail: components['schemas']['EmailLoginAccount'][];
+			/** @description Accounts whose address another account has as well */
+			shared: components['schemas']['EmailLoginAccount'][];
+			/** @description Accounts of identity providers (OIDC, LDAP); not affected */
+			external: number;
+			/** @description Show the one-time notice to the caller */
+			notice: boolean;
 		};
 		Me: {
 			user: components['schemas']['User'];
@@ -8562,14 +8717,29 @@ export interface components {
 			codes: string[];
 		};
 		CreateUserRequest: {
-			username: string;
+			/**
+			 * @description E-mail address: the login name, unique on the server (case does not matter). Required unless an
+			 *     old client sends `username`.
+			 */
+			email?: string;
+			/**
+			 * @deprecated
+			 * @description Old login name; only for clients that do not send `email`
+			 */
+			username?: string;
 			displayName?: string;
-			password: string;
+			/** @description First password; leave it out with `invite` */
+			password?: string;
+			/**
+			 * @description Send an invitation instead of a password: the person sets the password through a link (7 days,
+			 *     once) that also confirms the address. Needs `email` and the system e-mail.
+			 */
+			invite?: boolean;
+			/** @description With `password`, ask for a new password at the first sign-in */
+			passwordChangeRequired?: boolean;
 			role: components['schemas']['Role'];
 			/** @description Home tenant (platform administrators; default is the active tenant) */
 			tenantId?: string;
-			/** @description Optional e-mail address */
-			email?: string;
 			/**
 			 * @description Treat the address as confirmed at once. Otherwise the user gets a confirmation
 			 *     e-mail (when the system e-mail is set up).
@@ -8592,6 +8762,8 @@ export interface components {
 			email?: string;
 			/** @description With `email`, treat the address as confirmed at once; otherwise a confirmation e-mail is sent */
 			emailVerified?: boolean;
+			/** @description Ask for a new password at the next sign-in */
+			passwordChangeRequired?: boolean;
 		};
 		Session: {
 			id: string;
@@ -13663,6 +13835,8 @@ export interface components {
 			kind: components['schemas']['UserKind'];
 			/** @description Administrator of the tenant */
 			admin: boolean;
+			/** @description E-mail address (the login name) */
+			email?: string;
 			/** Format: date-time */
 			lastLoginAt?: string;
 			authSource?: components['schemas']['AuthSource'];
@@ -15097,7 +15271,7 @@ export interface components {
 			image: string;
 		};
 		ForgotPasswordRequest: {
-			/** @description Username or e-mail address */
+			/** @description E-mail address (during the transition also the old username) */
 			login: string;
 		};
 		ResetPasswordRequest: {
@@ -17864,6 +18038,64 @@ export interface operations {
 				content: {
 					'application/json': components['schemas']['User'];
 				};
+			};
+		};
+	};
+	resendUserInvitation: {
+		parameters: {
+			query?: never;
+			header?: never;
+			path: {
+				userId: components['parameters']['UserId'];
+			};
+			cookie?: never;
+		};
+		requestBody?: never;
+		responses: {
+			/** @description Invitation sent */
+			204: {
+				headers: {
+					[name: string]: unknown;
+				};
+				content?: never;
+			};
+		};
+	};
+	getEmailLoginReport: {
+		parameters: {
+			query?: never;
+			header?: never;
+			path?: never;
+			cookie?: never;
+		};
+		requestBody?: never;
+		responses: {
+			/** @description Report */
+			200: {
+				headers: {
+					[name: string]: unknown;
+				};
+				content: {
+					'application/json': components['schemas']['EmailLoginReport'];
+				};
+			};
+		};
+	};
+	dismissEmailLoginNotice: {
+		parameters: {
+			query?: never;
+			header?: never;
+			path?: never;
+			cookie?: never;
+		};
+		requestBody?: never;
+		responses: {
+			/** @description Dismissed */
+			204: {
+				headers: {
+					[name: string]: unknown;
+				};
+				content?: never;
 			};
 		};
 	};
@@ -27574,6 +27806,30 @@ export interface operations {
 		};
 		responses: {
 			/** @description Address confirmed */
+			200: {
+				headers: {
+					[name: string]: unknown;
+				};
+				content: {
+					'application/json': components['schemas']['EmailConfirmed'];
+				};
+			};
+		};
+	};
+	revertEmailChange: {
+		parameters: {
+			query?: never;
+			header?: never;
+			path?: never;
+			cookie?: never;
+		};
+		requestBody: {
+			content: {
+				'application/json': components['schemas']['TokenRequest'];
+			};
+		};
+		responses: {
+			/** @description The address in force */
 			200: {
 				headers: {
 					[name: string]: unknown;

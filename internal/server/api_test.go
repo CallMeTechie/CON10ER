@@ -156,18 +156,18 @@ func (c *cl) do(method, path string, body any, out any) int {
 
 func (e *env) admin() *cl {
 	c := e.client()
-	if code := c.do("POST", "/auth/setup", api.SetupRequest{SetupToken: e.token, Username: "admin", Password: "admin password 1"}, nil); code != 201 {
+	if code := c.do("POST", "/auth/setup", api.SetupRequest{SetupToken: e.token, Username: ptr("admin"), Password: "admin password 1"}, nil); code != 201 {
 		e.t.Fatalf("setup: %d", code)
 	}
 	return c
 }
 
 func (e *env) userWithRole(admin *cl, name string, role api.Role) *cl {
-	if code := admin.do("POST", "/users", api.CreateUserRequest{Username: name, Password: "user password 12", Role: role}, nil); code != 201 {
+	if code := admin.do("POST", "/users", api.CreateUserRequest{Username: ptr(name), Password: ptr("user password 12"), Role: role}, nil); code != 201 {
 		e.t.Fatalf("create %s: %d", name, code)
 	}
 	c := e.client()
-	if code := c.do("POST", "/auth/login", api.LoginRequest{Username: name, Password: "user password 12"}, nil); code != 200 {
+	if code := c.do("POST", "/auth/login", api.LoginRequest{Username: ptr(name), Password: "user password 12"}, nil); code != 200 {
 		e.t.Fatalf("login %s: %d", name, code)
 	}
 	return c
@@ -184,10 +184,10 @@ func TestAuthFlow(t *testing.T) {
 	if code := anon.do("GET", "/auth/me", nil, nil); code != 401 {
 		t.Fatalf("me without session: %d", code)
 	}
-	if code := anon.do("POST", "/auth/setup", api.SetupRequest{SetupToken: "nope", Username: "x", Password: "admin password 1"}, nil); code != 403 {
+	if code := anon.do("POST", "/auth/setup", api.SetupRequest{SetupToken: "nope", Username: ptr("x"), Password: "admin password 1"}, nil); code != 403 {
 		t.Fatalf("bad setup token: %d", code)
 	}
-	if code := anon.do("POST", "/auth/setup", api.SetupRequest{SetupToken: e.token, Username: "admin", Password: "short"}, nil); code != 400 {
+	if code := anon.do("POST", "/auth/setup", api.SetupRequest{SetupToken: e.token, Username: ptr("admin"), Password: "short"}, nil); code != 400 {
 		t.Fatalf("weak password: %d", code)
 	}
 	admin := e.admin()
@@ -195,14 +195,14 @@ func TestAuthFlow(t *testing.T) {
 	if code := admin.do("GET", "/auth/me", nil, &me); code != 200 || me.User.Role != auth.RoleAdministrator || len(me.Permissions) == 0 {
 		t.Fatalf("me: %d %+v", code, me)
 	}
-	if code := anon.do("POST", "/auth/setup", api.SetupRequest{SetupToken: e.token, Username: "x", Password: "admin password 1"}, nil); code != 409 {
+	if code := anon.do("POST", "/auth/setup", api.SetupRequest{SetupToken: e.token, Username: ptr("x"), Password: "admin password 1"}, nil); code != 409 {
 		t.Fatalf("second setup: %d", code)
 	}
-	if code := anon.do("POST", "/auth/login", api.LoginRequest{Username: "admin", Password: "wrong password!"}, nil); code != 401 {
+	if code := anon.do("POST", "/auth/login", api.LoginRequest{Username: ptr("admin"), Password: "wrong password!"}, nil); code != 401 {
 		t.Fatalf("wrong password: %d", code)
 	}
 	other := e.client()
-	if code := other.do("POST", "/auth/login", api.LoginRequest{Username: "admin", Password: "admin password 1"}, nil); code != 200 {
+	if code := other.do("POST", "/auth/login", api.LoginRequest{Username: ptr("admin"), Password: "admin password 1"}, nil); code != 200 {
 		t.Fatalf("login: %d", code)
 	}
 	var sessions []api.Session
@@ -226,7 +226,7 @@ func TestAuthFlow(t *testing.T) {
 
 func TestCookieAttributes(t *testing.T) {
 	e := newEnv(t)
-	b, _ := json.Marshal(api.SetupRequest{SetupToken: e.token, Username: "admin", Password: "admin password 1"})
+	b, _ := json.Marshal(api.SetupRequest{SetupToken: e.token, Username: ptr("admin"), Password: "admin password 1"})
 	res, err := http.Post(e.srv.URL+"/api/v1/auth/setup", "application/json", bytes.NewReader(b))
 	if err != nil {
 		t.Fatal(err)
@@ -277,7 +277,7 @@ func TestPermissionsAndUsers(t *testing.T) {
 	if code := auditor.do("GET", "/audit", nil, nil); code != 200 {
 		t.Fatalf("auditor reads audit: %d", code)
 	}
-	if code := admin.do("POST", "/users", api.CreateUserRequest{Username: "VIEWER", Password: "user password 12", Role: auth.RoleViewer}, nil); code != 409 {
+	if code := admin.do("POST", "/users", api.CreateUserRequest{Username: ptr("VIEWER"), Password: ptr("user password 12"), Role: auth.RoleViewer}, nil); code != 409 {
 		t.Fatalf("duplicate user: %d", code)
 	}
 

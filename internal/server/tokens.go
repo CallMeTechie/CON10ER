@@ -192,7 +192,7 @@ func (h *handlers) CreateServiceAccount(ctx context.Context, req api.CreateServi
 		}
 		return nil, err
 	}
-	h.audit(ctx, auditEntry{Action: "service_account.create", ResourceType: "user", ResourceID: u.ID, ResourceName: u.Username,
+	h.audit(ctx, auditEntry{Action: "service_account.create", ResourceType: "user", ResourceID: u.ID, ResourceName: u.LoginName(),
 		Outcome: outcomeSuccess, Details: map[string]any{"role": u.Role}})
 	return api.CreateServiceAccount201JSONResponse(toAPIUser(u)), nil
 }
@@ -241,7 +241,7 @@ func (h *handlers) UpdateServiceAccount(ctx context.Context, req api.UpdateServi
 	if err := h.opts.Store.UpdateUser(ctx, u); err != nil {
 		return nil, err
 	}
-	h.audit(ctx, auditEntry{Action: "service_account.update", ResourceType: "user", ResourceID: u.ID, ResourceName: u.Username,
+	h.audit(ctx, auditEntry{Action: "service_account.update", ResourceType: "user", ResourceID: u.ID, ResourceName: u.LoginName(),
 		Outcome: outcomeSuccess, Details: changes})
 	return api.UpdateServiceAccount200JSONResponse(toAPIUser(u)), nil
 }
@@ -257,7 +257,7 @@ func (h *handlers) DeleteServiceAccount(ctx context.Context, req api.DeleteServi
 	if err := h.opts.Store.DeleteUser(ctx, u.ID); err != nil {
 		return nil, err
 	}
-	h.audit(ctx, auditEntry{Action: "service_account.delete", ResourceType: "user", ResourceID: u.ID, ResourceName: u.Username, Outcome: outcomeSuccess})
+	h.audit(ctx, auditEntry{Action: "service_account.delete", ResourceType: "user", ResourceID: u.ID, ResourceName: u.LoginName(), Outcome: outcomeSuccess})
 	return api.DeleteServiceAccount204Response{}, nil
 }
 

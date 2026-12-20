@@ -136,7 +136,10 @@ also genau die der API.
 
 | Operation | Methode und Pfad | Werkzeug | Stufe | Risiko | Hinweis |
 |---|---|---|---|---|---|
+| `dismissEmailLoginNotice` | `DELETE /auth/email-login/notice` | – | ausgeschlossen | – | Persönlicher Hinweis eines Menschen nach dem Update |
+| `getEmailLoginReport` | `GET /auth/email-login` | – | ausgeschlossen | – | Anmeldung mit E-Mail: der Bericht nennt Adressen, die der Assistent nicht sieht |
 | `confirmEmail` | `POST /auth/email/confirm` | – | ausgeschlossen | – | Bestätigungslink aus einer E-Mail: nur im Browser eines Menschen |
+| `revertEmailChange` | `POST /auth/email/revert` | – | ausgeschlossen | – | „Das war ich nicht“-Link aus der E-Mail eines Menschen |
 | `ldapLogin` | `POST /auth/ldap/{providerId}/login` | – | ausgeschlossen | – | Anmeldung (Verzeichnis): nur Menschen |
 | `completeLogin` | `POST /auth/login/mfa` | – | ausgeschlossen | – | Anmeldung (zweiter Faktor): nur Menschen |
 | `getPendingLogin` | `GET /auth/login/pending` | – | ausgeschlossen | – | Anmeldung: nur Menschen |
@@ -749,11 +752,12 @@ also genau die der API.
 | `unlinkUserIdentity` | `DELETE /users/{userId}/identities/{identityId}` | – | ausgeschlossen | – | Verknüpfung externer Konten ist Anmeldung: nur Menschen |
 | `listUserIdentities` | `GET /users/{userId}/identities` | `list_user_identities` | lesen (automatisch) | – | Externe Konten eines Benutzers |
 | `linkUserIdentity` | `POST /users/{userId}/identities` | – | ausgeschlossen | – | Verknüpfung externer Konten ist Anmeldung: nur Menschen |
+| `resendUserInvitation` | `POST /users/{userId}/invitation` | – | ausgeschlossen | – | Einladungen gehen an E-Mail-Adressen, die der Assistent nicht sieht: sendet ein Mensch |
 | `deleteUser` | `DELETE /users/{userId}` | `user_delete` | Freigabe (kritisch) | kritisch | Benutzer löschen |
 | `getUser` | `GET /users/{userId}` | `get_user` | lesen (automatisch) | – | Benutzer |
 | `updateUser` | `PATCH /users/{userId}` | `user_update` | Freigabe (kritisch) | hoch | Benutzer ändern |
 | `listUsers` | `GET /users` | `list_users` | lesen (automatisch) | – | Benutzer |
-| `createUser` | `POST /users` | – | ausgeschlossen | – | Neue Benutzer brauchen ein Passwort: legt ein Mensch an |
+| `createUser` | `POST /users` | – | ausgeschlossen | – | Neue Benutzer (E-Mail-Adresse als Anmeldename, Einladung oder Passwort) legt ein Mensch an |
 
 ### vault
 
@@ -795,4 +799,4 @@ also genau die der API.
 
 ## Summe
 
-562 Operationen: 339 mit Werkzeug, 223 ausgeschlossen. 368 Werkzeuge.
+566 Operationen: 339 mit Werkzeug, 227 ausgeschlossen. 368 Werkzeuge.

@@ -574,7 +574,7 @@ func (h *handlers) confirmViewChanges(ctx context.Context, p *principal, passwor
 		if errors.Is(err, auth.ErrRateLimited) {
 			return errRateLimited
 		}
-		h.audit(ctx, auditEntry{Action: "viewas.confirm", ResourceType: "user", ResourceID: p.User.ID, ResourceName: p.User.Username,
+		h.audit(ctx, auditEntry{Action: "viewas.confirm", ResourceType: "user", ResourceID: p.User.ID, ResourceName: p.User.LoginName(),
 			Outcome: outcomeFailure})
 		return errStatus(http.StatusBadRequest, "invalid_password", "Das Passwort ist falsch")
 	}

@@ -567,7 +567,7 @@ func toTenantUser(u store.User, admin bool) api.TenantUser {
 	if u.AuthSource == store.AuthSourceExternal {
 		src = api.AuthSourceExternal
 	}
-	return api.TenantUser{Id: u.ID, Username: u.Username, DisplayName: u.DisplayName, Role: u.Role, Kind: api.UserKind(u.Kind),
+	return api.TenantUser{Id: u.ID, Username: u.Username, Email: nonEmpty(u.Email), DisplayName: u.DisplayName, Role: u.Role, Kind: api.UserKind(u.Kind),
 		Admin: admin, LastLoginAt: u.LastLoginAt, AuthSource: &src}
 }
 

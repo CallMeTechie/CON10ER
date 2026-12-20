@@ -1,5 +1,15 @@
 <script lang="ts">
-	import { BellRing, ImageUp, Lock, Mail, Monitor, Trash2 } from '@lucide/svelte';
+	import {
+		BellRing,
+		Check,
+		Clock,
+		ImageUp,
+		Lock,
+		Mail,
+		Monitor,
+		RefreshCw,
+		Trash2
+	} from '@lucide/svelte';
 	import Field from './Field.svelte';
 	import Notice from './Notice.svelte';
 	import Spinner from './Spinner.svelte';
@@ -10,7 +20,16 @@
 	import { MIN_PASSWORD_LENGTH } from '#lib/passwords.ts';
 	import { session } from '#lib/session.svelte.ts';
 	import { toasts } from '#lib/toast.svelte.ts';
-	import { formatDateTime, formatRelative, getLocale, m, roleLabel, setLocale } from '#lib/i18n.ts';
+	import {
+		formatDate,
+		formatDateTime,
+		formatRelative,
+		getLocale,
+		m,
+		roleLabel,
+		setLocale
+	} from '#lib/i18n.ts';
+	import { withStepUp, StepUpCancelled } from '#lib/stepup.svelte.ts';
 
 	type Profile = components['schemas']['Profile'];
 
@@ -139,14 +158,19 @@
 		emailBusy = true;
 		emailFailure = '';
 		try {
+			// The address is the login name: with a second factor set up, it is asked for again.
 			apply(
-				await call(
-					api.PUT('/auth/me/email', {
-						body: {
-							email: newEmail.trim(),
-							currentPassword: profile?.passwordLocal ? emailPassword : undefined
-						}
-					})
+				await withStepUp(
+					() =>
+						call(
+							api.PUT('/auth/me/email', {
+								body: {
+									email: newEmail.trim(),
+									currentPassword: profile?.passwordLocal ? emailPassword : undefined
+								}
+							})
+						),
+					m.email_change_stepup()
 				)
 			);
 			await session.refresh();
@@ -157,7 +181,7 @@
 			newEmail = emailPassword = '';
 			changingEmail = false;
 		} catch (err) {
-			emailFailure = errorMessage(err);
+			if (!(err instanceof StepUpCancelled)) emailFailure = errorMessage(err);
 		} finally {
 			emailBusy = false;
 		}
@@ -266,6 +290,8 @@
 			);
 			current = next = repeat = '';
 			toasts.success(m.account_password_changed(), m.account_password_changed_detail());
+			// Clears "Passwort beim ersten Anmelden ändern" (0.10.0).
+			if (session.passwordChangeRequired) await session.refresh();
 			await loadSessions();
 		} catch (err) {
 			pwFailure = errorMessage(err);
@@ -338,6 +364,215 @@
 	<Spinner label={m.common_loading()} />
 {:else}
 	<div class="flex flex-col gap-5">
+		{#if part === 'appearance'}
+			<section class="card p-6" aria-labelledby="acc-appearance">
+				<h2 id="acc-appearance" class="font-display text-base font-semibold">
+					{m.ia06_appearance_title()}
+				</h2>
+				<p class="mt-1 text-sm text-ink-muted">{m.ia06_appearance_hint()}</p>
+				<form class="mt-4 grid content-start gap-4 sm:grid-cols-2" onsubmit={saveProfile}>
+					{#if profileFailure}
+						<div class="sm:col-span-2"><Notice kind="error">{profileFailure}</Notice></div>
+					{/if}
+					<div class="flex flex-col gap-1.5">
+						<label for="prof-locale" class="text-sm font-medium">{m.prof_language()}</label>
+						<select id="prof-locale" class="input" bind:value={locale}>
+							<option value="">{m.prof_language_browser()}</option>
+							<option value="de">Deutsch</option>
+							<option value="en">English</option>
+						</select>
+					</div>
+					<div class="flex flex-col gap-1.5">
+						<label for="prof-tz" class="text-sm font-medium">{m.prof_timezone()}</label>
+						<select id="prof-tz" class="input" bind:value={timezone}>
+							<option value="">{m.prof_timezone_browser({ zone: browserZone })}</option>
+							{#each zones as z (z)}
+								<option value={z}>{z}</option>
+							{/each}
+						</select>
+					</div>
+					<div class="sm:col-span-2">
+						<button type="submit" class="btn btn-primary" disabled={savingProfile}>
+							{m.prof_save()}
+						</button>
+					</div>
+				</form>
+			</section>
+		{/if}
+		{#if part === 'profile'}
+			<!-- E-mail: the login name (0.10.0) -->
+			<section class="card p-6" aria-labelledby="acc-email">
+				<h2
+					id="acc-email"
+					class="flex scroll-mt-24 items-center gap-2 font-display text-base font-semibold"
+				>
+					<Mail class="size-4 text-ink-faint" aria-hidden="true" />{m.email_account_title()}
+				</h2>
+				<p class="mt-1 text-sm text-ink-muted">{m.email_account_hint()}</p>
+				<dl
+					class="mt-5 grid gap-x-6 gap-y-4 border-t border-line-soft pt-5 sm:grid-cols-[180px_1fr]"
+				>
+					<dt class="text-sm text-ink-muted">{m.email_account_current()}</dt>
+					<dd class="flex flex-wrap items-center gap-2">
+						<span class="min-w-0 truncate font-semibold" class:text-ink-muted={!user.email}>
+							{user.email || m.prof_email_none()}
+						</span>
+						{#if user.email}
+							{#if verified}
+								<span
+									class="inline-flex items-center gap-1 rounded-full bg-chip-ok px-2 py-0.5 text-[11px] font-semibold tracking-wide text-success-ink uppercase"
+								>
+									<Check class="size-3" aria-hidden="true" />{m.prof_email_verified()}
+								</span>
+							{:else}
+								<span
+									class="rounded-full bg-chip-warn px-2 py-0.5 text-[11px] font-semibold tracking-wide text-warning-ink uppercase"
+								>
+									{m.prof_email_unverified()}
+								</span>
+							{/if}
+							{#if !user.emailShared}
+								<span class="text-sm text-ink-faint">{m.email_account_your_login()}</span>
+							{/if}
+						{/if}
+					</dd>
+					{#if user.pendingEmail}
+						<dt class="text-sm text-ink-muted">{m.email_account_new()}</dt>
+						<dd>
+							<div
+								class="flex gap-3 rounded-lg border border-status-warning/50 bg-chip-warn/60 p-4 text-sm"
+								role="status"
+							>
+								<Clock class="mt-0.5 size-4 shrink-0 text-warning-ink" aria-hidden="true" />
+								<div class="min-w-0">
+									<p class="font-semibold">
+										{m.email_account_pending_title({ email: user.pendingEmail })}
+									</p>
+									<p class="mt-1">
+										{m.email_account_pending_text({
+											email: user.pendingEmail,
+											current: user.email || user.loginName || user.username
+										})}
+									</p>
+									<div class="mt-3 flex flex-wrap gap-2">
+										<button type="button" class="btn btn-secondary btn-sm" onclick={resend}>
+											<RefreshCw class="size-3.5" aria-hidden="true" />{m.email_account_resend()}
+										</button>
+										<button
+											type="button"
+											class="btn btn-secondary btn-sm border-status-danger/60 text-danger-ink"
+											onclick={cancelPending}
+										>
+											{m.email_account_discard()}
+										</button>
+									</div>
+								</div>
+							</div>
+						</dd>
+					{/if}
+				</dl>
+				{#if user.pendingEmail}
+					<ol class="mt-5 grid gap-3 md:grid-cols-[1fr_auto_1.4fr]">
+						<li class="rounded-lg border border-dot-ok/50 bg-chip-ok/60 p-4 text-sm">
+							<p class="flex items-center gap-2 font-semibold">
+								<Check class="size-4 text-success-ink" aria-hidden="true" />{m.email_step1()}
+							</p>
+							<p class="mt-1 text-ink-muted">{m.email_step1_text()}</p>
+						</li>
+						<li class="rounded-lg border border-status-warning/50 bg-chip-warn/60 p-4 text-sm">
+							<p class="flex items-center gap-2 font-semibold">
+								<span
+									class="grid size-5 place-items-center rounded-full bg-chip-warn text-xs text-warning-ink"
+								>
+									2
+								</span>{m.email_step2()}
+							</p>
+							<p class="mt-1 text-ink-muted">{m.email_step2_text()}</p>
+						</li>
+						<li class="rounded-lg border border-line p-4 text-sm">
+							<p class="flex items-center gap-2 font-semibold">
+								<span
+									class="grid size-5 place-items-center rounded-full bg-line-soft text-xs text-ink-muted"
+								>
+									3
+								</span>{m.email_step3()}
+							</p>
+							<p class="mt-1 text-ink-muted">{m.email_step3_text()}</p>
+						</li>
+					</ol>
+				{:else if user.email && !verified && profile.mailAvailable}
+					<div class="mt-3 flex flex-wrap items-center gap-3">
+						<p class="flex-1 text-sm text-ink-muted">{m.prof_email_confirm_needed()}</p>
+						<button type="button" class="btn btn-secondary btn-sm" onclick={resend}>
+							{m.prof_email_send_link()}
+						</button>
+					</div>
+				{/if}
+				{#if !profile.mailAvailable}
+					<div class="mt-3">
+						<Notice kind="warning">{@render mailUnavailable()}</Notice>
+					</div>
+				{/if}
+				{#if profile.emailManaged}
+					<p class="mt-4 flex items-center gap-2 text-sm text-ink-muted">
+						<Lock class="size-3.5" aria-hidden="true" />{m.prof_email_managed()}
+					</p>
+				{:else if changingEmail}
+					<form class="mt-4 flex max-w-xl flex-col gap-4" onsubmit={changeEmail}>
+						{#if emailFailure}<Notice kind="error">{emailFailure}</Notice>{/if}
+						<Field
+							label={m.prof_email_new()}
+							type="email"
+							autocomplete="email"
+							spellcheck={false}
+							bind:value={newEmail}
+							hint={profile.mailAvailable ? m.email_account_new_hint() : undefined}
+						/>
+						{#if profile.passwordLocal}
+							<Field
+								label={m.account_current_password()}
+								type="password"
+								autocomplete="current-password"
+								bind:value={emailPassword}
+								required
+							/>
+						{/if}
+						<div class="flex flex-wrap gap-2">
+							<button
+								type="submit"
+								class="btn btn-primary"
+								disabled={emailBusy || (profile.passwordLocal && !emailPassword)}
+							>
+								{newEmail.trim() ? m.prof_email_submit() : m.prof_email_remove()}
+							</button>
+							<button
+								type="button"
+								class="btn btn-ghost"
+								onclick={() => {
+									changingEmail = false;
+									emailFailure = '';
+								}}
+							>
+								{m.common_cancel()}
+							</button>
+						</div>
+					</form>
+				{:else if !user.pendingEmail}
+					<div class="mt-4">
+						<button
+							type="button"
+							class="btn btn-secondary btn-sm"
+							onclick={() => {
+								changingEmail = true;
+								newEmail = user?.email ?? '';
+							}}
+						>
+							{user.email ? m.prof_email_change() : m.prof_email_add()}
+						</button>
+					</div>
+				{/if}
+			</section>
+		{/if}
 		{#if part === 'profile'}
 			<!-- Profile -->
 			<section class="card p-6" aria-labelledby="acc-profile">
@@ -381,8 +616,10 @@
 							<div class="sm:col-span-2"><Notice kind="error">{profileFailure}</Notice></div>
 						{/if}
 						<div class="flex flex-col gap-1.5">
-							<span class="text-sm font-medium">{m.field_username()}</span>
-							<p class="input flex items-center bg-line-soft text-ink-muted">{user.username}</p>
+							<span class="text-sm font-medium">{m.email_account_login()}</span>
+							<p class="input flex items-center truncate bg-line-soft text-ink-muted">
+								{user.loginName || user.email || user.username}
+							</p>
 						</div>
 						<div class="flex flex-col gap-1.5">
 							<span class="text-sm font-medium">{m.field_role()}</span>
@@ -398,165 +635,23 @@
 								autocomplete="name"
 							/>
 						</div>
-						<div class="sm:col-span-2">
+						<div class="flex flex-wrap items-end gap-3 sm:col-span-2">
+							<p class="min-w-0 flex-1 text-xs text-ink-faint">
+								{#if user.usernameLogin && user.usernameLoginUntil && user.email}
+									{m.email_account_old_username({
+										name: user.username,
+										date: formatDate(user.usernameLoginUntil)
+									})}
+								{:else if !user.email && user.authSource !== 'external'}
+									{m.email_account_no_email({ name: user.username })}
+								{/if}
+							</p>
 							<button type="submit" class="btn btn-primary" disabled={savingProfile}>
 								{m.prof_save()}
 							</button>
 						</div>
 					</form>
 				</div>
-			</section>
-		{/if}
-		{#if part === 'appearance'}
-			<section class="card p-6" aria-labelledby="acc-appearance">
-				<h2 id="acc-appearance" class="font-display text-base font-semibold">
-					{m.ia06_appearance_title()}
-				</h2>
-				<p class="mt-1 text-sm text-ink-muted">{m.ia06_appearance_hint()}</p>
-				<form class="mt-4 grid content-start gap-4 sm:grid-cols-2" onsubmit={saveProfile}>
-					{#if profileFailure}
-						<div class="sm:col-span-2"><Notice kind="error">{profileFailure}</Notice></div>
-					{/if}
-					<div class="flex flex-col gap-1.5">
-						<label for="prof-locale" class="text-sm font-medium">{m.prof_language()}</label>
-						<select id="prof-locale" class="input" bind:value={locale}>
-							<option value="">{m.prof_language_browser()}</option>
-							<option value="de">Deutsch</option>
-							<option value="en">English</option>
-						</select>
-					</div>
-					<div class="flex flex-col gap-1.5">
-						<label for="prof-tz" class="text-sm font-medium">{m.prof_timezone()}</label>
-						<select id="prof-tz" class="input" bind:value={timezone}>
-							<option value="">{m.prof_timezone_browser({ zone: browserZone })}</option>
-							{#each zones as z (z)}
-								<option value={z}>{z}</option>
-							{/each}
-						</select>
-					</div>
-					<div class="sm:col-span-2">
-						<button type="submit" class="btn btn-primary" disabled={savingProfile}>
-							{m.prof_save()}
-						</button>
-					</div>
-				</form>
-			</section>
-		{/if}
-		{#if part === 'profile'}
-			<!-- E-mail -->
-			<section class="card p-6" aria-labelledby="acc-email">
-				<h2
-					id="acc-email"
-					class="flex scroll-mt-24 items-center gap-2 font-display text-base font-semibold"
-				>
-					<Mail class="size-4 text-ink-faint" aria-hidden="true" />{m.prof_email_title()}
-				</h2>
-				<p class="mt-1 text-sm text-ink-muted">{m.prof_email_hint()}</p>
-				<div class="mt-4 flex flex-wrap items-center gap-2 rounded-lg border border-line-soft p-3">
-					<span class="min-w-0 flex-1 truncate font-medium" class:text-ink-muted={!user.email}>
-						{user.email || m.prof_email_none()}
-					</span>
-					{#if user.email}
-						{#if verified}
-							<span
-								class="rounded-full bg-chip-ok px-2 py-0.5 text-[11px] font-semibold text-success-ink"
-							>
-								{m.prof_email_verified()}
-							</span>
-						{:else}
-							<span
-								class="rounded-full bg-chip-warn px-2 py-0.5 text-[11px] font-semibold text-warning-ink"
-							>
-								{m.prof_email_unverified()}
-							</span>
-						{/if}
-					{/if}
-				</div>
-				{#if user.pendingEmail}
-					<div class="mt-3">
-						<Notice kind="info" title={m.prof_email_pending_title()}>
-							{m.prof_email_pending({ email: user.pendingEmail })}
-							<span class="mt-2 flex flex-wrap gap-2">
-								<button type="button" class="btn btn-secondary btn-sm" onclick={resend}>
-									{m.prof_email_resend()}
-								</button>
-								<button type="button" class="btn btn-ghost btn-sm" onclick={cancelPending}>
-									{m.prof_email_cancel()}
-								</button>
-							</span>
-						</Notice>
-					</div>
-				{:else if user.email && !verified && profile.mailAvailable}
-					<div class="mt-3 flex flex-wrap items-center gap-3">
-						<p class="flex-1 text-sm text-ink-muted">{m.prof_email_confirm_needed()}</p>
-						<button type="button" class="btn btn-secondary btn-sm" onclick={resend}>
-							{m.prof_email_send_link()}
-						</button>
-					</div>
-				{/if}
-				{#if !profile.mailAvailable}
-					<div class="mt-3">
-						<Notice kind="warning">{@render mailUnavailable()}</Notice>
-					</div>
-				{/if}
-				{#if profile.emailManaged}
-					<p class="mt-4 flex items-center gap-2 text-sm text-ink-muted">
-						<Lock class="size-3.5" aria-hidden="true" />{m.prof_email_managed()}
-					</p>
-				{:else if changingEmail}
-					<form class="mt-4 flex flex-col gap-4" onsubmit={changeEmail}>
-						{#if emailFailure}<Notice kind="error">{emailFailure}</Notice>{/if}
-						<Field
-							label={m.prof_email_new()}
-							type="email"
-							autocomplete="email"
-							spellcheck={false}
-							bind:value={newEmail}
-							hint={profile.mailAvailable ? m.prof_email_new_hint() : undefined}
-						/>
-						{#if profile.passwordLocal}
-							<Field
-								label={m.account_current_password()}
-								type="password"
-								autocomplete="current-password"
-								bind:value={emailPassword}
-								required
-							/>
-						{/if}
-						<div class="flex flex-wrap gap-2">
-							<button
-								type="submit"
-								class="btn btn-primary"
-								disabled={emailBusy || (profile.passwordLocal && !emailPassword)}
-							>
-								{newEmail.trim() ? m.prof_email_submit() : m.prof_email_remove()}
-							</button>
-							<button
-								type="button"
-								class="btn btn-ghost"
-								onclick={() => {
-									changingEmail = false;
-									emailFailure = '';
-								}}
-							>
-								{m.common_cancel()}
-							</button>
-						</div>
-					</form>
-				{:else}
-					<div class="mt-4">
-						<button
-							type="button"
-							class="btn btn-secondary btn-sm"
-							onclick={() => {
-								changingEmail = true;
-								newEmail = user?.email ?? '';
-							}}
-						>
-							{user.email ? m.prof_email_change() : m.prof_email_add()}
-						</button>
-					</div>
-				{/if}
 			</section>
 		{/if}
 		{#if part === 'notifications'}
@@ -615,7 +710,7 @@
 							type="text"
 							class="hidden"
 							autocomplete="username"
-							value={user.username}
+							value={user.email || user.username}
 							readonly
 						/>
 						<Field

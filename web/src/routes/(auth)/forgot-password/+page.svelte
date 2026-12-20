@@ -1,6 +1,6 @@
 <script lang="ts">
-	import { ArrowLeft, MailCheck } from '@lucide/svelte';
-	import Field from '#lib/components/Field.svelte';
+	import { ArrowLeft, Mail, MailCheck } from '@lucide/svelte';
+	import IconField from '#lib/components/IconField.svelte';
 	import Notice from '#lib/components/Notice.svelte';
 	import { api, call, errorMessage } from '#lib/api/client.ts';
 	import { session } from '#lib/session.svelte.ts';
@@ -45,13 +45,17 @@
 	<p class="mt-2 text-center text-sm text-ink-muted">{m.prof_forgot_intro()}</p>
 	<form class="mt-8 flex flex-col gap-5" onsubmit={submit}>
 		{#if failure}<Notice kind="error">{failure}</Notice>{/if}
-		<Field
-			label={m.prof_forgot_login()}
+		<IconField
+			label={m.email_login_field()}
+			icon={Mail}
 			bind:value={login}
 			name="login"
+			type="text"
+			inputmode="email"
 			autocomplete="username"
 			autocapitalize="none"
 			spellcheck={false}
+			placeholder={m.email_login_placeholder()}
 			required
 		/>
 		<button type="submit" class="btn btn-primary w-full" disabled={busy || !login.trim()}>

@@ -743,7 +743,7 @@ func (h *handlers) LinkUserIdentity(ctx context.Context, req api.LinkUserIdentit
 		}
 		return nil, err
 	}
-	h.audit(ctx, auditEntry{Action: "user.identity.link", ResourceType: "user", ResourceID: u.ID, ResourceName: u.Username,
+	h.audit(ctx, auditEntry{Action: "user.identity.link", ResourceType: "user", ResourceID: u.ID, ResourceName: u.LoginName(),
 		Outcome: outcomeSuccess, Details: map[string]any{"providerId": p.ID, "provider": p.Name, "externalId": ext}})
 	return api.LinkUserIdentity201JSONResponse(toAPIIdentity(i, p)), nil
 }
@@ -770,7 +770,7 @@ func (h *handlers) UnlinkUserIdentity(ctx context.Context, req api.UnlinkUserIde
 		}
 		return nil, err
 	}
-	h.audit(ctx, auditEntry{Action: "user.identity.unlink", ResourceType: "user", ResourceID: u.ID, ResourceName: u.Username,
+	h.audit(ctx, auditEntry{Action: "user.identity.unlink", ResourceType: "user", ResourceID: u.ID, ResourceName: u.LoginName(),
 		Outcome: outcomeSuccess, Details: map[string]any{"providerId": list[i].ProviderID, "externalId": list[i].ExternalID}})
 	return api.UnlinkUserIdentity204Response{}, nil
 }

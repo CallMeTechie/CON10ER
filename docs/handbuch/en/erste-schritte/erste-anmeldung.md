@@ -6,7 +6,7 @@ related: [erste-schritte/installation, zugriff/zwei-faktor, zugriff/benutzer-und
 open_in: /settings/security
 open_in_label: Security
 keywords: [sign in, login, setup, administrator, first account, password]
-updated: 0.6.0
+updated: 0.10.0
 ---
 
 On the first visit CON10ER shows the **Initial setup**. Here you create the first account. It gets the administrator role and may do everything.
@@ -15,7 +15,7 @@ On the first visit CON10ER shows the **Initial setup**. Here you create the firs
 
 1. Copy the setup token from the log (`docker logs con10er 2>&1 | grep setup_token`).
 2. Paste it on the **Initial setup** page.
-3. Choose a user name, a display name and a long password.
+3. Enter your **e-mail address** (it is your login name), a display name and a long password.
 4. Click **Create account**. You are signed in afterwards.
 
 The token only works as long as no account exists. Until then it is created anew on every start and written to the log. Only make CON10ER reachable from outside afterwards.

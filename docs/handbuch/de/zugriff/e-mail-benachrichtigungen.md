@@ -24,7 +24,7 @@ Unter **Einstellungen › Persönlich › Meine Benachrichtigungen** schaltest d
 
 ## Kanal „E-Mail an Benutzer“ {#kanal}
 
-Unter **Einstellungen › Mandant › Benachrichtigungen** legt ein Admin einen Kanal vom Typ **E-Mail an Benutzer** an und trägt Benutzernamen ein. Regeln und Alarmregeln nutzen ihn wie jeden anderen Kanal. Zugestellt wird an jede eingetragene Person mit bestätigter Adresse, die Alarme eingeschaltet hat; Personen anderer Mandanten werden übersprungen.
+Unter **Einstellungen › Mandant › Benachrichtigungen** legt ein Admin einen Kanal vom Typ **E-Mail an Benutzer** an und trägt E-Mail-Adressen ein (frühere Benutzernamen gehen weiter). Regeln und Alarmregeln nutzen ihn wie jeden anderen Kanal. Zugestellt wird an jede eingetragene Person mit bestätigter Adresse, die Alarme eingeschaltet hat; Personen anderer Mandanten werden übersprungen.
 
 ## E-Mail-Versand einrichten {#system-e-mail}
 

@@ -6,7 +6,7 @@ related: [zugriff/dienstkonten-und-tokens, zugriff/zwei-faktor, zugriff/oidc-lda
 open_in: /settings/tenant/users
 open_in_label: Users & roles
 keywords: [users, roles, permissions, rbac, group, role binding, administrator, operator, deployer, viewer, auditor]
-updated: 0.4.3
+updated: 0.10.0
 questions: Which role should my colleague get who only deploys? | How do I give someone access to just one host?
 ---
 
@@ -27,9 +27,40 @@ You can extend the roles or create your own. **Settings › Tenant › Users & r
 
 ## Create users {#benutzer}
 
-1. Open **Settings › Tenant › Users & roles › Users** and create a user. [Open in CON10ER: Users](app:/settings/tenant/users?tab=users) Clicking a name opens the profile with roles, groups and four-eyes settings.
-2. Choose the role. It applies like a binding for all hosts.
-3. Give them a temporary password or let them sign in via OIDC/LDAP.
+The **e-mail address is the login name**. There is no separate username any more.
+
+1. Open **Settings › Tenant › Users & roles › Users** and choose **Create user**. [Open in CON10ER: Users](app:/settings/tenant/users?tab=users)
+2. Enter the **e-mail address**, the **display name**, if offered the **tenant**, and the **role**. The role applies like a binding for all hosts. Every address belongs to exactly one account on the server; case does not matter.
+3. Choose how the person gets a password:
+   - **Send an invitation by e-mail** (recommended): the person sets the password through a link. The link is valid for **7 days** and works once; the click also confirms the address. System e-mail must be set up.
+   - **Set the password now**: for accounts without a mailbox or without system e-mail. With **change at first sign-in** the person has to set an own password before anything else.
+
+Clicking a name opens the profile with roles, groups and four-eyes settings. Accounts from OIDC or LDAP are created by CON10ER at the first sign-in.
+
+## The user list {#liste}
+
+The column **E-mail address · sign-in** shows how each account signs in:
+
+| Shown | Meaning |
+|---|---|
+| confirmed | signs in with this address |
+| Invitation open · n days left | no password yet; send the invitation again from the ⋯ menu |
+| Invitation expired | the link no longer works; **Send invitation again** |
+| E-mail missing | signs in with the old username until an address is added |
+| shared | several accounts have the same address; all sign in with their username until you change the address of one |
+
+A bar above the list names the accounts that cannot sign in with e-mail yet; **Show only these** filters for them.
+
+## Switch to sign-in with e-mail (0.10.0) {#umstellung}
+
+After the update to 0.10.0:
+
+- Accounts with a **unique address** sign in with the e-mail address at once. The old username still works in the same field for **90 days** after the update, afterwards only the address.
+- Accounts **without an address** keep signing in with the username, without a deadline, until an address is added – by an admin or by the person under **Profile & e-mail**.
+- With the **same address on several accounts** CON10ER merges nothing and picks no account. All keep signing in with the username until an admin changes an address.
+- **OIDC/LDAP**, **passkeys** and the **second factor** stay unchanged.
+
+Platform administrators see a one-time notice after the update with these numbers and the accounts concerned; addresses can be added right there.
 
 ## Only for certain hosts {#umgebung}
 
