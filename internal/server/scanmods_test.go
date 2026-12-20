@@ -101,7 +101,7 @@ func TestScanModulesBooking(t *testing.T) {
 	if m := findModule(t, st, "sbom"); m.Licensed || *m.Reason != "licence" {
 		t.Fatalf("sbom: %+v", m)
 	}
-	if m := findModule(t, st, "kubernetes"); !m.Soon {
+	if m := findModule(t, st, "kubernetes"); m.Soon || m.Licensed || *m.Reason != "licence" {
 		t.Fatalf("kubernetes: %+v", m)
 	}
 	// Only the operator sets offers, only for modules of the licence, never for the own tenant.
@@ -121,7 +121,7 @@ func TestScanModulesBooking(t *testing.T) {
 	if code := f.admin.do("PUT", "/scan-modules/admin/offers/"+f.a.Id+"/secrets", api.ScanModuleOfferInput{Mode: "flat", PriceCents: ptr(900)}, &adm); code != 200 {
 		t.Fatalf("offer secrets: %d", code)
 	}
-	if len(adm.Licence) != 4 || adm.Licence[1].Kind != "packs" || adm.Licence[1].Quota != 100 || adm.Licence[0].Kind != "flat" || adm.Licence[3].Licensed {
+	if len(adm.Licence) != 6 || adm.Licence[1].Kind != "packs" || adm.Licence[1].Quota != 100 || adm.Licence[0].Kind != "flat" || adm.Licence[3].Licensed {
 		t.Fatalf("licence: %+v", adm.Licence)
 	}
 	i := slices.IndexFunc(adm.Tenants, func(r api.ScanModuleTenantRow) bool { return r.TenantId == f.a.Id })
@@ -368,7 +368,7 @@ func TestScanModuleRuns(t *testing.T) {
 		t.Fatalf("collector spec: %+v", fake.specs)
 	}
 	var ov api.ScanModuleOverview
-	if code := viewer.do("GET", "/scan-modules/overview", nil, &ov); code != 200 || len(ov.Modules) != 5 || len(ov.Urgent) == 0 {
+	if code := viewer.do("GET", "/scan-modules/overview", nil, &ov); code != 200 || len(ov.Modules) != 7 || len(ov.Urgent) == 0 {
 		t.Fatalf("overview: %d %+v", code, ov)
 	}
 	// The config quota (3) is used up by now: a manual scan is refused, a

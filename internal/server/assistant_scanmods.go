@@ -125,7 +125,7 @@ func scanModuleTools() []toolDef {
 	return []toolDef{
 		readOnly(toolDef{name: "get_scan_modules", title: "Scanner-Module des Mandanten",
 			description: "Welche Scanner-Module der Mandant hat (Schwachstellen-Scan der Images ist immer dabei; Secrets, Konfiguration, " +
-				"Host-Check und SBOM sind gebucht oder nicht), zu welchem Preis, was der Monat bisher kostet und ob ein Scan jetzt möglich ist. " +
+				"Host-Check, SBOM, Kubernetes-Prüfung und Externer Scan sind gebucht oder nicht), zu welchem Preis, was der Monat bisher kostet und ob ein Scan jetzt möglich ist. " +
 				"Mit module (und environmentId, stackId) kommt das Angebot für genau diesen Scan dazu: nenne den Preis, bevor du einen " +
 				"kostenpflichtigen Scan vorschlägst. Dazu die Regeln der Konfigurations-Prüfung mit ihrer Standard-Aktion.",
 			schema: objSchema(map[string]any{"module": moduleEnum, "environmentId": strProp("ID der Umgebung"), "stackId": strProp("ID des Stacks")})},
@@ -261,16 +261,23 @@ func scanModuleTools() []toolDef {
 			description: "Die Domains des Mandanten für den Externen Scan (von CON10ER verwaltet, per DNS bestätigt oder wartend) mit der " +
 				"letzten Note (A+ bis F) und den Tagen bis zum Ablauf des Zertifikats. Mit runId kommt der ganze Bericht einer Prüfung " +
 				"(TLS-Versionen, Cipher, Zertifikat, offene Ports, Sicherheits-Header, Befunde mit Begründung und Korrektur).",
-			schema: objSchema(map[string]any{"runId": strProp("ID einer Prüfung (last.id einer Domain)")})},
+			schema: objSchema(map[string]any{"runId": strProp("ID einer Prüfung (last.id einer Domain)"),
+				"domain": strProp("Oder: die letzten Prüfungen dieser Domain")})},
 			noCheck[struct {
-				RunID string `json:"runId,omitempty"`
+				RunID  string `json:"runId,omitempty"`
+				Domain string `json:"domain,omitempty"`
 			}],
 			func(ctx context.Context, h *handlers, a *struct {
-				RunID string `json:"runId,omitempty"`
+				RunID  string `json:"runId,omitempty"`
+				Domain string `json:"domain,omitempty"`
 			},
 			) (any, error) {
 				if a.RunID != "" {
 					return h.GetExternalRun(ctx, api.GetExternalRunRequestObject{RunId: a.RunID})
+				}
+				if a.Domain != "" {
+					return h.ListExternalRuns(ctx, api.ListExternalRunsRequestObject{Params: api.ListExternalRunsParams{Domain: &a.Domain,
+						Limit: ptr(10)}})
 				}
 				return h.GetExternalScan(ctx, api.GetExternalScanRequestObject{})
 			}),
