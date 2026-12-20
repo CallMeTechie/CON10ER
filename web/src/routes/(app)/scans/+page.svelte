@@ -1,4 +1,5 @@
 <script lang="ts">
+	import { goto } from '$app/navigation';
 	import { page } from '$app/state';
 	import { ChevronDown, Download, ShieldCheck } from '@lucide/svelte';
 	import Menu, { type MenuEntry } from '#lib/components/Menu.svelte';
@@ -7,6 +8,8 @@
 	import ScanPoliciesPanel from '#lib/components/ScanPoliciesPanel.svelte';
 	import Spinner from '#lib/components/Spinner.svelte';
 	import ConfigFindings from '#lib/components/scanmods/ConfigFindings.svelte';
+	import ExternalScan from '#lib/components/scanmods/ExternalScan.svelte';
+	import K8sFindings from '#lib/components/scanmods/K8sFindings.svelte';
 	import HostCheck from '#lib/components/scanmods/HostCheck.svelte';
 	import ImageScansPanel from '#lib/components/scanmods/ImageScansPanel.svelte';
 	import ModuleLocked from '#lib/components/scanmods/ModuleLocked.svelte';
@@ -33,6 +36,7 @@
 		isPaid,
 		moduleName,
 		moduleShort,
+		vulnTabHref,
 		type ModuleExportFormat
 	} from '#lib/scanmods.ts';
 	import { session } from '#lib/session.svelte.ts';
@@ -40,7 +44,17 @@
 	import { m } from '#lib/i18n.ts';
 
 	// Tabs (0.9.0): overview, the image scans, one tab per scanner module, policies.
-	const TABS = ['overview', 'images', 'secrets', 'config', 'host', 'sbom', 'policies'];
+	const TABS = [
+		'overview',
+		'images',
+		'secrets',
+		'config',
+		'host',
+		'sbom',
+		'kubernetes',
+		'external',
+		'policies'
+	];
 	const tab = $derived.by(() => {
 		const t = page.url.searchParams.get('tab') ?? 'overview';
 		if (t === 'results') return 'images';
@@ -98,10 +112,12 @@
 		const out: Record<string, string | undefined> = {};
 		const img = card('images');
 		if (img?.counts.critical) out.images = '!' + img.counts.critical;
-		for (const k of ['secrets', 'config', 'sbom', 'host']) {
+		for (const k of ['secrets', 'config', 'sbom', 'host', 'external']) {
 			const c = card(k);
 			if (c?.total) out[k] = String(c.total);
 		}
+		const k8s = card('kubernetes');
+		if (k8s?.total) out.kubernetes = (k8s.counts.critical ? '!' : '') + k8s.total;
 		return out;
 	});
 	const hostName = $derived(environments.find((e) => e.runtime !== 'kubernetes')?.name);
@@ -114,7 +130,7 @@
 				disabled: !session.canAny(['scan:run'])
 			}
 		];
-		for (const k of ['secrets', 'config', 'host', 'sbom']) {
+		for (const k of ['secrets', 'config', 'host', 'sbom', 'kubernetes', 'external']) {
 			const i = info(k);
 			if (!i || i.reason === 'no_access') continue;
 			items.push({
@@ -128,6 +144,10 @@
 	});
 
 	function openScan(module: string, envId?: string) {
+		if (module === 'external') {
+			void goto(vulnTabHref('external'));
+			return;
+		}
 		scanModule = module;
 		scanPreset = envId ? { envId } : {};
 		scanOpen = true;
@@ -164,7 +184,7 @@
 					+ {m.scan2_policy_add()}
 				</button>
 			{:else if tab !== 'policies'}
-				{#if report && isPaid(tab)}
+				{#if report && isPaid(tab) && tab !== 'external'}
 					<Menu
 						label={m.sm_report()}
 						items={reportItems}
@@ -218,6 +238,15 @@
 		/>
 	{:else if tab === 'sbom'}
 		<SbomLicenses bind:report />
+	{:else if tab === 'kubernetes'}
+		<K8sFindings
+			{environments}
+			info={info('kubernetes')}
+			bind:report
+			onscan={(id) => openScan('kubernetes', id)}
+		/>
+	{:else if tab === 'external'}
+		<ExternalScan info={info('external')} />
 	{/if}
 </div>
 

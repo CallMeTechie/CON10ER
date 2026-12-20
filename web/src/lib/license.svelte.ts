@@ -53,10 +53,16 @@ export function featureLabel(key: FeatureKey): string {
 			return m.sm_mod_host();
 		case 'scan_sbom':
 			return m.sm_mod_sbom();
+		case 'scan_k8s':
+			return m.sm_mod_kubernetes();
+		case 'scan_external':
+			return m.sm_mod_external();
 		case 'scan_secrets_quota':
 		case 'scan_config_quota':
 		case 'scan_host_cis_quota':
 		case 'scan_sbom_quota':
+		case 'scan_k8s_quota':
+		case 'scan_external_quota':
 			return m.lic_f_scan_quota({ module: featureLabel(key.replace('_quota', '') as FeatureKey) });
 	}
 }

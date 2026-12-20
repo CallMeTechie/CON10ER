@@ -276,6 +276,19 @@ also genau die der API.
 | `createEnvironment` | `POST /environments` | `environment_create` | Freigabe | mittel | Umgebung hinzufügen |
 | `getHostLabelSummary` | `GET /host-labels` | `list_host_labels` | lesen (automatisch) | – | Standorte und Labels |
 
+### externalscan
+
+| Operation | Methode und Pfad | Werkzeug | Stufe | Risiko | Hinweis |
+|---|---|---|---|---|---|
+| `verifyExternalDomain` | `POST /external-scan/domains/{domain}/verification` | – | ausgeschlossen | – | Den DNS-Nachweis einer Domain prüft ein Mensch, der den TXT-Eintrag angelegt hat (Schwachstellen › Extern) |
+| `deleteExternalDomain` | `DELETE /external-scan/domains/{domain}` | – | ausgeschlossen | – | Domains und ihre Prüfungen entfernt nur ein Mensch |
+| `updateExternalDomain` | `PUT /external-scan/domains/{domain}` | – | ausgeschlossen | – | Die wöchentliche Prüfung einer Domain (kostet Scans) schaltet ein Mensch (Schwachstellen › Extern) |
+| `addExternalDomain` | `POST /external-scan/domains` | – | ausgeschlossen | – | Domains für den Externen Scan trägt ein Mensch ein und bestätigt sie per DNS (Schwachstellen › Extern) |
+| `getExternalRun` | `GET /external-scan/runs/{runId}` | `get_external_scan` | lesen (automatisch) | – | Externer Scan: Domains und Noten |
+| `listExternalRuns` | `GET /external-scan/runs` | `get_external_scan` | lesen (automatisch) | – | Externer Scan: Domains und Noten |
+| `startExternalScan` | `POST /external-scan/scans` | `scan_external` | Freigabe | niedrig | Domains von außen prüfen |
+| `getExternalScan` | `GET /external-scan` | `get_external_scan` | lesen (automatisch) | – | Externer Scan: Domains und Noten |
+
 ### files
 
 | Operation | Methode und Pfad | Werkzeug | Stufe | Risiko | Hinweis |
@@ -523,6 +536,9 @@ also genau die der API.
 | `setScanModuleSettings` | `PUT /scan-modules/admin/settings` | – | ausgeschlossen | – | Preise und Angebote der Scanner-Module verwaltet der Betreiber in der Oberfläche (Einstellungen › Server › Scanner-Module) |
 | `getScanModuleAdmin` | `GET /scan-modules/admin` | – | ausgeschlossen | – | Preise und Angebote der Scanner-Module verwaltet der Betreiber in der Oberfläche (Einstellungen › Server › Scanner-Module) |
 | `listConfigRules` | `GET /scan-modules/config/rules` | `get_scan_modules` | lesen (automatisch) | – | Scanner-Module des Mandanten |
+| `listKubernetesRules` | `GET /scan-modules/kubernetes/rules` | `k8s_fix_suggestion` | lesen (automatisch) | – | Korrektur eines Kubernetes-Befunds |
+| `getKubernetesCheckSettings` | `GET /scan-modules/kubernetes/settings` | – | ausgeschlossen | – | Ob nach jedem Manifest die Kubernetes-Prüfung läuft, stellt ein Mensch ein (Schwachstellen › Kubernetes) |
+| `setKubernetesCheckSettings` | `PUT /scan-modules/kubernetes/settings` | – | ausgeschlossen | – | Ob nach jedem Manifest die Kubernetes-Prüfung läuft, stellt ein Mensch ein (Schwachstellen › Kubernetes) |
 | `getScanModuleOverview` | `GET /scan-modules/overview` | `get_scan_overview` | lesen (automatisch) | – | Schwachstellen-Übersicht |
 | `exportModuleRun` | `GET /scan-modules/runs/{runId}/export` | – | ausgeschlossen | – | Datei für den Browser; get_module_run liefert dieselben Befunde |
 | `deleteModuleRun` | `DELETE /scan-modules/runs/{runId}` | – | ausgeschlossen | – | Prüfergebnisse löscht nur ein Mensch |
@@ -535,7 +551,7 @@ also genau die der API.
 | `bookScanModule` | `POST /scan-modules/{module}/booking` | – | ausgeschlossen | – | Scanner-Module bucht nur ein Mandanten-Admin in der Oberfläche (Einstellungen › Mandant › Scanner), mit Bestätigung des Preises |
 | `listModuleFindings` | `GET /scan-modules/{module}/findings` | `list_module_findings` | lesen (automatisch) | – | Befunde eines Scanner-Moduls |
 | `quoteScanModule` | `GET /scan-modules/{module}/quote` | `get_scan_modules` | lesen (automatisch) | – | Scanner-Module des Mandanten |
-| `startModuleScan` | `POST /scan-modules/{module}/scans` | `scan_config`, `scan_host`, `scan_sbom`, `scan_secrets` | Freigabe | niedrig | Konfiguration prüfen; Host-Check (CIS); SBOM erstellen; Secrets suchen |
+| `startModuleScan` | `POST /scan-modules/{module}/scans` | `scan_config`, `scan_host`, `scan_k8s`, `scan_sbom`, `scan_secrets` | Freigabe | niedrig | Konfiguration prüfen; Host-Check (CIS); Kubernetes-Cluster prüfen; SBOM erstellen; Secrets suchen |
 | `getScanModules` | `GET /scan-modules` | `get_scan_modules` | lesen (automatisch) | – | Scanner-Module des Mandanten |
 
 ### scans
@@ -799,4 +815,4 @@ also genau die der API.
 
 ## Summe
 
-566 Operationen: 339 mit Werkzeug, 227 ausgeschlossen. 368 Werkzeuge.
+577 Operationen: 344 mit Werkzeug, 233 ausgeschlossen. 372 Werkzeuge.

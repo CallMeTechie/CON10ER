@@ -1994,6 +1994,276 @@ func (e EnvironmentRuntime) Valid() bool {
 	}
 }
 
+// Defines values for ExternalDomainOrigin.
+const (
+	ExternalDomainOriginManaged  ExternalDomainOrigin = "managed"
+	ExternalDomainOriginPending  ExternalDomainOrigin = "pending"
+	ExternalDomainOriginVerified ExternalDomainOrigin = "verified"
+)
+
+// Valid indicates whether the value is a known member of the ExternalDomainOrigin enum.
+func (e ExternalDomainOrigin) Valid() bool {
+	switch e {
+	case ExternalDomainOriginManaged:
+		return true
+	case ExternalDomainOriginPending:
+		return true
+	case ExternalDomainOriginVerified:
+		return true
+	default:
+		return false
+	}
+}
+
+// Defines values for ExternalFindingArea.
+const (
+	ExternalFindingAreaCertificate ExternalFindingArea = "certificate"
+	ExternalFindingAreaHeaders     ExternalFindingArea = "headers"
+	ExternalFindingAreaHttp        ExternalFindingArea = "http"
+	ExternalFindingAreaPorts       ExternalFindingArea = "ports"
+	ExternalFindingAreaTls         ExternalFindingArea = "tls"
+)
+
+// Valid indicates whether the value is a known member of the ExternalFindingArea enum.
+func (e ExternalFindingArea) Valid() bool {
+	switch e {
+	case ExternalFindingAreaCertificate:
+		return true
+	case ExternalFindingAreaHeaders:
+		return true
+	case ExternalFindingAreaHttp:
+		return true
+	case ExternalFindingAreaPorts:
+		return true
+	case ExternalFindingAreaTls:
+		return true
+	default:
+		return false
+	}
+}
+
+// Defines values for ExternalPortRisk.
+const (
+	ExternalPortRiskCritical ExternalPortRisk = "critical"
+	ExternalPortRiskHigh     ExternalPortRisk = "high"
+	ExternalPortRiskOk       ExternalPortRisk = "ok"
+	ExternalPortRiskReview   ExternalPortRisk = "review"
+)
+
+// Valid indicates whether the value is a known member of the ExternalPortRisk enum.
+func (e ExternalPortRisk) Valid() bool {
+	switch e {
+	case ExternalPortRiskCritical:
+		return true
+	case ExternalPortRiskHigh:
+		return true
+	case ExternalPortRiskOk:
+		return true
+	case ExternalPortRiskReview:
+		return true
+	default:
+		return false
+	}
+}
+
+// Defines values for ExternalRunGrade.
+const (
+	ExternalRunGradeA  ExternalRunGrade = "A+"
+	ExternalRunGradeA1 ExternalRunGrade = "A"
+	ExternalRunGradeB  ExternalRunGrade = "B"
+	ExternalRunGradeC  ExternalRunGrade = "C"
+	ExternalRunGradeD  ExternalRunGrade = "D"
+	ExternalRunGradeF  ExternalRunGrade = "F"
+)
+
+// Valid indicates whether the value is a known member of the ExternalRunGrade enum.
+func (e ExternalRunGrade) Valid() bool {
+	switch e {
+	case ExternalRunGradeA:
+		return true
+	case ExternalRunGradeA1:
+		return true
+	case ExternalRunGradeB:
+		return true
+	case ExternalRunGradeC:
+		return true
+	case ExternalRunGradeD:
+		return true
+	case ExternalRunGradeF:
+		return true
+	default:
+		return false
+	}
+}
+
+// Defines values for ExternalRunMode.
+const (
+	ExternalRunModeLocal  ExternalRunMode = "local"
+	ExternalRunModeRemote ExternalRunMode = "remote"
+)
+
+// Valid indicates whether the value is a known member of the ExternalRunMode enum.
+func (e ExternalRunMode) Valid() bool {
+	switch e {
+	case ExternalRunModeLocal:
+		return true
+	case ExternalRunModeRemote:
+		return true
+	default:
+		return false
+	}
+}
+
+// Defines values for ExternalRunSource.
+const (
+	ExternalRunSourceAssistant ExternalRunSource = "assistant"
+	ExternalRunSourceManual    ExternalRunSource = "manual"
+	ExternalRunSourceSchedule  ExternalRunSource = "schedule"
+)
+
+// Valid indicates whether the value is a known member of the ExternalRunSource enum.
+func (e ExternalRunSource) Valid() bool {
+	switch e {
+	case ExternalRunSourceAssistant:
+		return true
+	case ExternalRunSourceManual:
+		return true
+	case ExternalRunSourceSchedule:
+		return true
+	default:
+		return false
+	}
+}
+
+// Defines values for ExternalRunStatus.
+const (
+	ExternalRunStatusFailed    ExternalRunStatus = "failed"
+	ExternalRunStatusRunning   ExternalRunStatus = "running"
+	ExternalRunStatusSucceeded ExternalRunStatus = "succeeded"
+)
+
+// Valid indicates whether the value is a known member of the ExternalRunStatus enum.
+func (e ExternalRunStatus) Valid() bool {
+	switch e {
+	case ExternalRunStatusFailed:
+		return true
+	case ExternalRunStatusRunning:
+		return true
+	case ExternalRunStatusSucceeded:
+		return true
+	default:
+		return false
+	}
+}
+
+// Defines values for ExternalRunDetailGrade.
+const (
+	ExternalRunDetailGradeA  ExternalRunDetailGrade = "A+"
+	ExternalRunDetailGradeA1 ExternalRunDetailGrade = "A"
+	ExternalRunDetailGradeB  ExternalRunDetailGrade = "B"
+	ExternalRunDetailGradeC  ExternalRunDetailGrade = "C"
+	ExternalRunDetailGradeD  ExternalRunDetailGrade = "D"
+	ExternalRunDetailGradeF  ExternalRunDetailGrade = "F"
+)
+
+// Valid indicates whether the value is a known member of the ExternalRunDetailGrade enum.
+func (e ExternalRunDetailGrade) Valid() bool {
+	switch e {
+	case ExternalRunDetailGradeA:
+		return true
+	case ExternalRunDetailGradeA1:
+		return true
+	case ExternalRunDetailGradeB:
+		return true
+	case ExternalRunDetailGradeC:
+		return true
+	case ExternalRunDetailGradeD:
+		return true
+	case ExternalRunDetailGradeF:
+		return true
+	default:
+		return false
+	}
+}
+
+// Defines values for ExternalRunDetailMode.
+const (
+	ExternalRunDetailModeLocal  ExternalRunDetailMode = "local"
+	ExternalRunDetailModeRemote ExternalRunDetailMode = "remote"
+)
+
+// Valid indicates whether the value is a known member of the ExternalRunDetailMode enum.
+func (e ExternalRunDetailMode) Valid() bool {
+	switch e {
+	case ExternalRunDetailModeLocal:
+		return true
+	case ExternalRunDetailModeRemote:
+		return true
+	default:
+		return false
+	}
+}
+
+// Defines values for ExternalRunDetailSource.
+const (
+	ExternalRunDetailSourceAssistant ExternalRunDetailSource = "assistant"
+	ExternalRunDetailSourceManual    ExternalRunDetailSource = "manual"
+	ExternalRunDetailSourceSchedule  ExternalRunDetailSource = "schedule"
+)
+
+// Valid indicates whether the value is a known member of the ExternalRunDetailSource enum.
+func (e ExternalRunDetailSource) Valid() bool {
+	switch e {
+	case ExternalRunDetailSourceAssistant:
+		return true
+	case ExternalRunDetailSourceManual:
+		return true
+	case ExternalRunDetailSourceSchedule:
+		return true
+	default:
+		return false
+	}
+}
+
+// Defines values for ExternalRunDetailStatus.
+const (
+	ExternalRunDetailStatusFailed    ExternalRunDetailStatus = "failed"
+	ExternalRunDetailStatusRunning   ExternalRunDetailStatus = "running"
+	ExternalRunDetailStatusSucceeded ExternalRunDetailStatus = "succeeded"
+)
+
+// Valid indicates whether the value is a known member of the ExternalRunDetailStatus enum.
+func (e ExternalRunDetailStatus) Valid() bool {
+	switch e {
+	case ExternalRunDetailStatusFailed:
+		return true
+	case ExternalRunDetailStatusRunning:
+		return true
+	case ExternalRunDetailStatusSucceeded:
+		return true
+	default:
+		return false
+	}
+}
+
+// Defines values for ExternalScanStatusRunner.
+const (
+	ExternalScanStatusRunnerLocal  ExternalScanStatusRunner = "local"
+	ExternalScanStatusRunnerRemote ExternalScanStatusRunner = "remote"
+)
+
+// Valid indicates whether the value is a known member of the ExternalScanStatusRunner enum.
+func (e ExternalScanStatusRunner) Valid() bool {
+	switch e {
+	case ExternalScanStatusRunnerLocal:
+		return true
+	case ExternalScanStatusRunnerRemote:
+		return true
+	default:
+		return false
+	}
+}
+
 // Defines values for FileEncoding.
 const (
 	FileEncodingBase64 FileEncoding = "base64"
@@ -3134,6 +3404,36 @@ func (e KubernetesObjectChangeAction) Valid() bool {
 	}
 }
 
+// Defines values for KubernetesRuleArea.
+const (
+	KubernetesRuleAreaImages    KubernetesRuleArea = "images"
+	KubernetesRuleAreaNetwork   KubernetesRuleArea = "network"
+	KubernetesRuleAreaPod       KubernetesRuleArea = "pod"
+	KubernetesRuleAreaRbac      KubernetesRuleArea = "rbac"
+	KubernetesRuleAreaResources KubernetesRuleArea = "resources"
+	KubernetesRuleAreaSecrets   KubernetesRuleArea = "secrets"
+)
+
+// Valid indicates whether the value is a known member of the KubernetesRuleArea enum.
+func (e KubernetesRuleArea) Valid() bool {
+	switch e {
+	case KubernetesRuleAreaImages:
+		return true
+	case KubernetesRuleAreaNetwork:
+		return true
+	case KubernetesRuleAreaPod:
+		return true
+	case KubernetesRuleAreaRbac:
+		return true
+	case KubernetesRuleAreaResources:
+		return true
+	case KubernetesRuleAreaSecrets:
+		return true
+	default:
+		return false
+	}
+}
+
 // Defines values for KubernetesWorkloadKind.
 const (
 	KubernetesWorkloadKindDaemonSet   KubernetesWorkloadKind = "DaemonSet"
@@ -3217,24 +3517,28 @@ func (e LicenseEdition) Valid() bool {
 
 // Defines values for LicenseFeatureKey.
 const (
-	LicenseFeatureKeyAppCatalogGit    LicenseFeatureKey = "app_catalog_git"
-	LicenseFeatureKeyCustomBranding   LicenseFeatureKey = "custom_branding"
-	LicenseFeatureKeyFourEyes         LicenseFeatureKey = "four_eyes"
-	LicenseFeatureKeyMaxHosts         LicenseFeatureKey = "max_hosts"
-	LicenseFeatureKeyMaxTenants       LicenseFeatureKey = "max_tenants"
-	LicenseFeatureKeyMonitoringAlerts LicenseFeatureKey = "monitoring_alerts"
-	LicenseFeatureKeyPrioritySupport  LicenseFeatureKey = "priority_support"
-	LicenseFeatureKeyScanConfig       LicenseFeatureKey = "scan_config"
-	LicenseFeatureKeyScanConfigQuota  LicenseFeatureKey = "scan_config_quota"
-	LicenseFeatureKeyScanHostCis      LicenseFeatureKey = "scan_host_cis"
-	LicenseFeatureKeyScanHostCisQuota LicenseFeatureKey = "scan_host_cis_quota"
-	LicenseFeatureKeyScanSbom         LicenseFeatureKey = "scan_sbom"
-	LicenseFeatureKeyScanSbomQuota    LicenseFeatureKey = "scan_sbom_quota"
-	LicenseFeatureKeyScanSecrets      LicenseFeatureKey = "scan_secrets"
-	LicenseFeatureKeyScanSecretsQuota LicenseFeatureKey = "scan_secrets_quota"
-	LicenseFeatureKeySso              LicenseFeatureKey = "sso"
-	LicenseFeatureKeyTenantIps        LicenseFeatureKey = "tenant_ips"
-	LicenseFeatureKeyWildcardCerts    LicenseFeatureKey = "wildcard_certs"
+	LicenseFeatureKeyAppCatalogGit     LicenseFeatureKey = "app_catalog_git"
+	LicenseFeatureKeyCustomBranding    LicenseFeatureKey = "custom_branding"
+	LicenseFeatureKeyFourEyes          LicenseFeatureKey = "four_eyes"
+	LicenseFeatureKeyMaxHosts          LicenseFeatureKey = "max_hosts"
+	LicenseFeatureKeyMaxTenants        LicenseFeatureKey = "max_tenants"
+	LicenseFeatureKeyMonitoringAlerts  LicenseFeatureKey = "monitoring_alerts"
+	LicenseFeatureKeyPrioritySupport   LicenseFeatureKey = "priority_support"
+	LicenseFeatureKeyScanConfig        LicenseFeatureKey = "scan_config"
+	LicenseFeatureKeyScanConfigQuota   LicenseFeatureKey = "scan_config_quota"
+	LicenseFeatureKeyScanExternal      LicenseFeatureKey = "scan_external"
+	LicenseFeatureKeyScanExternalQuota LicenseFeatureKey = "scan_external_quota"
+	LicenseFeatureKeyScanHostCis       LicenseFeatureKey = "scan_host_cis"
+	LicenseFeatureKeyScanHostCisQuota  LicenseFeatureKey = "scan_host_cis_quota"
+	LicenseFeatureKeyScanK8s           LicenseFeatureKey = "scan_k8s"
+	LicenseFeatureKeyScanK8sQuota      LicenseFeatureKey = "scan_k8s_quota"
+	LicenseFeatureKeyScanSbom          LicenseFeatureKey = "scan_sbom"
+	LicenseFeatureKeyScanSbomQuota     LicenseFeatureKey = "scan_sbom_quota"
+	LicenseFeatureKeyScanSecrets       LicenseFeatureKey = "scan_secrets"
+	LicenseFeatureKeyScanSecretsQuota  LicenseFeatureKey = "scan_secrets_quota"
+	LicenseFeatureKeySso               LicenseFeatureKey = "sso"
+	LicenseFeatureKeyTenantIps         LicenseFeatureKey = "tenant_ips"
+	LicenseFeatureKeyWildcardCerts     LicenseFeatureKey = "wildcard_certs"
 )
 
 // Valid indicates whether the value is a known member of the LicenseFeatureKey enum.
@@ -3258,9 +3562,17 @@ func (e LicenseFeatureKey) Valid() bool {
 		return true
 	case LicenseFeatureKeyScanConfigQuota:
 		return true
+	case LicenseFeatureKeyScanExternal:
+		return true
+	case LicenseFeatureKeyScanExternalQuota:
+		return true
 	case LicenseFeatureKeyScanHostCis:
 		return true
 	case LicenseFeatureKeyScanHostCisQuota:
+		return true
+	case LicenseFeatureKeyScanK8s:
+		return true
+	case LicenseFeatureKeyScanK8sQuota:
 		return true
 	case LicenseFeatureKeyScanSbom:
 		return true
@@ -3601,14 +3913,17 @@ func (e ModuleRunStatus) Valid() bool {
 
 // Defines values for ModuleRunTargetKind.
 const (
-	ModuleRunTargetKindHost  ModuleRunTargetKind = "host"
-	ModuleRunTargetKindImage ModuleRunTargetKind = "image"
-	ModuleRunTargetKindStack ModuleRunTargetKind = "stack"
+	ModuleRunTargetKindCluster ModuleRunTargetKind = "cluster"
+	ModuleRunTargetKindHost    ModuleRunTargetKind = "host"
+	ModuleRunTargetKindImage   ModuleRunTargetKind = "image"
+	ModuleRunTargetKindStack   ModuleRunTargetKind = "stack"
 )
 
 // Valid indicates whether the value is a known member of the ModuleRunTargetKind enum.
 func (e ModuleRunTargetKind) Valid() bool {
 	switch e {
+	case ModuleRunTargetKindCluster:
+		return true
 	case ModuleRunTargetKindHost:
 		return true
 	case ModuleRunTargetKindImage:
@@ -4681,10 +4996,11 @@ func (e ScanCheckItemClass) Valid() bool {
 
 // Defines values for ScanExceptionModule.
 const (
-	ScanExceptionModuleConfig  ScanExceptionModule = "config"
-	ScanExceptionModuleHost    ScanExceptionModule = "host"
-	ScanExceptionModuleImages  ScanExceptionModule = "images"
-	ScanExceptionModuleSecrets ScanExceptionModule = "secrets"
+	ScanExceptionModuleConfig     ScanExceptionModule = "config"
+	ScanExceptionModuleHost       ScanExceptionModule = "host"
+	ScanExceptionModuleImages     ScanExceptionModule = "images"
+	ScanExceptionModuleKubernetes ScanExceptionModule = "kubernetes"
+	ScanExceptionModuleSecrets    ScanExceptionModule = "secrets"
 )
 
 // Valid indicates whether the value is a known member of the ScanExceptionModule enum.
@@ -4696,6 +5012,8 @@ func (e ScanExceptionModule) Valid() bool {
 		return true
 	case ScanExceptionModuleImages:
 		return true
+	case ScanExceptionModuleKubernetes:
+		return true
 	case ScanExceptionModuleSecrets:
 		return true
 	default:
@@ -4705,10 +5023,11 @@ func (e ScanExceptionModule) Valid() bool {
 
 // Defines values for ScanExceptionInputModule.
 const (
-	ScanExceptionInputModuleConfig  ScanExceptionInputModule = "config"
-	ScanExceptionInputModuleHost    ScanExceptionInputModule = "host"
-	ScanExceptionInputModuleImages  ScanExceptionInputModule = "images"
-	ScanExceptionInputModuleSecrets ScanExceptionInputModule = "secrets"
+	ScanExceptionInputModuleConfig     ScanExceptionInputModule = "config"
+	ScanExceptionInputModuleHost       ScanExceptionInputModule = "host"
+	ScanExceptionInputModuleImages     ScanExceptionInputModule = "images"
+	ScanExceptionInputModuleKubernetes ScanExceptionInputModule = "kubernetes"
+	ScanExceptionInputModuleSecrets    ScanExceptionInputModule = "secrets"
 )
 
 // Valid indicates whether the value is a known member of the ScanExceptionInputModule enum.
@@ -4719,6 +5038,8 @@ func (e ScanExceptionInputModule) Valid() bool {
 	case ScanExceptionInputModuleHost:
 		return true
 	case ScanExceptionInputModuleImages:
+		return true
+	case ScanExceptionInputModuleKubernetes:
 		return true
 	case ScanExceptionInputModuleSecrets:
 		return true
@@ -4760,6 +5081,24 @@ func (e ScanModuleAdminEmptyQuota) Valid() bool {
 	case ScanModuleAdminEmptyQuotaOverdraft:
 		return true
 	case ScanModuleAdminEmptyQuotaUnchecked:
+		return true
+	default:
+		return false
+	}
+}
+
+// Defines values for ScanModuleAdminExternalRunner.
+const (
+	ScanModuleAdminExternalRunnerLocal  ScanModuleAdminExternalRunner = "local"
+	ScanModuleAdminExternalRunnerRemote ScanModuleAdminExternalRunner = "remote"
+)
+
+// Valid indicates whether the value is a known member of the ScanModuleAdminExternalRunner enum.
+func (e ScanModuleAdminExternalRunner) Valid() bool {
+	switch e {
+	case ScanModuleAdminExternalRunnerLocal:
+		return true
+	case ScanModuleAdminExternalRunnerRemote:
 		return true
 	default:
 		return false
@@ -4961,6 +5300,24 @@ func (e ScanModuleSettingsUpdateEmptyQuota) Valid() bool {
 	case ScanModuleSettingsUpdateEmptyQuotaOverdraft:
 		return true
 	case ScanModuleSettingsUpdateEmptyQuotaUnchecked:
+		return true
+	default:
+		return false
+	}
+}
+
+// Defines values for ScanModuleSettingsUpdateExternalRunner.
+const (
+	ScanModuleSettingsUpdateExternalRunnerLocal  ScanModuleSettingsUpdateExternalRunner = "local"
+	ScanModuleSettingsUpdateExternalRunnerRemote ScanModuleSettingsUpdateExternalRunner = "remote"
+)
+
+// Valid indicates whether the value is a known member of the ScanModuleSettingsUpdateExternalRunner enum.
+func (e ScanModuleSettingsUpdateExternalRunner) Valid() bool {
+	switch e {
+	case ScanModuleSettingsUpdateExternalRunnerLocal:
+		return true
+	case ScanModuleSettingsUpdateExternalRunnerRemote:
 		return true
 	default:
 		return false
@@ -11963,6 +12320,82 @@ type Error struct {
 	RequestId *string `json:"requestId,omitempty"`
 }
 
+// ExternalCertificate defines model for ExternalCertificate.
+type ExternalCertificate struct {
+	ChainError         *string   `json:"chainError,omitempty"`
+	ChainValid         bool      `json:"chainValid"`
+	DaysLeft           int       `json:"daysLeft"`
+	Expired            bool      `json:"expired"`
+	HostnameMatch      bool      `json:"hostnameMatch"`
+	Issuer             string    `json:"issuer"`
+	KeyBits            *int      `json:"keyBits,omitempty"`
+	KeyType            *string   `json:"keyType,omitempty"`
+	NotAfter           time.Time `json:"notAfter"`
+	NotBefore          time.Time `json:"notBefore"`
+	Sans               []string  `json:"sans"`
+	SelfSigned         bool      `json:"selfSigned"`
+	SignatureAlgorithm *string   `json:"signatureAlgorithm,omitempty"`
+	Subject            string    `json:"subject"`
+}
+
+// ExternalDomain defines model for ExternalDomain.
+type ExternalDomain struct {
+	Domain string       `json:"domain"`
+	Last   *ExternalRun `json:"last,omitempty"`
+
+	// ManagedBy What makes a managed domain (e.g. "Proxy-Host", "Stack shop")
+	ManagedBy *string `json:"managedBy,omitempty"`
+
+	// Origin managed (proxy host or stack domain of CON10ER), verified (DNS record found), pending (waiting for the DNS record)
+	Origin        ExternalDomainOrigin `json:"origin"`
+	PreviousGrade *string              `json:"previousGrade,omitempty"`
+	Running       bool                 `json:"running"`
+	VerifiedAt    *time.Time           `json:"verifiedAt,omitempty"`
+
+	// VerifiedName Domain whose TXT record verified this one (the domain or a parent)
+	VerifiedName *string `json:"verifiedName,omitempty"`
+
+	// VerifyRecord Name of the TXT record to create
+	VerifyRecord *string `json:"verifyRecord,omitempty"`
+	Weekly       bool    `json:"weekly"`
+}
+
+// ExternalDomainOrigin managed (proxy host or stack domain of CON10ER), verified (DNS record found), pending (waiting for the DNS record)
+type ExternalDomainOrigin string
+
+// ExternalDomainRequest defines model for ExternalDomainRequest.
+type ExternalDomainRequest struct {
+	Domain string `json:"domain"`
+	Weekly *bool  `json:"weekly,omitempty"`
+}
+
+// ExternalDomainSettings defines model for ExternalDomainSettings.
+type ExternalDomainSettings struct {
+	Weekly bool `json:"weekly"`
+}
+
+// ExternalFinding defines model for ExternalFinding.
+type ExternalFinding struct {
+	Area     ExternalFindingArea `json:"area"`
+	Fix      string              `json:"fix"`
+	Id       string              `json:"id"`
+	Severity ModuleSeverity      `json:"severity"`
+	Title    string              `json:"title"`
+	Why      string              `json:"why"`
+}
+
+// ExternalFindingArea defines model for ExternalFinding.Area.
+type ExternalFindingArea string
+
+// ExternalHeader defines model for ExternalHeader.
+type ExternalHeader struct {
+	Name    string  `json:"name"`
+	Note    *string `json:"note,omitempty"`
+	Ok      bool    `json:"ok"`
+	Present bool    `json:"present"`
+	Value   *string `json:"value,omitempty"`
+}
+
 // ExternalIdentity defines model for ExternalIdentity.
 type ExternalIdentity struct {
 	Email      *string  `json:"email,omitempty"`
@@ -11970,6 +12403,150 @@ type ExternalIdentity struct {
 	Groups     []string `json:"groups"`
 	Name       *string  `json:"name,omitempty"`
 	Username   string   `json:"username"`
+}
+
+// ExternalPort defines model for ExternalPort.
+type ExternalPort struct {
+	Note    *string           `json:"note,omitempty"`
+	Open    bool              `json:"open"`
+	Port    int               `json:"port"`
+	Risk    *ExternalPortRisk `json:"risk,omitempty"`
+	Service string            `json:"service"`
+}
+
+// ExternalPortRisk defines model for ExternalPort.Risk.
+type ExternalPortRisk string
+
+// ExternalRedirect defines model for ExternalRedirect.
+type ExternalRedirect struct {
+	HttpReachable bool    `json:"httpReachable"`
+	Location      *string `json:"location,omitempty"`
+	Status        *int    `json:"status,omitempty"`
+	ToHttps       bool    `json:"toHttps"`
+}
+
+// ExternalReport Result of one domain (contract con10er.external-scan/v1, docs/externer-scan-api.md)
+type ExternalReport struct {
+	Addresses   []string             `json:"addresses"`
+	Certificate *ExternalCertificate `json:"certificate,omitempty"`
+	CheckedAt   time.Time            `json:"checkedAt"`
+	Domain      string               `json:"domain"`
+	Error       *string              `json:"error,omitempty"`
+	Findings    []ExternalFinding    `json:"findings"`
+	Grade       string               `json:"grade"`
+	Headers     []ExternalHeader     `json:"headers"`
+	Ports       []ExternalPort       `json:"ports"`
+	PoweredBy   *string              `json:"poweredBy,omitempty"`
+	Reasons     []string             `json:"reasons"`
+	Redirect    *ExternalRedirect    `json:"redirect,omitempty"`
+	Server      *string              `json:"server,omitempty"`
+	Tls         *ExternalTLS         `json:"tls,omitempty"`
+}
+
+// ExternalRun defines model for ExternalRun.
+type ExternalRun struct {
+	Counts    ModuleCounts `json:"counts"`
+	CreatedBy *string      `json:"createdBy,omitempty"`
+
+	// DaysLeft Days until the certificate runs out (negative when expired)
+	DaysLeft   *int              `json:"daysLeft,omitempty"`
+	Domain     string            `json:"domain"`
+	Error      *string           `json:"error,omitempty"`
+	FinishedAt *time.Time        `json:"finishedAt,omitempty"`
+	Grade      *ExternalRunGrade `json:"grade,omitempty"`
+	Id         string            `json:"id"`
+	Location   *string           `json:"location,omitempty"`
+	Mode       ExternalRunMode   `json:"mode"`
+	Source     ExternalRunSource `json:"source"`
+	StartedAt  time.Time         `json:"startedAt"`
+	Status     ExternalRunStatus `json:"status"`
+	Total      int               `json:"total"`
+}
+
+// ExternalRunGrade defines model for ExternalRun.Grade.
+type ExternalRunGrade string
+
+// ExternalRunMode defines model for ExternalRun.Mode.
+type ExternalRunMode string
+
+// ExternalRunSource defines model for ExternalRun.Source.
+type ExternalRunSource string
+
+// ExternalRunStatus defines model for ExternalRun.Status.
+type ExternalRunStatus string
+
+// ExternalRunDetail defines model for ExternalRunDetail.
+type ExternalRunDetail struct {
+	Counts    ModuleCounts `json:"counts"`
+	CreatedBy *string      `json:"createdBy,omitempty"`
+
+	// DaysLeft Days until the certificate runs out (negative when expired)
+	DaysLeft   *int                    `json:"daysLeft,omitempty"`
+	Domain     string                  `json:"domain"`
+	Error      *string                 `json:"error,omitempty"`
+	FinishedAt *time.Time              `json:"finishedAt,omitempty"`
+	Grade      *ExternalRunDetailGrade `json:"grade,omitempty"`
+	Id         string                  `json:"id"`
+	Location   *string                 `json:"location,omitempty"`
+	Mode       ExternalRunDetailMode   `json:"mode"`
+
+	// Report Result of one domain (contract con10er.external-scan/v1, docs/externer-scan-api.md)
+	Report    *ExternalReport         `json:"report,omitempty"`
+	Source    ExternalRunDetailSource `json:"source"`
+	StartedAt time.Time               `json:"startedAt"`
+	Status    ExternalRunDetailStatus `json:"status"`
+	Total     int                     `json:"total"`
+}
+
+// ExternalRunDetailGrade defines model for ExternalRunDetail.Grade.
+type ExternalRunDetailGrade string
+
+// ExternalRunDetailMode defines model for ExternalRunDetail.Mode.
+type ExternalRunDetailMode string
+
+// ExternalRunDetailSource defines model for ExternalRunDetail.Source.
+type ExternalRunDetailSource string
+
+// ExternalRunDetailStatus defines model for ExternalRunDetail.Status.
+type ExternalRunDetailStatus string
+
+// ExternalScanRequest defines model for ExternalScanRequest.
+type ExternalScanRequest struct {
+	// AcceptPriceCents The price per check the caller was shown; refused with 409 when it changed
+	AcceptPriceCents *int     `json:"acceptPriceCents,omitempty"`
+	Domains          []string `json:"domains"`
+}
+
+// ExternalScanStatus defines model for ExternalScanStatus.
+type ExternalScanStatus struct {
+	CanManage bool             `json:"canManage"`
+	CanRun    bool             `json:"canRun"`
+	Domains   []ExternalDomain `json:"domains"`
+
+	// Location Where the remote scanning service runs (from its last answer)
+	Location *string `json:"location,omitempty"`
+
+	// Runner remote (scanning service of the vendor on the internet) or local (from this server, not from outside)
+	Runner ExternalScanStatusRunner `json:"runner"`
+
+	// VerifyToken Token of this installation for the TXT record `_con10er-verify.<domain>` (value `con10er-verify=<token>`)
+	VerifyToken string `json:"verifyToken"`
+}
+
+// ExternalScanStatusRunner remote (scanning service of the vendor on the internet) or local (from this server, not from outside)
+type ExternalScanStatusRunner string
+
+// ExternalTLS defines model for ExternalTLS.
+type ExternalTLS struct {
+	Cipher      *string `json:"cipher,omitempty"`
+	Error       *string `json:"error,omitempty"`
+	OcspStapled bool    `json:"ocspStapled"`
+	Reachable   bool    `json:"reachable"`
+	Versions    []struct {
+		Supported bool   `json:"supported"`
+		Version   string `json:"version"`
+	} `json:"versions"`
+	WeakCiphers []string `json:"weakCiphers"`
 }
 
 // FileContent defines model for FileContent.
@@ -13792,6 +14369,23 @@ type KubeconfigContext struct {
 	User      *string `json:"user,omitempty"`
 }
 
+// KubernetesCheckSettings defines model for KubernetesCheckSettings.
+type KubernetesCheckSettings struct {
+	// AfterApply Run the Kubernetes check after every manifest apply
+	AfterApply    bool   `json:"afterApply"`
+	EnvironmentId string `json:"environmentId"`
+}
+
+// KubernetesClusterInfo defines model for KubernetesClusterInfo.
+type KubernetesClusterInfo struct {
+	// Areas Findings per area (rbac, pod, network, resources, images, secrets)
+	Areas      *map[string]int `json:"areas,omitempty"`
+	Namespaces *int            `json:"namespaces,omitempty"`
+	Nodes      *int            `json:"nodes,omitempty"`
+	Version    *string         `json:"version,omitempty"`
+	Workloads  *int            `json:"workloads,omitempty"`
+}
+
 // KubernetesConfigObject defines model for KubernetesConfigObject.
 type KubernetesConfigObject struct {
 	CreatedAt time.Time                  `json:"createdAt"`
@@ -13948,6 +14542,13 @@ type KubernetesObjectChange struct {
 // KubernetesObjectChangeAction defines model for KubernetesObjectChange.Action.
 type KubernetesObjectChangeAction string
 
+// KubernetesObjectRef defines model for KubernetesObjectRef.
+type KubernetesObjectRef struct {
+	Kind      string  `json:"kind"`
+	Name      string  `json:"name"`
+	Namespace *string `json:"namespace,omitempty"`
+}
+
 // KubernetesOverview defines model for KubernetesOverview.
 type KubernetesOverview struct {
 	AllNamespaces bool    `json:"allNamespaces"`
@@ -13984,6 +14585,19 @@ type KubernetesPod struct {
 	Status string `json:"status"`
 	Total  int    `json:"total"`
 }
+
+// KubernetesRule defines model for KubernetesRule.
+type KubernetesRule struct {
+	Area     KubernetesRuleArea `json:"area"`
+	Fix      string             `json:"fix"`
+	Id       string             `json:"id"`
+	Severity ModuleSeverity     `json:"severity"`
+	Title    string             `json:"title"`
+	Why      string             `json:"why"`
+}
+
+// KubernetesRuleArea defines model for KubernetesRule.Area.
+type KubernetesRuleArea string
 
 // KubernetesService defines model for KubernetesService.
 type KubernetesService struct {
@@ -14438,6 +15052,8 @@ type ModuleFindingResult string
 
 // ModuleFindingDetail defines model for ModuleFindingDetail.
 type ModuleFindingDetail struct {
+	// Affected Pods or objects a Kubernetes finding covers
+	Affected  *int      `json:"affected,omitempty"`
 	After     *[]string `json:"after,omitempty"`
 	Automated *bool     `json:"automated,omitempty"`
 	Before    *[]string `json:"before,omitempty"`
@@ -14446,8 +15062,16 @@ type ModuleFindingDetail struct {
 	Layer     *string   `json:"layer,omitempty"`
 	Length    *int      `json:"length,omitempty"`
 
+	// Manifest Suggested fix as Kubernetes manifest (applied only through the manifest apply with dry run)
+	Manifest     *string `json:"manifest,omitempty"`
+	ManifestName *string `json:"manifestName,omitempty"`
+
 	// Masked Start, dots and end of a secret value (never the value)
-	Masked   *string `json:"masked,omitempty"`
+	Masked *string              `json:"masked,omitempty"`
+	Object *KubernetesObjectRef `json:"object,omitempty"`
+
+	// Patch Suggested change of the object (YAML fragment, applied by hand)
+	Patch    *string `json:"patch,omitempty"`
 	Value    *string `json:"value,omitempty"`
 	Variable *string `json:"variable,omitempty"`
 	Why      *string `json:"why,omitempty"`
@@ -14467,15 +15091,19 @@ type ModuleFindingPage struct {
 
 // ModuleRun defines model for ModuleRun.
 type ModuleRun struct {
-	Counts          ModuleCounts  `json:"counts"`
-	CreatedBy       *string       `json:"createdBy,omitempty"`
-	EnvironmentId   string        `json:"environmentId"`
-	EnvironmentName *string       `json:"environmentName,omitempty"`
-	Error           *string       `json:"error,omitempty"`
-	FinishedAt      *time.Time    `json:"finishedAt,omitempty"`
-	Id              string        `json:"id"`
-	JobId           *string       `json:"jobId,omitempty"`
-	Module          ScanModuleKey `json:"module"`
+	Cluster         *KubernetesClusterInfo `json:"cluster,omitempty"`
+	Counts          ModuleCounts           `json:"counts"`
+	CreatedBy       *string                `json:"createdBy,omitempty"`
+	EnvironmentId   string                 `json:"environmentId"`
+	EnvironmentName *string                `json:"environmentName,omitempty"`
+	Error           *string                `json:"error,omitempty"`
+	FinishedAt      *time.Time             `json:"finishedAt,omitempty"`
+	Id              string                 `json:"id"`
+	JobId           *string                `json:"jobId,omitempty"`
+	Module          ScanModuleKey          `json:"module"`
+
+	// Notes What the run could not read (e.g. no right to list ClusterRoleBindings)
+	Notes *[]string `json:"notes,omitempty"`
 
 	// Packages Packages of an SBOM run
 	Packages    *int                `json:"packages,omitempty"`
@@ -16258,12 +16886,18 @@ type ScanModuleAdmin struct {
 
 	// EmptyQuota overdraft (deploy checks go on up to +10 %), unchecked (deploys go on without a check)
 	EmptyQuota ScanModuleAdminEmptyQuota `json:"emptyQuota"`
-	Licence    []ScanModuleLicence       `json:"licence"`
-	Month      string                    `json:"month"`
-	ShopUrl    string                    `json:"shopUrl"`
-	Template   ScanModuleTemplate        `json:"template"`
-	Tenants    []ScanModuleTenantRow     `json:"tenants"`
-	TotalCents int                       `json:"totalCents"`
+
+	// ExternalEndpoint Endpoint of the scanning service (CON10ER_EXTERNAL_SCAN_URL)
+	ExternalEndpoint *string `json:"externalEndpoint,omitempty"`
+
+	// ExternalRunner Where the external scan runs: remote (scanning service of the vendor) or local (from this server, not from outside)
+	ExternalRunner *ScanModuleAdminExternalRunner `json:"externalRunner,omitempty"`
+	Licence        []ScanModuleLicence            `json:"licence"`
+	Month          string                         `json:"month"`
+	ShopUrl        string                         `json:"shopUrl"`
+	Template       ScanModuleTemplate             `json:"template"`
+	Tenants        []ScanModuleTenantRow          `json:"tenants"`
+	TotalCents     int                            `json:"totalCents"`
 
 	// Warning Removing an add-on key could not release it at ACTIV.8
 	Warning *string `json:"warning,omitempty"`
@@ -16271,6 +16905,9 @@ type ScanModuleAdmin struct {
 
 // ScanModuleAdminEmptyQuota overdraft (deploy checks go on up to +10 %), unchecked (deploys go on without a check)
 type ScanModuleAdminEmptyQuota string
+
+// ScanModuleAdminExternalRunner Where the external scan runs: remote (scanning service of the vendor) or local (from this server, not from outside)
+type ScanModuleAdminExternalRunner string
 
 // ScanModuleBilling defines model for ScanModuleBilling.
 type ScanModuleBilling struct {
@@ -16481,12 +17118,16 @@ type ScanModuleQuote struct {
 
 // ScanModuleSettingsUpdate defines model for ScanModuleSettingsUpdate.
 type ScanModuleSettingsUpdate struct {
-	EmptyQuota *ScanModuleSettingsUpdateEmptyQuota `json:"emptyQuota,omitempty"`
-	Template   *ScanModuleTemplate                 `json:"template,omitempty"`
+	EmptyQuota     *ScanModuleSettingsUpdateEmptyQuota     `json:"emptyQuota,omitempty"`
+	ExternalRunner *ScanModuleSettingsUpdateExternalRunner `json:"externalRunner,omitempty"`
+	Template       *ScanModuleTemplate                     `json:"template,omitempty"`
 }
 
 // ScanModuleSettingsUpdateEmptyQuota defines model for ScanModuleSettingsUpdate.EmptyQuota.
 type ScanModuleSettingsUpdateEmptyQuota string
+
+// ScanModuleSettingsUpdateExternalRunner defines model for ScanModuleSettingsUpdate.ExternalRunner.
+type ScanModuleSettingsUpdateExternalRunner string
 
 // ScanModuleStatus defines model for ScanModuleStatus.
 type ScanModuleStatus struct {
@@ -19984,6 +20625,9 @@ type DnsZoneId = string
 // EnvId defines model for EnvId.
 type EnvId = string
 
+// ExternalDomainName defines model for ExternalDomainName.
+type ExternalDomainName = string
+
 // FilePath defines model for FilePath.
 type FilePath = string
 
@@ -20457,6 +21101,12 @@ type StatVolumeFileParams struct {
 	Path FilePath `form:"path" json:"path"`
 }
 
+// ListExternalRunsParams defines parameters for ListExternalRuns.
+type ListExternalRunsParams struct {
+	Domain *string `form:"domain,omitempty" json:"domain,omitempty"`
+	Limit  *int    `form:"limit,omitempty" json:"limit,omitempty"`
+}
+
 // GetFullBackupOverviewParams defines parameters for GetFullBackupOverview.
 type GetFullBackupOverviewParams struct {
 	// Scope tenant (default, the active tenant) or server (platform administrators)
@@ -20768,6 +21418,11 @@ type ExportScanModuleBillingParams struct {
 
 // ExportScanModuleBillingParamsFormat defines parameters for ExportScanModuleBilling.
 type ExportScanModuleBillingParamsFormat string
+
+// GetKubernetesCheckSettingsParams defines parameters for GetKubernetesCheckSettings.
+type GetKubernetesCheckSettingsParams struct {
+	EnvironmentId string `form:"environmentId" json:"environmentId"`
+}
 
 // GetScanModuleOverviewParams defines parameters for GetScanModuleOverview.
 type GetScanModuleOverviewParams struct {
@@ -21333,6 +21988,15 @@ type CreateVolumeDirectoryJSONRequestBody = FileMkdirRequest
 // RenameVolumeFileJSONRequestBody defines body for RenameVolumeFile for application/json ContentType.
 type RenameVolumeFileJSONRequestBody = FileRenameRequest
 
+// AddExternalDomainJSONRequestBody defines body for AddExternalDomain for application/json ContentType.
+type AddExternalDomainJSONRequestBody = ExternalDomainRequest
+
+// UpdateExternalDomainJSONRequestBody defines body for UpdateExternalDomain for application/json ContentType.
+type UpdateExternalDomainJSONRequestBody = ExternalDomainSettings
+
+// StartExternalScanJSONRequestBody defines body for StartExternalScan for application/json ContentType.
+type StartExternalScanJSONRequestBody = ExternalScanRequest
+
 // CreateFullBackupJSONRequestBody defines body for CreateFullBackup for application/json ContentType.
 type CreateFullBackupJSONRequestBody = FullBackupCreateRequest
 
@@ -21518,6 +22182,9 @@ type SetScanModuleOfferJSONRequestBody = ScanModuleOfferInput
 
 // SetScanModuleSettingsJSONRequestBody defines body for SetScanModuleSettings for application/json ContentType.
 type SetScanModuleSettingsJSONRequestBody = ScanModuleSettingsUpdate
+
+// SetKubernetesCheckSettingsJSONRequestBody defines body for SetKubernetesCheckSettings for application/json ContentType.
+type SetKubernetesCheckSettingsJSONRequestBody = KubernetesCheckSettings
 
 // MoveSecretToVaultJSONRequestBody defines body for MoveSecretToVault for application/json ContentType.
 type MoveSecretToVaultJSONRequestBody = MoveSecretRequest
@@ -22445,6 +23112,30 @@ type ServerInterface interface {
 	// StatVolumeFile Describe a file system object in a volume (symlinks are not followed)
 	// (GET /environments/{envId}/volumes/{volumeName}/files/stat)
 	StatVolumeFile(w http.ResponseWriter, r *http.Request, envId EnvId, volumeName VolumeName, params StatVolumeFileParams)
+	// GetExternalScan Domains of the active tenant for the external scan with their newest grade (needs `scan:read`)
+	// (GET /external-scan)
+	GetExternalScan(w http.ResponseWriter, r *http.Request)
+	// AddExternalDomain Add a domain that CON10ER does not manage (needs `scan:run`), audited
+	// (POST /external-scan/domains)
+	AddExternalDomain(w http.ResponseWriter, r *http.Request)
+	// DeleteExternalDomain Remove a domain with its checks (needs `scan:run`), audited
+	// (DELETE /external-scan/domains/{domain})
+	DeleteExternalDomain(w http.ResponseWriter, r *http.Request, domain ExternalDomainName)
+	// UpdateExternalDomain Change the weekly check of a domain (needs `scan:run`), audited
+	// (PUT /external-scan/domains/{domain})
+	UpdateExternalDomain(w http.ResponseWriter, r *http.Request, domain ExternalDomainName)
+	// VerifyExternalDomain Look up the TXT record of a domain now (needs `scan:run`), audited
+	// (POST /external-scan/domains/{domain}/verification)
+	VerifyExternalDomain(w http.ResponseWriter, r *http.Request, domain ExternalDomainName)
+	// ListExternalRuns Checks of the active tenant, newest first (needs `scan:read`)
+	// (GET /external-scan/runs)
+	ListExternalRuns(w http.ResponseWriter, r *http.Request, params ListExternalRunsParams)
+	// GetExternalRun One check with its report (needs `scan:read`)
+	// (GET /external-scan/runs/{runId})
+	GetExternalRun(w http.ResponseWriter, r *http.Request, runId ModuleRunId)
+	// StartExternalScan Check domains now (needs `scan:run`); one domain is one scan of the quota
+	// (POST /external-scan/scans)
+	StartExternalScan(w http.ResponseWriter, r *http.Request)
 	// GetFullBackupOverview Komplettsicherung of the active tenant or, with scope=server, of the server (needs `backup:read`; scope=server needs a platform administrator)
 	// (GET /full-backups)
 	GetFullBackupOverview(w http.ResponseWriter, r *http.Request, params GetFullBackupOverviewParams)
@@ -22919,6 +23610,15 @@ type ServerInterface interface {
 	// ListConfigRules Rules of the configuration check with their default action in deploy policies
 	// (GET /scan-modules/config/rules)
 	ListConfigRules(w http.ResponseWriter, r *http.Request)
+	// ListKubernetesRules Rules of the Kubernetes check with area, severity, why and fix
+	// (GET /scan-modules/kubernetes/rules)
+	ListKubernetesRules(w http.ResponseWriter, r *http.Request)
+	// GetKubernetesCheckSettings Whether the Kubernetes check runs after every manifest apply (needs `scan:read` on the cluster)
+	// (GET /scan-modules/kubernetes/settings)
+	GetKubernetesCheckSettings(w http.ResponseWriter, r *http.Request, params GetKubernetesCheckSettingsParams)
+	// SetKubernetesCheckSettings Run the Kubernetes check after every manifest apply (needs `scan:run` on the cluster), audited
+	// (PUT /scan-modules/kubernetes/settings)
+	SetKubernetesCheckSettings(w http.ResponseWriter, r *http.Request)
 	// GetScanModuleOverview Findings of all scanners at a glance (needs `scan:read`)
 	// (GET /scan-modules/overview)
 	GetScanModuleOverview(w http.ResponseWriter, r *http.Request, params GetScanModuleOverviewParams)
@@ -24883,6 +25583,54 @@ func (_ Unimplemented) StatVolumeFile(w http.ResponseWriter, r *http.Request, en
 	w.WriteHeader(http.StatusNotImplemented)
 }
 
+// GetExternalScan Domains of the active tenant for the external scan with their newest grade (needs `scan:read`)
+// (GET /external-scan)
+func (_ Unimplemented) GetExternalScan(w http.ResponseWriter, r *http.Request) {
+	w.WriteHeader(http.StatusNotImplemented)
+}
+
+// AddExternalDomain Add a domain that CON10ER does not manage (needs `scan:run`), audited
+// (POST /external-scan/domains)
+func (_ Unimplemented) AddExternalDomain(w http.ResponseWriter, r *http.Request) {
+	w.WriteHeader(http.StatusNotImplemented)
+}
+
+// DeleteExternalDomain Remove a domain with its checks (needs `scan:run`), audited
+// (DELETE /external-scan/domains/{domain})
+func (_ Unimplemented) DeleteExternalDomain(w http.ResponseWriter, r *http.Request, domain ExternalDomainName) {
+	w.WriteHeader(http.StatusNotImplemented)
+}
+
+// UpdateExternalDomain Change the weekly check of a domain (needs `scan:run`), audited
+// (PUT /external-scan/domains/{domain})
+func (_ Unimplemented) UpdateExternalDomain(w http.ResponseWriter, r *http.Request, domain ExternalDomainName) {
+	w.WriteHeader(http.StatusNotImplemented)
+}
+
+// VerifyExternalDomain Look up the TXT record of a domain now (needs `scan:run`), audited
+// (POST /external-scan/domains/{domain}/verification)
+func (_ Unimplemented) VerifyExternalDomain(w http.ResponseWriter, r *http.Request, domain ExternalDomainName) {
+	w.WriteHeader(http.StatusNotImplemented)
+}
+
+// ListExternalRuns Checks of the active tenant, newest first (needs `scan:read`)
+// (GET /external-scan/runs)
+func (_ Unimplemented) ListExternalRuns(w http.ResponseWriter, r *http.Request, params ListExternalRunsParams) {
+	w.WriteHeader(http.StatusNotImplemented)
+}
+
+// GetExternalRun One check with its report (needs `scan:read`)
+// (GET /external-scan/runs/{runId})
+func (_ Unimplemented) GetExternalRun(w http.ResponseWriter, r *http.Request, runId ModuleRunId) {
+	w.WriteHeader(http.StatusNotImplemented)
+}
+
+// StartExternalScan Check domains now (needs `scan:run`); one domain is one scan of the quota
+// (POST /external-scan/scans)
+func (_ Unimplemented) StartExternalScan(w http.ResponseWriter, r *http.Request) {
+	w.WriteHeader(http.StatusNotImplemented)
+}
+
 // GetFullBackupOverview Komplettsicherung of the active tenant or, with scope=server, of the server (needs `backup:read`; scope=server needs a platform administrator)
 // (GET /full-backups)
 func (_ Unimplemented) GetFullBackupOverview(w http.ResponseWriter, r *http.Request, params GetFullBackupOverviewParams) {
@@ -25828,6 +26576,24 @@ func (_ Unimplemented) SetScanModuleSettings(w http.ResponseWriter, r *http.Requ
 // ListConfigRules Rules of the configuration check with their default action in deploy policies
 // (GET /scan-modules/config/rules)
 func (_ Unimplemented) ListConfigRules(w http.ResponseWriter, r *http.Request) {
+	w.WriteHeader(http.StatusNotImplemented)
+}
+
+// ListKubernetesRules Rules of the Kubernetes check with area, severity, why and fix
+// (GET /scan-modules/kubernetes/rules)
+func (_ Unimplemented) ListKubernetesRules(w http.ResponseWriter, r *http.Request) {
+	w.WriteHeader(http.StatusNotImplemented)
+}
+
+// GetKubernetesCheckSettings Whether the Kubernetes check runs after every manifest apply (needs `scan:read` on the cluster)
+// (GET /scan-modules/kubernetes/settings)
+func (_ Unimplemented) GetKubernetesCheckSettings(w http.ResponseWriter, r *http.Request, params GetKubernetesCheckSettingsParams) {
+	w.WriteHeader(http.StatusNotImplemented)
+}
+
+// SetKubernetesCheckSettings Run the Kubernetes check after every manifest apply (needs `scan:run` on the cluster), audited
+// (PUT /scan-modules/kubernetes/settings)
+func (_ Unimplemented) SetKubernetesCheckSettings(w http.ResponseWriter, r *http.Request) {
 	w.WriteHeader(http.StatusNotImplemented)
 }
 
@@ -33573,6 +34339,198 @@ func (siw *ServerInterfaceWrapper) StatVolumeFile(w http.ResponseWriter, r *http
 	handler.ServeHTTP(w, r)
 }
 
+// GetExternalScan operation middleware
+func (siw *ServerInterfaceWrapper) GetExternalScan(w http.ResponseWriter, r *http.Request) {
+
+	handler := http.Handler(http.HandlerFunc(func(w http.ResponseWriter, r *http.Request) {
+		siw.Handler.GetExternalScan(w, r)
+	}))
+
+	for _, middleware := range siw.HandlerMiddlewares {
+		handler = middleware(handler)
+	}
+
+	handler.ServeHTTP(w, r)
+}
+
+// AddExternalDomain operation middleware
+func (siw *ServerInterfaceWrapper) AddExternalDomain(w http.ResponseWriter, r *http.Request) {
+
+	handler := http.Handler(http.HandlerFunc(func(w http.ResponseWriter, r *http.Request) {
+		siw.Handler.AddExternalDomain(w, r)
+	}))
+
+	for _, middleware := range siw.HandlerMiddlewares {
+		handler = middleware(handler)
+	}
+
+	handler.ServeHTTP(w, r)
+}
+
+// DeleteExternalDomain operation middleware
+func (siw *ServerInterfaceWrapper) DeleteExternalDomain(w http.ResponseWriter, r *http.Request) {
+
+	var err error
+	_ = err
+
+	// ------------- Path parameter "domain" -------------
+	var domain ExternalDomainName
+
+	err = runtime.BindStyledParameterWithOptions("simple", "domain", chi.URLParam(r, "domain"), &domain, runtime.BindStyledParameterOptions{ParamLocation: runtime.ParamLocationPath, Explode: false, Required: true, Type: "string", Format: "", ValueIsUnescaped: r.URL.RawPath == ""})
+	if err != nil {
+		siw.ErrorHandlerFunc(w, r, &InvalidParamFormatError{ParamName: "domain", Err: err})
+		return
+	}
+
+	handler := http.Handler(http.HandlerFunc(func(w http.ResponseWriter, r *http.Request) {
+		siw.Handler.DeleteExternalDomain(w, r, domain)
+	}))
+
+	for _, middleware := range siw.HandlerMiddlewares {
+		handler = middleware(handler)
+	}
+
+	handler.ServeHTTP(w, r)
+}
+
+// UpdateExternalDomain operation middleware
+func (siw *ServerInterfaceWrapper) UpdateExternalDomain(w http.ResponseWriter, r *http.Request) {
+
+	var err error
+	_ = err
+
+	// ------------- Path parameter "domain" -------------
+	var domain ExternalDomainName
+
+	err = runtime.BindStyledParameterWithOptions("simple", "domain", chi.URLParam(r, "domain"), &domain, runtime.BindStyledParameterOptions{ParamLocation: runtime.ParamLocationPath, Explode: false, Required: true, Type: "string", Format: "", ValueIsUnescaped: r.URL.RawPath == ""})
+	if err != nil {
+		siw.ErrorHandlerFunc(w, r, &InvalidParamFormatError{ParamName: "domain", Err: err})
+		return
+	}
+
+	handler := http.Handler(http.HandlerFunc(func(w http.ResponseWriter, r *http.Request) {
+		siw.Handler.UpdateExternalDomain(w, r, domain)
+	}))
+
+	for _, middleware := range siw.HandlerMiddlewares {
+		handler = middleware(handler)
+	}
+
+	handler.ServeHTTP(w, r)
+}
+
+// VerifyExternalDomain operation middleware
+func (siw *ServerInterfaceWrapper) VerifyExternalDomain(w http.ResponseWriter, r *http.Request) {
+
+	var err error
+	_ = err
+
+	// ------------- Path parameter "domain" -------------
+	var domain ExternalDomainName
+
+	err = runtime.BindStyledParameterWithOptions("simple", "domain", chi.URLParam(r, "domain"), &domain, runtime.BindStyledParameterOptions{ParamLocation: runtime.ParamLocationPath, Explode: false, Required: true, Type: "string", Format: "", ValueIsUnescaped: r.URL.RawPath == ""})
+	if err != nil {
+		siw.ErrorHandlerFunc(w, r, &InvalidParamFormatError{ParamName: "domain", Err: err})
+		return
+	}
+
+	handler := http.Handler(http.HandlerFunc(func(w http.ResponseWriter, r *http.Request) {
+		siw.Handler.VerifyExternalDomain(w, r, domain)
+	}))
+
+	for _, middleware := range siw.HandlerMiddlewares {
+		handler = middleware(handler)
+	}
+
+	handler.ServeHTTP(w, r)
+}
+
+// ListExternalRuns operation middleware
+func (siw *ServerInterfaceWrapper) ListExternalRuns(w http.ResponseWriter, r *http.Request) {
+
+	var err error
+	_ = err
+
+	// Parameter object where we will unmarshal all parameters from the context
+	var params ListExternalRunsParams
+
+	// ------------- Optional query parameter "domain" -------------
+
+	err = runtime.BindQueryParameterWithOptions("form", true, false, "domain", r.URL.Query(), &params.Domain, runtime.BindQueryParameterOptions{Type: "string", Format: ""})
+	if err != nil {
+		var requiredError *runtime.RequiredParameterError
+		if errors.As(err, &requiredError) {
+			siw.ErrorHandlerFunc(w, r, &RequiredParamError{ParamName: "domain"})
+		} else {
+			siw.ErrorHandlerFunc(w, r, &InvalidParamFormatError{ParamName: "domain", Err: err})
+		}
+		return
+	}
+
+	// ------------- Optional query parameter "limit" -------------
+
+	err = runtime.BindQueryParameterWithOptions("form", true, false, "limit", r.URL.Query(), &params.Limit, runtime.BindQueryParameterOptions{Type: "integer", Format: ""})
+	if err != nil {
+		var requiredError *runtime.RequiredParameterError
+		if errors.As(err, &requiredError) {
+			siw.ErrorHandlerFunc(w, r, &RequiredParamError{ParamName: "limit"})
+		} else {
+			siw.ErrorHandlerFunc(w, r, &InvalidParamFormatError{ParamName: "limit", Err: err})
+		}
+		return
+	}
+
+	handler := http.Handler(http.HandlerFunc(func(w http.ResponseWriter, r *http.Request) {
+		siw.Handler.ListExternalRuns(w, r, params)
+	}))
+
+	for _, middleware := range siw.HandlerMiddlewares {
+		handler = middleware(handler)
+	}
+
+	handler.ServeHTTP(w, r)
+}
+
+// GetExternalRun operation middleware
+func (siw *ServerInterfaceWrapper) GetExternalRun(w http.ResponseWriter, r *http.Request) {
+
+	var err error
+	_ = err
+
+	// ------------- Path parameter "runId" -------------
+	var runId ModuleRunId
+
+	err = runtime.BindStyledParameterWithOptions("simple", "runId", chi.URLParam(r, "runId"), &runId, runtime.BindStyledParameterOptions{ParamLocation: runtime.ParamLocationPath, Explode: false, Required: true, Type: "string", Format: "", ValueIsUnescaped: r.URL.RawPath == ""})
+	if err != nil {
+		siw.ErrorHandlerFunc(w, r, &InvalidParamFormatError{ParamName: "runId", Err: err})
+		return
+	}
+
+	handler := http.Handler(http.HandlerFunc(func(w http.ResponseWriter, r *http.Request) {
+		siw.Handler.GetExternalRun(w, r, runId)
+	}))
+
+	for _, middleware := range siw.HandlerMiddlewares {
+		handler = middleware(handler)
+	}
+
+	handler.ServeHTTP(w, r)
+}
+
+// StartExternalScan operation middleware
+func (siw *ServerInterfaceWrapper) StartExternalScan(w http.ResponseWriter, r *http.Request) {
+
+	handler := http.Handler(http.HandlerFunc(func(w http.ResponseWriter, r *http.Request) {
+		siw.Handler.StartExternalScan(w, r)
+	}))
+
+	for _, middleware := range siw.HandlerMiddlewares {
+		handler = middleware(handler)
+	}
+
+	handler.ServeHTTP(w, r)
+}
+
 // GetFullBackupOverview operation middleware
 func (siw *ServerInterfaceWrapper) GetFullBackupOverview(w http.ResponseWriter, r *http.Request) {
 
@@ -37486,6 +38444,67 @@ func (siw *ServerInterfaceWrapper) ListConfigRules(w http.ResponseWriter, r *htt
 
 	handler := http.Handler(http.HandlerFunc(func(w http.ResponseWriter, r *http.Request) {
 		siw.Handler.ListConfigRules(w, r)
+	}))
+
+	for _, middleware := range siw.HandlerMiddlewares {
+		handler = middleware(handler)
+	}
+
+	handler.ServeHTTP(w, r)
+}
+
+// ListKubernetesRules operation middleware
+func (siw *ServerInterfaceWrapper) ListKubernetesRules(w http.ResponseWriter, r *http.Request) {
+
+	handler := http.Handler(http.HandlerFunc(func(w http.ResponseWriter, r *http.Request) {
+		siw.Handler.ListKubernetesRules(w, r)
+	}))
+
+	for _, middleware := range siw.HandlerMiddlewares {
+		handler = middleware(handler)
+	}
+
+	handler.ServeHTTP(w, r)
+}
+
+// GetKubernetesCheckSettings operation middleware
+func (siw *ServerInterfaceWrapper) GetKubernetesCheckSettings(w http.ResponseWriter, r *http.Request) {
+
+	var err error
+	_ = err
+
+	// Parameter object where we will unmarshal all parameters from the context
+	var params GetKubernetesCheckSettingsParams
+
+	// ------------- Required query parameter "environmentId" -------------
+
+	err = runtime.BindQueryParameterWithOptions("form", true, true, "environmentId", r.URL.Query(), &params.EnvironmentId, runtime.BindQueryParameterOptions{Type: "string", Format: ""})
+	if err != nil {
+		var requiredError *runtime.RequiredParameterError
+		if errors.As(err, &requiredError) {
+			siw.ErrorHandlerFunc(w, r, &RequiredParamError{ParamName: "environmentId"})
+		} else {
+			siw.ErrorHandlerFunc(w, r, &InvalidParamFormatError{ParamName: "environmentId", Err: err})
+		}
+		return
+	}
+
+	handler := http.Handler(http.HandlerFunc(func(w http.ResponseWriter, r *http.Request) {
+		siw.Handler.GetKubernetesCheckSettings(w, r, params)
+	}))
+
+	for _, middleware := range siw.HandlerMiddlewares {
+		handler = middleware(handler)
+	}
+
+	handler.ServeHTTP(w, r)
+}
+
+// SetKubernetesCheckSettings operation middleware
+func (siw *ServerInterfaceWrapper) SetKubernetesCheckSettings(w http.ResponseWriter, r *http.Request) {
+
+	handler := http.Handler(http.HandlerFunc(func(w http.ResponseWriter, r *http.Request) {
+		siw.Handler.SetKubernetesCheckSettings(w, r)
 	}))
 
 	for _, middleware := range siw.HandlerMiddlewares {
@@ -43912,6 +44931,39 @@ func HandlerWithOptions(si ServerInterface, options ChiServerOptions) http.Handl
 	r.Group(func(r chi.Router) {
 		r.Delete(options.BaseURL+"/scan-modules/admin/addon-keys/{keyId}", wrapper.RemoveScanModuleAddonKey)
 	})
+	r.Group(func(r chi.Router) {
+		r.Get(options.BaseURL+"/scan-modules/kubernetes/rules", wrapper.ListKubernetesRules)
+	})
+	r.Group(func(r chi.Router) {
+		r.Get(options.BaseURL+"/scan-modules/kubernetes/settings", wrapper.GetKubernetesCheckSettings)
+	})
+	r.Group(func(r chi.Router) {
+		r.Put(options.BaseURL+"/scan-modules/kubernetes/settings", wrapper.SetKubernetesCheckSettings)
+	})
+	r.Group(func(r chi.Router) {
+		r.Get(options.BaseURL+"/external-scan", wrapper.GetExternalScan)
+	})
+	r.Group(func(r chi.Router) {
+		r.Post(options.BaseURL+"/external-scan/domains", wrapper.AddExternalDomain)
+	})
+	r.Group(func(r chi.Router) {
+		r.Delete(options.BaseURL+"/external-scan/domains/{domain}", wrapper.DeleteExternalDomain)
+	})
+	r.Group(func(r chi.Router) {
+		r.Put(options.BaseURL+"/external-scan/domains/{domain}", wrapper.UpdateExternalDomain)
+	})
+	r.Group(func(r chi.Router) {
+		r.Post(options.BaseURL+"/external-scan/domains/{domain}/verification", wrapper.VerifyExternalDomain)
+	})
+	r.Group(func(r chi.Router) {
+		r.Post(options.BaseURL+"/external-scan/scans", wrapper.StartExternalScan)
+	})
+	r.Group(func(r chi.Router) {
+		r.Get(options.BaseURL+"/external-scan/runs", wrapper.ListExternalRuns)
+	})
+	r.Group(func(r chi.Router) {
+		r.Get(options.BaseURL+"/external-scan/runs/{runId}", wrapper.GetExternalRun)
+	})
 
 	return r
 }
@@ -49225,6 +50277,176 @@ func (response StatVolumeFile200JSONResponse) VisitStatVolumeFileResponse(w http
 	return err
 }
 
+type GetExternalScanRequestObject struct {
+}
+
+type GetExternalScanResponseObject interface {
+	VisitGetExternalScanResponse(w http.ResponseWriter) error
+}
+
+type GetExternalScan200JSONResponse ExternalScanStatus
+
+func (response GetExternalScan200JSONResponse) VisitGetExternalScanResponse(w http.ResponseWriter) error {
+
+	var buf bytes.Buffer
+	if err := runtime.JSONMarshalWrite(&buf, response); err != nil {
+		return err
+	}
+	w.Header().Set("Content-Type", "application/json")
+	w.WriteHeader(200)
+	_, err := buf.WriteTo(w)
+	return err
+}
+
+type AddExternalDomainRequestObject struct {
+	Body *AddExternalDomainJSONRequestBody
+}
+
+type AddExternalDomainResponseObject interface {
+	VisitAddExternalDomainResponse(w http.ResponseWriter) error
+}
+
+type AddExternalDomain200JSONResponse ExternalDomain
+
+func (response AddExternalDomain200JSONResponse) VisitAddExternalDomainResponse(w http.ResponseWriter) error {
+
+	var buf bytes.Buffer
+	if err := runtime.JSONMarshalWrite(&buf, response); err != nil {
+		return err
+	}
+	w.Header().Set("Content-Type", "application/json")
+	w.WriteHeader(200)
+	_, err := buf.WriteTo(w)
+	return err
+}
+
+type DeleteExternalDomainRequestObject struct {
+	Domain ExternalDomainName `json:"domain"`
+}
+
+type DeleteExternalDomainResponseObject interface {
+	VisitDeleteExternalDomainResponse(w http.ResponseWriter) error
+}
+
+type DeleteExternalDomain204Response struct {
+}
+
+func (response DeleteExternalDomain204Response) VisitDeleteExternalDomainResponse(w http.ResponseWriter) error {
+	w.WriteHeader(204)
+	return nil
+}
+
+type UpdateExternalDomainRequestObject struct {
+	Domain ExternalDomainName `json:"domain"`
+	Body   *UpdateExternalDomainJSONRequestBody
+}
+
+type UpdateExternalDomainResponseObject interface {
+	VisitUpdateExternalDomainResponse(w http.ResponseWriter) error
+}
+
+type UpdateExternalDomain200JSONResponse ExternalDomain
+
+func (response UpdateExternalDomain200JSONResponse) VisitUpdateExternalDomainResponse(w http.ResponseWriter) error {
+
+	var buf bytes.Buffer
+	if err := runtime.JSONMarshalWrite(&buf, response); err != nil {
+		return err
+	}
+	w.Header().Set("Content-Type", "application/json")
+	w.WriteHeader(200)
+	_, err := buf.WriteTo(w)
+	return err
+}
+
+type VerifyExternalDomainRequestObject struct {
+	Domain ExternalDomainName `json:"domain"`
+}
+
+type VerifyExternalDomainResponseObject interface {
+	VisitVerifyExternalDomainResponse(w http.ResponseWriter) error
+}
+
+type VerifyExternalDomain200JSONResponse ExternalDomain
+
+func (response VerifyExternalDomain200JSONResponse) VisitVerifyExternalDomainResponse(w http.ResponseWriter) error {
+
+	var buf bytes.Buffer
+	if err := runtime.JSONMarshalWrite(&buf, response); err != nil {
+		return err
+	}
+	w.Header().Set("Content-Type", "application/json")
+	w.WriteHeader(200)
+	_, err := buf.WriteTo(w)
+	return err
+}
+
+type ListExternalRunsRequestObject struct {
+	Params ListExternalRunsParams
+}
+
+type ListExternalRunsResponseObject interface {
+	VisitListExternalRunsResponse(w http.ResponseWriter) error
+}
+
+type ListExternalRuns200JSONResponse []ExternalRun
+
+func (response ListExternalRuns200JSONResponse) VisitListExternalRunsResponse(w http.ResponseWriter) error {
+
+	var buf bytes.Buffer
+	if err := runtime.JSONMarshalWrite(&buf, response); err != nil {
+		return err
+	}
+	w.Header().Set("Content-Type", "application/json")
+	w.WriteHeader(200)
+	_, err := buf.WriteTo(w)
+	return err
+}
+
+type GetExternalRunRequestObject struct {
+	RunId ModuleRunId `json:"runId"`
+}
+
+type GetExternalRunResponseObject interface {
+	VisitGetExternalRunResponse(w http.ResponseWriter) error
+}
+
+type GetExternalRun200JSONResponse ExternalRunDetail
+
+func (response GetExternalRun200JSONResponse) VisitGetExternalRunResponse(w http.ResponseWriter) error {
+
+	var buf bytes.Buffer
+	if err := runtime.JSONMarshalWrite(&buf, response); err != nil {
+		return err
+	}
+	w.Header().Set("Content-Type", "application/json")
+	w.WriteHeader(200)
+	_, err := buf.WriteTo(w)
+	return err
+}
+
+type StartExternalScanRequestObject struct {
+	Body *StartExternalScanJSONRequestBody
+}
+
+type StartExternalScanResponseObject interface {
+	VisitStartExternalScanResponse(w http.ResponseWriter) error
+}
+
+type StartExternalScan202JSONResponse []ExternalRun
+
+func (response StartExternalScan202JSONResponse) VisitStartExternalScanResponse(w http.ResponseWriter) error {
+
+	var buf bytes.Buffer
+	if err := runtime.JSONMarshalWrite(&buf, response); err != nil {
+		return err
+	}
+	w.Header().Set("Content-Type", "application/json")
+	w.WriteHeader(202)
+	_, err := buf.WriteTo(w)
+	return err
+}
+
 type GetFullBackupOverviewRequestObject struct {
 	Params GetFullBackupOverviewParams
 }
@@ -52636,6 +53858,71 @@ type ListConfigRulesResponseObject interface {
 type ListConfigRules200JSONResponse []ConfigRule
 
 func (response ListConfigRules200JSONResponse) VisitListConfigRulesResponse(w http.ResponseWriter) error {
+
+	var buf bytes.Buffer
+	if err := runtime.JSONMarshalWrite(&buf, response); err != nil {
+		return err
+	}
+	w.Header().Set("Content-Type", "application/json")
+	w.WriteHeader(200)
+	_, err := buf.WriteTo(w)
+	return err
+}
+
+type ListKubernetesRulesRequestObject struct {
+}
+
+type ListKubernetesRulesResponseObject interface {
+	VisitListKubernetesRulesResponse(w http.ResponseWriter) error
+}
+
+type ListKubernetesRules200JSONResponse []KubernetesRule
+
+func (response ListKubernetesRules200JSONResponse) VisitListKubernetesRulesResponse(w http.ResponseWriter) error {
+
+	var buf bytes.Buffer
+	if err := runtime.JSONMarshalWrite(&buf, response); err != nil {
+		return err
+	}
+	w.Header().Set("Content-Type", "application/json")
+	w.WriteHeader(200)
+	_, err := buf.WriteTo(w)
+	return err
+}
+
+type GetKubernetesCheckSettingsRequestObject struct {
+	Params GetKubernetesCheckSettingsParams
+}
+
+type GetKubernetesCheckSettingsResponseObject interface {
+	VisitGetKubernetesCheckSettingsResponse(w http.ResponseWriter) error
+}
+
+type GetKubernetesCheckSettings200JSONResponse KubernetesCheckSettings
+
+func (response GetKubernetesCheckSettings200JSONResponse) VisitGetKubernetesCheckSettingsResponse(w http.ResponseWriter) error {
+
+	var buf bytes.Buffer
+	if err := runtime.JSONMarshalWrite(&buf, response); err != nil {
+		return err
+	}
+	w.Header().Set("Content-Type", "application/json")
+	w.WriteHeader(200)
+	_, err := buf.WriteTo(w)
+	return err
+}
+
+type SetKubernetesCheckSettingsRequestObject struct {
+	Body *SetKubernetesCheckSettingsJSONRequestBody
+}
+
+type SetKubernetesCheckSettingsResponseObject interface {
+	VisitSetKubernetesCheckSettingsResponse(w http.ResponseWriter) error
+}
+
+type SetKubernetesCheckSettings200JSONResponse KubernetesCheckSettings
+
+func (response SetKubernetesCheckSettings200JSONResponse) VisitSetKubernetesCheckSettingsResponse(w http.ResponseWriter) error {
 
 	var buf bytes.Buffer
 	if err := runtime.JSONMarshalWrite(&buf, response); err != nil {
@@ -57080,6 +58367,30 @@ type StrictServerInterface interface {
 	// StatVolumeFile Describe a file system object in a volume (symlinks are not followed)
 	// (GET /environments/{envId}/volumes/{volumeName}/files/stat)
 	StatVolumeFile(ctx context.Context, request StatVolumeFileRequestObject) (StatVolumeFileResponseObject, error)
+	// GetExternalScan Domains of the active tenant for the external scan with their newest grade (needs `scan:read`)
+	// (GET /external-scan)
+	GetExternalScan(ctx context.Context, request GetExternalScanRequestObject) (GetExternalScanResponseObject, error)
+	// AddExternalDomain Add a domain that CON10ER does not manage (needs `scan:run`), audited
+	// (POST /external-scan/domains)
+	AddExternalDomain(ctx context.Context, request AddExternalDomainRequestObject) (AddExternalDomainResponseObject, error)
+	// DeleteExternalDomain Remove a domain with its checks (needs `scan:run`), audited
+	// (DELETE /external-scan/domains/{domain})
+	DeleteExternalDomain(ctx context.Context, request DeleteExternalDomainRequestObject) (DeleteExternalDomainResponseObject, error)
+	// UpdateExternalDomain Change the weekly check of a domain (needs `scan:run`), audited
+	// (PUT /external-scan/domains/{domain})
+	UpdateExternalDomain(ctx context.Context, request UpdateExternalDomainRequestObject) (UpdateExternalDomainResponseObject, error)
+	// VerifyExternalDomain Look up the TXT record of a domain now (needs `scan:run`), audited
+	// (POST /external-scan/domains/{domain}/verification)
+	VerifyExternalDomain(ctx context.Context, request VerifyExternalDomainRequestObject) (VerifyExternalDomainResponseObject, error)
+	// ListExternalRuns Checks of the active tenant, newest first (needs `scan:read`)
+	// (GET /external-scan/runs)
+	ListExternalRuns(ctx context.Context, request ListExternalRunsRequestObject) (ListExternalRunsResponseObject, error)
+	// GetExternalRun One check with its report (needs `scan:read`)
+	// (GET /external-scan/runs/{runId})
+	GetExternalRun(ctx context.Context, request GetExternalRunRequestObject) (GetExternalRunResponseObject, error)
+	// StartExternalScan Check domains now (needs `scan:run`); one domain is one scan of the quota
+	// (POST /external-scan/scans)
+	StartExternalScan(ctx context.Context, request StartExternalScanRequestObject) (StartExternalScanResponseObject, error)
 	// GetFullBackupOverview Komplettsicherung of the active tenant or, with scope=server, of the server (needs `backup:read`; scope=server needs a platform administrator)
 	// (GET /full-backups)
 	GetFullBackupOverview(ctx context.Context, request GetFullBackupOverviewRequestObject) (GetFullBackupOverviewResponseObject, error)
@@ -57554,6 +58865,15 @@ type StrictServerInterface interface {
 	// ListConfigRules Rules of the configuration check with their default action in deploy policies
 	// (GET /scan-modules/config/rules)
 	ListConfigRules(ctx context.Context, request ListConfigRulesRequestObject) (ListConfigRulesResponseObject, error)
+	// ListKubernetesRules Rules of the Kubernetes check with area, severity, why and fix
+	// (GET /scan-modules/kubernetes/rules)
+	ListKubernetesRules(ctx context.Context, request ListKubernetesRulesRequestObject) (ListKubernetesRulesResponseObject, error)
+	// GetKubernetesCheckSettings Whether the Kubernetes check runs after every manifest apply (needs `scan:read` on the cluster)
+	// (GET /scan-modules/kubernetes/settings)
+	GetKubernetesCheckSettings(ctx context.Context, request GetKubernetesCheckSettingsRequestObject) (GetKubernetesCheckSettingsResponseObject, error)
+	// SetKubernetesCheckSettings Run the Kubernetes check after every manifest apply (needs `scan:run` on the cluster), audited
+	// (PUT /scan-modules/kubernetes/settings)
+	SetKubernetesCheckSettings(ctx context.Context, request SetKubernetesCheckSettingsRequestObject) (SetKubernetesCheckSettingsResponseObject, error)
 	// GetScanModuleOverview Findings of all scanners at a glance (needs `scan:read`)
 	// (GET /scan-modules/overview)
 	GetScanModuleOverview(ctx context.Context, request GetScanModuleOverviewRequestObject) (GetScanModuleOverviewResponseObject, error)
@@ -65070,6 +66390,229 @@ func (sh *strictHandler) StatVolumeFile(w http.ResponseWriter, r *http.Request, 
 	}
 }
 
+// GetExternalScan operation middleware
+func (sh *strictHandler) GetExternalScan(w http.ResponseWriter, r *http.Request) {
+	var request GetExternalScanRequestObject
+
+	handler := func(ctx context.Context, w http.ResponseWriter, r *http.Request, request any) (any, error) {
+		return sh.ssi.GetExternalScan(ctx, request.(GetExternalScanRequestObject))
+	}
+	for _, middleware := range sh.middlewares {
+		handler = middleware(handler, "GetExternalScan")
+	}
+
+	response, err := handler(r.Context(), w, r, request)
+
+	if err != nil {
+		sh.options.ResponseErrorHandlerFunc(w, r, err)
+	} else if validResponse, ok := response.(GetExternalScanResponseObject); ok {
+		if err := validResponse.VisitGetExternalScanResponse(w); err != nil {
+			sh.options.ResponseErrorHandlerFunc(w, r, err)
+		}
+	} else if response != nil {
+		sh.options.ResponseErrorHandlerFunc(w, r, fmt.Errorf("unexpected response type: %T", response))
+	}
+}
+
+// AddExternalDomain operation middleware
+func (sh *strictHandler) AddExternalDomain(w http.ResponseWriter, r *http.Request) {
+	var request AddExternalDomainRequestObject
+
+	var body AddExternalDomainJSONRequestBody
+	if err := runtime.BindJSONBody(r, &body); err != nil {
+		sh.options.RequestErrorHandlerFunc(w, r, fmt.Errorf("can't decode JSON body: %w", err))
+		return
+	}
+	request.Body = &body
+
+	handler := func(ctx context.Context, w http.ResponseWriter, r *http.Request, request any) (any, error) {
+		return sh.ssi.AddExternalDomain(ctx, request.(AddExternalDomainRequestObject))
+	}
+	for _, middleware := range sh.middlewares {
+		handler = middleware(handler, "AddExternalDomain")
+	}
+
+	response, err := handler(r.Context(), w, r, request)
+
+	if err != nil {
+		sh.options.ResponseErrorHandlerFunc(w, r, err)
+	} else if validResponse, ok := response.(AddExternalDomainResponseObject); ok {
+		if err := validResponse.VisitAddExternalDomainResponse(w); err != nil {
+			sh.options.ResponseErrorHandlerFunc(w, r, err)
+		}
+	} else if response != nil {
+		sh.options.ResponseErrorHandlerFunc(w, r, fmt.Errorf("unexpected response type: %T", response))
+	}
+}
+
+// DeleteExternalDomain operation middleware
+func (sh *strictHandler) DeleteExternalDomain(w http.ResponseWriter, r *http.Request, domain ExternalDomainName) {
+	var request DeleteExternalDomainRequestObject
+
+	request.Domain = domain
+
+	handler := func(ctx context.Context, w http.ResponseWriter, r *http.Request, request any) (any, error) {
+		return sh.ssi.DeleteExternalDomain(ctx, request.(DeleteExternalDomainRequestObject))
+	}
+	for _, middleware := range sh.middlewares {
+		handler = middleware(handler, "DeleteExternalDomain")
+	}
+
+	response, err := handler(r.Context(), w, r, request)
+
+	if err != nil {
+		sh.options.ResponseErrorHandlerFunc(w, r, err)
+	} else if validResponse, ok := response.(DeleteExternalDomainResponseObject); ok {
+		if err := validResponse.VisitDeleteExternalDomainResponse(w); err != nil {
+			sh.options.ResponseErrorHandlerFunc(w, r, err)
+		}
+	} else if response != nil {
+		sh.options.ResponseErrorHandlerFunc(w, r, fmt.Errorf("unexpected response type: %T", response))
+	}
+}
+
+// UpdateExternalDomain operation middleware
+func (sh *strictHandler) UpdateExternalDomain(w http.ResponseWriter, r *http.Request, domain ExternalDomainName) {
+	var request UpdateExternalDomainRequestObject
+
+	request.Domain = domain
+
+	var body UpdateExternalDomainJSONRequestBody
+	if err := runtime.BindJSONBody(r, &body); err != nil {
+		sh.options.RequestErrorHandlerFunc(w, r, fmt.Errorf("can't decode JSON body: %w", err))
+		return
+	}
+	request.Body = &body
+
+	handler := func(ctx context.Context, w http.ResponseWriter, r *http.Request, request any) (any, error) {
+		return sh.ssi.UpdateExternalDomain(ctx, request.(UpdateExternalDomainRequestObject))
+	}
+	for _, middleware := range sh.middlewares {
+		handler = middleware(handler, "UpdateExternalDomain")
+	}
+
+	response, err := handler(r.Context(), w, r, request)
+
+	if err != nil {
+		sh.options.ResponseErrorHandlerFunc(w, r, err)
+	} else if validResponse, ok := response.(UpdateExternalDomainResponseObject); ok {
+		if err := validResponse.VisitUpdateExternalDomainResponse(w); err != nil {
+			sh.options.ResponseErrorHandlerFunc(w, r, err)
+		}
+	} else if response != nil {
+		sh.options.ResponseErrorHandlerFunc(w, r, fmt.Errorf("unexpected response type: %T", response))
+	}
+}
+
+// VerifyExternalDomain operation middleware
+func (sh *strictHandler) VerifyExternalDomain(w http.ResponseWriter, r *http.Request, domain ExternalDomainName) {
+	var request VerifyExternalDomainRequestObject
+
+	request.Domain = domain
+
+	handler := func(ctx context.Context, w http.ResponseWriter, r *http.Request, request any) (any, error) {
+		return sh.ssi.VerifyExternalDomain(ctx, request.(VerifyExternalDomainRequestObject))
+	}
+	for _, middleware := range sh.middlewares {
+		handler = middleware(handler, "VerifyExternalDomain")
+	}
+
+	response, err := handler(r.Context(), w, r, request)
+
+	if err != nil {
+		sh.options.ResponseErrorHandlerFunc(w, r, err)
+	} else if validResponse, ok := response.(VerifyExternalDomainResponseObject); ok {
+		if err := validResponse.VisitVerifyExternalDomainResponse(w); err != nil {
+			sh.options.ResponseErrorHandlerFunc(w, r, err)
+		}
+	} else if response != nil {
+		sh.options.ResponseErrorHandlerFunc(w, r, fmt.Errorf("unexpected response type: %T", response))
+	}
+}
+
+// ListExternalRuns operation middleware
+func (sh *strictHandler) ListExternalRuns(w http.ResponseWriter, r *http.Request, params ListExternalRunsParams) {
+	var request ListExternalRunsRequestObject
+
+	request.Params = params
+
+	handler := func(ctx context.Context, w http.ResponseWriter, r *http.Request, request any) (any, error) {
+		return sh.ssi.ListExternalRuns(ctx, request.(ListExternalRunsRequestObject))
+	}
+	for _, middleware := range sh.middlewares {
+		handler = middleware(handler, "ListExternalRuns")
+	}
+
+	response, err := handler(r.Context(), w, r, request)
+
+	if err != nil {
+		sh.options.ResponseErrorHandlerFunc(w, r, err)
+	} else if validResponse, ok := response.(ListExternalRunsResponseObject); ok {
+		if err := validResponse.VisitListExternalRunsResponse(w); err != nil {
+			sh.options.ResponseErrorHandlerFunc(w, r, err)
+		}
+	} else if response != nil {
+		sh.options.ResponseErrorHandlerFunc(w, r, fmt.Errorf("unexpected response type: %T", response))
+	}
+}
+
+// GetExternalRun operation middleware
+func (sh *strictHandler) GetExternalRun(w http.ResponseWriter, r *http.Request, runId ModuleRunId) {
+	var request GetExternalRunRequestObject
+
+	request.RunId = runId
+
+	handler := func(ctx context.Context, w http.ResponseWriter, r *http.Request, request any) (any, error) {
+		return sh.ssi.GetExternalRun(ctx, request.(GetExternalRunRequestObject))
+	}
+	for _, middleware := range sh.middlewares {
+		handler = middleware(handler, "GetExternalRun")
+	}
+
+	response, err := handler(r.Context(), w, r, request)
+
+	if err != nil {
+		sh.options.ResponseErrorHandlerFunc(w, r, err)
+	} else if validResponse, ok := response.(GetExternalRunResponseObject); ok {
+		if err := validResponse.VisitGetExternalRunResponse(w); err != nil {
+			sh.options.ResponseErrorHandlerFunc(w, r, err)
+		}
+	} else if response != nil {
+		sh.options.ResponseErrorHandlerFunc(w, r, fmt.Errorf("unexpected response type: %T", response))
+	}
+}
+
+// StartExternalScan operation middleware
+func (sh *strictHandler) StartExternalScan(w http.ResponseWriter, r *http.Request) {
+	var request StartExternalScanRequestObject
+
+	var body StartExternalScanJSONRequestBody
+	if err := runtime.BindJSONBody(r, &body); err != nil {
+		sh.options.RequestErrorHandlerFunc(w, r, fmt.Errorf("can't decode JSON body: %w", err))
+		return
+	}
+	request.Body = &body
+
+	handler := func(ctx context.Context, w http.ResponseWriter, r *http.Request, request any) (any, error) {
+		return sh.ssi.StartExternalScan(ctx, request.(StartExternalScanRequestObject))
+	}
+	for _, middleware := range sh.middlewares {
+		handler = middleware(handler, "StartExternalScan")
+	}
+
+	response, err := handler(r.Context(), w, r, request)
+
+	if err != nil {
+		sh.options.ResponseErrorHandlerFunc(w, r, err)
+	} else if validResponse, ok := response.(StartExternalScanResponseObject); ok {
+		if err := validResponse.VisitStartExternalScanResponse(w); err != nil {
+			sh.options.ResponseErrorHandlerFunc(w, r, err)
+		}
+	} else if response != nil {
+		sh.options.ResponseErrorHandlerFunc(w, r, fmt.Errorf("unexpected response type: %T", response))
+	}
+}
+
 // GetFullBackupOverview operation middleware
 func (sh *strictHandler) GetFullBackupOverview(w http.ResponseWriter, r *http.Request, params GetFullBackupOverviewParams) {
 	var request GetFullBackupOverviewRequestObject
@@ -69496,6 +71039,87 @@ func (sh *strictHandler) ListConfigRules(w http.ResponseWriter, r *http.Request)
 		sh.options.ResponseErrorHandlerFunc(w, r, err)
 	} else if validResponse, ok := response.(ListConfigRulesResponseObject); ok {
 		if err := validResponse.VisitListConfigRulesResponse(w); err != nil {
+			sh.options.ResponseErrorHandlerFunc(w, r, err)
+		}
+	} else if response != nil {
+		sh.options.ResponseErrorHandlerFunc(w, r, fmt.Errorf("unexpected response type: %T", response))
+	}
+}
+
+// ListKubernetesRules operation middleware
+func (sh *strictHandler) ListKubernetesRules(w http.ResponseWriter, r *http.Request) {
+	var request ListKubernetesRulesRequestObject
+
+	handler := func(ctx context.Context, w http.ResponseWriter, r *http.Request, request any) (any, error) {
+		return sh.ssi.ListKubernetesRules(ctx, request.(ListKubernetesRulesRequestObject))
+	}
+	for _, middleware := range sh.middlewares {
+		handler = middleware(handler, "ListKubernetesRules")
+	}
+
+	response, err := handler(r.Context(), w, r, request)
+
+	if err != nil {
+		sh.options.ResponseErrorHandlerFunc(w, r, err)
+	} else if validResponse, ok := response.(ListKubernetesRulesResponseObject); ok {
+		if err := validResponse.VisitListKubernetesRulesResponse(w); err != nil {
+			sh.options.ResponseErrorHandlerFunc(w, r, err)
+		}
+	} else if response != nil {
+		sh.options.ResponseErrorHandlerFunc(w, r, fmt.Errorf("unexpected response type: %T", response))
+	}
+}
+
+// GetKubernetesCheckSettings operation middleware
+func (sh *strictHandler) GetKubernetesCheckSettings(w http.ResponseWriter, r *http.Request, params GetKubernetesCheckSettingsParams) {
+	var request GetKubernetesCheckSettingsRequestObject
+
+	request.Params = params
+
+	handler := func(ctx context.Context, w http.ResponseWriter, r *http.Request, request any) (any, error) {
+		return sh.ssi.GetKubernetesCheckSettings(ctx, request.(GetKubernetesCheckSettingsRequestObject))
+	}
+	for _, middleware := range sh.middlewares {
+		handler = middleware(handler, "GetKubernetesCheckSettings")
+	}
+
+	response, err := handler(r.Context(), w, r, request)
+
+	if err != nil {
+		sh.options.ResponseErrorHandlerFunc(w, r, err)
+	} else if validResponse, ok := response.(GetKubernetesCheckSettingsResponseObject); ok {
+		if err := validResponse.VisitGetKubernetesCheckSettingsResponse(w); err != nil {
+			sh.options.ResponseErrorHandlerFunc(w, r, err)
+		}
+	} else if response != nil {
+		sh.options.ResponseErrorHandlerFunc(w, r, fmt.Errorf("unexpected response type: %T", response))
+	}
+}
+
+// SetKubernetesCheckSettings operation middleware
+func (sh *strictHandler) SetKubernetesCheckSettings(w http.ResponseWriter, r *http.Request) {
+	var request SetKubernetesCheckSettingsRequestObject
+
+	var body SetKubernetesCheckSettingsJSONRequestBody
+	if err := runtime.BindJSONBody(r, &body); err != nil {
+		sh.options.RequestErrorHandlerFunc(w, r, fmt.Errorf("can't decode JSON body: %w", err))
+		return
+	}
+	request.Body = &body
+
+	handler := func(ctx context.Context, w http.ResponseWriter, r *http.Request, request any) (any, error) {
+		return sh.ssi.SetKubernetesCheckSettings(ctx, request.(SetKubernetesCheckSettingsRequestObject))
+	}
+	for _, middleware := range sh.middlewares {
+		handler = middleware(handler, "SetKubernetesCheckSettings")
+	}
+
+	response, err := handler(r.Context(), w, r, request)
+
+	if err != nil {
+		sh.options.ResponseErrorHandlerFunc(w, r, err)
+	} else if validResponse, ok := response.(SetKubernetesCheckSettingsResponseObject); ok {
+		if err := validResponse.VisitSetKubernetesCheckSettingsResponse(w); err != nil {
 			sh.options.ResponseErrorHandlerFunc(w, r, err)
 		}
 	} else if response != nil {

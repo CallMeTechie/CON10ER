@@ -65,6 +65,8 @@ func toAPIModuleRun(r store.ModuleRun, envName string) api.ModuleRun {
 		Counts   scanmods.Counts     `json:"counts"`
 		Score    *scanmods.HostScore `json:"score"`
 		Packages *int                `json:"packages"`
+		Cluster  *clusterInfo        `json:"cluster"`
+		Notes    []string            `json:"notes"`
 	}
 	if json.Unmarshal([]byte(r.Summary), &sum) == nil {
 		out.Counts.Info = sum.Counts.Info
@@ -74,6 +76,13 @@ func toAPIModuleRun(r store.ModuleRun, envName string) api.ModuleRun {
 				DaemonFail: s.DaemonFail}
 		}
 		out.Packages = sum.Packages
+		if c := sum.Cluster; c != nil {
+			out.Cluster = &api.KubernetesClusterInfo{Version: nonEmpty(c.Version), Nodes: ptr(c.Nodes), Namespaces: ptr(c.Namespaces),
+				Workloads: ptr(c.Workloads), Areas: &c.Areas}
+		}
+		if len(sum.Notes) > 0 {
+			out.Notes = &sum.Notes
+		}
 	}
 	return out
 }
@@ -109,6 +118,13 @@ func toAPIModuleFinding(f store.ModuleFinding, r store.ModuleRun) api.ModuleFind
 	if len(d.After) > 0 {
 		out.Detail.After = ptr(d.After)
 	}
+	if o := d.Object; o != nil {
+		out.Detail.Object = &api.KubernetesObjectRef{Kind: o.Kind, Namespace: nonEmpty(o.Namespace), Name: o.Name}
+	}
+	if d.Affected > 0 {
+		out.Detail.Affected = ptr(d.Affected)
+	}
+	out.Detail.Manifest, out.Detail.ManifestName, out.Detail.Patch = nonEmpty(d.Manifest), nonEmpty(d.ManifestName), nonEmpty(d.Patch)
 	return out
 }
 
@@ -643,6 +659,15 @@ func (h *handlers) GetScanModuleOverview(ctx context.Context, req api.GetScanMod
 		if info.Reason != nil {
 			card.Reason = ptr(string(*info.Reason))
 		}
+		if module == scanmods.External {
+			urgent, err := h.externalCard(ctx, &card, add)
+			if err != nil {
+				return nil, err
+			}
+			out.Urgent = append(out.Urgent, urgent...)
+			out.Modules = append(out.Modules, card)
+			continue
+		}
 		runs, err := h.latestModuleRuns(ctx, envs, module, "")
 		if err != nil {
 			return nil, err
@@ -774,6 +799,11 @@ func (h *handlers) GetScanModuleOverview(ctx context.Context, req api.GetScanMod
 				}
 			case scanmods.Host:
 				u.Detail = "CIS " + sf.RuleID + " · " + names[r.EnvironmentID]
+			case scanmods.Kubernetes:
+				u.Detail = sf.Service + " · Cluster " + names[r.EnvironmentID]
+				if mf.Detail.Manifest != "" {
+					u.Action = "assistant"
+				}
 			}
 			out.Urgent = append(out.Urgent, u)
 		}

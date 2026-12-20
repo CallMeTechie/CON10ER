@@ -49,6 +49,13 @@ const (
 	ScanConfigQuota  = "scan_config_quota"
 	ScanHostCISQuota = "scan_host_cis_quota"
 	ScanSBOMQuota    = "scan_sbom_quota"
+
+	// Kubernetes check and external scan: one cluster check or one
+	// domain check is one scan of the quota.
+	ScanK8s           = "scan_k8s"
+	ScanK8sQuota      = "scan_k8s_quota"
+	ScanExternal      = "scan_external"
+	ScanExternalQuota = "scan_external_quota"
 )
 
 // Unlimited is the value of a numeric feature without limit.
@@ -57,10 +64,11 @@ const Unlimited = -1
 // Keys lists the features in display order.
 var Keys = []string{MaxHosts, MaxTenants, TenantIPs, SSO, FourEyes, MonitoringAlerts, AppCatalogGit, WildcardCerts,
 	CustomBranding, PrioritySupport, ScanSecrets, ScanSecretsQuota, ScanConfig, ScanConfigQuota, ScanHostCIS, ScanHostCISQuota,
-	ScanSBOM, ScanSBOMQuota}
+	ScanSBOM, ScanSBOMQuota, ScanK8s, ScanK8sQuota, ScanExternal, ScanExternalQuota}
 
 // NumericKeys are the features with a number.
-var NumericKeys = []string{MaxHosts, MaxTenants, ScanSecretsQuota, ScanConfigQuota, ScanHostCISQuota, ScanSBOMQuota}
+var NumericKeys = []string{MaxHosts, MaxTenants, ScanSecretsQuota, ScanConfigQuota, ScanHostCISQuota, ScanSBOMQuota, ScanK8sQuota,
+	ScanExternalQuota}
 
 // IsNumeric reports whether key is a numeric feature.
 func IsNumeric(key string) bool { return slices.Contains(NumericKeys, key) }
@@ -167,7 +175,7 @@ func With(base LicenseLimits, m map[string]int) LicenseLimits {
 }
 
 // ScanModuleFlags are the flags of the sellable scanner modules.
-var ScanModuleFlags = []string{ScanSecrets, ScanConfig, ScanHostCIS, ScanSBOM}
+var ScanModuleFlags = []string{ScanSecrets, ScanConfig, ScanHostCIS, ScanSBOM, ScanK8s, ScanExternal}
 
 // Within reports whether count more items fit into the limit of key
 // (used < limit, or unlimited).

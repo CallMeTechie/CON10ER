@@ -19,6 +19,7 @@
 		envName,
 		namespace,
 		canApply,
+		initialManifest = '',
 		onapplied
 	}: {
 		envId: string;
@@ -26,11 +27,13 @@
 		/** Namespace for objects without metadata.namespace ("" = none). */
 		namespace: string;
 		canApply: boolean;
+		/** Manifest to start with (e.g. the fix of a finding of the Kubernetes check). */
+		initialManifest?: string;
 		onapplied?: () => void;
 	} = $props();
 
 	const uid = $props.id();
-	let manifest = $state('');
+	let manifest = $state(untrack(() => initialManifest));
 	let view = $state<'manifest' | 'diff'>('manifest');
 	let preview = $state<KubeManifestResult | undefined>();
 	let applied = $state<KubeManifestResult | undefined>();

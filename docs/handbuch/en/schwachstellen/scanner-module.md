@@ -1,17 +1,17 @@
 ---
 title: Scanner modules
-summary: Besides the image scan there are four checks you can book – what they cost, how quotas count and who unlocks them for whom.
+summary: Besides the image scan there are six checks you can book – what they cost, how quotas count and who unlocks them for whom.
 order: 60
-runtimes: [docker]
-related: [schwachstellen/secret-scan, schwachstellen/konfiguration, schwachstellen/host-check, schwachstellen/sbom, schwachstellen/richtlinien, lizenz/eintragen]
+runtimes: [docker, podman, swarm, kubernetes]
+related: [schwachstellen/secret-scan, schwachstellen/konfiguration, schwachstellen/host-check, schwachstellen/sbom, schwachstellen/kubernetes-pruefung, schwachstellen/externer-scan, schwachstellen/richtlinien, lizenz/eintragen]
 open_in: /settings/server/scan-modules
 open_in_label: Settings › Server › Scanner modules
-keywords: [scanner modules, book module, quota, scan pack, flat rate, per scan, billing, tenant prices, overdraft, not checked, scan_secrets, scan_config, scan_host_cis, scan_sbom, add-on, add-on key, cnss, cnsc, cnsh, cnsb]
-updated: 0.9.0
+keywords: [scanner modules, book module, quota, scan pack, flat rate, per scan, billing, tenant prices, overdraft, not checked, scan_secrets, scan_config, scan_host_cis, scan_sbom, scan_k8s, scan_external, add-on, add-on key, cnss, cnsc, cnsh, cnsb, cnsk, cnse]
+updated: 0.10.0
 questions: Which scanner modules are there? | What happens when the quota is empty? | How do I pass modules on to tenants? | Where do I enter an add-on key? | What does a scan of the assistant cost?
 ---
 
-The **vulnerability scan of images** (Grype or Trivy) is always included. Four checks come as **scanner modules**:
+The **vulnerability scan of images** (Grype or Trivy) is always included. Six checks come as **scanner modules**:
 
 | Module | Checks | Runs |
 |---|---|---|
@@ -19,15 +19,17 @@ The **vulnerability scan of images** (Grype or Trivy) is always included. Four c
 | [Configuration check](hb:schwachstellen/konfiguration) | risky settings in compose stacks | by hand, by schedule, on every deploy |
 | [Host check](hb:schwachstellen/host-check) | the Docker host against the CIS Docker Benchmark | by hand, weekly by schedule |
 | [SBOM & licences](hb:schwachstellen/sbom) | packages and licences of the images | by hand, by schedule |
+| [Kubernetes check](hb:schwachstellen/kubernetes-pruefung) | RBAC, pod security, NetworkPolicies, limits, images and secrets of a cluster (read-only) | by hand, by schedule, after every manifest |
+| [External scan](hb:schwachstellen/externer-scan) | TLS, certificate, open ports and security headers of your domains from outside, grade A+ to F | by hand, weekly per domain |
 
-**Kubernetes check** and **External scan** are announced ("Soon") and not built yet.
+Counting is per check: a stack, an image or a host for the secret scan, the configuration check, the host check and the SBOM, **one cluster** for the Kubernetes check and **one domain** for the external scan.
 
 ## Licence and quota {#lizenz}
 
 A module is unlocked when it is licensed in one of two ways:
 
-- **In the CON10ER licence itself:** per module a switch (`scan_secrets`, `scan_config`, `scan_host_cis`, `scan_sbom`) and a quota (`…_quota`). Only internal plans do this; the plans of the shop contain no modules.
-- **As an add-on with its own key:** every module is sold on its own in the CON10ER shop – as a **pack** (100 scans, 50 for the host check, 12 months), as a **flat rate** (unlimited, yearly) or as a free **grant** of the vendor. SBOM & licences comes only as a flat rate. The key starts with `CNSS` (secret scan), `CNSC` (configuration check), `CNSH` (host check) or `CNSB` (SBOM & licences).
+- **In the CON10ER licence itself:** per module a switch (`scan_secrets`, `scan_config`, `scan_host_cis`, `scan_sbom`, `scan_k8s`, `scan_external`) and a quota (`…_quota`). Only internal plans do this; the plans of the shop contain no modules.
+- **As an add-on with its own key:** every module is sold on its own in the CON10ER shop – as a **pack** (100 scans, 50 for the host check, 25 checks for the Kubernetes check, 50 domain checks for the external scan, 12 months), as a **flat rate** (unlimited, yearly) or as a free **grant** of the vendor. SBOM & licences comes only as a flat rate. The key starts with `CNSS` (secret scan), `CNSC` (configuration check), `CNSH` (host check), `CNSB` (SBOM & licences), `CNSK` (Kubernetes check) or `CNSE` (external scan).
 
 A quota of −1 means **flat rate** (unlimited), a number means **scan packs**: that many scans, valid for 12 months. Several packs of the same module add up, as does a pack on top of the quota of the licence.
 
@@ -74,7 +76,7 @@ CON10ER shows the price before every paid scan.
 
 ## The assistant {#assistent}
 
-The assistant starts booked modules (`scan_secrets`, `scan_config`, `scan_host`, `scan_sbom`) as a plan like any other change; the plan says what the scan costs. Each of its scans counts like your own. The **re-check right after its fix** of the same stack is free. The assistant never creates exceptions or false alarms – a person decides those.
+The assistant starts booked modules (`scan_secrets`, `scan_config`, `scan_host`, `scan_sbom`, `scan_k8s`, `scan_external`) as a plan like any other change; the plan says what the scan costs. Each of its scans counts like your own. The **re-check right after its fix** of the same stack is free. The assistant never creates exceptions or false alarms – a person decides those.
 
 ## Limits {#grenzen}
 

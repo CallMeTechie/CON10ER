@@ -59,7 +59,9 @@
 		host: [m.sm_can_host_1, m.sm_can_host_2, m.sm_can_host_3, m.sm_can_assistant, m.sm_can_export],
 		secrets: [m.sm_can_sec_1, m.sm_can_sec_2, m.sm_can_sec_3, m.sm_can_assistant, m.sm_can_export],
 		config: [m.sm_can_cfg_1, m.sm_can_cfg_2, m.sm_can_cfg_3, m.sm_can_assistant, m.sm_can_export],
-		sbom: [m.sm_can_sbom_1, m.sm_can_sbom_2, m.sm_can_sbom_3, m.sm_can_sbom_4, m.sm_can_export]
+		sbom: [m.sm_can_sbom_1, m.sm_can_sbom_2, m.sm_can_sbom_3, m.sm_can_sbom_4, m.sm_can_export],
+		kubernetes: [m.k8x_can_1, m.k8x_can_2, m.k8x_can_3, m.sm_can_assistant, m.sm_can_export],
+		external: [m.ext_can_1, m.ext_can_2, m.ext_can_3, m.ext_can_4]
 	};
 	const sub = $derived(
 		key === 'host'
@@ -70,14 +72,14 @@
 				? m.sm_lk_sub_secrets()
 				: key === 'config'
 					? m.sm_lk_sub_config()
-					: m.sm_lk_sub_sbom()
+					: key === 'kubernetes'
+						? m.k8x_lk_sub()
+						: key === 'external'
+							? m.ext_lk_sub()
+							: m.sm_lk_sub_sbom()
 	);
 	const others = $derived(
-		status.modules.filter(
-			(x) =>
-				x.key !== key &&
-				(PAID_MODULES as string[]).concat(['kubernetes', 'external']).includes(x.key)
-		)
+		status.modules.filter((x) => x.key !== key && (PAID_MODULES as string[]).includes(x.key))
 	);
 
 	async function book() {
@@ -99,6 +101,24 @@
 		}
 	}
 	const perScan = $derived(info.access.mode === 'per_scan');
+	const examples: Record<string, [string, string, string][]> = {
+		secrets: [
+			['high', m.sm_lk_example_sec_1(), 'Som••••••••4!'],
+			['medium', m.sm_lk_example_sec_2(), '••••••••Hq7Z']
+		],
+		config: [
+			['critical', m.sm_lk_example_cfg_1(), 'runner'],
+			['high', m.sm_lk_example_cfg_2(), '0.0.0.0:3000']
+		],
+		kubernetes: [
+			['critical', m.k8x_example_1(), 'ci/gitea-runner'],
+			['high', m.k8x_example_2(), 'shop']
+		],
+		external: [
+			['critical', m.ext_example_1(), '9090'],
+			['high', m.ext_example_2(), 'TLS 1.0']
+		]
+	};
 </script>
 
 <div class="flex min-h-0 items-stretch gap-4">
@@ -187,7 +207,7 @@
 					</div>
 				{/each}
 			{:else}
-				{#each key === 'secrets' ? [['high', m.sm_lk_example_sec_1(), 'Som••••••••4!'], ['medium', m.sm_lk_example_sec_2(), '••••••••Hq7Z']] : [['critical', m.sm_lk_example_cfg_1(), 'runner'], ['high', m.sm_lk_example_cfg_2(), '0.0.0.0:3000']] as [s, t, v] (t)}
+				{#each examples[key] ?? examples.config as [s, t, v] (t)}
 					<div class="flex items-center gap-2.5 text-[12.5px]">
 						<span
 							class="rounded-full px-2 py-px text-[10.5px] font-bold uppercase {s === 'critical'

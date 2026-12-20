@@ -332,7 +332,12 @@ func (h *handlers) moduleInfo(ctx context.Context, tenant, module string, now ti
 	if !d.Allowed {
 		out.Reason, out.Message = ptr(api.ScanModuleInfoReason(d.Reason)), nonEmpty(d.Message)
 	}
-	if runs, _, err := h.opts.Store.ListModuleRuns(store.Unscoped(ctx), store.ModuleRunFilter{Module: module, Limit: 1,
+	if module == scanmods.External {
+		if runs, err := h.opts.Store.ListExternalRuns(store.Unscoped(ctx), store.ExternalRunFilter{TenantID: tenant, Limit: 1}); err == nil &&
+			len(runs) > 0 {
+			out.LastRunAt = ptr(runs[0].StartedAt)
+		}
+	} else if runs, _, err := h.opts.Store.ListModuleRuns(store.Unscoped(ctx), store.ModuleRunFilter{Module: module, Limit: 1,
 		EnvironmentIDs: h.tenantEnvIDs(ctx, tenant)}); err == nil && len(runs) > 0 {
 		out.LastRunAt = ptr(runs[0].StartedAt)
 	}

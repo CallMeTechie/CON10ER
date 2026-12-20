@@ -35,21 +35,25 @@ type moduleScanTarget struct {
 	Host bool `json:"host,omitempty"`
 	// AllStacks scans every stack of the host (schedules).
 	AllStacks bool `json:"allStacks,omitempty"`
+	// Cluster checks a Kubernetes cluster (module kubernetes).
+	Cluster bool `json:"cluster,omitempty"`
 	// Source is manual, assistant or deploy (set by the server).
 	Source string `json:"source,omitempty"`
 }
 
 func (h *handlers) registerModuleScanJob() {
 	h.registerJobKind(jobKind{
-		name:        moduleScanJob,
-		description: "Scanner-Modul: Secret-Scan, Konfigurations-Prüfung, Host-Check (CIS Docker Benchmark) oder SBOM eines Stacks, Images oder Hosts",
-		perms:       staticPerms(auth.PermScanRun),
+		name: moduleScanJob,
+		description: "Scanner-Modul: Secret-Scan, Konfigurations-Prüfung, Host-Check (CIS Docker Benchmark) oder SBOM eines Stacks, Images oder Hosts; " +
+			"Kubernetes-Prüfung eines Clusters",
+		perms: staticPerms(auth.PermScanRun),
 		targetSchema: map[string]any{"type": "object", "required": []string{"module"}, "properties": map[string]any{
-			"module":    map[string]any{"type": "string", "enum": scanmods.Paid},
+			"module":    map[string]any{"type": "string", "enum": jobModules()},
 			"stackId":   map[string]any{"type": "string"},
 			"image":     map[string]any{"type": "string"},
 			"host":      map[string]any{"type": "boolean"},
-			"allStacks": map[string]any{"type": "boolean"}}},
+			"allStacks": map[string]any{"type": "boolean"},
+			"cluster":   map[string]any{"type": "boolean"}}},
 		prepare: func(ctx context.Context, envID string, raw json.RawMessage) (json.RawMessage, string, error) {
 			var t moduleScanTarget
 			if err := json.Unmarshal(raw, &t); err != nil {
@@ -71,8 +75,18 @@ func (h *handlers) registerModuleScanJob() {
 
 // validModuleTarget checks and normalises the target of a module scan.
 func (h *handlers) validModuleTarget(ctx context.Context, envID string, t *moduleScanTarget) error {
-	if !scanmods.IsPaid(t.Module) {
-		return badRequest("module: secrets, config, host oder sbom")
+	if !scanmods.IsPaid(t.Module) || t.Module == scanmods.External {
+		return badRequest("module: secrets, config, host, sbom oder kubernetes")
+	}
+	e, err := h.opts.Store.GetEnvironment(ctx, envID)
+	if err != nil {
+		return envNotFound(err)
+	}
+	if (e.Kind == environmentKubernetes) != (t.Module == scanmods.Kubernetes) {
+		if t.Module == scanmods.Kubernetes {
+			return badRequest("Die Kubernetes-Prüfung prüft Kubernetes-Umgebungen")
+		}
+		return badRequest(scanmods.Name(t.Module) + " prüft Docker-Hosts, keine Kubernetes-Cluster")
 	}
 	t.Image = strings.TrimSpace(t.Image)
 	switch t.Source {
@@ -81,15 +95,19 @@ func (h *handlers) validModuleTarget(ctx context.Context, envID string, t *modul
 		return badRequest("source: unbekannt")
 	}
 	n := 0
-	for _, b := range []bool{t.StackID != "", t.Image != "", t.Host, t.AllStacks} {
+	for _, b := range []bool{t.StackID != "", t.Image != "", t.Host, t.AllStacks, t.Cluster} {
 		if b {
 			n++
 		}
 	}
 	if n != 1 {
-		return badRequest("Ziel: genau eines von stackId, image, host oder allStacks")
+		return badRequest("Ziel: genau eines von stackId, image, host, allStacks oder cluster")
 	}
 	switch t.Module {
+	case scanmods.Kubernetes:
+		if !t.Cluster {
+			return badRequest("Die Kubernetes-Prüfung prüft den Cluster (cluster: true)")
+		}
 	case scanmods.Host:
 		if !t.Host {
 			return badRequest("Der Host-Check prüft den Host selbst (host: true)")
@@ -99,7 +117,7 @@ func (h *handlers) validModuleTarget(ctx context.Context, envID string, t *modul
 			return badRequest("Die Konfigurations-Prüfung prüft Stacks (stackId oder allStacks)")
 		}
 	default:
-		if t.Host {
+		if t.Host || t.Cluster {
 			return badRequest("Ziel: stackId, image oder allStacks")
 		}
 	}
@@ -144,9 +162,15 @@ func (h *handlers) StartModuleScan(ctx context.Context, req api.StartModuleScanR
 	if err != nil {
 		return nil, envNotFound(err)
 	}
+	if module == scanmods.External {
+		return nil, badRequest("Der Externe Scan prüft Domains: POST /external-scan/scans")
+	}
 	t := moduleScanTarget{Module: module, StackID: deref(req.Body.StackId), Image: deref(req.Body.Image), Source: moduleSource(ctx)}
-	if module == scanmods.Host {
+	switch module {
+	case scanmods.Host:
 		t.Host = true
+	case scanmods.Kubernetes:
+		t.Cluster = true
 	}
 	if err := h.validModuleTarget(ctx, e.ID, &t); err != nil {
 		return nil, err
@@ -192,8 +216,16 @@ func (h *handlers) runModuleScanJob(ctx context.Context, run *jobs.Run) (any, er
 	if err := run.Target(&t); err != nil {
 		return nil, err
 	}
-	c, e, err := h.engine(ctx, run.Job.EnvironmentID)
-	if err != nil {
+	var (
+		c   *client.Client
+		e   store.Environment
+		err error
+	)
+	if t.Module == scanmods.Kubernetes {
+		if e, err = h.opts.Store.GetEnvironment(ctx, run.Job.EnvironmentID); err != nil {
+			return nil, jobs.Permanent(errors.New("die Umgebung gibt es nicht mehr"))
+		}
+	} else if c, e, err = h.engine(ctx, run.Job.EnvironmentID); err != nil {
 		return nil, errors.New(errMessage(err))
 	}
 	source := t.Source
@@ -207,6 +239,8 @@ func (h *handlers) runModuleScanJob(ctx context.Context, run *jobs.Run) (any, er
 	}
 	var targets []moduleTarget
 	switch {
+	case t.Cluster:
+		targets = []moduleTarget{{kind: scanmods.TargetCluster, id: e.ID, name: e.Name}}
 	case t.Host:
 		targets = []moduleTarget{{kind: scanmods.TargetHost, id: e.ID, name: e.Name}}
 	case t.Image != "":
@@ -331,6 +365,9 @@ func (h *handlers) runModule(ctx context.Context, logf func(string, ...any), c *
 	if len(res.notes) > 0 {
 		summary["notes"] = res.notes
 	}
+	if res.cluster != nil {
+		summary["cluster"] = res.cluster
+	}
 	b, _ := json.Marshal(summary)
 	r.Summary, r.Status = string(b), store.ScanSucceeded
 	r.Critical, r.High, r.Medium, r.Low = counts.Critical, counts.High, counts.Medium, counts.Low
@@ -351,6 +388,7 @@ type moduleResult struct {
 	tool        string
 	toolVersion string
 	notes       []string
+	cluster     *clusterInfo
 }
 
 func moduleRows(res moduleResult) ([]store.ModuleFinding, []store.SbomPackage) {
@@ -475,6 +513,8 @@ func (h *handlers) executeModule(ctx context.Context, logf func(string, ...any),
 			res.tool, res.toolVersion = tool, strings.TrimPrefix(ver, "trivy ")
 		}
 		scanmods.SortPackages(res.packages)
+	case scanmods.Kubernetes:
+		return h.checkCluster(ctx, logf, e)
 	case scanmods.Host:
 		f, err := h.hostFacts(ctx, c)
 		if err != nil {
