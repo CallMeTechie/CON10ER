@@ -17,7 +17,7 @@ var Grades = []string{"A+", "A", "B", "C", "D", "F"}
 // GradeRank is 0 for A+ … 5 for F (-1 unknown).
 func GradeRank(g string) int { return slices.Index(Grades, g) }
 
-// ExpiryWarnDays: a certificate that runs out sooner caps the grade at B
+// ExpiryWarnDays is the warning time: a certificate that runs out sooner caps the grade at B
 // and is a finding of severity high.
 const ExpiryWarnDays = 14
 

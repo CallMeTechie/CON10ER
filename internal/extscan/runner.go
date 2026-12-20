@@ -89,7 +89,7 @@ func (e *RemoteError) Error() string {
 	return fmt.Sprintf("Prüfdienst antwortet mit %d", e.Status)
 }
 
-// ErrNoLicence: the remote service needs the licence key of the installation.
+// ErrNoLicence is returned when the remote service has no key: needs the licence key of the installation.
 var ErrNoLicence = errors.New("der Prüfdienst braucht einen Lizenzschlüssel dieser Installation")
 
 // Scan posts the request to the service.

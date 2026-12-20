@@ -336,7 +336,7 @@ func TestExternalScan(t *testing.T) {
 	st = api.ExternalScanStatus{}
 	viewer.do("GET", "/external-scan", nil, &st)
 	i := slices.IndexFunc(st.Domains, func(d api.ExternalDomain) bool { return d.Domain == "shop.example.de" })
-	if i < 0 || st.Domains[i].Last == nil || deref((*api.ExternalRun)(st.Domains[i].Last).Grade) != "F" || deref(st.Domains[i].PreviousGrade) != "C" {
+	if i < 0 || st.Domains[i].Last == nil || deref(st.Domains[i].Last.Grade) != "F" || deref(st.Domains[i].PreviousGrade) != "C" {
 		t.Fatalf("domains: %+v", st.Domains)
 	}
 	// Weekly: due when the last check is a week old.

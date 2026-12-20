@@ -223,7 +223,7 @@ func (h *handlers) runModuleScanJob(ctx context.Context, run *jobs.Run) (any, er
 	)
 	if t.Module == scanmods.Kubernetes {
 		if e, err = h.opts.Store.GetEnvironment(ctx, run.Job.EnvironmentID); err != nil {
-			return nil, jobs.Permanent(errors.New("Umgebung nicht gefunden"))
+			return nil, jobs.Permanent(errors.New("die Umgebung gibt es nicht mehr"))
 		}
 	} else if c, e, err = h.engine(ctx, run.Job.EnvironmentID); err != nil {
 		return nil, errors.New(errMessage(err))

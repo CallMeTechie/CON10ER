@@ -32,6 +32,8 @@ const (
 var K8sAreas = []string{K8sAreaRBAC, K8sAreaPod, K8sAreaNetwork, K8sAreaResources, K8sAreaImages, K8sAreaSecrets}
 
 // Kubernetes rule IDs.
+//
+//nolint:gosec // G101: rule names, not credentials
 const (
 	K8sClusterAdmin     = "k8s-rbac-cluster-admin"
 	K8sRBACWildcard     = "k8s-rbac-wildcard"
@@ -339,10 +341,10 @@ func wildcard(rules []rbacv1.PolicyRule) bool {
 
 func readsSecrets(rules []rbacv1.PolicyRule) bool {
 	for _, p := range rules {
-		if len(p.ResourceNames) > 0 || !(slices.Contains(p.APIGroups, "") || slices.Contains(p.APIGroups, "*")) {
+		if len(p.ResourceNames) > 0 || (!slices.Contains(p.APIGroups, "") && !slices.Contains(p.APIGroups, "*")) {
 			continue
 		}
-		if !(slices.Contains(p.Resources, "secrets") || slices.Contains(p.Resources, "*")) {
+		if !slices.Contains(p.Resources, "secrets") && !slices.Contains(p.Resources, "*") {
 			continue
 		}
 		for _, v := range p.Verbs {

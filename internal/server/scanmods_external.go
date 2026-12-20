@@ -54,7 +54,7 @@ type ExternalScanOptions struct {
 // Settings and events of the external scan.
 const (
 	settingExtRunner   = "scanmods.external.runner"
-	settingExtToken    = "scanmods.external.verify_token"
+	settingExtToken    = "scanmods.external.verify_token" //nolint:gosec // G101: name of a setting
 	settingExtLocation = "scanmods.external.location"
 
 	eventExternalCertificate = "scan.external.certificate"
@@ -308,14 +308,14 @@ func (h *handlers) AddExternalDomain(ctx context.Context, req api.AddExternalDom
 	}
 	tenant := settingsTenant(ctx)
 	uctx := store.Unscoped(ctx)
-	x, err := h.opts.Store.GetExternalDomain(uctx, tenant, d)
+	_, err = h.opts.Store.GetExternalDomain(uctx, tenant, d)
 	switch {
 	case err == nil:
 		return nil, errStatus(http.StatusConflict, "exists", "Die Domain steht schon in der Liste")
 	case !isStoreNotFound(err):
 		return nil, err
 	}
-	x = store.ExternalDomain{TenantID: tenant, Domain: d, Weekly: deref(req.Body.Weekly), CreatedAt: time.Now().UTC(), CreatedBy: p.User.Username}
+	x := store.ExternalDomain{TenantID: tenant, Domain: d, Weekly: deref(req.Body.Weekly), CreatedAt: time.Now().UTC(), CreatedBy: p.User.Username}
 	if err := h.opts.Store.SaveExternalDomain(uctx, x); err != nil {
 		return nil, err
 	}
