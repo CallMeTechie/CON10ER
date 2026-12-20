@@ -232,7 +232,7 @@ func TestOAuthFlow(t *testing.T) {
 	}
 	// Another browser (no cookie) cannot see or answer it.
 	other := e.client()
-	other.do("POST", "/auth/login", api.LoginRequest{Username: "admin", Password: "admin password 1"}, nil)
+	other.do("POST", "/auth/login", api.LoginRequest{Username: ptr("admin"), Password: "admin password 1"}, nil)
 	if code := other.do("GET", "/oauth/requests/"+id, nil, nil); code != 404 {
 		t.Fatalf("other browser: %d", code)
 	}

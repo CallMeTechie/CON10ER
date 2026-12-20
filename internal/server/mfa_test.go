@@ -54,7 +54,7 @@ func TestTOTPLogin(t *testing.T) {
 	// Password alone no longer signs in.
 	c := e.client()
 	var mr api.MfaRequired
-	if code := c.do("POST", "/auth/login", api.LoginRequest{Username: "alice", Password: "user password 12"}, &mr); code != 202 || !mr.MfaRequired {
+	if code := c.do("POST", "/auth/login", api.LoginRequest{Username: ptr("alice"), Password: "user password 12"}, &mr); code != 202 || !mr.MfaRequired {
 		t.Fatalf("login: %d %+v", code, mr)
 	}
 	if code := c.do("GET", "/auth/me", nil, nil); code != 401 {
@@ -78,12 +78,12 @@ func TestTOTPLogin(t *testing.T) {
 
 	// Recovery code, once.
 	r := e.client()
-	r.do("POST", "/auth/login", api.LoginRequest{Username: "alice", Password: "user password 12"}, nil)
+	r.do("POST", "/auth/login", api.LoginRequest{Username: ptr("alice"), Password: "user password 12"}, nil)
 	if code := r.do("POST", "/auth/login/mfa", api.SecondFactorRequest{Method: api.SecondFactorMethodRecovery, Code: &codes[0]}, nil); code != 200 {
 		t.Fatalf("recovery login: %d", code)
 	}
 	r2 := e.client()
-	r2.do("POST", "/auth/login", api.LoginRequest{Username: "alice", Password: "user password 12"}, nil)
+	r2.do("POST", "/auth/login", api.LoginRequest{Username: ptr("alice"), Password: "user password 12"}, nil)
 	if code := r2.do("POST", "/auth/login/mfa", api.SecondFactorRequest{Method: api.SecondFactorMethodRecovery, Code: &codes[0]}, nil); code != 401 {
 		t.Fatalf("recovery reuse: %d", code)
 	}
@@ -109,7 +109,7 @@ func TestTOTPLogin(t *testing.T) {
 	if code := c.do("POST", "/auth/mfa/totp/disable", api.DisableTotpRequest{Password: ptr("user password 12")}, nil); code != 204 {
 		t.Fatalf("disable: %d", code)
 	}
-	if code := e.client().do("POST", "/auth/login", api.LoginRequest{Username: "alice", Password: "user password 12"}, nil); code != 200 {
+	if code := e.client().do("POST", "/auth/login", api.LoginRequest{Username: ptr("alice"), Password: "user password 12"}, nil); code != 200 {
 		t.Fatalf("login after disable: %d", code)
 	}
 }
@@ -170,7 +170,7 @@ func TestRequireMFA(t *testing.T) {
 		t.Fatalf("sessions should end after reset: %d", code)
 	}
 	again := e.client()
-	if code := again.do("POST", "/auth/login", api.LoginRequest{Username: "bob", Password: "user password 12"}, nil); code != 200 {
+	if code := again.do("POST", "/auth/login", api.LoginRequest{Username: ptr("bob"), Password: "user password 12"}, nil); code != 200 {
 		t.Fatalf("login after reset: %d", code)
 	}
 	if st, code := errCode(t, again, "GET", "/environments", nil); st != 403 || code != "mfa_setup_required" {
@@ -251,7 +251,7 @@ func TestWebAuthn(t *testing.T) {
 	// Second factor after the password.
 	c := e.client()
 	var mr api.MfaRequired
-	if code := c.do("POST", "/auth/login", api.LoginRequest{Username: "carol", Password: "user password 12"}, &mr); code != 202 {
+	if code := c.do("POST", "/auth/login", api.LoginRequest{Username: ptr("carol"), Password: "user password 12"}, &mr); code != 202 {
 		t.Fatalf("login: %d", code)
 	}
 	if len(mr.Methods) != 2 || mr.Methods[0] != api.SecondFactorMethodWebauthn {
@@ -307,7 +307,7 @@ func TestWebAuthn(t *testing.T) {
 	if code := p.do("DELETE", "/auth/webauthn/credentials/"+list[0].Id, nil, nil); code != 204 {
 		t.Fatalf("delete: %d", code)
 	}
-	if code := e.client().do("POST", "/auth/login", api.LoginRequest{Username: "carol", Password: "user password 12"}, nil); code != 200 {
+	if code := e.client().do("POST", "/auth/login", api.LoginRequest{Username: ptr("carol"), Password: "user password 12"}, nil); code != 200 {
 		t.Fatalf("password login without factors: %d", code)
 	}
 }

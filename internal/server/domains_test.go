@@ -396,7 +396,7 @@ func TestFourEyesDomainDeploy(t *testing.T) {
 		t.Fatalf("flag: %d", code)
 	}
 	vera := e.client()
-	vera.do("POST", "/auth/login", api.LoginRequest{Username: "vera", Password: "user password 12"}, nil)
+	vera.do("POST", "/auth/login", api.LoginRequest{Username: ptr("vera"), Password: "user password 12"}, nil)
 	if code := vera.do("POST", "/approvals/"+a.Id+"/approve", api.ApprovalDecisionRequest{}, nil); code != 200 {
 		t.Fatalf("approve: %d", code)
 	}

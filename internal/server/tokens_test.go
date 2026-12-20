@@ -109,7 +109,7 @@ func TestServiceAccounts(t *testing.T) {
 		t.Fatalf("duplicate: %d", code)
 	}
 	// No password login, and not listed as a user.
-	if code := e.client().do("POST", "/auth/login", api.LoginRequest{Username: "deploy-bot", Password: ""}, nil); code != 401 {
+	if code := e.client().do("POST", "/auth/login", api.LoginRequest{Username: ptr("deploy-bot"), Password: ""}, nil); code != 401 {
 		t.Fatalf("service account password login: %d", code)
 	}
 	var users []api.User

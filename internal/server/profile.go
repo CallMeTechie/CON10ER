@@ -128,6 +128,13 @@ func redactEmail(ctx context.Context, u api.User) api.User {
 		return u
 	}
 	u.Email, u.EmailVerified, u.PendingEmail = nil, nil, nil
+	// New accounts carry their address as internal username (0.10.0).
+	if looksLikeEmail(u.Username) {
+		u.Username = hiddenEmail
+	}
+	if u.LoginName != nil && looksLikeEmail(*u.LoginName) {
+		u.LoginName = nil
+	}
 	return u
 }
 
@@ -322,7 +329,7 @@ func (h *handlers) link(ctx context.Context, path string) string {
 func (h *handlers) profileOf(ctx context.Context, u store.User) api.Profile {
 	p := prefsOf(u)
 	return api.Profile{
-		User: toAPIUser(u),
+		User: h.withLoginInfo(ctx, toAPIUser(u), u),
 		Notifications: api.NotificationPrefs{Approvals: p.Approvals, OwnRequests: p.OwnRequests, Alerts: p.Alerts,
 			Certificates: p.Certificates, SupportRequests: ptr(p.SupportRequests)},
 		MailAvailable: h.mailAvailable(ctx),
@@ -407,7 +414,7 @@ func (h *handlers) UpdateMyProfile(ctx context.Context, req api.UpdateMyProfileR
 		if err := h.opts.Store.UpdateUserProfile(ctx, u.ID, prof, time.Now().UTC()); err != nil {
 			return nil, err
 		}
-		h.audit(ctx, auditEntry{Action: "user.profile.update", ResourceType: "user", ResourceID: u.ID, ResourceName: u.Username,
+		h.audit(ctx, auditEntry{Action: "user.profile.update", ResourceType: "user", ResourceID: u.ID, ResourceName: u.LoginName(),
 			Outcome: outcomeSuccess, Details: changes})
 		if u, err = h.reloadSelf(ctx, u.ID); err != nil {
 			return nil, err
@@ -444,12 +451,17 @@ func (h *handlers) ChangeMyEmail(ctx context.Context, req api.ChangeMyEmailReque
 	if err != nil {
 		return nil, err
 	}
+	// The address is the login name (0.10.0): changing it needs the password and,
+	// when set up, a fresh second factor.
+	if err := h.requireFreshIfEnrolled(ctx, p); err != nil {
+		return nil, err
+	}
 	if u.PasswordHash != "" {
 		switch err := h.opts.Auth.CheckPassword(ctx, u, deref(req.Body.CurrentPassword)); {
 		case errors.Is(err, auth.ErrRateLimited):
 			return nil, errRateLimited
 		case errors.Is(err, auth.ErrInvalidCredentials):
-			h.audit(ctx, auditEntry{Action: "user.email.change", ResourceType: "user", ResourceID: u.ID, ResourceName: u.Username,
+			h.audit(ctx, auditEntry{Action: "user.email.change", ResourceType: "user", ResourceID: u.ID, ResourceName: u.LoginName(),
 				Outcome: outcomeFailure, Details: map[string]any{"reason": "invalid password"}})
 			return nil, errStatus(http.StatusBadRequest, "invalid_password", "Das aktuelle Passwort ist falsch")
 		case err != nil:
@@ -457,7 +469,7 @@ func (h *handlers) ChangeMyEmail(ctx context.Context, req api.ChangeMyEmailReque
 		}
 	}
 	now := time.Now().UTC()
-	entry := auditEntry{Action: "user.email.change", ResourceType: "user", ResourceID: u.ID, ResourceName: u.Username,
+	entry := auditEntry{Action: "user.email.change", ResourceType: "user", ResourceID: u.ID, ResourceName: u.LoginName(),
 		Outcome: outcomeSuccess, Details: map[string]any{}}
 	switch {
 	case email == "":
@@ -512,7 +524,7 @@ func (h *handlers) ChangeMyEmail(ctx context.Context, req api.ChangeMyEmailReque
 			return nil, err
 		}
 		if u.EmailVerified() {
-			h.mailLater(ctx, u.Email, emailChangeNotice(mailLang(u.Locale), u.DisplayName, email))
+			h.mailLater(ctx, u.Email, emailChangeNotice(mailLang(u.Locale), u.DisplayName, email, h.revertLink(ctx, u)))
 		}
 		entry.Details["pendingEmail"] = email
 	}
@@ -565,7 +577,7 @@ func (h *handlers) CancelMyEmailChange(ctx context.Context, _ api.CancelMyEmailC
 			return nil, err
 		}
 		_ = h.opts.Store.DeleteEmailTokens(ctx, u.ID, store.EmailTokenVerify)
-		h.audit(ctx, auditEntry{Action: "user.email.change", ResourceType: "user", ResourceID: u.ID, ResourceName: u.Username,
+		h.audit(ctx, auditEntry{Action: "user.email.change", ResourceType: "user", ResourceID: u.ID, ResourceName: u.LoginName(),
 			Outcome: outcomeSuccess, Details: map[string]any{"cancelled": u.PendingEmail}})
 		if u, err = h.reloadSelf(ctx, u.ID); err != nil {
 			return nil, err
@@ -610,9 +622,20 @@ func (h *handlers) ConfirmEmail(ctx context.Context, req api.ConfirmEmailRequest
 		}
 		if oldVerified && !strings.EqualFold(old, u.PendingEmail) {
 			lang := mailLang(u.Locale)
-			h.mailLater(ctx, old, securityMail(lang, u.DisplayName,
-				tr(lang, "Die E-Mail-Adresse deines CON10ER-Kontos ist jetzt "+u.PendingEmail+". An diese Adresse kommen keine Nachrichten mehr.",
-					"The e-mail address of your CON10ER account is now "+u.PendingEmail+". No more messages go to this address."), nil, ""))
+			mc := securityMail(lang, u.DisplayName,
+				tr(lang, "Die E-Mail-Adresse deines CON10ER-Kontos ist jetzt "+u.PendingEmail+". Damit meldest du dich ab jetzt an; an diese Adresse kommen keine Nachrichten mehr.",
+					"The e-mail address of your CON10ER account is now "+u.PendingEmail+". You sign in with it from now on; no more messages go to this address."),
+				nil, h.revertLinkFor(ctx, u, old))
+			mc.Button = tr(lang, "Das war ich nicht", "This was not me")
+			h.mailLater(ctx, old, mc)
+		}
+		if old != "" && !strings.EqualFold(old, u.PendingEmail) {
+			// The login name changed: other sessions end (the one that opened the link stays).
+			keep := ""
+			if cp, ok := principalFrom(ctx); ok && cp.User.ID == u.ID && cp.Token == nil {
+				keep = cp.Session.ID
+			}
+			_ = h.opts.Store.DeleteUserSessions(uctx, u.ID, keep)
 		}
 		t.Email = u.PendingEmail
 	case u.Email != "" && strings.EqualFold(t.Email, u.Email):
@@ -623,7 +646,7 @@ func (h *handlers) ConfirmEmail(ctx context.Context, req api.ConfirmEmailRequest
 	default:
 		return nil, errInvalidLink
 	}
-	h.audit(actx, auditEntry{Action: "user.email.confirm", ResourceType: "user", ResourceID: u.ID, ResourceName: u.Username,
+	h.audit(actx, auditEntry{Action: "user.email.confirm", ResourceType: "user", ResourceID: u.ID, ResourceName: u.LoginName(),
 		Outcome: outcomeSuccess, TenantID: u.TenantID, Details: map[string]any{"email": t.Email}})
 	return api.ConfirmEmail200JSONResponse{Email: t.Email}, nil
 }
@@ -646,7 +669,7 @@ func (h *handlers) SetMyAvatar(ctx context.Context, req api.SetMyAvatarRequestOb
 	if err := h.opts.Store.SetUserAvatar(ctx, p.User.ID, &store.Avatar{ContentType: "image/png", Data: data}, now); err != nil {
 		return nil, err
 	}
-	h.audit(ctx, auditEntry{Action: "user.avatar.update", ResourceType: "user", ResourceID: p.User.ID, ResourceName: p.User.Username,
+	h.audit(ctx, auditEntry{Action: "user.avatar.update", ResourceType: "user", ResourceID: p.User.ID, ResourceName: p.User.LoginName(),
 		Outcome: outcomeSuccess})
 	u, err := h.reloadSelf(ctx, p.User.ID)
 	if err != nil {
@@ -663,7 +686,7 @@ func (h *handlers) DeleteMyAvatar(ctx context.Context, _ api.DeleteMyAvatarReque
 	if err := h.opts.Store.SetUserAvatar(ctx, p.User.ID, nil, time.Now().UTC()); err != nil {
 		return nil, err
 	}
-	h.audit(ctx, auditEntry{Action: "user.avatar.delete", ResourceType: "user", ResourceID: p.User.ID, ResourceName: p.User.Username,
+	h.audit(ctx, auditEntry{Action: "user.avatar.delete", ResourceType: "user", ResourceID: p.User.ID, ResourceName: p.User.LoginName(),
 		Outcome: outcomeSuccess})
 	u, err := h.reloadSelf(ctx, p.User.ID)
 	if err != nil {
@@ -739,7 +762,7 @@ func (h *handlers) sendPasswordReset(ctx context.Context, login string) {
 	}
 	actx := context.WithValue(ctx, ctxPrincipal, &principal{User: u})
 	if !h.prof.allow("forgot-user:"+u.ID, 20*time.Minute, 3) {
-		h.audit(actx, auditEntry{Action: "auth.password.forgot", ResourceType: "user", ResourceID: u.ID, ResourceName: u.Username,
+		h.audit(actx, auditEntry{Action: "auth.password.forgot", ResourceType: "user", ResourceID: u.ID, ResourceName: u.LoginName(),
 			Outcome: outcomeDenied, TenantID: u.TenantID, Details: map[string]any{"reason": "rate limited"}})
 		return
 	}
@@ -756,7 +779,7 @@ func (h *handlers) sendPasswordReset(ctx context.Context, login string) {
 		outcome, details["error"] = outcomeFailure, truncate(err.Error(), 300)
 		h.log.WarnContext(ctx, "password reset mail failed", "error", err)
 	}
-	h.audit(actx, auditEntry{Action: "auth.password.forgot", ResourceType: "user", ResourceID: u.ID, ResourceName: u.Username,
+	h.audit(actx, auditEntry{Action: "auth.password.forgot", ResourceType: "user", ResourceID: u.ID, ResourceName: u.LoginName(),
 		Outcome: outcome, TenantID: u.TenantID, Details: details})
 }
 
@@ -771,7 +794,19 @@ func (h *handlers) ResetPassword(ctx context.Context, req api.ResetPasswordReque
 		return nil, err
 	}
 	uctx := store.Unscoped(ctx)
-	t, err := h.opts.Store.ConsumeEmailToken(uctx, auth.HashToken(strings.TrimSpace(req.Body.Token)), store.EmailTokenReset, time.Now().UTC())
+	hash := auth.HashToken(strings.TrimSpace(req.Body.Token))
+	t, err := h.opts.Store.ConsumeEmailToken(uctx, hash, store.EmailTokenReset, time.Now().UTC())
+	if isStoreNotFound(err) {
+		// The link of an invitation (0.10.0) sets the first password.
+		if it, ierr := h.opts.Store.ConsumeEmailToken(uctx, hash, store.EmailTokenInvite, time.Now().UTC()); ierr == nil {
+			if err := h.acceptInvite(ctx, it, req.Body.NewPassword); err != nil {
+				return nil, err
+			}
+			return api.ResetPassword204Response{}, nil
+		} else if !isStoreNotFound(ierr) {
+			return nil, ierr
+		}
+	}
 	if isStoreNotFound(err) {
 		h.audit(ctx, auditEntry{Action: "auth.password.reset", ResourceType: "user", Outcome: outcomeFailure,
 			Details: map[string]any{"reason": "invalid token"}})
@@ -793,7 +828,7 @@ func (h *handlers) ResetPassword(ctx context.Context, req api.ResetPasswordReque
 	}
 	_ = h.opts.Store.DeleteEmailTokens(uctx, u.ID, store.EmailTokenReset)
 	actx := context.WithValue(ctx, ctxPrincipal, &principal{User: u})
-	h.audit(actx, auditEntry{Action: "auth.password.reset", ResourceType: "user", ResourceID: u.ID, ResourceName: u.Username,
+	h.audit(actx, auditEntry{Action: "auth.password.reset", ResourceType: "user", ResourceID: u.ID, ResourceName: u.LoginName(),
 		Outcome: outcomeSuccess, TenantID: u.TenantID, Details: map[string]any{"sessionsEnded": true}})
 	return api.ResetPassword204Response{}, nil
 }
@@ -1362,14 +1397,25 @@ func (h *handlers) sendUserEmail(ctx context.Context, c store.NotificationChanne
 	sent, skipped := 0, 0
 	var failed []string
 	for _, name := range names {
-		u, err := h.opts.Store.GetUserByUsername(store.Unscoped(ctx), strings.TrimSpace(name))
+		// People are named by e-mail address (0.10.0) or, as before, by username.
+		name = strings.TrimSpace(name)
+		var (
+			u   store.User
+			err error
+		)
+		if strings.Contains(name, "@") {
+			u, err = h.opts.Store.GetUserByEmail(store.Unscoped(ctx), name)
+		}
+		if u.ID == "" {
+			u, err = h.opts.Store.GetUserByUsername(store.Unscoped(ctx), name)
+		}
 		if err != nil || u.Kind != store.UserKindUser || u.Disabled || !u.EmailVerified() || !prefsOf(u).Alerts ||
 			(scoped && tenant != "" && u.TenantID != tenant) {
 			skipped++
 			continue
 		}
 		if err := h.sendSystemMail(ctx, u.Email, notificationMail(mailLang(u.Locale), u.DisplayName, m, msg.Link)); err != nil {
-			failed = append(failed, u.Username+": "+truncate(err.Error(), 200))
+			failed = append(failed, u.LoginName()+": "+truncate(err.Error(), 200))
 			continue
 		}
 		sent++

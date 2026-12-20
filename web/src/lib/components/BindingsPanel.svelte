@@ -1,4 +1,5 @@
 <script lang="ts">
+	import { userLabel } from '#lib/users.ts';
 	import { Plus } from '@lucide/svelte';
 	import BindingDialog from './BindingDialog.svelte';
 	import BindingsTable from './BindingsTable.svelte';
@@ -49,7 +50,7 @@
 					a.subjectName.localeCompare(b.subjectName) ||
 					(a.environmentName ?? '').localeCompare(b.environmentName ?? '')
 			);
-			users = [...people, ...services].sort((a, b) => a.username.localeCompare(b.username));
+			users = [...people, ...services].sort((a, b) => userLabel(a).localeCompare(userLabel(b)));
 			groups = grps.sort((a, b) => a.name.localeCompare(b.name));
 			environments = envs.sort((a, b) => a.name.localeCompare(b.name));
 			failure = '';

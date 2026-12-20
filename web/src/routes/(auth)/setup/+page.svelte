@@ -8,7 +8,6 @@
 	import { MIN_PASSWORD_LENGTH } from '#lib/passwords.ts';
 
 	let setupToken = $state('');
-	let username = $state('');
 	let displayName = $state('');
 	let email = $state('');
 	let password = $state('');
@@ -31,9 +30,9 @@
 				api.POST('/auth/setup', {
 					body: {
 						setupToken: setupToken.trim(),
-						username: username.trim(),
+						// The address is the login name (0.10.0).
+						email: email.trim(),
 						displayName: displayName.trim() || undefined,
-						email: email.trim() || undefined,
 						password
 					}
 				})
@@ -78,9 +77,11 @@
 		required
 	/>
 	<Field
-		label={m.field_username()}
-		bind:value={username}
-		name="username"
+		label={m.email_login_field()}
+		hint={m.email_setup_email_hint()}
+		bind:value={email}
+		type="email"
+		name="email"
 		autocomplete="username"
 		autocapitalize="none"
 		spellcheck={false}
@@ -92,15 +93,6 @@
 		bind:value={displayName}
 		name="displayName"
 		autocomplete="name"
-	/>
-	<Field
-		label={m.prof_field_email()}
-		hint={m.prof_setup_email_hint()}
-		bind:value={email}
-		type="email"
-		name="email"
-		autocomplete="email"
-		spellcheck={false}
 	/>
 	<Field
 		label={m.field_password()}
@@ -126,7 +118,7 @@
 	<button
 		type="submit"
 		class="btn btn-primary mt-2 w-full"
-		disabled={busy || !setupToken.trim() || !username.trim()}
+		disabled={busy || !setupToken.trim() || !email.trim()}
 	>
 		{busy ? m.setup_busy() : m.setup_submit()}
 	</button>

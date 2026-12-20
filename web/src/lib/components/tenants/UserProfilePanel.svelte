@@ -1,4 +1,5 @@
 <script lang="ts">
+	import { userLabel } from '#lib/users.ts';
 	import { ChevronRight } from '@lucide/svelte';
 	import Notice from '../Notice.svelte';
 	import Spinner from '../Spinner.svelte';
@@ -105,7 +106,7 @@
 					<div class="min-w-0 flex-1">
 						<b class="font-display text-xl">{name}</b>
 						<div class="text-[13px] text-ink-muted">
-							{user.username}{tenantName ? ' · ' + m.fe_tenant_of({ name: tenantName }) : ''}
+							{userLabel(user)}{tenantName ? ' · ' + m.fe_tenant_of({ name: tenantName }) : ''}
 						</div>
 						{#if user.email}
 							<div class="text-[13px] text-ink-muted">

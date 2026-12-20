@@ -216,13 +216,13 @@ func (h *handlers) StepUpMfa(ctx context.Context, req api.StepUpMfaRequestObject
 	case errors.Is(err, auth.ErrRateLimited):
 		return nil, errRateLimited
 	case errors.Is(err, auth.ErrInvalidSecondFactor):
-		h.audit(ctx, auditEntry{Action: "auth.mfa.verify", ResourceType: "user", ResourceID: p.User.ID, ResourceName: p.User.Username,
+		h.audit(ctx, auditEntry{Action: "auth.mfa.verify", ResourceType: "user", ResourceID: p.User.ID, ResourceName: p.User.LoginName(),
 			Outcome: outcomeFailure, Details: map[string]any{"method": f.Method}})
 		return nil, errStatus(http.StatusBadRequest, "invalid_second_factor", "Der zweite Faktor ist ungültig")
 	case err != nil:
 		return nil, webauthnError(err)
 	}
-	h.audit(ctx, auditEntry{Action: "auth.mfa.verify", ResourceType: "user", ResourceID: p.User.ID, ResourceName: p.User.Username,
+	h.audit(ctx, auditEntry{Action: "auth.mfa.verify", ResourceType: "user", ResourceID: p.User.ID, ResourceName: p.User.LoginName(),
 		Outcome: outcomeSuccess, Details: map[string]any{"method": f.Method}})
 	sess := p.Session
 	now := time.Now().UTC()
@@ -290,7 +290,7 @@ func (h *handlers) ConfirmTotp(ctx context.Context, req api.ConfirmTotpRequestOb
 	if err := h.opts.Store.SetSessionMFA(ctx, p.Session.ID, time.Now().UTC()); err != nil {
 		return nil, err
 	}
-	h.audit(ctx, auditEntry{Action: "auth.mfa.totp.enable", ResourceType: "user", ResourceID: p.User.ID, ResourceName: p.User.Username, Outcome: outcomeSuccess})
+	h.audit(ctx, auditEntry{Action: "auth.mfa.totp.enable", ResourceType: "user", ResourceID: p.User.ID, ResourceName: p.User.LoginName(), Outcome: outcomeSuccess})
 	if codes == nil {
 		codes = []string{}
 	}
@@ -309,12 +309,12 @@ func (h *handlers) DisableTotp(ctx context.Context, req api.DisableTotpRequestOb
 	case errors.Is(err, auth.ErrNoSecondFactor):
 		return nil, errStatus(http.StatusConflict, "totp_disabled", "TOTP ist nicht eingerichtet")
 	case errors.Is(err, auth.ErrInvalidCredentials), errors.Is(err, auth.ErrInvalidSecondFactor):
-		h.audit(ctx, auditEntry{Action: "auth.mfa.totp.disable", ResourceType: "user", ResourceID: p.User.ID, ResourceName: p.User.Username, Outcome: outcomeFailure})
+		h.audit(ctx, auditEntry{Action: "auth.mfa.totp.disable", ResourceType: "user", ResourceID: p.User.ID, ResourceName: p.User.LoginName(), Outcome: outcomeFailure})
 		return nil, errStatus(http.StatusBadRequest, "invalid_password", "Passwort oder Code ist falsch")
 	case err != nil:
 		return nil, err
 	}
-	h.audit(ctx, auditEntry{Action: "auth.mfa.totp.disable", ResourceType: "user", ResourceID: p.User.ID, ResourceName: p.User.Username, Outcome: outcomeSuccess})
+	h.audit(ctx, auditEntry{Action: "auth.mfa.totp.disable", ResourceType: "user", ResourceID: p.User.ID, ResourceName: p.User.LoginName(), Outcome: outcomeSuccess})
 	return api.DisableTotp204Response{}, nil
 }
 
@@ -330,7 +330,7 @@ func (h *handlers) RegenerateRecoveryCodes(ctx context.Context, _ api.Regenerate
 	if err != nil {
 		return nil, webauthnError(err)
 	}
-	h.audit(ctx, auditEntry{Action: "auth.mfa.recovery.regenerate", ResourceType: "user", ResourceID: p.User.ID, ResourceName: p.User.Username, Outcome: outcomeSuccess})
+	h.audit(ctx, auditEntry{Action: "auth.mfa.recovery.regenerate", ResourceType: "user", ResourceID: p.User.ID, ResourceName: p.User.LoginName(), Outcome: outcomeSuccess})
 	return api.RegenerateRecoveryCodes200JSONResponse{Codes: codes}, nil
 }
 
@@ -384,7 +384,7 @@ func (h *handlers) RegisterWebAuthnCredential(ctx context.Context, req api.Regis
 	}
 	c, codes, err := h.opts.Auth.FinishWebAuthnRegistration(ctx, p.User, p.Session, h.relyingParty(ctx), deref(req.Body.Name), body)
 	if err != nil {
-		h.audit(ctx, auditEntry{Action: "auth.webauthn.register", ResourceType: "user", ResourceID: p.User.ID, ResourceName: p.User.Username, Outcome: outcomeFailure})
+		h.audit(ctx, auditEntry{Action: "auth.webauthn.register", ResourceType: "user", ResourceID: p.User.ID, ResourceName: p.User.LoginName(), Outcome: outcomeFailure})
 		return nil, webauthnError(err)
 	}
 	out := api.WebAuthnCredentialCreated{Credential: toAPICredential(c)}

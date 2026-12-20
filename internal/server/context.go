@@ -110,6 +110,9 @@ func badRequest(msg string) error { return errStatus(http.StatusBadRequest, "bad
 var errMFASetupRequired = errStatus(http.StatusForbidden, "mfa_setup_required",
 	"Eine deiner Rollen verlangt einen zweiten Faktor. Bitte richte zuerst TOTP oder einen Passkey ein.")
 
+var errPasswordChangeRequired = errStatus(http.StatusForbidden, "password_change_required",
+	"Bitte lege zuerst ein eigenes Passwort fest (Einstellungen › Persönlich › Sicherheit)")
+
 // requireAccount returns the signed-in principal. It is meant for endpoints
 // that concern the own account and stay usable while a second factor still
 // has to be set up.
@@ -145,6 +148,9 @@ func require(ctx context.Context, perm string) (*principal, error) {
 	}
 	if p.Grants.MFASetupRequired {
 		return nil, errMFASetupRequired
+	}
+	if p.User.PasswordChangeRequired && p.Token == nil && p.View == nil {
+		return nil, errPasswordChangeRequired
 	}
 	if perm != "" && !p.Grants.Has(perm) {
 		return nil, errForbidden
@@ -219,3 +225,5 @@ func isHTTPS(r *http.Request, trusted []netip.Prefix) bool {
 }
 
 func isStoreNotFound(err error) bool { return errors.Is(err, store.ErrNotFound) }
+
+func isStoreConflict(err error) bool { return errors.Is(err, store.ErrConflict) }

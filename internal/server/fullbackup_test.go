@@ -61,7 +61,7 @@ func fbFill(t *testing.T, e *env, admin *cl) fbFixture {
 		Enabled: true, Source: "manual", CreatedAt: now, UpdatedAt: now}); err != nil {
 		t.Fatal(err)
 	}
-	if code := admin.do("POST", "/users", api.CreateUserRequest{Username: f.userName, Password: "jans altes passwort 1", Role: "viewer"},
+	if code := admin.do("POST", "/users", api.CreateUserRequest{Username: ptr(f.userName), Password: ptr("jans altes passwort 1"), Role: "viewer"},
 		nil); code != 201 {
 		t.Fatalf("user: %d", code)
 	}
@@ -339,7 +339,7 @@ func TestFullBackupExportImportUndo(t *testing.T) {
 		t.Fatalf("route after import: %+v", routes)
 	}
 	jan := e.client()
-	if code := jan.do("POST", "/auth/login", api.LoginRequest{Username: fx.userName, Password: "jans altes passwort 1"}, nil); code != 200 {
+	if code := jan.do("POST", "/auth/login", api.LoginRequest{Username: ptr(fx.userName), Password: "jans altes passwort 1"}, nil); code != 200 {
 		t.Fatalf("restored user cannot sign in: %d", code)
 	}
 	if rows, _ := e.db.SelectRows(ctx, nil, "stacks", "name = ?", "gitea-neu"); len(rows) != 1 {
@@ -671,10 +671,10 @@ func TestFullBackupServerRestore(t *testing.T) {
 		t.Fatalf("restore: %s %s\n%s", imp.Status, deref(imp.Error), imp.Log)
 	}
 	// The old accounts sign in; the setup is over.
-	if code := c.do("POST", "/auth/login", api.LoginRequest{Username: "admin", Password: "admin password 1"}, nil); code != 200 {
+	if code := c.do("POST", "/auth/login", api.LoginRequest{Username: ptr("admin"), Password: "admin password 1"}, nil); code != 200 {
 		t.Fatalf("admin of the old server: %d", code)
 	}
-	if code := c.do("POST", "/auth/login", api.LoginRequest{Username: fx.userName, Password: "jans altes passwort 1"}, nil); code != 200 {
+	if code := c.do("POST", "/auth/login", api.LoginRequest{Username: ptr(fx.userName), Password: "jans altes passwort 1"}, nil); code != 200 {
 		t.Fatalf("user of the old server: %d", code)
 	}
 	var st api.AuthStatus

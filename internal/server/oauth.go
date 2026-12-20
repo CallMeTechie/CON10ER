@@ -450,7 +450,7 @@ func (h *handlers) ApproveOAuthRequest(ctx context.Context, req api.ApproveOAuth
 			}
 			return nil, err
 		}
-		h.audit(ctx, auditEntry{Action: "service_account.create", ResourceType: "user", ResourceID: u.ID, ResourceName: u.Username,
+		h.audit(ctx, auditEntry{Action: "service_account.create", ResourceType: "user", ResourceID: u.ID, ResourceName: u.LoginName(),
 			Outcome: outcomeSuccess, Details: map[string]any{"role": u.Role, "oauthClient": r.ClientID}})
 		sa = u
 	case deref(b.ServiceAccountId) != "":

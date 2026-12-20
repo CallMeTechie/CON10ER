@@ -28,13 +28,13 @@ func newViewFixture(t *testing.T) *viewFixture {
 	t.Helper()
 	f := &viewFixture{tenantFixture: newTenantFixture(t)}
 	var u api.User
-	if code := f.admin.do("POST", "/tenants/"+f.a.Id+"/users", api.CreateUserRequest{Username: "lena", DisplayName: ptr("Lena Fischer"),
-		Password: "user password 12", Role: auth.RoleViewer}, &u); code != 201 {
+	if code := f.admin.do("POST", "/tenants/"+f.a.Id+"/users", api.CreateUserRequest{Username: ptr("lena"), DisplayName: ptr("Lena Fischer"),
+		Password: ptr("user password 12"), Role: auth.RoleViewer}, &u); code != 201 {
 		t.Fatalf("create lena: %d", code)
 	}
 	f.lenaID = u.Id
 	f.lena = f.e.client()
-	if code := f.lena.do("POST", "/auth/login", api.LoginRequest{Username: "lena", Password: "user password 12"}, nil); code != 200 {
+	if code := f.lena.do("POST", "/auth/login", api.LoginRequest{Username: ptr("lena"), Password: "user password 12"}, nil); code != 200 {
 		t.Fatalf("login lena: %d", code)
 	}
 	return f
@@ -265,7 +265,7 @@ func TestViewAsWriteMode(t *testing.T) {
 	}
 	// As the tenant's administrators: users of the tenant, nothing of the platform.
 	var u api.User
-	if code := f.admin.do("POST", "/users", api.CreateUserRequest{Username: "sabine", Password: "user password 12", Role: auth.RoleViewer}, &u); code != 201 {
+	if code := f.admin.do("POST", "/users", api.CreateUserRequest{Username: ptr("sabine"), Password: ptr("user password 12"), Role: auth.RoleViewer}, &u); code != 201 {
 		t.Fatalf("create user in view: %d", code)
 	}
 	if su, err := f.e.db.GetUser(context.Background(), u.Id); err != nil || su.TenantID != f.a.Id {
@@ -354,7 +354,7 @@ func TestViewAsBoundToSession(t *testing.T) {
 	v := f.startUserView(t, api.ViewSessionStartModeRead, "")
 	// The same operator in another session is in the own view.
 	other := f.e.client()
-	if code := other.do("POST", "/auth/login", api.LoginRequest{Username: "admin", Password: "admin password 1"}, nil); code != 200 {
+	if code := other.do("POST", "/auth/login", api.LoginRequest{Username: ptr("admin"), Password: "admin password 1"}, nil); code != 200 {
 		t.Fatalf("login: %d", code)
 	}
 	var me api.Me
@@ -403,7 +403,7 @@ func TestViewAsBoundToSession(t *testing.T) {
 	}
 	// Ending someone else's view from Support-Zugänge.
 	f.admin = f.e.client()
-	if code := f.admin.do("POST", "/auth/login", api.LoginRequest{Username: "admin", Password: "admin password 1"}, nil); code != 200 {
+	if code := f.admin.do("POST", "/auth/login", api.LoginRequest{Username: ptr("admin"), Password: "admin password 1"}, nil); code != 200 {
 		t.Fatalf("login: %d", code)
 	}
 	v3 := f.startUserView(t, api.ViewSessionStartModeRead, "")
@@ -487,7 +487,7 @@ func TestProviderSubTenants(t *testing.T) {
 		t.Fatalf("foreign tenant: %d", code)
 	}
 	var u api.User
-	if code := prov.do("POST", "/provider/sub-tenants/"+s2.Id+"/users", api.CreateUserRequest{Username: "eva", Password: "user password 12",
+	if code := prov.do("POST", "/provider/sub-tenants/"+s2.Id+"/users", api.CreateUserRequest{Username: ptr("eva"), Password: ptr("user password 12"),
 		Role: auth.RoleAdministrator}, &u); code != 201 {
 		t.Fatalf("sub-tenant admin: %d", code)
 	}

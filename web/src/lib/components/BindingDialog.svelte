@@ -1,4 +1,5 @@
 <script lang="ts">
+	import { userLabel } from '#lib/users.ts';
 	import Modal from './Modal.svelte';
 	import Notice from './Notice.svelte';
 	import RoleSelect from './RoleSelect.svelte';
@@ -46,7 +47,8 @@
 			? groups.map((g) => ({ id: g.id, label: g.name }))
 			: users.map((u) => ({
 					id: u.id,
-					label: u.kind === 'service' ? m.binding_service_option({ name: u.username }) : u.username
+					label:
+						u.kind === 'service' ? m.binding_service_option({ name: u.username }) : userLabel(u)
 				}))
 	);
 	const roleDef = $derived(roles.list?.find((r) => r.name === role));

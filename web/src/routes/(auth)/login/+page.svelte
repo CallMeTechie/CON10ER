@@ -1,9 +1,10 @@
 <script lang="ts">
-	import { KeyRound, LogIn } from '@lucide/svelte';
+	import { KeyRound, Lock, LogIn, Mail } from '@lucide/svelte';
 	import { onMount, tick } from 'svelte';
 	import { goto } from '$app/navigation';
 	import { page } from '$app/state';
 	import Field from '#lib/components/Field.svelte';
+	import IconField from '#lib/components/IconField.svelte';
 	import Notice from '#lib/components/Notice.svelte';
 	import SecondFactorForm from '#lib/components/SecondFactorForm.svelte';
 	import {
@@ -25,6 +26,8 @@
 	let busy = $state(false);
 	let passkeyBusy = $state(false);
 	let failure = $state('');
+	/** The address or password was wrong (the answer never tells which). */
+	let wrongCredentials = $state(false);
 	/** Set when the password was right and a second factor is required. */
 	let methods = $state<SecondFactorMethod[] | undefined>();
 	let heading: HTMLHeadingElement | undefined = $state();
@@ -90,23 +93,26 @@
 		e.preventDefault();
 		busy = true;
 		failure = '';
+		wrongCredentials = false;
 		try {
-			const body = { username: username.trim(), password };
+			// The local form sends the e-mail address (0.10.0); directories keep their username.
 			const res = directory
 				? await call(
 						api.POST('/auth/ldap/{providerId}/login', {
 							params: { path: { providerId: directory } },
-							body
+							body: { username: username.trim(), password }
 						})
 					)
-				: await call(api.POST('/auth/login', { body }));
+				: await call(api.POST('/auth/login', { body: { email: username.trim(), password } }));
 			if (res && 'mfaRequired' in res && res.mfaRequired) {
 				await showSecondFactor(res.methods);
 				return;
 			}
 			await done();
 		} catch (err) {
-			failure = errorMessage(err);
+			wrongCredentials =
+				!directory && err instanceof ApiFailure && err.code === 'invalid_credentials';
+			failure = wrongCredentials ? m.email_login_wrong() : errorMessage(err);
 			password = '';
 		} finally {
 			busy = false;
@@ -177,7 +183,7 @@
 	</button>
 {:else}
 	<h1 class="text-center font-display text-2xl font-bold">{m.login_title()}</h1>
-	<p class="mt-2 text-center text-sm text-ink-muted">{m.login_intro()}</p>
+	<p class="mt-2 text-center text-sm text-ink-muted">{m.email_login_intro()}</p>
 	{#if oidcProviders.length}
 		<div class="mt-8 flex flex-col gap-3">
 			{#each oidcProviders as p (p.id)}
@@ -194,7 +200,9 @@
 		</div>
 	{/if}
 	<form class="mt-8 flex flex-col gap-5" onsubmit={submit}>
-		{#if failure}<Notice kind="error">{failure}</Notice>{/if}
+		{#if failure && wrongCredentials}
+			<Notice kind="error" title={failure}>{m.email_login_wrong_hint()}</Notice>
+		{:else if failure}<Notice kind="error">{failure}</Notice>{/if}
 		{#if ldapProviders.length}
 			<div class="flex flex-col gap-1.5">
 				<label for="login-directory" class="text-sm font-medium">{m.idp_login_directory()}</label>
@@ -211,17 +219,36 @@
 				</select>
 			</div>
 		{/if}
-		<Field
-			label={m.field_username()}
-			bind:value={username}
-			name="username"
-			autocomplete="username webauthn"
-			autocapitalize="none"
-			spellcheck={false}
-			required
-		/>
-		<Field
+		{#if directory}
+			<Field
+				label={m.field_username()}
+				bind:value={username}
+				name="username"
+				autocomplete="username"
+				autocapitalize="none"
+				spellcheck={false}
+				required
+			/>
+		{:else}
+			<!-- type="text": during the transition the old username works in this field too. -->
+			<IconField
+				label={m.email_login_field()}
+				icon={Mail}
+				bind:value={username}
+				name="username"
+				type="text"
+				inputmode="email"
+				autocomplete="username webauthn"
+				autocapitalize="none"
+				spellcheck={false}
+				placeholder={m.email_login_placeholder()}
+				invalid={wrongCredentials}
+				required
+			/>
+		{/if}
+		<IconField
 			label={m.field_password()}
+			icon={Lock}
 			bind:value={password}
 			type="password"
 			name="password"

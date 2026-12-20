@@ -635,6 +635,43 @@ paths:
       responses:
         "204":
           description: Deleted
+  /users/{userId}/invitation:
+    parameters:
+      - $ref: "#/components/parameters/UserId"
+    post:
+      operationId: resendUserInvitation
+      tags: [users]
+      summary: Send the invitation of a user again (needs `user:manage`), audited
+      description: |
+        Only for local accounts with an e-mail address that have no password yet. The new link
+        (valid for 7 days, once) replaces the earlier one. Needs the system e-mail.
+      responses:
+        "204":
+          description: Invitation sent
+  /auth/email-login:
+    get:
+      operationId: getEmailLoginReport
+      tags: [auth]
+      summary: Accounts that cannot sign in with their e-mail address yet (needs `user:manage`)
+      description: |
+        Sign-in with the e-mail address (0.10.0). Platform administrators get the whole server, everybody
+        else with `user:manage` the active tenant. `notice` is true for platform administrators until they
+        dismissed the one-time notice after the update.
+      responses:
+        "200":
+          description: Report
+          content:
+            application/json:
+              schema:
+                $ref: "#/components/schemas/EmailLoginReport"
+  /auth/email-login/notice:
+    delete:
+      operationId: dismissEmailLoginNotice
+      tags: [auth]
+      summary: Dismiss the one-time notice about sign-in with the e-mail address (for the caller)
+      responses:
+        "204":
+          description: Dismissed
   /environments:
     get:
       operationId: listEnvironments
@@ -8044,6 +8081,28 @@ paths:
             application/json:
               schema:
                 $ref: "#/components/schemas/EmailConfirmed"
+  /auth/email/revert:
+    post:
+      operationId: revertEmailChange
+      tags: [auth]
+      security: []
+      summary: '"Das war ich nicht": undo a change of the e-mail address with the token sent to the old address'
+      description: |
+        The token works once and for 7 days. A change that waits for confirmation is dropped; a change
+        already confirmed is undone (the old address is in force again). Every session of the account ends.
+      requestBody:
+        required: true
+        content:
+          application/json:
+            schema:
+              $ref: "#/components/schemas/TokenRequest"
+      responses:
+        "200":
+          description: The address in force
+          content:
+            application/json:
+              schema:
+                $ref: "#/components/schemas/EmailConfirmed"
   /auth/me/avatar:
     put:
       operationId: setMyAvatar
@@ -8113,9 +8172,10 @@ paths:
       operationId: resetPassword
       tags: [auth]
       security: []
-      summary: Set a new password with the token from the reset link
+      summary: Set a new password with the token from the reset link or an invitation
       description: |
         Ends every session of the account. A second factor stays required at the next sign-in.
+        The token of an invitation link (0.10.0) sets the first password and confirms the e-mail address.
       requestBody:
         required: true
         content:
@@ -10920,25 +10980,36 @@ components:
             `/settings/system-email`). Only local accounts with a confirmed address can use it.
     SetupRequest:
       type: object
-      required: [setupToken, username, password]
+      required: [setupToken, password]
       properties:
         setupToken:
           type: string
+        email:
+          type: string
+          description: |
+            E-mail address of the first administrator: the login name (confirmed later, once the system
+            e-mail is set up). Required unless an old client sends `username`.
         username:
           type: string
+          deprecated: true
+          description: Old login name; only for clients that do not send `email`
         displayName:
           type: string
         password:
           type: string
-        email:
-          type: string
-          description: Optional e-mail address (confirmed later, once the system e-mail is set up)
     LoginRequest:
       type: object
-      required: [username, password]
+      required: [password]
       properties:
+        email:
+          type: string
+          description: |
+            E-mail address (case does not matter). During the transition the old username works in this
+            field as well (see `usernameLoginUntil` of the user).
         username:
           type: string
+          deprecated: true
+          description: Old name of the field, same meaning as `email`; used when `email` is missing
         password:
           type: string
     ChangePasswordRequest:
@@ -11014,6 +11085,81 @@ components:
           type: string
           format: date-time
           description: Time of the last avatar upload (absent = initials); see `GET /users/{userId}/avatar`
+        loginName:
+          type: string
+          description: |
+            What the person signs in with: the e-mail address, or the old username for accounts without an
+            address or with an address shared by several accounts.
+        usernameLogin:
+          type: boolean
+          description: The old username still signs the person in (transition, no address, shared address)
+        usernameLoginUntil:
+          type: string
+          format: date-time
+          description: End of the transition for the old username (absent = no deadline or not applicable)
+        emailShared:
+          type: boolean
+          description: Another account has the same address; neither signs in with it until an administrator fixes it
+        passwordSet:
+          type: boolean
+          description: A local password exists (false for open invitations and accounts of an identity provider)
+        inviteExpiresAt:
+          type: string
+          format: date-time
+          description: The invitation link (set the first password) is open until then
+        passwordChangeRequired:
+          type: boolean
+          description: A new password is asked for at the next sign-in
+    EmailLoginAccount:
+      type: object
+      required: [id, displayName, username]
+      properties:
+        id:
+          type: string
+        displayName:
+          type: string
+        username:
+          type: string
+          description: The old login name the account still signs in with
+        email:
+          type: string
+        tenantId:
+          type: string
+        tenantName:
+          type: string
+    EmailLoginReport:
+      type: object
+      required: [total, ready, withoutEmail, shared, external, notice]
+      properties:
+        since:
+          type: string
+          format: date-time
+          description: Time of the switch to sign-in with the e-mail address
+        usernameUntil:
+          type: string
+          format: date-time
+          description: End of the 90-day transition for old usernames
+        total:
+          type: integer
+          description: Local accounts of people
+        ready:
+          type: integer
+          description: Local accounts with an address of their own (sign in with it)
+        withoutEmail:
+          type: array
+          items:
+            $ref: "#/components/schemas/EmailLoginAccount"
+        shared:
+          type: array
+          description: Accounts whose address another account has as well
+          items:
+            $ref: "#/components/schemas/EmailLoginAccount"
+        external:
+          type: integer
+          description: Accounts of identity providers (OIDC, LDAP); not affected
+        notice:
+          type: boolean
+          description: Show the one-time notice to the caller
     Me:
       type: object
       required: [user, permissions]
@@ -11196,22 +11342,35 @@ components:
             type: string
     CreateUserRequest:
       type: object
-      required: [username, password, role]
+      required: [role]
       properties:
+        email:
+          type: string
+          description: |
+            E-mail address: the login name, unique on the server (case does not matter). Required unless an
+            old client sends `username`.
         username:
           type: string
+          deprecated: true
+          description: Old login name; only for clients that do not send `email`
         displayName:
           type: string
         password:
           type: string
+          description: First password; leave it out with `invite`
+        invite:
+          type: boolean
+          description: |
+            Send an invitation instead of a password: the person sets the password through a link (7 days,
+            once) that also confirms the address. Needs `email` and the system e-mail.
+        passwordChangeRequired:
+          type: boolean
+          description: With `password`, ask for a new password at the first sign-in
         role:
           $ref: "#/components/schemas/Role"
         tenantId:
           type: string
           description: Home tenant (platform administrators; default is the active tenant)
-        email:
-          type: string
-          description: Optional e-mail address
         emailVerified:
           type: boolean
           description: |
@@ -11242,6 +11401,9 @@ components:
         emailVerified:
           type: boolean
           description: With `email`, treat the address as confirmed at once; otherwise a confirmation e-mail is sent
+        passwordChangeRequired:
+          type: boolean
+          description: Ask for a new password at the next sign-in
     Session:
       type: object
       required: [id, createdAt, lastSeenAt, expiresAt, current]
@@ -20061,6 +20223,9 @@ components:
         admin:
           type: boolean
           description: Administrator of the tenant
+        email:
+          type: string
+          description: E-mail address (the login name)
         lastLoginAt:
           type: string
           format: date-time
@@ -22660,7 +22825,7 @@ components:
       properties:
         login:
           type: string
-          description: Username or e-mail address
+          description: E-mail address (during the transition also the old username)
     ResetPasswordRequest:
       type: object
       required: [token, newPassword]

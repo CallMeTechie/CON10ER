@@ -161,7 +161,8 @@ func toAPIUser(u store.User) api.User {
 		Disabled: u.Disabled, LastLoginAt: u.LastLoginAt, CreatedAt: u.CreatedAt, AuthSource: api.AuthSourceLocal,
 		TenantId: nonEmpty(u.TenantID), CanApprove: ptr(u.CanApprove),
 		Email: nonEmpty(u.Email), PendingEmail: nonEmpty(u.PendingEmail), Locale: nonEmpty(u.Locale), Timezone: nonEmpty(u.Timezone),
-		AvatarAt: u.AvatarAt,
+		AvatarAt: u.AvatarAt, LoginName: nonEmpty(u.LoginName()), PasswordChangeRequired: ptr(u.PasswordChangeRequired),
+		PasswordSet: ptr(u.PasswordHash != "" && u.AuthSource != store.AuthSourceExternal),
 	}
 	if u.Email != "" {
 		out.EmailVerified = ptr(u.EmailVerified())
@@ -196,7 +197,11 @@ func (h *handlers) Setup(ctx context.Context, req api.SetupRequestObject) (api.S
 	if err != nil {
 		return nil, err
 	}
-	u, token, err := h.opts.Auth.Setup(ctx, b.SetupToken, b.Username, deref(b.DisplayName), b.Password, ri.meta)
+	if email == "" && strings.TrimSpace(deref(b.Username)) == "" {
+		return nil, badRequest("Bitte gib deine E-Mail-Adresse an: damit meldest du dich an")
+	}
+	u, token, err := h.opts.Auth.SetupAccount(ctx, b.SetupToken, auth.NewAccount{Email: email, Username: deref(b.Username),
+		DisplayName: deref(b.DisplayName), Password: b.Password}, ri.meta)
 	switch {
 	case errors.Is(err, auth.ErrSetupDone):
 		return nil, errStatus(http.StatusConflict, "setup_done", err.Error())
@@ -209,22 +214,18 @@ func (h *handlers) Setup(ctx context.Context, req api.SetupRequestObject) (api.S
 		}
 		return nil, err
 	}
-	if email != "" {
-		// Confirmed later, once the system e-mail is set up.
-		if err := h.opts.Store.SetUserEmail(ctx, u.ID, email, nil, "", time.Now().UTC()); err == nil {
-			u.Email = email
-		}
-	}
 	ctx = context.WithValue(ctx, ctxPrincipal, &principal{User: u})
-	h.audit(ctx, auditEntry{Action: "auth.setup", ResourceType: "user", ResourceID: u.ID, ResourceName: u.Username, Outcome: outcomeSuccess})
+	h.audit(ctx, auditEntry{Action: "auth.setup", ResourceType: "user", ResourceID: u.ID, ResourceName: u.LoginName(), Outcome: outcomeSuccess})
 	h.setCookie(ri, token)
 	return api.Setup201JSONResponse(toAPIUser(u)), nil
 }
 
 func (h *handlers) Login(ctx context.Context, req api.LoginRequestObject) (api.LoginResponseObject, error) {
 	ri := reqFrom(ctx)
-	res, err := h.opts.Auth.Login(ctx, req.Body.Username, req.Body.Password, ri.meta)
-	if err := h.loginError(ctx, err, truncate(req.Body.Username, 64)); err != nil {
+	login := loginIdent(*req.Body)
+	res, err := h.opts.Auth.Login(ctx, login, req.Body.Password, ri.meta)
+	// Audit and lockout events name the normalised login (lower case).
+	if err := h.loginError(ctx, err, truncate(strings.ToLower(login), 64)); err != nil {
 		return nil, err
 	}
 	u := res.User
@@ -249,7 +250,8 @@ func (h *handlers) loginError(ctx context.Context, err error, name string) error
 	case errors.Is(err, auth.ErrInvalidCredentials):
 		h.audit(ctx, auditEntry{Action: "auth.login", ResourceType: "user", ResourceName: name,
 			Outcome: outcomeFailure, Details: map[string]any{"reason": "invalid credentials"}})
-		return errStatus(http.StatusUnauthorized, "invalid_credentials", "Benutzername oder Passwort ist falsch")
+		// The same text whether or not the address exists.
+		return errStatus(http.StatusUnauthorized, "invalid_credentials", "E-Mail-Adresse oder Passwort ist falsch")
 	case errors.As(err, &locked):
 		h.audit(ctx, auditEntry{Action: "auth.login", ResourceType: "user", ResourceName: name,
 			Outcome: outcomeDenied, Details: map[string]any{"reason": "account locked"}})
@@ -275,7 +277,7 @@ func (h *handlers) loginError(ctx context.Context, err error, name string) error
 func (h *handlers) signedIn(ctx context.Context, u store.User, token, method string) {
 	ri := reqFrom(ctx)
 	ctx = context.WithValue(ctx, ctxPrincipal, &principal{User: u})
-	h.audit(ctx, auditEntry{Action: "auth.login", ResourceType: "user", ResourceID: u.ID, ResourceName: u.Username,
+	h.audit(ctx, auditEntry{Action: "auth.login", ResourceType: "user", ResourceID: u.ID, ResourceName: u.LoginName(),
 		Outcome: outcomeSuccess, Details: map[string]any{"method": method}})
 	h.clearPendingCookie(ri)
 	h.setCookie(ri, token)
@@ -297,7 +299,7 @@ func (h *handlers) Logout(ctx context.Context, _ api.LogoutRequestObject) (api.L
 	if err := h.opts.Store.DeleteSession(ctx, owner.ID, p.Session.ID); err != nil && !isStoreNotFound(err) {
 		return nil, err
 	}
-	h.audit(ctx, auditEntry{Action: "auth.logout", ResourceType: "user", ResourceID: owner.ID, ResourceName: owner.Username, Outcome: outcomeSuccess})
+	h.audit(ctx, auditEntry{Action: "auth.logout", ResourceType: "user", ResourceID: owner.ID, ResourceName: owner.LoginName(), Outcome: outcomeSuccess})
 	ri := reqFrom(ctx)
 	h.clearCookie(ri.w, ri.secure)
 	return api.Logout204Response{}, nil
@@ -308,7 +310,7 @@ func (h *handlers) GetMe(ctx context.Context, _ api.GetMeRequestObject) (api.Get
 	if err != nil {
 		return nil, err
 	}
-	me := api.Me{User: toAPIUser(p.User), Permissions: p.Grants.Global(), AuthMethod: ptr(api.MeAuthMethodSession)}
+	me := api.Me{User: h.withLoginInfo(ctx, toAPIUser(p.User), p.User), Permissions: p.Grants.Global(), AuthMethod: ptr(api.MeAuthMethodSession)}
 	if p.Token != nil {
 		me.AuthMethod = ptr(api.MeAuthMethodToken)
 	}
@@ -342,7 +344,7 @@ func (h *handlers) ChangeOwnPassword(ctx context.Context, req api.ChangeOwnPassw
 	case errors.Is(err, auth.ErrRateLimited):
 		return nil, errRateLimited
 	case errors.Is(err, auth.ErrInvalidCredentials):
-		h.audit(ctx, auditEntry{Action: "user.password.change", ResourceType: "user", ResourceID: p.User.ID, ResourceName: p.User.Username, Outcome: outcomeFailure})
+		h.audit(ctx, auditEntry{Action: "user.password.change", ResourceType: "user", ResourceID: p.User.ID, ResourceName: p.User.LoginName(), Outcome: outcomeFailure})
 		return nil, errStatus(http.StatusBadRequest, "invalid_password", "Das aktuelle Passwort ist falsch")
 	case err != nil:
 		if msg, ok := validationMessage(err); ok {
@@ -350,7 +352,7 @@ func (h *handlers) ChangeOwnPassword(ctx context.Context, req api.ChangeOwnPassw
 		}
 		return nil, err
 	}
-	h.audit(ctx, auditEntry{Action: "user.password.change", ResourceType: "user", ResourceID: p.User.ID, ResourceName: p.User.Username, Outcome: outcomeSuccess})
+	h.audit(ctx, auditEntry{Action: "user.password.change", ResourceType: "user", ResourceID: p.User.ID, ResourceName: p.User.LoginName(), Outcome: outcomeSuccess})
 	return api.ChangeOwnPassword204Response{}, nil
 }
 
@@ -395,6 +397,8 @@ func validationMessage(err error) (string, bool) {
 		return "Das Passwort muss mindestens 12 Zeichen lang sein", true
 	case errors.Is(err, auth.ErrInvalidUsername):
 		return "Der Benutzername darf 1–64 Zeichen haben: Buchstaben, Ziffern, Punkt, Bindestrich, Unterstrich oder @", true
+	case errors.Is(err, auth.ErrEmailRequired):
+		return "Bitte gib eine E-Mail-Adresse an: sie ist der Anmeldename", true
 	case errors.Is(err, store.ErrConflict):
 		return "Dieser Benutzername ist bereits vergeben", true
 	}
@@ -411,6 +415,15 @@ func deref[T any](p *T) T {
 		return zero
 	}
 	return *p
+}
+
+// loginIdent returns the login name of a sign-in request: the e-mail
+// address, or the old field username of earlier clients.
+func loginIdent(b api.LoginRequest) string {
+	if e := strings.TrimSpace(deref(b.Email)); e != "" {
+		return e
+	}
+	return strings.TrimSpace(deref(b.Username))
 }
 
 func truncate(s string, n int) string {

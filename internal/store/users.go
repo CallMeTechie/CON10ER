@@ -42,6 +42,18 @@ type User struct {
 	Timezone        string
 	NotifyPrefs     string
 	AvatarAt        *time.Time
+
+	// PasswordChangeRequired asks for a new password at the next sign-in (0.10.0).
+	PasswordChangeRequired bool
+}
+
+// LoginName returns the name the user signs in with: the address in force,
+// or the old username for accounts without one.
+func (u User) LoginName() string {
+	if u.Email != "" {
+		return u.Email
+	}
+	return u.Username
 }
 
 // EmailVerified reports whether the user has a confirmed address.
@@ -60,7 +72,7 @@ const (
 )
 
 const userInsertColumns = `id, username, display_name, password_hash, role, kind, disabled, failed_logins,
-	locked_until, last_login_at, created_at, updated_at, auth_source, tenant_id, can_approve`
+	locked_until, last_login_at, created_at, updated_at, auth_source, tenant_id, can_approve, password_change_required`
 
 const userColumns = userInsertColumns + `, email, email_verified_at, pending_email, locale, timezone, notify_prefs, avatar_at`
 
@@ -72,7 +84,7 @@ func scanUser(row interface{ Scan(...any) error }) (User, error) {
 		created, updated  int64
 	)
 	err := row.Scan(&u.ID, &u.Username, &u.DisplayName, &u.PasswordHash, &u.Role, &u.Kind, &u.Disabled,
-		&u.FailedLogins, &locked, &lastLogin, &created, &updated, &u.AuthSource, &u.TenantID, &u.CanApprove,
+		&u.FailedLogins, &locked, &lastLogin, &created, &updated, &u.AuthSource, &u.TenantID, &u.CanApprove, &u.PasswordChangeRequired,
 		&u.Email, &verified, &u.PendingEmail, &u.Locale, &u.Timezone, &u.NotifyPrefs, &avatar)
 	if errors.Is(err, sql.ErrNoRows) {
 		return User{}, ErrNotFound
@@ -107,10 +119,10 @@ func (d *DB) createUser(ctx context.Context, x querier, u User) error {
 		tenant = tenantOf(ctx)
 	}
 	_, err := x.ExecContext(ctx, d.q(`INSERT INTO users (`+userInsertColumns+`)
-		VALUES (?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?)`),
+		VALUES (?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?)`),
 		u.ID, u.Username, u.DisplayName, u.PasswordHash, u.Role, kindOrDefault(u.Kind), u.Disabled, u.FailedLogins,
 		nullMicros(u.LockedUntil), nullMicros(u.LastLoginAt), micros(u.CreatedAt), micros(u.UpdatedAt), authSourceOrDefault(u.AuthSource),
-		tenant, u.CanApprove)
+		tenant, u.CanApprove, u.PasswordChangeRequired)
 	if isUniqueViolation(err) {
 		return ErrConflict
 	}
@@ -181,9 +193,10 @@ func (d *DB) ListUsers(ctx context.Context, kind string) ([]User, error) {
 func (d *DB) UpdateUser(ctx context.Context, u User) error {
 	cond, args := tenantCond(ctx, "tenant_id")
 	res, err := d.ExecContext(ctx, d.q(`UPDATE users SET display_name = ?, password_hash = ?, role = ?,
-		disabled = ?, failed_logins = ?, locked_until = ?, last_login_at = ?, updated_at = ? WHERE id = ?`+cond),
+		disabled = ?, failed_logins = ?, locked_until = ?, last_login_at = ?, updated_at = ?, password_change_required = ?
+		WHERE id = ?`+cond),
 		append([]any{u.DisplayName, u.PasswordHash, u.Role, u.Disabled, u.FailedLogins, nullMicros(u.LockedUntil),
-			nullMicros(u.LastLoginAt), micros(u.UpdatedAt), u.ID}, args...)...)
+			nullMicros(u.LastLoginAt), micros(u.UpdatedAt), u.PasswordChangeRequired, u.ID}, args...)...)
 	if err != nil {
 		return err
 	}

@@ -179,13 +179,13 @@ func mailEnv(t *testing.T) (*env, *cl, *mailbox) {
 // verifiedUser creates a user with a confirmed address and signs in.
 func (e *env) verifiedUser(admin *cl, name, email string, role api.Role) *cl {
 	e.t.Helper()
-	if code := admin.do("POST", "/users", api.CreateUserRequest{Username: name, Password: "user password 12", Role: role,
+	if code := admin.do("POST", "/users", api.CreateUserRequest{Username: ptr(name), Password: ptr("user password 12"), Role: role,
 		Email: ptr(email), EmailVerified: ptr(true)}, nil); code != 201 {
 		e.t.Fatalf("create %s: %d", name, code)
 	}
 	c := e.client()
 	c.h.Transport = uaTransport("Mozilla/5.0 (X11; Linux x86_64) Firefox/140.0")
-	if code := c.do("POST", "/auth/login", api.LoginRequest{Username: name, Password: "user password 12"}, nil); code != 200 {
+	if code := c.do("POST", "/auth/login", api.LoginRequest{Username: ptr(name), Password: "user password 12"}, nil); code != 200 {
 		e.t.Fatalf("login %s: %d", name, code)
 	}
 	return c
@@ -268,7 +268,7 @@ func TestEmailChangeAndConfirmation(t *testing.T) {
 	}
 	tok = mailToken(t, mb.wait(t, "ada@example.org", 1)[0])
 	notice := mb.wait(t, "admin@example.com", 2)[1]
-	if !strings.Contains(notice.body, "ada@example.org") || tokenRE.MatchString(notice.body) {
+	if !strings.Contains(notice.body, "ada@example.org") || !strings.Contains(notice.body, "/confirm-email?revert=1&token=") {
 		t.Fatalf("notice to the old address:\n%s", notice.body)
 	}
 	// Uniqueness: nobody else may take the address in force.
@@ -276,7 +276,7 @@ func TestEmailChangeAndConfirmation(t *testing.T) {
 	if code := bob.do("PUT", "/auth/me/email", api.ChangeEmailRequest{Email: "ADMIN@example.com", CurrentPassword: ptr("user password 12")}, nil); code != 409 {
 		t.Fatalf("taken address: %d", code)
 	}
-	if code := admin.do("POST", "/users", api.CreateUserRequest{Username: "carl", Password: "user password 12", Role: "viewer",
+	if code := admin.do("POST", "/users", api.CreateUserRequest{Username: ptr("carl"), Password: ptr("user password 12"), Role: "viewer",
 		Email: ptr("bob@example.com")}, nil); code != 409 {
 		t.Fatalf("admin reuses address: %d", code)
 	}
@@ -293,6 +293,14 @@ func TestEmailChangeAndConfirmation(t *testing.T) {
 	tok = mailToken(t, mb.wait(t, "ada@example.org", 2)[1])
 	if code := anon.do("POST", "/auth/email/confirm", api.TokenRequest{Token: tok}, &conf); code != 200 || conf.Email != "ada@example.org" {
 		t.Fatalf("confirm change: %d", code)
+	}
+	// The login name changed: other sessions ended; the new address signs in.
+	if code := admin.do("GET", "/auth/me/profile", nil, nil); code != 401 {
+		t.Fatalf("old session after the change: %d", code)
+	}
+	admin = e.client()
+	if code := admin.do("POST", "/auth/login", api.LoginRequest{Email: ptr("ADA@example.org"), Password: "admin password 1"}, nil); code != 200 {
+		t.Fatalf("login with the new address: %d", code)
 	}
 	prof = api.Profile{}
 	admin.do("GET", "/auth/me/profile", nil, &prof)
@@ -325,7 +333,7 @@ func TestForgotPassword(t *testing.T) {
 	}
 	bob := e.verifiedUser(admin, "bob", "bob@example.com", "viewer")
 	// A local user without confirmed address and an unknown name get the same answer and no mail.
-	if code := admin.do("POST", "/users", api.CreateUserRequest{Username: "nomail", Password: "user password 12", Role: "viewer"}, nil); code != 201 {
+	if code := admin.do("POST", "/users", api.CreateUserRequest{Username: ptr("nomail"), Password: ptr("user password 12"), Role: "viewer"}, nil); code != 201 {
 		t.Fatal(code)
 	}
 	anon := e.client()
@@ -370,7 +378,7 @@ func TestForgotPassword(t *testing.T) {
 	if code := bob.do("GET", "/auth/me", nil, nil); code != 401 {
 		t.Fatalf("old session: %d", code)
 	}
-	if code := e.client().do("POST", "/auth/login", api.LoginRequest{Username: "bob", Password: "brand new password 1"}, nil); code != 200 {
+	if code := e.client().do("POST", "/auth/login", api.LoginRequest{Username: ptr("bob"), Password: "brand new password 1"}, nil); code != 200 {
 		t.Fatalf("login with new password: %d", code)
 	}
 	// The mandatory security notice arrives.
@@ -392,7 +400,7 @@ func TestForgotPassword(t *testing.T) {
 func TestAdminSetsEmail(t *testing.T) {
 	e, admin, mb := mailEnv(t)
 	var u api.User
-	if code := admin.do("POST", "/users", api.CreateUserRequest{Username: "vera", Password: "user password 12", Role: "viewer",
+	if code := admin.do("POST", "/users", api.CreateUserRequest{Username: ptr("vera"), Password: ptr("user password 12"), Role: "viewer",
 		Email: ptr("vera@example.com"), EmailVerified: ptr(true)}, &u); code != 201 || !deref(u.EmailVerified) {
 		t.Fatalf("create verified: %d %+v", code, u)
 	}
@@ -455,7 +463,7 @@ func TestExternalEmailTakeover(t *testing.T) {
 func TestPersonalNotificationsOnlyToConfirmed(t *testing.T) {
 	e, admin, mb := mailEnv(t)
 	e.verifiedUser(admin, "alice", "alice@example.com", "viewer")
-	if code := admin.do("POST", "/users", api.CreateUserRequest{Username: "carol", Password: "user password 12", Role: "viewer",
+	if code := admin.do("POST", "/users", api.CreateUserRequest{Username: ptr("carol"), Password: ptr("user password 12"), Role: "viewer",
 		Email: ptr("carol@example.com")}, nil); code != 201 {
 		t.Fatal(code)
 	}
@@ -493,7 +501,7 @@ func TestSecurityNoticesAndDevices(t *testing.T) {
 	}
 	other := e.client()
 	other.h.Transport = uaTransport("Mozilla/5.0 (Windows NT 10.0) Chrome/130.0 Safari/537.36")
-	if code := other.do("POST", "/auth/login", api.LoginRequest{Username: "alice", Password: "user password 12"}, nil); code != 200 {
+	if code := other.do("POST", "/auth/login", api.LoginRequest{Username: ptr("alice"), Password: "user password 12"}, nil); code != 200 {
 		t.Fatal(code)
 	}
 	if m := mb.wait(t, "alice@example.com", 1)[0]; !strings.Contains(m.body, "Chrome · Windows") {
@@ -505,7 +513,7 @@ func TestSecurityNoticesAndDevices(t *testing.T) {
 	// A browser update is not a new device.
 	again := e.client()
 	again.h.Transport = uaTransport("Mozilla/5.0 (Windows NT 10.0) Chrome/131.0 Safari/537.36")
-	again.do("POST", "/auth/login", api.LoginRequest{Username: "alice", Password: "user password 12"}, nil)
+	again.do("POST", "/auth/login", api.LoginRequest{Username: ptr("alice"), Password: "user password 12"}, nil)
 	// Creating a token always mails.
 	if code := alice.do("POST", "/auth/tokens", api.CreateTokenRequest{Name: "ci"}, nil); code != 201 {
 		t.Fatalf("token: %d", code)

@@ -6,6 +6,19 @@ Alle nennenswerten Änderungen an CON10ER stehen in dieser Datei. Das Format fol
 
 ## [Unreleased]
 
+### Geändert
+
+- **Anmeldung mit E-Mail-Adresse:** Die E-Mail-Adresse ist der Anmeldename, einen eigenen Benutzernamen gibt es in der Oberfläche nicht mehr. Die Anmeldeseite fragt nach „E-Mail-Adresse“ und Passwort (Groß-/Kleinschreibung egal); die Fehlermeldung „E-Mail-Adresse oder Passwort ist falsch“ verrät nicht, ob es die Adresse gibt, und die Antwort dauert gleich lang. Sperre nach Fehlversuchen und Ratenbegrenzung wirken weiter. OIDC/LDAP, Passkeys und der zweite Faktor bleiben unverändert.
+- **Übergang:** Der alte Benutzername gilt im selben Feld noch 90 Tage nach dem Update (Zeitpunkt in der Einstellung `auth.email_login_since`, Migration 00075). Konten ohne Adresse und Konten, deren Adresse ein anderes Konto ebenfalls hat, melden sich ohne Frist mit dem Benutzernamen an, bis ein Admin bzw. die Person eine eindeutige Adresse einträgt; nichts wird zusammengelegt. Adressen sind pro Server eindeutig.
+- **Benutzer anlegen** nur noch mit E-Mail-Adresse, Anzeigename, Mandant und Rolle: „Einladung per E-Mail senden“ (Link 7 Tage, einmal, bestätigt die Adresse) oder „Passwort jetzt festlegen“ mit „beim ersten Anmelden ändern“. Die Benutzerliste zeigt die Spalte „E-Mail-Adresse · Anmeldung“ (bestätigt, Einladung offen/abgelaufen, E-Mail fehlt, doppelt) mit Suche, Filtern und Hinweisleiste. Ersteinrichtung, „Passwort vergessen?“, Mandanten-Admins anlegen und Benutzerauswahlen nutzen die E-Mail-Adresse.
+- **E-Mail-Adresse ändern** (Profil & E-Mail) verlangt das Passwort und, falls eingerichtet, den zweiten Faktor; die neue Adresse gilt erst nach dem Bestätigungslink, danach werden andere Sitzungen abgemeldet. Die alte Adresse bekommt einen Link „Das war ich nicht“ (7 Tage), der die Änderung zurücknimmt und alle Sitzungen beendet.
+- **Audit-Log:** Akteure erscheinen mit ihrer E-Mail-Adresse; neue Aktionen `user.invite.resend`, `user.invite.accept`, `user.email.revert`. Der KI-Assistent sieht Adressen weder in Benutzerlisten noch im Audit-Log.
+
+### Hinzugefügt
+
+- Einmaliger Hinweis für Plattform-Admins nach dem Update: Konten bereit, ohne Adresse, mit gleicher Adresse, SSO nicht betroffen; Adressen lassen sich dort ergänzen.
+- **API:** `POST /auth/login` nimmt `email` (das Feld `username` alter Clients gilt weiter), `POST /users` und `POST /auth/setup` brauchen keinen `username` mehr (`invite`, `passwordChangeRequired`), neue Felder am Benutzer (`loginName`, `usernameLogin`, `usernameLoginUntil`, `emailShared`, `passwordSet`, `inviteExpiresAt`, `passwordChangeRequired`), neue Endpunkte `POST /users/{userId}/invitation`, `GET /auth/email-login`, `DELETE /auth/email-login/notice`, `POST /auth/email/revert`. Mit gesetzter Passwortänderung antworten Endpunkte außerhalb des eigenen Kontos mit `password_change_required`.
+
 ### Behoben
 
 - Handbuch Scanner-Module: Paketgrößen korrigiert (100 Scans, beim Host-Check 50 Scans, 12 Monate).

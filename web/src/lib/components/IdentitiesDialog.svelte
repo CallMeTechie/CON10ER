@@ -1,4 +1,5 @@
 <script lang="ts">
+	import { userLabel } from '#lib/users.ts';
 	import { Link2, Unlink } from '@lucide/svelte';
 	import Modal from './Modal.svelte';
 	import Notice from './Notice.svelte';
@@ -78,7 +79,7 @@
 					body: { providerId, externalId: externalId.trim() }
 				})
 			);
-			toasts.success(m.idp_identity_linked({ name: user.username }));
+			toasts.success(m.idp_identity_linked({ name: userLabel(user) }));
 			externalId = '';
 			await load(user);
 			onchange();
@@ -112,7 +113,7 @@
 
 <Modal
 	bind:open
-	title={m.idp_identities_title({ name: user?.username ?? '' })}
+	title={m.idp_identities_title({ name: user ? userLabel(user) : '' })}
 	description={m.idp_identities_intro()}
 	size="lg"
 >

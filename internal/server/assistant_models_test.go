@@ -115,12 +115,12 @@ func TestAssistantTenantModels(t *testing.T) {
 
 	// A member without assistant:manage may not ask.
 	var u api.User
-	if code := f.admin.do("POST", "/tenants/"+f.a.Id+"/users", api.CreateUserRequest{Username: "olaf", Password: "user password 12",
+	if code := f.admin.do("POST", "/tenants/"+f.a.Id+"/users", api.CreateUserRequest{Username: ptr("olaf"), Password: ptr("user password 12"),
 		Role: auth.RoleOperator}, &u); code != 201 {
 		t.Fatalf("create operator: %d", code)
 	}
 	op := f.e.client()
-	if code := op.do("POST", "/auth/login", api.LoginRequest{Username: "olaf", Password: "user password 12"}, nil); code != 200 {
+	if code := op.do("POST", "/auth/login", api.LoginRequest{Username: ptr("olaf"), Password: "user password 12"}, nil); code != 200 {
 		t.Fatalf("login: %d", code)
 	}
 	if code := op.do("POST", "/assistant/provider/models", api.AssistantModelsRequest{}, nil); code != 403 {
