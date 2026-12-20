@@ -130,6 +130,8 @@ func (h *handlers) scanModuleAdmin(ctx context.Context, month time.Time) (api.Sc
 	now := time.Now().UTC()
 	out := api.ScanModuleAdmin{Licence: []api.ScanModuleLicence{}, Tenants: []api.ScanModuleTenantRow{}, Month: month.Format("2006-01"),
 		ShopUrl: h.shopModulesURL(), EmptyQuota: api.ScanModuleAdminEmptyQuota(h.emptyQuotaSetting(ctx))}
+	out.ExternalRunner = ptr(api.ScanModuleAdminExternalRunner(h.extRunnerMode(ctx)))
+	out.ExternalEndpoint = ptr(h.extOpts().Endpoint)
 	out.Addons, out.AddonKeysAvailable = h.scanModuleAddons(ctx)
 	for _, m := range scanmods.Paid {
 		l, err := h.moduleLicenceState(ctx, m, now)
@@ -251,6 +253,11 @@ func (h *handlers) SetScanModuleSettings(ctx context.Context, req api.SetScanMod
 		}
 		details["emptyQuota"], details["previousEmptyQuota"] = v, h.emptyQuotaSetting(ctx)
 		if err := h.opts.Store.SetSetting(uctx, settingModEmptyQuota, v); err != nil {
+			return nil, err
+		}
+	}
+	if req.Body.ExternalRunner != nil {
+		if err := h.setExternalRunner(ctx, string(*req.Body.ExternalRunner), details); err != nil {
 			return nil, err
 		}
 	}

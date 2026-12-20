@@ -719,5 +719,6 @@ func (h *handlers) ApplyKubernetesManifest(ctx context.Context, req api.ApplyKub
 	if req.Body.Wait != nil && *req.Body.Wait {
 		c.WaitRollouts(ctx, changes, rolloutTimeout)
 	}
+	h.k8sCheckAfterApply(ctx, e)
 	return api.ApplyKubernetesManifest200JSONResponse{Ok: true, Objects: apiChanges(changes)}, nil
 }

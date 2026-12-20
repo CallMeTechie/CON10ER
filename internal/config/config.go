@@ -234,6 +234,11 @@ type Server struct {
 	// https://con10er.com).
 	VendorSupportURL string
 
+	// ExternalScanURL is the vendor's scanning service of the external scan
+	// (CON10ER_EXTERNAL_SCAN_URL, default
+	// https://con10er.com/api/scan/external/v1).
+	ExternalScanURL string
+
 	// SupportRelayURL is the vendor's relay for remote support, which the
 	// server dials out to when an administrator grants it
 	// (CON10ER_SUPPORT_RELAY_URL, default https://support.con10er.com).
@@ -476,6 +481,10 @@ func loadServer(getenv func(string) string) (Server, error) {
 	if u, perr := url.Parse(c.VendorSupportURL); perr != nil || (u.Scheme != "https" && u.Scheme != "http") || u.Host == "" || u.User != nil ||
 		(u.Path != "" && u.Path != "/") {
 		errs = append(errs, fmt.Errorf("CON10ER_VENDOR_SUPPORT_URL: must be an http(s) URL without path, got %q", c.VendorSupportURL))
+	}
+	c.ExternalScanURL = strings.TrimRight(get("CON10ER_EXTERNAL_SCAN_URL", "https://con10er.com/api/scan/external/v1"), "/")
+	if u, perr := url.Parse(c.ExternalScanURL); perr != nil || (u.Scheme != "https" && u.Scheme != "http") || u.Host == "" || u.User != nil {
+		errs = append(errs, fmt.Errorf("CON10ER_EXTERNAL_SCAN_URL: must be an http(s) URL, got %q", c.ExternalScanURL))
 	}
 	c.SupportRelayURL = strings.TrimRight(get("CON10ER_SUPPORT_RELAY_URL", "https://support.con10er.com"), "/")
 	if u, perr := url.Parse(c.SupportRelayURL); perr != nil || (u.Scheme != "https" && u.Scheme != "http") || u.Host == "" || u.User != nil ||

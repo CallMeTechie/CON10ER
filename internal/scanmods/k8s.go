@@ -221,7 +221,9 @@ func k8sFinding(r K8sRule, o ObjectRef, title string, d Detail) Finding {
 		Fingerprint: SecretFingerprint(r.ID, o.Kind, o.Namespace, o.Name), Detail: d}
 }
 
-func wlRef(w K8sWorkload) ObjectRef { return ObjectRef{Kind: w.Kind, Namespace: w.Namespace, Name: w.Name} }
+func wlRef(w K8sWorkload) ObjectRef {
+	return ObjectRef{Kind: w.Kind, Namespace: w.Namespace, Name: w.Name}
+}
 
 // containers returns the containers and init containers of a pod spec.
 func containers(spec corev1.PodSpec) []corev1.Container {
@@ -458,7 +460,9 @@ func checkPrivileged(s *K8sSnapshot, r K8sRule) []Finding {
 	return workloadsWhere(s, r, func(_ K8sWorkload, c corev1.Container) bool {
 		x := sc(c)
 		return x.Privileged != nil && *x.Privileged
-	}, func(names []string) any { return containerPatch(names, "securityContext", map[string]any{"privileged": false}) })
+	}, func(names []string) any {
+		return containerPatch(names, "securityContext", map[string]any{"privileged": false})
+	})
 }
 
 func checkHostNamespace(s *K8sSnapshot, r K8sRule) []Finding {
@@ -759,7 +763,7 @@ func checkSecretEnv(s *K8sSnapshot, r K8sRule) []Finding {
 				secretName := strings.ToLower(w.Name + "-secrets")
 				key := strings.ToLower(strings.ReplaceAll(e.Name, "_", "-"))
 				f := k8sFinding(r, wlRef(w), kind+" im Klartext ("+e.Name+")", Detail{Affected: w.Pods, Variable: e.Name, Masked: masked, Length: n,
-					Kind: kind,
+					Kind:   kind,
 					Before: []string{"- name: " + e.Name, "  value: \"" + masked + "\""},
 					After: []string{"- name: " + e.Name, "  valueFrom:", "    secretKeyRef:", "      name: " + secretName,
 						"      key: " + key}})

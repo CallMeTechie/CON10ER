@@ -192,6 +192,9 @@ const (
 	ExceptionConfig  = "config"
 	ExceptionSecrets = "secrets"
 	ExceptionHost    = "host"
+	// ExceptionKubernetes: rule (vuln_id) of the Kubernetes check on a
+	// cluster (image = environment ID), package = object ("Deployment shop/api").
+	ExceptionKubernetes = "kubernetes"
 )
 
 const scanExceptionColumns = `id, vuln_id, image, package, severity, reason, expires_at, created_by, created_at, updated_by, updated_at,

@@ -145,6 +145,7 @@ var fbServerTables = []struct{ name, where string }{
 	{"scan_policies", ""},
 	{"scan_exceptions", ""},
 	{"scan_module_offers", ""},
+	{"external_domains", ""},
 	{"roles", "tenant_id = ''"},
 	{"role_permissions", "role IN (SELECT name FROM roles WHERE tenant_id = '')"},
 	{"role_bindings", "tenant_id = ''"},

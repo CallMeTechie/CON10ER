@@ -19,6 +19,31 @@
   ]
  },
  {
+  "id": "addExternalDomain",
+  "method": "POST",
+  "path": "/external-scan/domains",
+  "summary": "Add a domain that CON10ER does not manage (needs `scan:run`), audited",
+  "tags": [
+   "externalscan"
+  ],
+  "body": {
+   "properties": {
+    "domain": {
+     "maxLength": 253,
+     "type": "string"
+    },
+    "weekly": {
+     "type": "boolean"
+    }
+   },
+   "required": [
+    "domain"
+   ],
+   "type": "object"
+  },
+  "bodyRequired": true
+ },
+ {
   "id": "addGroupMember",
   "method": "PUT",
   "path": "/groups/{groupId}/members/{userId}",
@@ -3644,7 +3669,8 @@
       "images",
       "config",
       "secrets",
-      "host"
+      "host",
+      "kubernetes"
      ],
      "type": "string"
     },
@@ -5151,6 +5177,25 @@
   "params": [
    {
     "name": "envId",
+    "in": "path",
+    "required": true,
+    "schema": {
+     "type": "string"
+    }
+   }
+  ]
+ },
+ {
+  "id": "deleteExternalDomain",
+  "method": "DELETE",
+  "path": "/external-scan/domains/{domain}",
+  "summary": "Remove a domain with its checks (needs `scan:run`), audited",
+  "tags": [
+   "externalscan"
+  ],
+  "params": [
+   {
+    "name": "domain",
     "in": "path",
     "required": true,
     "schema": {
@@ -7016,6 +7061,34 @@
   ]
  },
  {
+  "id": "getExternalRun",
+  "method": "GET",
+  "path": "/external-scan/runs/{runId}",
+  "summary": "One check with its report (needs `scan:read`)",
+  "tags": [
+   "externalscan"
+  ],
+  "params": [
+   {
+    "name": "runId",
+    "in": "path",
+    "required": true,
+    "schema": {
+     "type": "string"
+    }
+   }
+  ]
+ },
+ {
+  "id": "getExternalScan",
+  "method": "GET",
+  "path": "/external-scan",
+  "summary": "Domains of the active tenant for the external scan with their newest grade (needs `scan:read`)",
+  "tags": [
+   "externalscan"
+  ]
+ },
+ {
   "id": "getFullBackupFile",
   "method": "GET",
   "path": "/full-backups/files/{fileId}",
@@ -7418,6 +7491,25 @@
    {
     "name": "jobId",
     "in": "path",
+    "required": true,
+    "schema": {
+     "type": "string"
+    }
+   }
+  ]
+ },
+ {
+  "id": "getKubernetesCheckSettings",
+  "method": "GET",
+  "path": "/scan-modules/kubernetes/settings",
+  "summary": "Whether the Kubernetes check runs after every manifest apply (needs `scan:read` on the cluster)",
+  "tags": [
+   "scanmodules"
+  ],
+  "params": [
+   {
+    "name": "environmentId",
+    "in": "query",
     "required": true,
     "schema": {
      "type": "string"
@@ -9524,6 +9616,34 @@
   ]
  },
  {
+  "id": "listExternalRuns",
+  "method": "GET",
+  "path": "/external-scan/runs",
+  "summary": "Checks of the active tenant, newest first (needs `scan:read`)",
+  "tags": [
+   "externalscan"
+  ],
+  "params": [
+   {
+    "name": "domain",
+    "in": "query",
+    "schema": {
+     "type": "string"
+    }
+   },
+   {
+    "name": "limit",
+    "in": "query",
+    "schema": {
+     "default": 20,
+     "maximum": 200,
+     "minimum": 1,
+     "type": "integer"
+    }
+   }
+  ]
+ },
+ {
   "id": "listFullBackupImports",
   "method": "GET",
   "path": "/full-backups/imports",
@@ -9886,6 +10006,15 @@
     },
     "description": "One namespace of the scope; empty for all"
    }
+  ]
+ },
+ {
+  "id": "listKubernetesRules",
+  "method": "GET",
+  "path": "/scan-modules/kubernetes/rules",
+  "summary": "Rules of the Kubernetes check with area, severity, why and fix",
+  "tags": [
+   "scanmodules"
   ]
  },
  {
@@ -13912,6 +14041,32 @@
   "bodyRequired": true
  },
  {
+  "id": "setKubernetesCheckSettings",
+  "method": "PUT",
+  "path": "/scan-modules/kubernetes/settings",
+  "summary": "Run the Kubernetes check after every manifest apply (needs `scan:run` on the cluster), audited",
+  "tags": [
+   "scanmodules"
+  ],
+  "body": {
+   "properties": {
+    "afterApply": {
+     "description": "Run the Kubernetes check after every manifest apply",
+     "type": "boolean"
+    },
+    "environmentId": {
+     "type": "string"
+    }
+   },
+   "required": [
+    "environmentId",
+    "afterApply"
+   ],
+   "type": "object"
+  },
+  "bodyRequired": true
+ },
+ {
   "id": "setLicenseKey",
   "method": "PUT",
   "path": "/license/key",
@@ -14073,6 +14228,13 @@
      "enum": [
       "overdraft",
       "unchecked"
+     ],
+     "type": "string"
+    },
+    "externalRunner": {
+     "enum": [
+      "remote",
+      "local"
      ],
      "type": "string"
     },
@@ -14681,6 +14843,36 @@
    },
    "type": "object"
   }
+ },
+ {
+  "id": "startExternalScan",
+  "method": "POST",
+  "path": "/external-scan/scans",
+  "summary": "Check domains now (needs `scan:run`); one domain is one scan of the quota",
+  "tags": [
+   "externalscan"
+  ],
+  "body": {
+   "properties": {
+    "acceptPriceCents": {
+     "description": "The price per check the caller was shown; refused with 409 when it changed",
+     "type": "integer"
+    },
+    "domains": {
+     "items": {
+      "type": "string"
+     },
+     "maxItems": 20,
+     "minItems": 1,
+     "type": "array"
+    }
+   },
+   "required": [
+    "domains"
+   ],
+   "type": "object"
+  },
+  "bodyRequired": true
  },
  {
   "id": "startModuleScan",
@@ -16853,6 +17045,37 @@
   "bodyRequired": true
  },
  {
+  "id": "updateExternalDomain",
+  "method": "PUT",
+  "path": "/external-scan/domains/{domain}",
+  "summary": "Change the weekly check of a domain (needs `scan:run`), audited",
+  "tags": [
+   "externalscan"
+  ],
+  "params": [
+   {
+    "name": "domain",
+    "in": "path",
+    "required": true,
+    "schema": {
+     "type": "string"
+    }
+   }
+  ],
+  "body": {
+   "properties": {
+    "weekly": {
+     "type": "boolean"
+    }
+   },
+   "required": [
+    "weekly"
+   ],
+   "type": "object"
+  },
+  "bodyRequired": true
+ },
+ {
   "id": "updateFullBackupSchedule",
   "method": "PUT",
   "path": "/full-backups/schedule",
@@ -17992,7 +18215,8 @@
       "images",
       "config",
       "secrets",
-      "host"
+      "host",
+      "kubernetes"
      ],
      "type": "string"
     },
@@ -19069,6 +19293,25 @@
   "summary": "Check the hash chain of the audit log",
   "tags": [
    "audit"
+  ]
+ },
+ {
+  "id": "verifyExternalDomain",
+  "method": "POST",
+  "path": "/external-scan/domains/{domain}/verification",
+  "summary": "Look up the TXT record of a domain now (needs `scan:run`), audited",
+  "tags": [
+   "externalscan"
+  ],
+  "params": [
+   {
+    "name": "domain",
+    "in": "path",
+    "required": true,
+    "schema": {
+     "type": "string"
+    }
+   }
   ]
  },
  {

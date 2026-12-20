@@ -237,6 +237,8 @@ type Options struct {
 	RemoteSupport RemoteSupportOptions
 	// VendorSupport configures hand-overs of support requests to the vendor (0.6.0).
 	VendorSupport VendorSupportOptions
+	// ExternalScan configures the external scan of domains (scanner module "external").
+	ExternalScan ExternalScanOptions
 }
 
 // New returns the root HTTP handler.
@@ -374,6 +376,7 @@ func newServer(o Options) (*handlers, http.Handler) {
 	// After h.root: requests over the relay enter the whole router.
 	h.startRemoteSupport()
 	h.startVendorSupport()
+	h.startExternalLoop()
 	return h, r
 }
 
@@ -458,6 +461,9 @@ type handlers struct {
 	vs   *vendorState // support requests at the vendor (0.6.0)
 	fb   *fbState     // Komplettsicherung (0.7.0)
 	root http.Handler // the whole router (requests over the relay enter here)
+
+	extMu sync.Mutex
+	ext   extState // external scan: domains being checked
 }
 
 var _ api.StrictServerInterface = (*handlers)(nil)

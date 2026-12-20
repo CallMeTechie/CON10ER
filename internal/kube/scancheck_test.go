@@ -28,7 +28,9 @@ func unstr(t *testing.T, gvk schema.GroupVersionKind, obj any) *unstructured.Uns
 }
 
 func TestScanSnapshotWithFakeCluster(t *testing.T) {
-	gv := func(g, v, k string) schema.GroupVersionKind { return schema.GroupVersionKind{Group: g, Version: v, Kind: k} }
+	gv := func(g, v, k string) schema.GroupVersionKind {
+		return schema.GroupVersionKind{Group: g, Version: v, Kind: k}
+	}
 	objs := []runtime.Object{
 		unstr(t, gv("", "v1", "Namespace"), &corev1.Namespace{ObjectMeta: metav1.ObjectMeta{Name: "shop"}}),
 		unstr(t, gv("", "v1", "Namespace"), &corev1.Namespace{ObjectMeta: metav1.ObjectMeta{Name: "ingress"}}),

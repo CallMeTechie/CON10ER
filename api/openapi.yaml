@@ -130,7 +130,9 @@ tags:
   - name: scans
     description: Vulnerability scans of images (Grype, Trivy)
   - name: scanmodules
-    description: Sellable scanner modules (secret scan, configuration check, host check, SBOM and licences), bookings and billing
+    description: Sellable scanner modules (secret scan, configuration check, host check, SBOM and licences, Kubernetes check, external scan), bookings and billing
+  - name: externalscan
+    description: External scan of the tenant's domains (TLS, certificate, ports, security headers, grade A+ to F)
   - name: notifications
     description: Notification channels and routing rules
   - name: backups
@@ -9749,7 +9751,7 @@ paths:
       summary: Scanner modules for the active tenant (licence, offer of the operator, booking, usage this month)
       description: |
         Every module in display order: the base image scan (always included), the paid modules
-        `secrets`, `config`, `host`, `sbom` and the announced ones (`soon`). `usable` says whether a
+        `secrets`, `config`, `host`, `sbom`, `kubernetes`, `external` and announced ones (`soon`). `usable` says whether a
         scan of the module may start now; otherwise `reason` tells why (`licence`, `no_access`,
         `not_booked`, `quota_empty`, `cap_reached`). The operator's own tenant uses every module of
         the licence for free.
@@ -9829,7 +9831,8 @@ paths:
       description: |
         Starts a `module_scan` job. Targets: `secrets` a stack (compose and .env files plus its
         images) or an image, `config` a stack, `sbom` a stack (its images) or an image, `host` the
-        host itself. Refused with 402 `module_locked` (`reason` in the message) when the licence,
+        host itself, `kubernetes` the cluster (an environment of kind kubernetes). The external
+        scan has its own endpoint (`POST /external-scan/scans`). Refused with 402 `module_locked` (`reason` in the message) when the licence,
         the offer or the booking do not allow it, with 409 `quota_empty` or `cap_reached`, and with
         409 `price_changed` when `acceptPriceCents` is given and differs from the current price.
       requestBody:
@@ -10305,6 +10308,202 @@ paths:
             application/json:
               schema:
                 $ref: "#/components/schemas/ScanModuleAdmin"
+  /scan-modules/kubernetes/rules:
+    get:
+      operationId: listKubernetesRules
+      tags: [scanmodules]
+      summary: Rules of the Kubernetes check with area, severity, why and fix
+      responses:
+        "200":
+          description: Rules
+          content:
+            application/json:
+              schema:
+                type: array
+                items:
+                  $ref: "#/components/schemas/KubernetesRule"
+  /scan-modules/kubernetes/settings:
+    get:
+      operationId: getKubernetesCheckSettings
+      tags: [scanmodules]
+      summary: Whether the Kubernetes check runs after every manifest apply (needs `scan:read` on the cluster)
+      parameters:
+        - name: environmentId
+          in: query
+          required: true
+          schema:
+            type: string
+      responses:
+        "200":
+          description: Settings
+          content:
+            application/json:
+              schema:
+                $ref: "#/components/schemas/KubernetesCheckSettings"
+    put:
+      operationId: setKubernetesCheckSettings
+      tags: [scanmodules]
+      summary: Run the Kubernetes check after every manifest apply (needs `scan:run` on the cluster), audited
+      description: |
+        With `afterApply` every successful manifest apply on the cluster starts a Kubernetes check (source
+        `deploy`); it counts against the quota like every other check. Audited as `scan.kubernetes.settings`.
+      requestBody:
+        required: true
+        content:
+          application/json:
+            schema:
+              $ref: "#/components/schemas/KubernetesCheckSettings"
+      responses:
+        "200":
+          description: Settings
+          content:
+            application/json:
+              schema:
+                $ref: "#/components/schemas/KubernetesCheckSettings"
+  /external-scan:
+    get:
+      operationId: getExternalScan
+      tags: [externalscan]
+      summary: Domains of the active tenant for the external scan with their newest grade (needs `scan:read`)
+      description: |
+        Domains that CON10ER manages (proxy hosts, stack domains) and domains confirmed by the DNS record
+        `_con10er-verify.<domain>` (TXT `con10er-verify=<token>`), plus domains still waiting for the record.
+        Only managed and verified domains can be checked.
+      responses:
+        "200":
+          description: Domains
+          content:
+            application/json:
+              schema:
+                $ref: "#/components/schemas/ExternalScanStatus"
+  /external-scan/domains:
+    post:
+      operationId: addExternalDomain
+      tags: [externalscan]
+      summary: Add a domain that CON10ER does not manage (needs `scan:run`), audited
+      description: |
+        The domain waits for its DNS proof; when the TXT record is already there it is verified at once.
+        Audited as `scan.external.domain.add`.
+      requestBody:
+        required: true
+        content:
+          application/json:
+            schema:
+              $ref: "#/components/schemas/ExternalDomainRequest"
+      responses:
+        "200":
+          description: Domain
+          content:
+            application/json:
+              schema:
+                $ref: "#/components/schemas/ExternalDomain"
+  /external-scan/domains/{domain}:
+    parameters:
+      - $ref: "#/components/parameters/ExternalDomainName"
+    put:
+      operationId: updateExternalDomain
+      tags: [externalscan]
+      summary: Change the weekly check of a domain (needs `scan:run`), audited
+      requestBody:
+        required: true
+        content:
+          application/json:
+            schema:
+              $ref: "#/components/schemas/ExternalDomainSettings"
+      responses:
+        "200":
+          description: Domain
+          content:
+            application/json:
+              schema:
+                $ref: "#/components/schemas/ExternalDomain"
+    delete:
+      operationId: deleteExternalDomain
+      tags: [externalscan]
+      summary: Remove a domain with its checks (needs `scan:run`), audited
+      description: Managed domains lose only their settings and checks; they stay in the list.
+      responses:
+        "204":
+          description: Removed
+  /external-scan/domains/{domain}/verification:
+    parameters:
+      - $ref: "#/components/parameters/ExternalDomainName"
+    post:
+      operationId: verifyExternalDomain
+      tags: [externalscan]
+      summary: Look up the TXT record of a domain now (needs `scan:run`), audited
+      description: Answers 409 `not_verified` while the record is missing. Audited as `scan.external.domain.verify`.
+      responses:
+        "200":
+          description: Domain
+          content:
+            application/json:
+              schema:
+                $ref: "#/components/schemas/ExternalDomain"
+  /external-scan/scans:
+    post:
+      operationId: startExternalScan
+      tags: [externalscan]
+      summary: Check domains now (needs `scan:run`); one domain is one scan of the quota
+      description: |
+        Every domain passes the Metering Gate on its own (licence, offer, booking, quota). Refused with 402
+        `module_locked`, 409 `quota_empty`, `cap_reached`, `not_verified` or `price_changed`. The checks run in
+        the background; poll `GET /external-scan`.
+      requestBody:
+        required: true
+        content:
+          application/json:
+            schema:
+              $ref: "#/components/schemas/ExternalScanRequest"
+      responses:
+        "202":
+          description: Checks started
+          content:
+            application/json:
+              schema:
+                type: array
+                items:
+                  $ref: "#/components/schemas/ExternalRun"
+  /external-scan/runs:
+    get:
+      operationId: listExternalRuns
+      tags: [externalscan]
+      summary: Checks of the active tenant, newest first (needs `scan:read`)
+      parameters:
+        - name: domain
+          in: query
+          schema:
+            type: string
+        - name: limit
+          in: query
+          schema:
+            type: integer
+            minimum: 1
+            maximum: 200
+            default: 20
+      responses:
+        "200":
+          description: Runs
+          content:
+            application/json:
+              schema:
+                type: array
+                items:
+                  $ref: "#/components/schemas/ExternalRun"
+  /external-scan/runs/{runId}:
+    parameters:
+      - $ref: "#/components/parameters/ModuleRunId"
+    get:
+      operationId: getExternalRun
+      tags: [externalscan]
+      summary: One check with its report (needs `scan:read`)
+      responses:
+        "200":
+          description: Run
+          content:
+            application/json:
+              schema:
+                $ref: "#/components/schemas/ExternalRunDetail"
 components:
   securitySchemes:
     sessionCookie:
@@ -10322,6 +10521,12 @@ components:
       required: true
       schema:
         $ref: "#/components/schemas/ScanModuleKey"
+    ExternalDomainName:
+      name: domain
+      in: path
+      required: true
+      schema:
+        type: string
     ModuleRunId:
       name: runId
       in: path
@@ -15659,7 +15864,7 @@ components:
         module:
           type: string
           description: images (CVE in an image), config (rule in a stack; image = stack ID, package = service), secrets (vulnId = fingerprint; image = stack ID or image reference), host (check ID; image = host ID)
-          enum: [images, config, secrets, host]
+          enum: [images, config, secrets, host, kubernetes]
         falsePositive:
           type: boolean
           description: A secret marked as false alarm
@@ -15701,7 +15906,7 @@ components:
         module:
           type: string
           description: Module of the exception (default images)
-          enum: [images, config, secrets, host]
+          enum: [images, config, secrets, host, kubernetes]
         falsePositive:
           type: boolean
     ScanCheckRequest:
@@ -20102,7 +20307,8 @@ components:
         key:
           type: string
           enum: [max_hosts, max_tenants, tenant_ips, sso, four_eyes, monitoring_alerts, app_catalog_git, wildcard_certs, custom_branding, priority_support,
-            scan_secrets, scan_secrets_quota, scan_config, scan_config_quota, scan_host_cis, scan_host_cis_quota, scan_sbom, scan_sbom_quota]
+            scan_secrets, scan_secrets_quota, scan_config, scan_config_quota, scan_host_cis, scan_host_cis_quota, scan_sbom, scan_sbom_quota,
+            scan_k8s, scan_k8s_quota, scan_external, scan_external_quota]
         numeric:
           type: boolean
         value:
@@ -25520,7 +25726,7 @@ components:
           type: string
         targetKind:
           type: string
-          enum: [stack, image, host]
+          enum: [stack, image, host, cluster]
         targetId:
           type: string
         targetName:
@@ -25552,6 +25758,13 @@ components:
         packages:
           type: integer
           description: Packages of an SBOM run
+        cluster:
+          $ref: "#/components/schemas/KubernetesClusterInfo"
+        notes:
+          type: array
+          description: What the run could not read (e.g. no right to list ClusterRoleBindings)
+          items:
+            type: string
         error:
           type: string
         createdBy:
@@ -25586,6 +25799,19 @@ components:
           type: string
         automated:
           type: boolean
+        object:
+          $ref: "#/components/schemas/KubernetesObjectRef"
+        affected:
+          type: integer
+          description: Pods or objects a Kubernetes finding covers
+        manifest:
+          type: string
+          description: Suggested fix as Kubernetes manifest (applied only through the manifest apply with dry run)
+        manifestName:
+          type: string
+        patch:
+          type: string
+          description: Suggested change of the object (YAML fragment, applied by hand)
     ModuleFinding:
       type: object
       required: [runId, seq, module, ruleId, severity, title, fingerprint, detail, environmentId, targetKind, targetId, targetName, excepted]
@@ -25998,6 +26224,13 @@ components:
           type: string
           description: overdraft (deploy checks go on up to +10 %), unchecked (deploys go on without a check)
           enum: [overdraft, unchecked]
+        externalRunner:
+          type: string
+          description: "Where the external scan runs: remote (scanning service of the vendor) or local (from this server, not from outside)"
+          enum: [remote, local]
+        externalEndpoint:
+          type: string
+          description: Endpoint of the scanning service (CON10ER_EXTERNAL_SCAN_URL)
         month:
           type: string
         shopUrl:
@@ -26048,6 +26281,9 @@ components:
         emptyQuota:
           type: string
           enum: [overdraft, unchecked]
+        externalRunner:
+          type: string
+          enum: [remote, local]
     ScanModuleBillingRow:
       type: object
       required: [tenantId, tenantName, module, mode, priceCents, booked, flatCents, scans, billableScans, overdraftScans, freeScans, scanCents, totalCents]
@@ -26130,3 +26366,345 @@ components:
           type: string
         draftVersion:
           type: integer
+    KubernetesRule:
+      type: object
+      required: [id, area, title, severity, why, fix]
+      properties:
+        id:
+          type: string
+        area:
+          type: string
+          enum: [rbac, pod, network, resources, images, secrets]
+        title:
+          type: string
+        severity:
+          $ref: "#/components/schemas/ModuleSeverity"
+        why:
+          type: string
+        fix:
+          type: string
+    KubernetesCheckSettings:
+      type: object
+      required: [environmentId, afterApply]
+      properties:
+        environmentId:
+          type: string
+        afterApply:
+          type: boolean
+          description: Run the Kubernetes check after every manifest apply
+    KubernetesObjectRef:
+      type: object
+      required: [kind, name]
+      properties:
+        kind:
+          type: string
+        namespace:
+          type: string
+        name:
+          type: string
+    KubernetesClusterInfo:
+      type: object
+      properties:
+        version:
+          type: string
+        nodes:
+          type: integer
+        namespaces:
+          type: integer
+        workloads:
+          type: integer
+        areas:
+          type: object
+          description: Findings per area (rbac, pod, network, resources, images, secrets)
+          additionalProperties:
+            type: integer
+    ExternalScanStatus:
+      type: object
+      required: [domains, verifyToken, runner, canManage, canRun]
+      properties:
+        domains:
+          type: array
+          items:
+            $ref: "#/components/schemas/ExternalDomain"
+        verifyToken:
+          type: string
+          description: Token of this installation for the TXT record `_con10er-verify.<domain>` (value `con10er-verify=<token>`)
+        runner:
+          type: string
+          description: remote (scanning service of the vendor on the internet) or local (from this server, not from outside)
+          enum: [remote, local]
+        location:
+          type: string
+          description: Where the remote scanning service runs (from its last answer)
+        canManage:
+          type: boolean
+        canRun:
+          type: boolean
+    ExternalDomain:
+      type: object
+      required: [domain, origin, weekly, running]
+      properties:
+        domain:
+          type: string
+        origin:
+          type: string
+          description: managed (proxy host or stack domain of CON10ER), verified (DNS record found), pending (waiting for the DNS record)
+          enum: [managed, verified, pending]
+        managedBy:
+          type: string
+          description: What makes a managed domain (e.g. "Proxy-Host", "Stack shop")
+        verifiedAt:
+          type: string
+          format: date-time
+        verifiedName:
+          type: string
+          description: Domain whose TXT record verified this one (the domain or a parent)
+        verifyRecord:
+          type: string
+          description: Name of the TXT record to create
+        weekly:
+          type: boolean
+        running:
+          type: boolean
+        last:
+          $ref: "#/components/schemas/ExternalRun"
+        previousGrade:
+          type: string
+    ExternalDomainRequest:
+      type: object
+      required: [domain]
+      properties:
+        domain:
+          type: string
+          maxLength: 253
+        weekly:
+          type: boolean
+    ExternalDomainSettings:
+      type: object
+      required: [weekly]
+      properties:
+        weekly:
+          type: boolean
+    ExternalScanRequest:
+      type: object
+      required: [domains]
+      properties:
+        domains:
+          type: array
+          minItems: 1
+          maxItems: 20
+          items:
+            type: string
+        acceptPriceCents:
+          type: integer
+          description: The price per check the caller was shown; refused with 409 when it changed
+    ExternalRun:
+      type: object
+      required: [id, domain, status, mode, source, startedAt, counts, total]
+      properties:
+        id:
+          type: string
+        domain:
+          type: string
+        status:
+          type: string
+          enum: [running, succeeded, failed]
+        mode:
+          type: string
+          enum: [remote, local]
+        location:
+          type: string
+        source:
+          type: string
+          enum: [manual, schedule, assistant]
+        grade:
+          type: string
+          enum: ["A+", A, B, C, D, F]
+        counts:
+          $ref: "#/components/schemas/ModuleCounts"
+        total:
+          type: integer
+        daysLeft:
+          type: integer
+          description: Days until the certificate runs out (negative when expired)
+        error:
+          type: string
+        startedAt:
+          type: string
+          format: date-time
+        finishedAt:
+          type: string
+          format: date-time
+        createdBy:
+          type: string
+    ExternalRunDetail:
+      allOf:
+        - $ref: "#/components/schemas/ExternalRun"
+        - type: object
+          properties:
+            report:
+              $ref: "#/components/schemas/ExternalReport"
+    ExternalReport:
+      type: object
+      description: Result of one domain (contract con10er.external-scan/v1, docs/externer-scan-api.md)
+      required: [domain, addresses, checkedAt, grade, reasons, ports, headers, findings]
+      properties:
+        domain:
+          type: string
+        addresses:
+          type: array
+          items:
+            type: string
+        checkedAt:
+          type: string
+          format: date-time
+        grade:
+          type: string
+        reasons:
+          type: array
+          items:
+            type: string
+        tls:
+          $ref: "#/components/schemas/ExternalTLS"
+        certificate:
+          $ref: "#/components/schemas/ExternalCertificate"
+        ports:
+          type: array
+          items:
+            $ref: "#/components/schemas/ExternalPort"
+        headers:
+          type: array
+          items:
+            $ref: "#/components/schemas/ExternalHeader"
+        redirect:
+          $ref: "#/components/schemas/ExternalRedirect"
+        server:
+          type: string
+        poweredBy:
+          type: string
+        findings:
+          type: array
+          items:
+            $ref: "#/components/schemas/ExternalFinding"
+        error:
+          type: string
+    ExternalTLS:
+      type: object
+      required: [reachable, versions, weakCiphers, ocspStapled]
+      properties:
+        reachable:
+          type: boolean
+        versions:
+          type: array
+          items:
+            type: object
+            required: [version, supported]
+            properties:
+              version:
+                type: string
+              supported:
+                type: boolean
+        weakCiphers:
+          type: array
+          items:
+            type: string
+        cipher:
+          type: string
+        ocspStapled:
+          type: boolean
+        error:
+          type: string
+    ExternalCertificate:
+      type: object
+      required: [subject, issuer, sans, notBefore, notAfter, daysLeft, expired, hostnameMatch, chainValid, selfSigned]
+      properties:
+        subject:
+          type: string
+        issuer:
+          type: string
+        sans:
+          type: array
+          items:
+            type: string
+        notBefore:
+          type: string
+          format: date-time
+        notAfter:
+          type: string
+          format: date-time
+        daysLeft:
+          type: integer
+        expired:
+          type: boolean
+        hostnameMatch:
+          type: boolean
+        chainValid:
+          type: boolean
+        chainError:
+          type: string
+        selfSigned:
+          type: boolean
+        keyType:
+          type: string
+        keyBits:
+          type: integer
+        signatureAlgorithm:
+          type: string
+    ExternalPort:
+      type: object
+      required: [port, service, open]
+      properties:
+        port:
+          type: integer
+        service:
+          type: string
+        open:
+          type: boolean
+        risk:
+          type: string
+          enum: [ok, review, high, critical]
+        note:
+          type: string
+    ExternalHeader:
+      type: object
+      required: [name, present, ok]
+      properties:
+        name:
+          type: string
+        present:
+          type: boolean
+        ok:
+          type: boolean
+        value:
+          type: string
+        note:
+          type: string
+    ExternalRedirect:
+      type: object
+      required: [httpReachable, toHttps]
+      properties:
+        httpReachable:
+          type: boolean
+        toHttps:
+          type: boolean
+        status:
+          type: integer
+        location:
+          type: string
+    ExternalFinding:
+      type: object
+      required: [id, area, severity, title, why, fix]
+      properties:
+        id:
+          type: string
+        area:
+          type: string
+          enum: [tls, certificate, ports, headers, http]
+        severity:
+          $ref: "#/components/schemas/ModuleSeverity"
+        title:
+          type: string
+        why:
+          type: string
+        fix:
+          type: string

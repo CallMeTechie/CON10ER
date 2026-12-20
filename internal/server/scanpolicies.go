@@ -404,7 +404,7 @@ func (h *handlers) exceptionEnv(ctx context.Context, x store.ScanException) stri
 		if s, err := h.opts.Store.GetStack(store.Unscoped(ctx), x.Image); err == nil {
 			return s.EnvironmentID
 		}
-	case store.ExceptionHost:
+	case store.ExceptionHost, store.ExceptionKubernetes:
 		if e, err := h.opts.Store.GetEnvironment(store.Unscoped(ctx), x.Image); err == nil {
 			return e.ID
 		}
@@ -461,9 +461,9 @@ func applyExceptionInput(x *store.ScanException, in api.ScanExceptionInput, crea
 	}
 	if create {
 		switch module {
-		case store.ExceptionImages, store.ExceptionConfig, store.ExceptionSecrets, store.ExceptionHost:
+		case store.ExceptionImages, store.ExceptionConfig, store.ExceptionSecrets, store.ExceptionHost, store.ExceptionKubernetes:
 		default:
-			return badRequest("module: images, config, secrets oder host")
+			return badRequest("module: images, config, secrets, host oder kubernetes")
 		}
 	} else {
 		module = exceptionModule(x.Module)

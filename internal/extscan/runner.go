@@ -55,8 +55,8 @@ const ScanPath = "/scans"
 
 // Header names of the remote service.
 const (
-	HeaderInstallation = "X-C10-Installation"
-	HeaderVersion      = "X-C10-Version"
+	HeaderInstallation = "X-CON10ER-Installation"
+	HeaderVersion      = "X-CON10ER-Version"
 	HeaderIdempotency  = "Idempotency-Key"
 )
 

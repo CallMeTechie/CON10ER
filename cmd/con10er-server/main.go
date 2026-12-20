@@ -387,6 +387,7 @@ func run(cfg config.Server, log *slog.Logger, restart *atomic.Bool) error {
 		RemoteSupport: server.RemoteSupportOptions{RelayURL: cfg.SupportRelayURL,
 			VendorKeys: mustKeys(cfg.SupportVendorKeys)},
 		VendorSupport: server.VendorSupportOptions{URL: cfg.VendorSupportURL},
+		ExternalScan:  server.ExternalScanOptions{Endpoint: cfg.ExternalScanURL},
 	})
 	tlsMgr.SetHandler(handler)
 	if err := tlsMgr.Start(ctx); err != nil {
