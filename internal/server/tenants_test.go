@@ -76,13 +76,13 @@ func newTenantFixtureWith(t *testing.T, mod func(*Options)) *tenantFixture {
 		id           *string
 	}{{f.a.Id, "anna", &f.adminA, &f.userAID}, {f.b.Id, "tobias", &f.adminB, &f.userBID}} {
 		var u api.User
-		if code := f.admin.do("POST", "/tenants/"+x.tenant+"/users", api.CreateUserRequest{Username: x.name, Password: "user password 12",
+		if code := f.admin.do("POST", "/tenants/"+x.tenant+"/users", api.CreateUserRequest{Username: ptr(x.name), Password: ptr("user password 12"),
 			Role: auth.RoleAdministrator}, &u); code != 201 {
 			t.Fatalf("create tenant admin %s: %d", x.name, code)
 		}
 		*x.id = u.Id
 		c := e.client()
-		if code := c.do("POST", "/auth/login", api.LoginRequest{Username: x.name, Password: "user password 12"}, nil); code != 200 {
+		if code := c.do("POST", "/auth/login", api.LoginRequest{Username: ptr(x.name), Password: "user password 12"}, nil); code != 200 {
 			t.Fatalf("login %s: %d", x.name, code)
 		}
 		*x.cl = c
@@ -508,7 +508,7 @@ func TestTenantPlatformView(t *testing.T) {
 	// Mandanten" through /users/{id}; tenant administrators of another
 	// tenant still do not find them.
 	var extra api.User
-	if code := f.admin.do("POST", "/tenants/"+f.a.Id+"/users", api.CreateUserRequest{Username: "praktikant", Password: "user password 12",
+	if code := f.admin.do("POST", "/tenants/"+f.a.Id+"/users", api.CreateUserRequest{Username: ptr("praktikant"), Password: ptr("user password 12"),
 		Role: auth.RoleViewer}, &extra); code != 201 {
 		t.Fatalf("extra user: %d", code)
 	}
@@ -656,7 +656,7 @@ func TestFourEyesRules(t *testing.T) {
 		t.Fatalf("approvers: %+v", rl.Approvers)
 	}
 	jonas = e.client()
-	jonas.do("POST", "/auth/login", api.LoginRequest{Username: "jonas", Password: "user password 12"}, nil)
+	jonas.do("POST", "/auth/login", api.LoginRequest{Username: ptr("jonas"), Password: "user password 12"}, nil)
 	var a api.ApprovalRequest
 	if code := jonas.do("POST", "/approvals/"+id+"/approve", api.ApprovalDecisionRequest{}, &a); code != 200 {
 		t.Fatalf("flagged approves: %d", code)

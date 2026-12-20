@@ -96,7 +96,7 @@ func (h *handlers) ensureAssistantAccount(ctx context.Context, p *principal, kin
 			ClientKey: key, CreatedAt: time.Now().UTC()}); err != nil {
 			return store.User{}, err
 		}
-		h.audit(ctx, auditEntry{Action: "service_account.create", ResourceType: "user", ResourceID: u.ID, ResourceName: u.Username,
+		h.audit(ctx, auditEntry{Action: "service_account.create", ResourceType: "user", ResourceID: u.ID, ResourceName: u.LoginName(),
 			Outcome: outcomeSuccess, Details: map[string]any{"role": u.Role, "automatic": true, "for": key}})
 		return u, nil
 	}

@@ -10152,5 +10152,7 @@
 	"sm_addon_removed": "Add-on-Schlüssel entfernt",
 	"sm_addon_remove_failed": "Add-on-Schlüssel konnte nicht entfernt werden",
 	"sm_set_lic_addon": "Add-on",
-	"v090_obj_license_addon": "den Add-on-Schlüssel {name}"
+	"v090_obj_license_addon": "den Add-on-Schlüssel {name}",
+	"v0100_obj_email_change_of": "die Änderung der E-Mail-Adresse von {name}",
+	"v0100_obj_invitation_for": "die Einladung für {name}"
 }

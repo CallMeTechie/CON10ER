@@ -406,7 +406,8 @@ func (h *handlers) renderSummary(ctx context.Context, tpl string, args map[strin
 		case "zone":
 			v = named(str("zoneId"), func(id string) (string, error) { z, err := st.GetDNSZone(ctx, id); return z.Name, err })
 		case "user":
-			v = named(str("userId"), func(id string) (string, error) { u, err := st.GetUser(ctx, id); return u.Username, err })
+			// The display name: login names are e-mail addresses (0.10.0), which the assistant does not see.
+			v = named(str("userId"), func(id string) (string, error) { u, err := st.GetUser(ctx, id); return u.DisplayName, err })
 		case "route":
 			v = named(str("routeId"), func(id string) (string, error) { r, err := st.GetProxyRoute(ctx, id); return r.Hostname, err })
 		case "group":

@@ -164,18 +164,46 @@ func verifyMail(lang, name, email, link string, changed bool) mailContent {
 	return c
 }
 
-// emailChangeNotice tells the old address about a requested change.
-func emailChangeNotice(lang, name, newEmail string) mailContent {
-	return mailContent{Lang: lang, Event: "user.email.change",
+// emailChangeNotice tells the old address about a requested change. With
+// revert, the button "Das war ich nicht" drops the change.
+func emailChangeNotice(lang, name, newEmail, revert string) mailContent {
+	return mailContent{Lang: lang, Event: "user.email.change", Link: revert,
+		Button: tr(lang, "Das war ich nicht", "This was not me"),
+		Note: tr(lang, "Der Link „Das war ich nicht“ gilt 7 Tage: er verwirft die Änderung, stellt diese Adresse wieder her und meldet alle Sitzungen ab.",
+			"The link “This was not me” is valid for 7 days: it drops the change, restores this address and ends every session."),
 		Subject: tr(lang, "Deine E-Mail-Adresse soll geändert werden", "Your e-mail address is about to change"),
 		Heading: tr(lang, "Änderung der E-Mail-Adresse", "E-mail address change"),
 		Paras: []string{
 			tr(lang, "Hallo "+name+",", "Hello "+name+","),
 			tr(lang, "für dein CON10ER-Konto wurde eine neue Adresse angegeben: "+newEmail+". Sie gilt erst, wenn sie über den Link in der Nachricht an die neue Adresse bestätigt wird; bis dahin bleibt diese Adresse gültig.",
 				"A new address was entered for your CON10ER account: "+newEmail+". It only takes effect once it is confirmed with the link sent to the new address; until then this address stays valid."),
-			tr(lang, "Warst du das nicht? Melde dich an, ändere dein Passwort und nimm die Änderung unter Einstellungen › Persönlich zurück.",
-				"Was this not you? Sign in, change your password and withdraw the change under Settings › Personal."),
+			tr(lang, "Die E-Mail-Adresse ist auch dein Anmeldename: nach der Bestätigung meldest du dich mit der neuen Adresse an.",
+				"The e-mail address is also your login name: once confirmed, you sign in with the new address."),
+			tr(lang, "Warst du das nicht? Klicke auf „Das war ich nicht“ und ändere danach dein Passwort.",
+				"Was this not you? Click “This was not me” and change your password afterwards."),
 		},
+	}
+}
+
+// inviteMail invites a new person: the link sets the first password and
+// confirms the address, which is also the login name.
+func inviteMail(lang, name, email, from, link string) mailContent {
+	intro := tr(lang, "für dich wurde ein Konto bei CON10ER angelegt.", "an account at CON10ER was created for you.")
+	if from != "" {
+		intro = tr(lang, from+" hat dich zu CON10ER eingeladen.", from+" invited you to CON10ER.")
+	}
+	return mailContent{Lang: lang, Event: "user.invite", Link: link,
+		Subject: tr(lang, "Einladung zu CON10ER", "Invitation to CON10ER"),
+		Heading: tr(lang, "Willkommen bei CON10ER", "Welcome to CON10ER"),
+		Button:  tr(lang, "Passwort festlegen", "Set your password"),
+		Paras: []string{
+			tr(lang, "Hallo "+name+",", "Hello "+name+","),
+			intro,
+			tr(lang, "Du meldest dich mit deiner E-Mail-Adresse "+email+" an. Lege über den Link dein Passwort fest; damit ist die Adresse auch bestätigt.",
+				"You sign in with your e-mail address "+email+". Use the link to set your password; this also confirms the address."),
+		},
+		Note: tr(lang, "Der Link gilt 7 Tage und nur einmal. Wenn du keine Einladung erwartet hast, ignoriere diese Nachricht.",
+			"The link is valid for 7 days and works once. If you did not expect an invitation, ignore this message."),
 	}
 }
 

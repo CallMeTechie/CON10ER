@@ -354,7 +354,7 @@ func TestOIDCLoginAndGroupSync(t *testing.T) {
 		t.Fatalf("synced membership: %+v", g.Members)
 	}
 	// No password: password sign-in is impossible.
-	if st, code := errCode(t, e.client(), "POST", "/auth/login", api.LoginRequest{Username: "alice", Password: ""}); st != 401 || code != "invalid_credentials" {
+	if st, code := errCode(t, e.client(), "POST", "/auth/login", api.LoginRequest{Username: ptr("alice"), Password: ""}); st != 401 || code != "invalid_credentials" {
 		t.Fatalf("password login of external user: %d %s", st, code)
 	}
 
@@ -401,7 +401,7 @@ func TestOIDCLoginAndGroupSync(t *testing.T) {
 	}
 
 	// Username clash: never linked by name.
-	if code := admin.do("POST", "/users", api.CreateUserRequest{Username: "bob", Password: "user password 12", Role: auth.RoleViewer}, nil); code != 201 {
+	if code := admin.do("POST", "/users", api.CreateUserRequest{Username: ptr("bob"), Password: ptr("user password 12"), Role: auth.RoleViewer}, nil); code != 201 {
 		t.Fatalf("create bob: %d", code)
 	}
 	e.idp.SetUser(fakeidp.User{Subject: "sub-2", Claims: map[string]any{"preferred_username": "Bob", "email": "bob@example.com"}})
@@ -457,11 +457,11 @@ func TestOIDCStateAndLinking(t *testing.T) {
 	}
 
 	// An administrator links a local account; the second factor still applies.
-	if code := admin.do("POST", "/users", api.CreateUserRequest{Username: "carol", Password: "user password 12", Role: auth.RoleViewer}, nil); code != 201 {
+	if code := admin.do("POST", "/users", api.CreateUserRequest{Username: ptr("carol"), Password: ptr("user password 12"), Role: auth.RoleViewer}, nil); code != 201 {
 		t.Fatal("create carol")
 	}
 	carol := e.client()
-	if code := carol.do("POST", "/auth/login", api.LoginRequest{Username: "carol", Password: "user password 12"}, nil); code != 200 {
+	if code := carol.do("POST", "/auth/login", api.LoginRequest{Username: ptr("carol"), Password: "user password 12"}, nil); code != 200 {
 		t.Fatal("carol login")
 	}
 	var me api.Me
@@ -636,17 +636,17 @@ func TestLDAPLogin(t *testing.T) {
 
 	path := "/auth/ldap/" + p.Id + "/login"
 	anon := e.client()
-	st1, c1 := errCode(t, anon, "POST", path, api.LoginRequest{Username: "alice", Password: "wrong"})
-	st2, c2 := errCode(t, anon, "POST", path, api.LoginRequest{Username: "mallory", Password: "x"})
+	st1, c1 := errCode(t, anon, "POST", path, api.LoginRequest{Username: ptr("alice"), Password: "wrong"})
+	st2, c2 := errCode(t, anon, "POST", path, api.LoginRequest{Username: ptr("mallory"), Password: "x"})
 	if st1 != 401 || st2 != 401 || c1 != "invalid_credentials" || c1 != c2 {
 		t.Fatalf("failures must look alike: %d %s / %d %s", st1, c1, st2, c2)
 	}
-	if st, _ := errCode(t, anon, "POST", "/auth/ldap/missing/login", api.LoginRequest{Username: "alice", Password: "alicepw"}); st != 404 {
+	if st, _ := errCode(t, anon, "POST", "/auth/ldap/missing/login", api.LoginRequest{Username: ptr("alice"), Password: "alicepw"}); st != 404 {
 		t.Fatalf("unknown provider: %d", st)
 	}
 	alice := e.client()
 	var u api.User
-	if code := alice.do("POST", path, api.LoginRequest{Username: "alice", Password: "alicepw"}, &u); code != 200 ||
+	if code := alice.do("POST", path, api.LoginRequest{Username: ptr("alice"), Password: "alicepw"}, &u); code != 200 ||
 		u.Username != "alice" || u.AuthSource != api.AuthSourceExternal {
 		t.Fatalf("login: %d %+v", code, u)
 	}
@@ -664,7 +664,7 @@ func TestLDAPLogin(t *testing.T) {
 	// Lockout of the linked account after repeated wrong directory passwords.
 	locked := false
 	for range 6 {
-		st, code := errCode(t, e.client(), "POST", path, api.LoginRequest{Username: "alice", Password: "nope"})
+		st, code := errCode(t, e.client(), "POST", path, api.LoginRequest{Username: ptr("alice"), Password: "nope"})
 		if st == 429 && code == "account_locked" {
 			locked = true
 			break
@@ -673,7 +673,7 @@ func TestLDAPLogin(t *testing.T) {
 	if !locked {
 		t.Fatal("no lockout")
 	}
-	if st, code := errCode(t, e.client(), "POST", path, api.LoginRequest{Username: "alice", Password: "alicepw"}); st != 429 || code != "account_locked" {
+	if st, code := errCode(t, e.client(), "POST", path, api.LoginRequest{Username: ptr("alice"), Password: "alicepw"}); st != 429 || code != "account_locked" {
 		t.Fatalf("locked account signed in: %d %s", st, code)
 	}
 }
@@ -690,13 +690,13 @@ func TestLDAPLoginMFA(t *testing.T) {
 	}
 	path := "/auth/ldap/" + p.Id + "/login"
 	alice := e.client()
-	if code := alice.do("POST", path, api.LoginRequest{Username: "alice", Password: "alicepw"}, nil); code != 200 {
+	if code := alice.do("POST", path, api.LoginRequest{Username: ptr("alice"), Password: "alicepw"}, nil); code != 200 {
 		t.Fatalf("login: %d", code)
 	}
 	secret, _ := enableTOTP(t, alice)
 	c := e.client()
 	var mr api.MfaRequired
-	if code := c.do("POST", path, api.LoginRequest{Username: "alice", Password: "alicepw"}, &mr); code != 202 || !mr.MfaRequired {
+	if code := c.do("POST", path, api.LoginRequest{Username: ptr("alice"), Password: "alicepw"}, &mr); code != 202 || !mr.MfaRequired {
 		t.Fatalf("mfa required: %d %+v", code, mr)
 	}
 	code, _ := totp.GenerateCode(secret, time.Now())

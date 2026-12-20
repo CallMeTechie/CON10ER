@@ -73,7 +73,8 @@ func notSelf(field string) func(context.Context, *handlers, map[string]any) erro
 		if err != nil {
 			return err
 		}
-		if id, _ := args[field].(string); id != "" && (id == p.User.ID || strings.EqualFold(id, p.User.Username)) {
+		if id, _ := args[field].(string); id != "" && (id == p.User.ID || strings.EqualFold(id, p.User.Username) ||
+			p.User.Email != "" && strings.EqualFold(id, p.User.Email)) {
 			return errStatus(http.StatusForbidden, "own_privileges", "Eigene Rechte und das eigene Konto ändert der Assistent nie")
 		}
 		return nil
@@ -328,7 +329,7 @@ func apiToolCatalog() []toolDef {
 		readTool("get_user", "getUser", auth.PermUserManage, "Benutzer"),
 		readTool("list_user_identities", "listUserIdentities", auth.PermUserManage, "Externe Konten eines Benutzers"),
 		criticalTool("user_update", "updateUser", auth.PermUserManage, "Benutzer ändern",
-			"Benutzer {user} ändern (Rolle, Anzeigename oder Sperre)", withRisk(high), withDrop("password", "resetMfa", "email", "emailVerified"),
+			"Benutzer {user} ändern (Rolle, Anzeigename oder Sperre)", withRisk(high), withDrop("password", "resetMfa", "email", "emailVerified", "passwordChangeRequired"),
 			withCheck(notSelf("userId"))),
 		criticalTool("user_delete", "deleteUser", auth.PermUserManage, "Benutzer löschen", "Benutzer {user} löschen",
 			withRisk(critical), withCheck(notSelf("userId"))),
@@ -981,7 +982,11 @@ var excludedOperations = map[string]string{ //nolint:gosec // reasons, not crede
 	"listServiceAccountTokens":  "Token-Verwaltung bleibt Menschen vorbehalten",
 	"createServiceAccountToken": "Ein neues Token wäre ein Secret für das Modell",
 	"revokeServiceAccountToken": "Token-Verwaltung bleibt Menschen vorbehalten",
-	"createUser":                "Neue Benutzer brauchen ein Passwort: legt ein Mensch an",
+	"createUser":                "Neue Benutzer (E-Mail-Adresse als Anmeldename, Einladung oder Passwort) legt ein Mensch an",
+	"resendUserInvitation":      "Einladungen gehen an E-Mail-Adressen, die der Assistent nicht sieht: sendet ein Mensch",
+	"getEmailLoginReport":       "Anmeldung mit E-Mail: der Bericht nennt Adressen, die der Assistent nicht sieht",
+	"dismissEmailLoginNotice":   "Persönlicher Hinweis eines Menschen nach dem Update",
+	"revertEmailChange":         "„Das war ich nicht“-Link aus der E-Mail eines Menschen",
 	"createRole":                "Rollen definieren die Rechte aller (auch des Assistenten): nur Menschen",
 	"updateRole":                "Rollen definieren die Rechte aller (auch des Assistenten): nur Menschen",
 	"deleteRole":                "Rollen definieren die Rechte aller: nur Menschen",

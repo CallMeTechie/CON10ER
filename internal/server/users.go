@@ -35,8 +35,12 @@ func (h *handlers) ListUsers(ctx context.Context, _ api.ListUsersRequestObject) 
 	}
 	out := make(api.ListUsers200JSONResponse, 0, len(users))
 	hide := h.hidesEmails(ctx)
+	li, err := h.loginInfo(ctx)
+	if err != nil {
+		return nil, err
+	}
 	for _, u := range users {
-		a := toAPIUser(u)
+		a := li.apply(toAPIUser(u), u)
 		if hide {
 			a = redactEmail(ctx, a)
 		}
@@ -69,6 +73,21 @@ func (h *handlers) CreateUser(ctx context.Context, req api.CreateUserRequestObje
 	if err != nil {
 		return nil, err
 	}
+	// The address is the login name (0.10.0); only old clients send a username instead.
+	if email == "" && strings.TrimSpace(deref(b.Username)) == "" {
+		return nil, badRequest("Bitte gib eine E-Mail-Adresse an: sie ist der Anmeldename")
+	}
+	invite, password := deref(b.Invite), deref(b.Password)
+	switch {
+	case invite && email == "":
+		return nil, badRequest("Eine Einladung braucht eine E-Mail-Adresse")
+	case invite && password != "":
+		return nil, badRequest("Entweder eine Einladung senden oder ein Passwort festlegen, nicht beides")
+	case invite && !h.mailAvailable(ctx):
+		return nil, errMailUnavailable
+	case !invite && password == "":
+		return nil, badRequest("Lege ein Passwort fest (mindestens 12 Zeichen) oder sende eine Einladung per E-Mail")
+	}
 	if email != "" {
 		if inUse, err := h.opts.Store.EmailInUse(store.Unscoped(ctx), email, ""); err != nil {
 			return nil, err
@@ -76,7 +95,8 @@ func (h *handlers) CreateUser(ctx context.Context, req api.CreateUserRequestObje
 			return nil, errEmailTaken
 		}
 	}
-	u, err := h.opts.Auth.CreateUser(ctx, b.Username, deref(b.DisplayName), b.Password, b.Role)
+	u, err := h.opts.Auth.CreateAccount(ctx, auth.NewAccount{Email: email, Username: deref(b.Username),
+		DisplayName: deref(b.DisplayName), Password: password, Role: b.Role, PasswordChangeRequired: deref(b.PasswordChangeRequired)})
 	if err != nil {
 		if msg, ok := validationMessage(err); ok {
 			if errors.Is(err, store.ErrConflict) {
@@ -87,19 +107,41 @@ func (h *handlers) CreateUser(ctx context.Context, req api.CreateUserRequestObje
 		return nil, err
 	}
 	details := map[string]any{"role": u.Role, "tenantId": u.TenantID}
-	if email != "" {
-		set, err := h.adminSetEmail(ctx, u, email, deref(b.EmailVerified))
+	fresh := u
+	fresh.Email = ""
+	switch {
+	case invite:
+		// The link of the invitation confirms the address.
+		if err := h.opts.Store.SetUserEmail(ctx, u.ID, email, nil, "", time.Now().UTC()); err != nil {
+			if errors.Is(err, store.ErrConflict) {
+				_ = h.opts.Store.DeleteUser(ctx, u.ID)
+				return nil, errEmailTaken
+			}
+			return nil, err
+		}
+		details["email"], details["invite"] = email, true
+	case email != "":
+		set, err := h.adminSetEmail(ctx, fresh, email, deref(b.EmailVerified))
 		if err != nil {
+			_ = h.opts.Store.DeleteUser(ctx, u.ID)
 			return nil, err
 		}
 		details["email"], details["emailVerified"] = set["email"], set["emailVerified"]
-		if u, err = h.opts.Store.GetUser(ctx, u.ID); err != nil {
+	}
+	if u.PasswordChangeRequired {
+		details["passwordChangeRequired"] = true
+	}
+	if u, err = h.opts.Store.GetUser(ctx, u.ID); err != nil {
+		return nil, err
+	}
+	h.audit(ctx, auditEntry{Action: "user.create", ResourceType: "user", ResourceID: u.ID, ResourceName: u.LoginName(),
+		Outcome: outcomeSuccess, TenantID: u.TenantID, Details: details})
+	if invite {
+		if err := h.sendInvite(ctx, u); err != nil {
 			return nil, err
 		}
 	}
-	h.audit(ctx, auditEntry{Action: "user.create", ResourceType: "user", ResourceID: u.ID, ResourceName: u.Username,
-		Outcome: outcomeSuccess, TenantID: u.TenantID, Details: details})
-	return api.CreateUser201JSONResponse(toAPIUser(u)), nil
+	return api.CreateUser201JSONResponse(h.withLoginInfo(ctx, toAPIUser(u), u)), nil
 }
 
 // managedUser looks a user up in the active tenant. Platform administrators
@@ -144,7 +186,7 @@ func (h *handlers) GetUser(ctx context.Context, req api.GetUserRequestObject) (a
 	if err != nil {
 		return nil, err
 	}
-	a := toAPIUser(u)
+	a := h.withLoginInfo(ctx, toAPIUser(u), u)
 	if h.hidesEmails(ctx) {
 		a = redactEmail(ctx, a)
 	}
@@ -226,6 +268,10 @@ func (h *handlers) UpdateUser(ctx context.Context, req api.UpdateUserRequestObje
 		u.Email, u.EmailVerifiedAt, u.PendingEmail = fresh.Email, fresh.EmailVerifiedAt, fresh.PendingEmail
 	}
 	u.UpdatedAt = time.Now().UTC()
+	if b.PasswordChangeRequired != nil && *b.PasswordChangeRequired != u.PasswordChangeRequired && b.Password == nil {
+		u.PasswordChangeRequired = *b.PasswordChangeRequired && u.PasswordHash != ""
+		changes["passwordChangeRequired"] = u.PasswordChangeRequired
+	}
 	if b.Password != nil {
 		if err := h.opts.Auth.SetPassword(ctx, u, "", *b.Password); err != nil {
 			if msg, ok := validationMessage(err); ok {
@@ -237,6 +283,12 @@ func (h *handlers) UpdateUser(ctx context.Context, req api.UpdateUserRequestObje
 		u, err = h.opts.Store.GetUser(ctx, u.ID)
 		if err != nil {
 			return nil, err
+		}
+		if deref(b.PasswordChangeRequired) {
+			u.PasswordChangeRequired, changes["passwordChangeRequired"] = true, true
+			if err := h.opts.Store.UpdateUser(ctx, u); err != nil {
+				return nil, err
+			}
 		}
 	} else if err := h.opts.Store.UpdateUser(ctx, u); err != nil {
 		return nil, err
@@ -253,9 +305,9 @@ func (h *handlers) UpdateUser(ctx context.Context, req api.UpdateUserRequestObje
 			return nil, err
 		}
 	}
-	h.audit(ctx, auditEntry{Action: "user.update", ResourceType: "user", ResourceID: u.ID, ResourceName: u.Username,
+	h.audit(ctx, auditEntry{Action: "user.update", ResourceType: "user", ResourceID: u.ID, ResourceName: u.LoginName(),
 		Outcome: outcomeSuccess, Details: changes})
-	a := toAPIUser(u)
+	a := h.withLoginInfo(ctx, toAPIUser(u), u)
 	if h.hidesEmails(ctx) {
 		a = redactEmail(ctx, a)
 	}
@@ -306,6 +358,6 @@ func (h *handlers) DeleteUser(ctx context.Context, req api.DeleteUserRequestObje
 	if err := h.opts.Store.DeleteUser(ctx, u.ID); err != nil {
 		return nil, err
 	}
-	h.audit(ctx, auditEntry{Action: "user.delete", ResourceType: "user", ResourceID: u.ID, ResourceName: u.Username, Outcome: outcomeSuccess})
+	h.audit(ctx, auditEntry{Action: "user.delete", ResourceType: "user", ResourceID: u.ID, ResourceName: u.LoginName(), Outcome: outcomeSuccess})
 	return api.DeleteUser204Response{}, nil
 }

@@ -24,7 +24,8 @@ import (
 
 // Errors returned by the service.
 var (
-	ErrInvalidCredentials = errors.New("invalid username or password")
+	ErrInvalidCredentials = errors.New("invalid e-mail address or password")
+	ErrEmailRequired      = errors.New("an e-mail address is required")
 	ErrRateLimited        = errors.New("too many login attempts, try again later")
 	ErrSetupDone          = errors.New("setup has already been completed")
 	ErrBadSetupToken      = errors.New("invalid setup token")
@@ -205,6 +206,12 @@ func (s *Service) FinishSetup() {
 
 // Setup creates the first administrator and signs them in.
 func (s *Service) Setup(ctx context.Context, token, username, displayName, password string, meta ClientMeta) (store.User, string, error) {
+	return s.SetupAccount(ctx, token, NewAccount{Username: username, DisplayName: displayName, Password: password}, meta)
+}
+
+// SetupAccount creates the first administrator from a for a new account
+// (e-mail address as login name, 0.10.0) and signs them in.
+func (s *Service) SetupAccount(ctx context.Context, token string, a NewAccount, meta ClientMeta) (store.User, string, error) {
 	s.setupMu.Lock()
 	expected := s.setupToken
 	s.setupMu.Unlock()
@@ -214,7 +221,11 @@ func (s *Service) Setup(ctx context.Context, token, username, displayName, passw
 	if subtle.ConstantTimeCompare([]byte(token), []byte(expected)) != 1 {
 		return store.User{}, "", ErrBadSetupToken
 	}
-	u, err := s.newUser(ctx, username, displayName, password, RoleAdministrator)
+	a.Role = RoleAdministrator
+	if a.Password == "" {
+		return store.User{}, "", ErrWeakPassword
+	}
+	u, err := s.newAccount(ctx, a)
 	if err != nil {
 		return store.User{}, "", err
 	}
@@ -224,6 +235,12 @@ func (s *Service) Setup(ctx context.Context, token, username, displayName, passw
 			return store.User{}, "", ErrSetupDone
 		}
 		return store.User{}, "", err
+	}
+	if u.Email != "" {
+		// Confirmed later, once the system e-mail is set up.
+		if err := s.db.SetUserEmail(ctx, u.ID, u.Email, nil, "", u.CreatedAt); err != nil {
+			return store.User{}, "", err
+		}
 	}
 	// The first administrator is the platform administrator (M35): a global
 	// binding, valid in every tenant.
@@ -238,41 +255,190 @@ func (s *Service) Setup(ctx context.Context, token, username, displayName, passw
 	return u, raw, err
 }
 
-// NewUser validates input and builds a user record (not yet stored).
-func (s *Service) newUser(ctx context.Context, username, displayName, password, role string) (store.User, error) {
-	username = strings.TrimSpace(username)
-	if !ValidUsername(username) {
-		return store.User{}, ErrInvalidUsername
+// NewAccount describes a local account to create. Email is the login name;
+// Username is only needed by old API clients that do not send an address
+// (empty: derived from the address). Password may be empty for an
+// invitation: the person sets it through the link.
+type NewAccount struct {
+	Email                  string
+	Username               string
+	DisplayName            string
+	Password               string
+	Role                   string
+	PasswordChangeRequired bool
+}
+
+// newAccount validates input and builds a user record (not yet stored).
+func (s *Service) newAccount(ctx context.Context, a NewAccount) (store.User, error) {
+	a.Email = strings.TrimSpace(a.Email)
+	username := strings.TrimSpace(a.Username)
+	switch {
+	case username != "":
+		if !ValidUsername(username) {
+			return store.User{}, ErrInvalidUsername
+		}
+	case a.Email != "":
+		name, err := s.usernameFor(ctx, a.Email)
+		if err != nil {
+			return store.User{}, err
+		}
+		username = name
+	default:
+		return store.User{}, ErrEmailRequired
 	}
-	if ok, err := s.RoleExists(ctx, role); err != nil {
+	if ok, err := s.RoleExists(ctx, a.Role); err != nil {
 		return store.User{}, err
 	} else if !ok {
-		return store.User{}, &PolicyError{Msg: fmt.Sprintf("Unbekannte Rolle %q", role)}
+		return store.User{}, &PolicyError{Msg: fmt.Sprintf("Unbekannte Rolle %q", a.Role)}
 	}
-	if err := CheckPasswordPolicy(password); err != nil {
-		return store.User{}, err
-	}
-	hash, err := s.HashPassword(ctx, password)
-	if err != nil {
-		return store.User{}, err
+	hash := ""
+	if a.Password != "" {
+		if err := CheckPasswordPolicy(a.Password); err != nil {
+			return store.User{}, err
+		}
+		h, err := s.HashPassword(ctx, a.Password)
+		if err != nil {
+			return store.User{}, err
+		}
+		hash = h
 	}
 	now := s.now().UTC()
-	if strings.TrimSpace(displayName) == "" {
+	displayName := strings.TrimSpace(a.DisplayName)
+	if displayName == "" {
 		displayName = username
+		if a.Email != "" {
+			displayName = a.Email
+		}
 	}
 	return store.User{
-		ID: uuid.NewString(), Username: username, DisplayName: strings.TrimSpace(displayName),
-		PasswordHash: hash, Role: role, Kind: store.UserKindUser, CreatedAt: now, UpdatedAt: now,
+		ID: uuid.NewString(), Username: username, DisplayName: displayName, Email: a.Email,
+		PasswordHash: hash, Role: a.Role, Kind: store.UserKindUser, CreatedAt: now, UpdatedAt: now,
+		PasswordChangeRequired: a.PasswordChangeRequired && hash != "",
 	}, nil
 }
 
-// CreateUser validates and stores a new user.
+// usernameFor returns the internal username of a new account with the
+// address email: the address itself when it fits and is free, otherwise a
+// generated name. It is never shown as login name.
+func (s *Service) usernameFor(ctx context.Context, email string) (string, error) {
+	name := strings.ToLower(email)
+	if ValidUsername(name) {
+		taken, err := s.db.UsernameTaken(ctx, name)
+		if err != nil {
+			return "", err
+		}
+		if !taken {
+			return name, nil
+		}
+	}
+	return "user-" + strings.ReplaceAll(uuid.NewString(), "-", "")[:12], nil
+}
+
+// CreateUser validates and stores a new user with a username (old API
+// clients and tests).
 func (s *Service) CreateUser(ctx context.Context, username, displayName, password, role string) (store.User, error) {
-	u, err := s.newUser(ctx, username, displayName, password, role)
+	if password == "" {
+		return store.User{}, ErrWeakPassword
+	}
+	return s.CreateAccount(ctx, NewAccount{Username: username, DisplayName: displayName, Password: password, Role: role})
+}
+
+// CreateAccount validates and stores a new account. The e-mail address
+// is stored separately (see store.SetUserEmail): the caller checks and
+// confirms it.
+func (s *Service) CreateAccount(ctx context.Context, a NewAccount) (store.User, error) {
+	u, err := s.newAccount(ctx, a)
 	if err != nil {
 		return store.User{}, err
 	}
-	return u, s.db.CreateUser(ctx, u)
+	email := u.Email
+	u.Email = ""
+	if err := s.db.CreateUser(ctx, u); err != nil {
+		return store.User{}, err
+	}
+	u.Email = email
+	return u, nil
+}
+
+// UsernameLoginWindow is how long the old username still signs in accounts
+// that have their own address, after the switch to sign-in with the e-mail
+// address.
+const UsernameLoginWindow = 90 * 24 * time.Hour
+
+// UsernameLoginUntil returns until when u may still sign in with the old
+// username: zero for no deadline (no address, or an address shared with
+// other accounts), the end of the transition otherwise. ok is false when
+// the username does not sign u in at all (any more).
+func (s *Service) UsernameLoginUntil(ctx context.Context, u store.User) (until time.Time, ok bool, err error) {
+	if u.Email == "" {
+		return time.Time{}, true, nil
+	}
+	dup, err := s.emailShared(ctx, u)
+	if err != nil || dup {
+		return time.Time{}, dup, err
+	}
+	since, err := s.db.EmailLoginSince(ctx)
+	// Accounts created since the switch got their address as internal
+	// username: it never is a second login name (it would outlive a change
+	// of the address). Names given by old API clients count like old ones.
+	if err != nil || since.IsZero() || (!u.CreatedAt.Before(since) && strings.Contains(u.Username, "@")) {
+		return time.Time{}, false, err
+	}
+	end := since.Add(UsernameLoginWindow)
+	return end, s.now().Before(end), nil
+}
+
+// emailShared reports whether another account has the address of u.
+func (s *Service) emailShared(ctx context.Context, u store.User) (bool, error) {
+	if u.Email == "" {
+		return false, nil
+	}
+	list, err := s.db.ListUserEmails(store.Unscoped(ctx))
+	if err != nil {
+		return false, err
+	}
+	for _, e := range list {
+		if e.ID != u.ID && store.FoldEmail(e.Email) == store.FoldEmail(u.Email) {
+			return true, nil
+		}
+	}
+	return false, nil
+}
+
+// lookupLogin finds the account a login name stands for: the e-mail
+// address in force (unless several accounts share it), otherwise, as a
+// transition, the old username (see UsernameLoginUntil).
+func (s *Service) lookupLogin(ctx context.Context, login string) (store.User, error) {
+	login = strings.TrimSpace(login)
+	if login == "" || len(login) > 254 {
+		return store.User{}, store.ErrNotFound
+	}
+	uctx := store.Unscoped(ctx)
+	if strings.Contains(login, "@") {
+		list, err := s.db.UsersByLoginEmail(uctx, login)
+		if err != nil {
+			return store.User{}, err
+		}
+		if len(list) == 1 {
+			dup, err := s.emailShared(ctx, list[0])
+			if err != nil {
+				return store.User{}, err
+			}
+			if !dup {
+				return list[0], nil
+			}
+		}
+	}
+	u, err := s.db.GetUserByUsername(uctx, login)
+	if err != nil {
+		return store.User{}, err
+	}
+	if _, ok, err := s.UsernameLoginUntil(ctx, u); err != nil {
+		return store.User{}, err
+	} else if !ok {
+		return store.User{}, store.ErrNotFound
+	}
+	return u, nil
 }
 
 // Login checks credentials. Without a second factor it starts a session;
@@ -281,7 +447,7 @@ func (s *Service) Login(ctx context.Context, username, password string, meta Cli
 	if !s.allow(meta.IP) {
 		return LoginResult{}, ErrRateLimited
 	}
-	u, err := s.db.GetUserByUsername(ctx, strings.TrimSpace(username))
+	u, err := s.lookupLogin(ctx, username)
 	// Service accounts have no password and only use API tokens.
 	if errors.Is(err, store.ErrNotFound) || (err == nil && (u.Disabled || u.Kind == store.UserKindService)) {
 		// Spend the same time as a real check so usernames cannot be probed.
@@ -438,6 +604,7 @@ func (s *Service) SetPassword(ctx context.Context, u store.User, keepSession, ne
 		return err
 	}
 	u.PasswordHash, u.FailedLogins, u.LockedUntil, u.UpdatedAt = hash, 0, nil, s.now().UTC()
+	u.PasswordChangeRequired = false
 	if err := s.db.UpdateUser(ctx, u); err != nil {
 		return err
 	}

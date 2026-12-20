@@ -10152,5 +10152,7 @@
 	"sm_addon_removed": "Add-on key removed",
 	"sm_addon_remove_failed": "Add-on key could not be removed",
 	"sm_set_lic_addon": "Add-on",
-	"v090_obj_license_addon": "the add-on key {name}"
+	"v090_obj_license_addon": "the add-on key {name}",
+	"v0100_obj_email_change_of": "the e-mail address change of {name}",
+	"v0100_obj_invitation_for": "the invitation for {name}"
 }

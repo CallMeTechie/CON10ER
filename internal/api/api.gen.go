@@ -11059,13 +11059,23 @@ type CreateTokenRequest struct {
 type CreateUserRequest struct {
 	DisplayName *string `json:"displayName,omitempty"`
 
-	// Email Optional e-mail address
+	// Email E-mail address: the login name, unique on the server (case does not matter). Required unless an
+	// old client sends `username`.
 	Email *string `json:"email,omitempty"`
 
 	// EmailVerified Treat the address as confirmed at once. Otherwise the user gets a confirmation
 	// e-mail (when the system e-mail is set up).
-	EmailVerified *bool  `json:"emailVerified,omitempty"`
-	Password      string `json:"password"`
+	EmailVerified *bool `json:"emailVerified,omitempty"`
+
+	// Invite Send an invitation instead of a password: the person sets the password through a link (7 days,
+	// once) that also confirms the address. Needs `email` and the system e-mail.
+	Invite *bool `json:"invite,omitempty"`
+
+	// Password First password; leave it out with `invite`
+	Password *string `json:"password,omitempty"`
+
+	// PasswordChangeRequired With `password`, ask for a new password at the first sign-in
+	PasswordChangeRequired *bool `json:"passwordChangeRequired,omitempty"`
 
 	// Role Name of a role (see `GET /roles`). Built-in: administrator, operator, deployer,
 	// viewer, auditor, assistant; custom roles are possible.
@@ -11076,7 +11086,10 @@ type CreateUserRequest struct {
 
 	// TenantId Home tenant (platform administrators; default is the active tenant)
 	TenantId *string `json:"tenantId,omitempty"`
-	Username string  `json:"username"`
+
+	// Username Old login name; only for clients that do not send `email`
+	// Deprecated: this property has been marked as deprecated upstream, but no `x-deprecated-reason` was set
+	Username *string `json:"username,omitempty"`
 }
 
 // CronPreview defines model for CronPreview.
@@ -11730,6 +11743,43 @@ type EmailConfirmed struct {
 	Email string `json:"email"`
 }
 
+// EmailLoginAccount defines model for EmailLoginAccount.
+type EmailLoginAccount struct {
+	DisplayName string  `json:"displayName"`
+	Email       *string `json:"email,omitempty"`
+	Id          string  `json:"id"`
+	TenantId    *string `json:"tenantId,omitempty"`
+	TenantName  *string `json:"tenantName,omitempty"`
+
+	// Username The old login name the account still signs in with
+	Username string `json:"username"`
+}
+
+// EmailLoginReport defines model for EmailLoginReport.
+type EmailLoginReport struct {
+	// External Accounts of identity providers (OIDC, LDAP); not affected
+	External int `json:"external"`
+
+	// Notice Show the one-time notice to the caller
+	Notice bool `json:"notice"`
+
+	// Ready Local accounts with an address of their own (sign in with it)
+	Ready int `json:"ready"`
+
+	// Shared Accounts whose address another account has as well
+	Shared []EmailLoginAccount `json:"shared"`
+
+	// Since Time of the switch to sign-in with the e-mail address
+	Since *time.Time `json:"since,omitempty"`
+
+	// Total Local accounts of people
+	Total int `json:"total"`
+
+	// UsernameUntil End of the 90-day transition for old usernames
+	UsernameUntil *time.Time          `json:"usernameUntil,omitempty"`
+	WithoutEmail  []EmailLoginAccount `json:"withoutEmail"`
+}
+
 // Enrollment defines model for Enrollment.
 type Enrollment struct {
 	CaFingerprint string `json:"caFingerprint"`
@@ -12010,7 +12060,7 @@ type FileWriteRequest struct {
 
 // ForgotPasswordRequest defines model for ForgotPasswordRequest.
 type ForgotPasswordRequest struct {
-	// Login Username or e-mail address
+	// Login E-mail address (during the transition also the old username)
 	Login string `json:"login"`
 }
 
@@ -14200,8 +14250,14 @@ type LoginProvider struct {
 
 // LoginRequest defines model for LoginRequest.
 type LoginRequest struct {
-	Password string `json:"password"`
-	Username string `json:"username"`
+	// Email E-mail address (case does not matter). During the transition the old username works in this
+	// field as well (see `usernameLoginUntil` of the user).
+	Email    *string `json:"email,omitempty"`
+	Password string  `json:"password"`
+
+	// Username Old name of the field, same meaning as `email`; used when `email` is missing
+	// Deprecated: this property has been marked as deprecated upstream, but no `x-deprecated-reason` was set
+	Username *string `json:"username,omitempty"`
 }
 
 // MaintenanceWindow defines model for MaintenanceWindow.
@@ -16882,11 +16938,15 @@ type SetSecretRequestVaultField string
 type SetupRequest struct {
 	DisplayName *string `json:"displayName,omitempty"`
 
-	// Email Optional e-mail address (confirmed later, once the system e-mail is set up)
+	// Email E-mail address of the first administrator: the login name (confirmed later, once the system
+	// e-mail is set up). Required unless an old client sends `username`.
 	Email      *string `json:"email,omitempty"`
 	Password   string  `json:"password"`
 	SetupToken string  `json:"setupToken"`
-	Username   string  `json:"username"`
+
+	// Username Old login name; only for clients that do not send `email`
+	// Deprecated: this property has been marked as deprecated upstream, but no `x-deprecated-reason` was set
+	Username *string `json:"username,omitempty"`
 }
 
 // SeverityCounts defines model for SeverityCounts.
@@ -18781,7 +18841,10 @@ type TenantUser struct {
 	// first sign-in through an identity provider, without password
 	AuthSource  *AuthSource `json:"authSource,omitempty"`
 	DisplayName string      `json:"displayName"`
-	Id          string      `json:"id"`
+
+	// Email E-mail address (the login name)
+	Email *string `json:"email,omitempty"`
+	Id    string  `json:"id"`
 
 	// Kind user: a person who signs in; service: a service account that only uses API tokens
 	Kind        UserKind   `json:"kind"`
@@ -19079,6 +19142,9 @@ type UpdateUserRequest struct {
 	EmailVerified *bool   `json:"emailVerified,omitempty"`
 	Password      *string `json:"password,omitempty"`
 
+	// PasswordChangeRequired Ask for a new password at the next sign-in
+	PasswordChangeRequired *bool `json:"passwordChangeRequired,omitempty"`
+
 	// ResetMfa Remove all second factors of the user (lost device)
 	ResetMfa *bool `json:"resetMfa,omitempty"`
 
@@ -19259,6 +19325,9 @@ type User struct {
 	// Email E-mail address in force (not shown to the AI assistant for other users than itself).
 	Email *string `json:"email,omitempty"`
 
+	// EmailShared Another account has the same address; neither signs in with it until an administrator fixes it
+	EmailShared *bool `json:"emailShared,omitempty"`
+
 	// EmailVerified The address in force was confirmed
 	EmailVerified *bool  `json:"emailVerified,omitempty"`
 	Id            string `json:"id"`
@@ -19266,12 +19335,25 @@ type User struct {
 	// Identities Linked external accounts (only in `GET /users`)
 	Identities *[]IdentityRef `json:"identities,omitempty"`
 
+	// InviteExpiresAt The invitation link (set the first password) is open until then
+	InviteExpiresAt *time.Time `json:"inviteExpiresAt,omitempty"`
+
 	// Kind user: a person who signs in; service: a service account that only uses API tokens
 	Kind        UserKind   `json:"kind"`
 	LastLoginAt *time.Time `json:"lastLoginAt,omitempty"`
 
 	// Locale Preferred language (de, en; empty = browser)
 	Locale *string `json:"locale,omitempty"`
+
+	// LoginName What the person signs in with: the e-mail address, or the old username for accounts without an
+	// address or with an address shared by several accounts.
+	LoginName *string `json:"loginName,omitempty"`
+
+	// PasswordChangeRequired A new password is asked for at the next sign-in
+	PasswordChangeRequired *bool `json:"passwordChangeRequired,omitempty"`
+
+	// PasswordSet A local password exists (false for open invitations and accounts of an identity provider)
+	PasswordSet *bool `json:"passwordSet,omitempty"`
 
 	// PendingEmail New address that waits for confirmation; until then `email` stays in force
 	PendingEmail *string `json:"pendingEmail,omitempty"`
@@ -19289,6 +19371,12 @@ type User struct {
 	// Timezone IANA time zone (empty = browser)
 	Timezone *string `json:"timezone,omitempty"`
 	Username string  `json:"username"`
+
+	// UsernameLogin The old username still signs the person in (transition, no address, shared address)
+	UsernameLogin *bool `json:"usernameLogin,omitempty"`
+
+	// UsernameLoginUntil End of the transition for the old username (absent = no deadline or not applicable)
+	UsernameLoginUntil *time.Time `json:"usernameLoginUntil,omitempty"`
 }
 
 // UserApprovalDecision defines model for UserApprovalDecision.
@@ -21032,6 +21120,9 @@ type UpdateMaintenanceWindowJSONRequestBody = MaintenanceWindowRequest
 // ConfirmEmailJSONRequestBody defines body for ConfirmEmail for application/json ContentType.
 type ConfirmEmailJSONRequestBody = TokenRequest
 
+// RevertEmailChangeJSONRequestBody defines body for RevertEmailChange for application/json ContentType.
+type RevertEmailChangeJSONRequestBody = TokenRequest
+
 // LdapLoginJSONRequestBody defines body for LdapLogin for application/json ContentType.
 type LdapLoginJSONRequestBody = LoginRequest
 
@@ -21790,9 +21881,18 @@ type ServerInterface interface {
 	// VerifyAuditLog Check the hash chain of the audit log
 	// (GET /audit/verify)
 	VerifyAuditLog(w http.ResponseWriter, r *http.Request)
+	// GetEmailLoginReport Accounts that cannot sign in with their e-mail address yet (needs `user:manage`)
+	// (GET /auth/email-login)
+	GetEmailLoginReport(w http.ResponseWriter, r *http.Request)
+	// DismissEmailLoginNotice Dismiss the one-time notice about sign-in with the e-mail address (for the caller)
+	// (DELETE /auth/email-login/notice)
+	DismissEmailLoginNotice(w http.ResponseWriter, r *http.Request)
 	// ConfirmEmail Confirm an e-mail address with the token from the confirmation link
 	// (POST /auth/email/confirm)
 	ConfirmEmail(w http.ResponseWriter, r *http.Request)
+	// RevertEmailChange "Das war ich nicht": undo a change of the e-mail address with the token sent to the old address
+	// (POST /auth/email/revert)
+	RevertEmailChange(w http.ResponseWriter, r *http.Request)
 	// LdapLogin Sign in with directory (LDAP/AD) username and password
 	// (POST /auth/ldap/{providerId}/login)
 	LdapLogin(w http.ResponseWriter, r *http.Request, providerId ProviderId)
@@ -21877,7 +21977,7 @@ type ServerInterface interface {
 	// ForgotPassword Request a link to set a new password
 	// (POST /auth/password/forgot)
 	ForgotPassword(w http.ResponseWriter, r *http.Request)
-	// ResetPassword Set a new password with the token from the reset link
+	// ResetPassword Set a new password with the token from the reset link or an invitation
 	// (POST /auth/password/reset)
 	ResetPassword(w http.ResponseWriter, r *http.Request)
 	// ListLoginProviders Enabled identity providers for the sign-in page
@@ -23248,6 +23348,9 @@ type ServerInterface interface {
 	// UnlinkUserIdentity Remove the link to an external account (needs `user:manage`)
 	// (DELETE /users/{userId}/identities/{identityId})
 	UnlinkUserIdentity(w http.ResponseWriter, r *http.Request, userId UserId, identityId string)
+	// ResendUserInvitation Send the invitation of a user again (needs `user:manage`), audited
+	// (POST /users/{userId}/invitation)
+	ResendUserInvitation(w http.ResponseWriter, r *http.Request, userId UserId)
 	// ListVault Vault entries of the active tenant with overview figures (values are never returned)
 	// (GET /vault)
 	ListVault(w http.ResponseWriter, r *http.Request)
@@ -23652,9 +23755,27 @@ func (_ Unimplemented) VerifyAuditLog(w http.ResponseWriter, r *http.Request) {
 	w.WriteHeader(http.StatusNotImplemented)
 }
 
+// GetEmailLoginReport Accounts that cannot sign in with their e-mail address yet (needs `user:manage`)
+// (GET /auth/email-login)
+func (_ Unimplemented) GetEmailLoginReport(w http.ResponseWriter, r *http.Request) {
+	w.WriteHeader(http.StatusNotImplemented)
+}
+
+// DismissEmailLoginNotice Dismiss the one-time notice about sign-in with the e-mail address (for the caller)
+// (DELETE /auth/email-login/notice)
+func (_ Unimplemented) DismissEmailLoginNotice(w http.ResponseWriter, r *http.Request) {
+	w.WriteHeader(http.StatusNotImplemented)
+}
+
 // ConfirmEmail Confirm an e-mail address with the token from the confirmation link
 // (POST /auth/email/confirm)
 func (_ Unimplemented) ConfirmEmail(w http.ResponseWriter, r *http.Request) {
+	w.WriteHeader(http.StatusNotImplemented)
+}
+
+// RevertEmailChange "Das war ich nicht": undo a change of the e-mail address with the token sent to the old address
+// (POST /auth/email/revert)
+func (_ Unimplemented) RevertEmailChange(w http.ResponseWriter, r *http.Request) {
 	w.WriteHeader(http.StatusNotImplemented)
 }
 
@@ -23826,7 +23947,7 @@ func (_ Unimplemented) ForgotPassword(w http.ResponseWriter, r *http.Request) {
 	w.WriteHeader(http.StatusNotImplemented)
 }
 
-// ResetPassword Set a new password with the token from the reset link
+// ResetPassword Set a new password with the token from the reset link or an invitation
 // (POST /auth/password/reset)
 func (_ Unimplemented) ResetPassword(w http.ResponseWriter, r *http.Request) {
 	w.WriteHeader(http.StatusNotImplemented)
@@ -26568,6 +26689,12 @@ func (_ Unimplemented) UnlinkUserIdentity(w http.ResponseWriter, r *http.Request
 	w.WriteHeader(http.StatusNotImplemented)
 }
 
+// ResendUserInvitation Send the invitation of a user again (needs `user:manage`), audited
+// (POST /users/{userId}/invitation)
+func (_ Unimplemented) ResendUserInvitation(w http.ResponseWriter, r *http.Request, userId UserId) {
+	w.WriteHeader(http.StatusNotImplemented)
+}
+
 // ListVault Vault entries of the active tenant with overview figures (values are never returned)
 // (GET /vault)
 func (_ Unimplemented) ListVault(w http.ResponseWriter, r *http.Request) {
@@ -28052,11 +28179,53 @@ func (siw *ServerInterfaceWrapper) VerifyAuditLog(w http.ResponseWriter, r *http
 	handler.ServeHTTP(w, r)
 }
 
+// GetEmailLoginReport operation middleware
+func (siw *ServerInterfaceWrapper) GetEmailLoginReport(w http.ResponseWriter, r *http.Request) {
+
+	handler := http.Handler(http.HandlerFunc(func(w http.ResponseWriter, r *http.Request) {
+		siw.Handler.GetEmailLoginReport(w, r)
+	}))
+
+	for _, middleware := range siw.HandlerMiddlewares {
+		handler = middleware(handler)
+	}
+
+	handler.ServeHTTP(w, r)
+}
+
+// DismissEmailLoginNotice operation middleware
+func (siw *ServerInterfaceWrapper) DismissEmailLoginNotice(w http.ResponseWriter, r *http.Request) {
+
+	handler := http.Handler(http.HandlerFunc(func(w http.ResponseWriter, r *http.Request) {
+		siw.Handler.DismissEmailLoginNotice(w, r)
+	}))
+
+	for _, middleware := range siw.HandlerMiddlewares {
+		handler = middleware(handler)
+	}
+
+	handler.ServeHTTP(w, r)
+}
+
 // ConfirmEmail operation middleware
 func (siw *ServerInterfaceWrapper) ConfirmEmail(w http.ResponseWriter, r *http.Request) {
 
 	handler := http.Handler(http.HandlerFunc(func(w http.ResponseWriter, r *http.Request) {
 		siw.Handler.ConfirmEmail(w, r)
+	}))
+
+	for _, middleware := range siw.HandlerMiddlewares {
+		handler = middleware(handler)
+	}
+
+	handler.ServeHTTP(w, r)
+}
+
+// RevertEmailChange operation middleware
+func (siw *ServerInterfaceWrapper) RevertEmailChange(w http.ResponseWriter, r *http.Request) {
+
+	handler := http.Handler(http.HandlerFunc(func(w http.ResponseWriter, r *http.Request) {
+		siw.Handler.RevertEmailChange(w, r)
 	}))
 
 	for _, middleware := range siw.HandlerMiddlewares {
@@ -41473,6 +41642,32 @@ func (siw *ServerInterfaceWrapper) UnlinkUserIdentity(w http.ResponseWriter, r *
 	handler.ServeHTTP(w, r)
 }
 
+// ResendUserInvitation operation middleware
+func (siw *ServerInterfaceWrapper) ResendUserInvitation(w http.ResponseWriter, r *http.Request) {
+
+	var err error
+	_ = err
+
+	// ------------- Path parameter "userId" -------------
+	var userId UserId
+
+	err = runtime.BindStyledParameterWithOptions("simple", "userId", chi.URLParam(r, "userId"), &userId, runtime.BindStyledParameterOptions{ParamLocation: runtime.ParamLocationPath, Explode: false, Required: true, Type: "string", Format: "", ValueIsUnescaped: r.URL.RawPath == ""})
+	if err != nil {
+		siw.ErrorHandlerFunc(w, r, &InvalidParamFormatError{ParamName: "userId", Err: err})
+		return
+	}
+
+	handler := http.Handler(http.HandlerFunc(func(w http.ResponseWriter, r *http.Request) {
+		siw.Handler.ResendUserInvitation(w, r, userId)
+	}))
+
+	for _, middleware := range siw.HandlerMiddlewares {
+		handler = middleware(handler)
+	}
+
+	handler.ServeHTTP(w, r)
+}
+
 // ListVault operation middleware
 func (siw *ServerInterfaceWrapper) ListVault(w http.ResponseWriter, r *http.Request) {
 
@@ -42111,6 +42306,15 @@ func HandlerWithOptions(si ServerInterface, options ChiServerOptions) http.Handl
 	})
 	r.Group(func(r chi.Router) {
 		r.Patch(options.BaseURL+"/users/{userId}", wrapper.UpdateUser)
+	})
+	r.Group(func(r chi.Router) {
+		r.Post(options.BaseURL+"/users/{userId}/invitation", wrapper.ResendUserInvitation)
+	})
+	r.Group(func(r chi.Router) {
+		r.Get(options.BaseURL+"/auth/email-login", wrapper.GetEmailLoginReport)
+	})
+	r.Group(func(r chi.Router) {
+		r.Delete(options.BaseURL+"/auth/email-login/notice", wrapper.DismissEmailLoginNotice)
 	})
 	r.Group(func(r chi.Router) {
 		r.Get(options.BaseURL+"/environments", wrapper.ListEnvironments)
@@ -43350,6 +43554,9 @@ func HandlerWithOptions(si ServerInterface, options ChiServerOptions) http.Handl
 	})
 	r.Group(func(r chi.Router) {
 		r.Post(options.BaseURL+"/auth/email/confirm", wrapper.ConfirmEmail)
+	})
+	r.Group(func(r chi.Router) {
+		r.Post(options.BaseURL+"/auth/email/revert", wrapper.RevertEmailChange)
 	})
 	r.Group(func(r chi.Router) {
 		r.Delete(options.BaseURL+"/auth/me/avatar", wrapper.DeleteMyAvatar)
@@ -44961,6 +45168,42 @@ func (response VerifyAuditLog200JSONResponse) VisitVerifyAuditLogResponse(w http
 	return err
 }
 
+type GetEmailLoginReportRequestObject struct {
+}
+
+type GetEmailLoginReportResponseObject interface {
+	VisitGetEmailLoginReportResponse(w http.ResponseWriter) error
+}
+
+type GetEmailLoginReport200JSONResponse EmailLoginReport
+
+func (response GetEmailLoginReport200JSONResponse) VisitGetEmailLoginReportResponse(w http.ResponseWriter) error {
+
+	var buf bytes.Buffer
+	if err := runtime.JSONMarshalWrite(&buf, response); err != nil {
+		return err
+	}
+	w.Header().Set("Content-Type", "application/json")
+	w.WriteHeader(200)
+	_, err := buf.WriteTo(w)
+	return err
+}
+
+type DismissEmailLoginNoticeRequestObject struct {
+}
+
+type DismissEmailLoginNoticeResponseObject interface {
+	VisitDismissEmailLoginNoticeResponse(w http.ResponseWriter) error
+}
+
+type DismissEmailLoginNotice204Response struct {
+}
+
+func (response DismissEmailLoginNotice204Response) VisitDismissEmailLoginNoticeResponse(w http.ResponseWriter) error {
+	w.WriteHeader(204)
+	return nil
+}
+
 type ConfirmEmailRequestObject struct {
 	Body *ConfirmEmailJSONRequestBody
 }
@@ -44972,6 +45215,28 @@ type ConfirmEmailResponseObject interface {
 type ConfirmEmail200JSONResponse EmailConfirmed
 
 func (response ConfirmEmail200JSONResponse) VisitConfirmEmailResponse(w http.ResponseWriter) error {
+
+	var buf bytes.Buffer
+	if err := runtime.JSONMarshalWrite(&buf, response); err != nil {
+		return err
+	}
+	w.Header().Set("Content-Type", "application/json")
+	w.WriteHeader(200)
+	_, err := buf.WriteTo(w)
+	return err
+}
+
+type RevertEmailChangeRequestObject struct {
+	Body *RevertEmailChangeJSONRequestBody
+}
+
+type RevertEmailChangeResponseObject interface {
+	VisitRevertEmailChangeResponse(w http.ResponseWriter) error
+}
+
+type RevertEmailChange200JSONResponse EmailConfirmed
+
+func (response RevertEmailChange200JSONResponse) VisitRevertEmailChangeResponse(w http.ResponseWriter) error {
 
 	var buf bytes.Buffer
 	if err := runtime.JSONMarshalWrite(&buf, response); err != nil {
@@ -55675,6 +55940,22 @@ func (response UnlinkUserIdentity204Response) VisitUnlinkUserIdentityResponse(w 
 	return nil
 }
 
+type ResendUserInvitationRequestObject struct {
+	UserId UserId `json:"userId"`
+}
+
+type ResendUserInvitationResponseObject interface {
+	VisitResendUserInvitationResponse(w http.ResponseWriter) error
+}
+
+type ResendUserInvitation204Response struct {
+}
+
+func (response ResendUserInvitation204Response) VisitResendUserInvitationResponse(w http.ResponseWriter) error {
+	w.WriteHeader(204)
+	return nil
+}
+
 type ListVaultRequestObject struct {
 }
 
@@ -56235,9 +56516,18 @@ type StrictServerInterface interface {
 	// VerifyAuditLog Check the hash chain of the audit log
 	// (GET /audit/verify)
 	VerifyAuditLog(ctx context.Context, request VerifyAuditLogRequestObject) (VerifyAuditLogResponseObject, error)
+	// GetEmailLoginReport Accounts that cannot sign in with their e-mail address yet (needs `user:manage`)
+	// (GET /auth/email-login)
+	GetEmailLoginReport(ctx context.Context, request GetEmailLoginReportRequestObject) (GetEmailLoginReportResponseObject, error)
+	// DismissEmailLoginNotice Dismiss the one-time notice about sign-in with the e-mail address (for the caller)
+	// (DELETE /auth/email-login/notice)
+	DismissEmailLoginNotice(ctx context.Context, request DismissEmailLoginNoticeRequestObject) (DismissEmailLoginNoticeResponseObject, error)
 	// ConfirmEmail Confirm an e-mail address with the token from the confirmation link
 	// (POST /auth/email/confirm)
 	ConfirmEmail(ctx context.Context, request ConfirmEmailRequestObject) (ConfirmEmailResponseObject, error)
+	// RevertEmailChange "Das war ich nicht": undo a change of the e-mail address with the token sent to the old address
+	// (POST /auth/email/revert)
+	RevertEmailChange(ctx context.Context, request RevertEmailChangeRequestObject) (RevertEmailChangeResponseObject, error)
 	// LdapLogin Sign in with directory (LDAP/AD) username and password
 	// (POST /auth/ldap/{providerId}/login)
 	LdapLogin(ctx context.Context, request LdapLoginRequestObject) (LdapLoginResponseObject, error)
@@ -56322,7 +56612,7 @@ type StrictServerInterface interface {
 	// ForgotPassword Request a link to set a new password
 	// (POST /auth/password/forgot)
 	ForgotPassword(ctx context.Context, request ForgotPasswordRequestObject) (ForgotPasswordResponseObject, error)
-	// ResetPassword Set a new password with the token from the reset link
+	// ResetPassword Set a new password with the token from the reset link or an invitation
 	// (POST /auth/password/reset)
 	ResetPassword(ctx context.Context, request ResetPasswordRequestObject) (ResetPasswordResponseObject, error)
 	// ListLoginProviders Enabled identity providers for the sign-in page
@@ -57693,6 +57983,9 @@ type StrictServerInterface interface {
 	// UnlinkUserIdentity Remove the link to an external account (needs `user:manage`)
 	// (DELETE /users/{userId}/identities/{identityId})
 	UnlinkUserIdentity(ctx context.Context, request UnlinkUserIdentityRequestObject) (UnlinkUserIdentityResponseObject, error)
+	// ResendUserInvitation Send the invitation of a user again (needs `user:manage`), audited
+	// (POST /users/{userId}/invitation)
+	ResendUserInvitation(ctx context.Context, request ResendUserInvitationRequestObject) (ResendUserInvitationResponseObject, error)
 	// ListVault Vault entries of the active tenant with overview figures (values are never returned)
 	// (GET /vault)
 	ListVault(ctx context.Context, request ListVaultRequestObject) (ListVaultResponseObject, error)
@@ -59400,6 +59693,54 @@ func (sh *strictHandler) VerifyAuditLog(w http.ResponseWriter, r *http.Request) 
 	}
 }
 
+// GetEmailLoginReport operation middleware
+func (sh *strictHandler) GetEmailLoginReport(w http.ResponseWriter, r *http.Request) {
+	var request GetEmailLoginReportRequestObject
+
+	handler := func(ctx context.Context, w http.ResponseWriter, r *http.Request, request any) (any, error) {
+		return sh.ssi.GetEmailLoginReport(ctx, request.(GetEmailLoginReportRequestObject))
+	}
+	for _, middleware := range sh.middlewares {
+		handler = middleware(handler, "GetEmailLoginReport")
+	}
+
+	response, err := handler(r.Context(), w, r, request)
+
+	if err != nil {
+		sh.options.ResponseErrorHandlerFunc(w, r, err)
+	} else if validResponse, ok := response.(GetEmailLoginReportResponseObject); ok {
+		if err := validResponse.VisitGetEmailLoginReportResponse(w); err != nil {
+			sh.options.ResponseErrorHandlerFunc(w, r, err)
+		}
+	} else if response != nil {
+		sh.options.ResponseErrorHandlerFunc(w, r, fmt.Errorf("unexpected response type: %T", response))
+	}
+}
+
+// DismissEmailLoginNotice operation middleware
+func (sh *strictHandler) DismissEmailLoginNotice(w http.ResponseWriter, r *http.Request) {
+	var request DismissEmailLoginNoticeRequestObject
+
+	handler := func(ctx context.Context, w http.ResponseWriter, r *http.Request, request any) (any, error) {
+		return sh.ssi.DismissEmailLoginNotice(ctx, request.(DismissEmailLoginNoticeRequestObject))
+	}
+	for _, middleware := range sh.middlewares {
+		handler = middleware(handler, "DismissEmailLoginNotice")
+	}
+
+	response, err := handler(r.Context(), w, r, request)
+
+	if err != nil {
+		sh.options.ResponseErrorHandlerFunc(w, r, err)
+	} else if validResponse, ok := response.(DismissEmailLoginNoticeResponseObject); ok {
+		if err := validResponse.VisitDismissEmailLoginNoticeResponse(w); err != nil {
+			sh.options.ResponseErrorHandlerFunc(w, r, err)
+		}
+	} else if response != nil {
+		sh.options.ResponseErrorHandlerFunc(w, r, fmt.Errorf("unexpected response type: %T", response))
+	}
+}
+
 // ConfirmEmail operation middleware
 func (sh *strictHandler) ConfirmEmail(w http.ResponseWriter, r *http.Request) {
 	var request ConfirmEmailRequestObject
@@ -59424,6 +59765,37 @@ func (sh *strictHandler) ConfirmEmail(w http.ResponseWriter, r *http.Request) {
 		sh.options.ResponseErrorHandlerFunc(w, r, err)
 	} else if validResponse, ok := response.(ConfirmEmailResponseObject); ok {
 		if err := validResponse.VisitConfirmEmailResponse(w); err != nil {
+			sh.options.ResponseErrorHandlerFunc(w, r, err)
+		}
+	} else if response != nil {
+		sh.options.ResponseErrorHandlerFunc(w, r, fmt.Errorf("unexpected response type: %T", response))
+	}
+}
+
+// RevertEmailChange operation middleware
+func (sh *strictHandler) RevertEmailChange(w http.ResponseWriter, r *http.Request) {
+	var request RevertEmailChangeRequestObject
+
+	var body RevertEmailChangeJSONRequestBody
+	if err := runtime.BindJSONBody(r, &body); err != nil {
+		sh.options.RequestErrorHandlerFunc(w, r, fmt.Errorf("can't decode JSON body: %w", err))
+		return
+	}
+	request.Body = &body
+
+	handler := func(ctx context.Context, w http.ResponseWriter, r *http.Request, request any) (any, error) {
+		return sh.ssi.RevertEmailChange(ctx, request.(RevertEmailChangeRequestObject))
+	}
+	for _, middleware := range sh.middlewares {
+		handler = middleware(handler, "RevertEmailChange")
+	}
+
+	response, err := handler(r.Context(), w, r, request)
+
+	if err != nil {
+		sh.options.ResponseErrorHandlerFunc(w, r, err)
+	} else if validResponse, ok := response.(RevertEmailChangeResponseObject); ok {
+		if err := validResponse.VisitRevertEmailChangeResponse(w); err != nil {
 			sh.options.ResponseErrorHandlerFunc(w, r, err)
 		}
 	} else if response != nil {
@@ -73202,6 +73574,32 @@ func (sh *strictHandler) UnlinkUserIdentity(w http.ResponseWriter, r *http.Reque
 		sh.options.ResponseErrorHandlerFunc(w, r, err)
 	} else if validResponse, ok := response.(UnlinkUserIdentityResponseObject); ok {
 		if err := validResponse.VisitUnlinkUserIdentityResponse(w); err != nil {
+			sh.options.ResponseErrorHandlerFunc(w, r, err)
+		}
+	} else if response != nil {
+		sh.options.ResponseErrorHandlerFunc(w, r, fmt.Errorf("unexpected response type: %T", response))
+	}
+}
+
+// ResendUserInvitation operation middleware
+func (sh *strictHandler) ResendUserInvitation(w http.ResponseWriter, r *http.Request, userId UserId) {
+	var request ResendUserInvitationRequestObject
+
+	request.UserId = userId
+
+	handler := func(ctx context.Context, w http.ResponseWriter, r *http.Request, request any) (any, error) {
+		return sh.ssi.ResendUserInvitation(ctx, request.(ResendUserInvitationRequestObject))
+	}
+	for _, middleware := range sh.middlewares {
+		handler = middleware(handler, "ResendUserInvitation")
+	}
+
+	response, err := handler(r.Context(), w, r, request)
+
+	if err != nil {
+		sh.options.ResponseErrorHandlerFunc(w, r, err)
+	} else if validResponse, ok := response.(ResendUserInvitationResponseObject); ok {
+		if err := validResponse.VisitResendUserInvitationResponse(w); err != nil {
 			sh.options.ResponseErrorHandlerFunc(w, r, err)
 		}
 	} else if response != nil {
