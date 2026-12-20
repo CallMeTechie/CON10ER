@@ -27,7 +27,7 @@ The **vulnerability scan of images** (Grype or Trivy) is always included. Four c
 A module is unlocked when it is licensed in one of two ways:
 
 - **In the CON10ER licence itself:** per module a switch (`scan_secrets`, `scan_config`, `scan_host_cis`, `scan_sbom`) and a quota (`…_quota`). Only internal plans do this; the plans of the shop contain no modules.
-- **As an add-on with its own key:** every module is sold on its own in the CON10ER shop – as a **pack** (500 scans, 100 for the host check, 12 months), as a **flat rate** (unlimited, yearly) or as a free **grant** of the vendor. SBOM & licences comes only as a flat rate. The key starts with `CNSS` (secret scan), `CNSC` (configuration check), `CNSH` (host check) or `CNSB` (SBOM & licences).
+- **As an add-on with its own key:** every module is sold on its own in the CON10ER shop – as a **pack** (100 scans, 50 for the host check, 12 months), as a **flat rate** (unlimited, yearly) or as a free **grant** of the vendor. SBOM & licences comes only as a flat rate. The key starts with `CNSS` (secret scan), `CNSC` (configuration check), `CNSH` (host check) or `CNSB` (SBOM & licences).
 
 A quota of −1 means **flat rate** (unlimited), a number means **scan packs**: that many scans, valid for 12 months. Several packs of the same module add up, as does a pack on top of the quota of the licence.
 
