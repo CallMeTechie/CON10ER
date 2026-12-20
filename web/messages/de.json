@@ -10213,7 +10213,7 @@
 	"email_users_invite_resent": "Einladung erneut an {email} gesendet",
 	"email_users_invite_resend_failed": "Einladung konnte nicht gesendet werden",
 	"email_users_banner_title": "{count} Konten können sich noch nicht mit E-Mail anmelden.",
-	"email_users_banner_text": "Ohne E-Mail-Adresse: {missing}, mit gemeinsamer Adresse: {shared} {address}. Bis du das klärst, melden sie sich mit ihrem alten Benutzernamen an.",
+	"email_users_banner_text": "Ohne E-Mail-Adresse: {missing}, mit gemeinsamer Adresse ({address}): {shared}. Bis du das klärst, melden sie sich mit ihrem alten Benutzernamen an.",
 	"email_users_only_these": "Nur diese zeigen",
 	"email_users_show_all": "Alle zeigen",
 	"email_users_search": "Name oder E-Mail suchen",

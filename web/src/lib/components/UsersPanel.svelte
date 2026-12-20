@@ -254,8 +254,9 @@
 			</select>
 		</label>
 		<p class="ml-auto text-sm text-ink-muted">
-			{m.email_users_count({ count: users?.length ?? 0 })}{#if invitesOpen}
-				· {m.email_users_invites_open({ count: invitesOpen })}{/if}
+			{m.email_users_count({
+				count: users?.length ?? 0
+			})}{#if invitesOpen}{' · '}{m.email_users_invites_open({ count: invitesOpen })}{/if}
 		</p>
 	</div>
 
@@ -287,7 +288,7 @@
 									<span class="min-w-0">
 										<a
 											href="/settings/tenant/users?tab=users&user={encodeURIComponent(u.id)}"
-											class="font-medium hover:underline"
+											class="font-medium whitespace-nowrap hover:underline"
 										>
 											{u.displayName || userLabel(u)}
 										</a>

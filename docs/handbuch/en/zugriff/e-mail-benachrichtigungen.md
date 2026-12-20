@@ -24,7 +24,7 @@ Under **Settings › Personal › My notifications** you switch on or off:
 
 ## Channel “E-mail to users” {#kanal}
 
-Under **Settings › Tenant › Notifications** an administrator creates a channel of kind **E-mail to users** and enters usernames. Rules and alarm rules use it like any other channel. Every listed person with a confirmed address who keeps alarms on receives it; people of other tenants are skipped.
+Under **Settings › Tenant › Notifications** an administrator creates a channel of kind **E-mail to users** and enters e-mail addresses (former usernames still work). Rules and alarm rules use it like any other channel. Every listed person with a confirmed address who keeps alarms on receives it; people of other tenants are skipped.
 
 ## Setting up email delivery {#system-e-mail}
 

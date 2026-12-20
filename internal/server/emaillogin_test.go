@@ -286,3 +286,17 @@ func TestEmailLoginReport(t *testing.T) {
 		t.Fatalf("viewer: %d", code)
 	}
 }
+
+// The AI assistant does not see e-mail addresses in the audit log.
+func TestHideAddressesInAudit(t *testing.T) {
+	d := map[string]any{"email": "lena@example.com", "nested": map[string]any{"to": []any{"a@example.org", "x"}}, "n": 3.0}
+	ev := hideAddresses(api.AuditEvent{ActorName: "lena@example.com", ResourceName: ptr("jrichter"), Details: &d})
+	if ev.ActorName != hiddenEmail || deref(ev.ResourceName) != "jrichter" {
+		t.Fatalf("names: %+v", ev)
+	}
+	got := *ev.Details
+	if got["email"] != hiddenEmail || got["n"] != 3.0 ||
+		got["nested"].(map[string]any)["to"].([]any)[0] != hiddenEmail || got["nested"].(map[string]any)["to"].([]any)[1] != "x" {
+		t.Fatalf("details: %+v", got)
+	}
+}

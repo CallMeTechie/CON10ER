@@ -10213,7 +10213,7 @@
 	"email_users_invite_resent": "Invitation sent to {email} again",
 	"email_users_invite_resend_failed": "Invitation could not be sent",
 	"email_users_banner_title": "{count} accounts cannot sign in with e-mail yet.",
-	"email_users_banner_text": "Without an e-mail address: {missing}, sharing an address: {shared} {address}. Until you fix it, they sign in with their old username.",
+	"email_users_banner_text": "Without an e-mail address: {missing}, sharing an address ({address}): {shared}. Until you fix it, they sign in with their old username.",
 	"email_users_only_these": "Show only these",
 	"email_users_show_all": "Show all",
 	"email_users_search": "Search name or e-mail",

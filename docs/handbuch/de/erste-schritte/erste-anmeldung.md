@@ -6,7 +6,7 @@ related: [erste-schritte/installation, zugriff/zwei-faktor, zugriff/benutzer-und
 open_in: /settings/security
 open_in_label: Sicherheit
 keywords: [anmelden, login, setup, administrator, erstes konto, passwort]
-updated: 0.6.0
+updated: 0.10.0
 ---
 
 Beim ersten Aufruf zeigt CON10ER die **Ersteinrichtung**. Hier legst du das erste Konto an. Es bekommt die Rolle Administrator und darf alles.
@@ -15,7 +15,7 @@ Beim ersten Aufruf zeigt CON10ER die **Ersteinrichtung**. Hier legst du das erst
 
 1. Kopiere das Setup-Token aus dem Log (`docker logs con10er 2>&1 | grep setup_token`).
 2. Füge es auf der Seite **Ersteinrichtung** ein.
-3. Wähle Benutzernamen, Anzeigenamen und ein langes Passwort.
+3. Gib deine **E-Mail-Adresse** (sie ist dein Anmeldename), einen Anzeigenamen und ein langes Passwort ein.
 4. Klicke auf **Konto anlegen**. Du bist danach angemeldet.
 
 Das Token gilt nur, solange es noch kein Konto gibt. Bis dahin wird es bei jedem Start neu erzeugt und ins Log geschrieben. Mach CON10ER erst danach von außen erreichbar.
