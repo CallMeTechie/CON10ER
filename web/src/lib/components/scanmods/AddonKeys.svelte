@@ -9,7 +9,7 @@
 	import { formatDateTime, m } from '#lib/i18n.ts';
 
 	// Add-on licences of the scanner modules (0.9.0): each module can also be bought as a
-	// separate add-on in ACTIV.8 (own key CNSS/CNSC/CNSH/CNSB). CON10ER sends the keys along
+	// separate add-on in ACTIV.8 (own key CNSS/CNSC/CNSH/CNSB/CNSK/CNSE). CON10ER sends the keys along
 	// with its licence key; modules of the plan appear here as "in der Lizenz enthalten".
 	let { data, onchange }: { data: ScanModuleAdmin; onchange: (d: ScanModuleAdmin) => void } =
 		$props();

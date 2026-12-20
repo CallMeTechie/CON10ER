@@ -1,6 +1,7 @@
 /**
  * Scanner modules (0.9.0): the image scan is the base module; secret scan,
- * configuration check, host check (CIS) and SBOM with licences are add-ons the
+ * configuration check, host check (CIS), SBOM with licences, the Kubernetes check and
+ * the external scan of domains are add-ons the
  * licence enables, the operator offers to tenants and tenants book.
  */
 import type { Component } from 'svelte';
@@ -16,11 +17,26 @@ import { attachmentName } from '#lib/scanexport.ts';
 import { downloadBlob } from '#lib/download.ts';
 import { formatEuro, getLocale, m } from '#lib/i18n.ts';
 
-export type PaidModule = 'secrets' | 'config' | 'host' | 'sbom';
+export type PaidModule = 'secrets' | 'config' | 'host' | 'sbom' | 'kubernetes' | 'external';
 
 /** Modules with a tab of their own, in display order. */
-export const MODULE_TABS = ['images', 'secrets', 'config', 'host', 'sbom'] as const;
-export const PAID_MODULES: PaidModule[] = ['secrets', 'config', 'host', 'sbom'];
+export const MODULE_TABS = [
+	'images',
+	'secrets',
+	'config',
+	'host',
+	'sbom',
+	'kubernetes',
+	'external'
+] as const;
+export const PAID_MODULES: PaidModule[] = [
+	'secrets',
+	'config',
+	'host',
+	'sbom',
+	'kubernetes',
+	'external'
+];
 
 export function isPaid(k: string): k is PaidModule {
 	return (PAID_MODULES as string[]).includes(k);
@@ -129,7 +145,10 @@ export function accessText(info: ScanModuleInfo): string {
 /** Unit of a price ("pro Monat", "pro Scan"). */
 export function priceUnit(mode: string, module: string): string {
 	if (mode === 'flat') return m.sm_unit_month();
-	if (mode === 'per_scan') return module === 'host' ? m.sm_unit_check() : m.sm_unit_scan();
+	if (mode === 'per_scan') {
+		if (module === 'external') return m.ext_unit_domain();
+		return module === 'host' || module === 'kubernetes' ? m.sm_unit_check() : m.sm_unit_scan();
+	}
 	return '';
 }
 

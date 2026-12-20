@@ -56,7 +56,7 @@
 		busy = true;
 		failure = '';
 		try {
-			const module = finding.module as 'config' | 'secrets' | 'host';
+			const module = finding.module as 'config' | 'secrets' | 'host' | 'kubernetes';
 			await call(
 				api.POST('/scan-exceptions', {
 					body: {
@@ -64,7 +64,9 @@
 						vulnId: module === 'secrets' ? finding.fingerprint : finding.ruleId,
 						image: finding.targetId,
 						package:
-							module === 'config' && serviceOnly && finding.service ? finding.service : undefined,
+							(module === 'config' || module === 'kubernetes') && serviceOnly && finding.service
+								? finding.service
+								: undefined,
 						severity: finding.severity.toUpperCase(),
 						reason: reason.trim(),
 						expiresAt: new Date(`${expires}T23:59:59`).toISOString(),
@@ -100,7 +102,7 @@
 						: ''}
 				</div>
 			</div>
-			{#if finding.module === 'config' && finding.service}
+			{#if (finding.module === 'config' || finding.module === 'kubernetes') && finding.service}
 				<label class="flex items-center gap-2 text-sm">
 					<input type="checkbox" bind:checked={serviceOnly} />
 					{m.sm_exc_service_only({ service: finding.service })}

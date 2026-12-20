@@ -177,7 +177,7 @@ func (r Remote) Scan(ctx context.Context, req Request) (Response, error) {
 }
 
 // fill sets empty lists so that a report always has the same shape, and
-// grades it again when the service left the grade out.
+// derives findings and grade when the service left them out.
 func fill(r *Report) {
 	if r.Ports == nil {
 		r.Ports = []PortResult{}
@@ -193,6 +193,10 @@ func fill(r *Report) {
 	}
 	if r.Reasons == nil {
 		r.Reasons = []string{}
+	}
+	// A service that sends only the facts gets the findings of this package.
+	if len(r.Findings) == 0 && r.Error == "" {
+		r.Findings = findings(*r)
 	}
 	if r.Grade == "" && r.Error == "" {
 		r.Grade, r.Reasons = Grade(*r)

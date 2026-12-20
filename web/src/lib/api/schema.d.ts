@@ -8015,7 +8015,7 @@ export interface paths {
 		/**
 		 * Scanner modules for the active tenant (licence, offer of the operator, booking, usage this month)
 		 * @description Every module in display order: the base image scan (always included), the paid modules
-		 *     `secrets`, `config`, `host`, `sbom` and the announced ones (`soon`). `usable` says whether a
+		 *     `secrets`, `config`, `host`, `sbom`, `kubernetes`, `external` and announced ones (`soon`). `usable` says whether a
 		 *     scan of the module may start now; otherwise `reason` tells why (`licence`, `no_access`,
 		 *     `not_booked`, `quota_empty`, `cap_reached`). The operator's own tenant uses every module of
 		 *     the licence for free.
@@ -8102,7 +8102,8 @@ export interface paths {
 		 * Start a scan of a module (needs `scan:run` on the host), counted against the quota and the booking
 		 * @description Starts a `module_scan` job. Targets: `secrets` a stack (compose and .env files plus its
 		 *     images) or an image, `config` a stack, `sbom` a stack (its images) or an image, `host` the
-		 *     host itself. Refused with 402 `module_locked` (`reason` in the message) when the licence,
+		 *     host itself, `kubernetes` the cluster (an environment of kind kubernetes). The external
+		 *     scan has its own endpoint (`POST /external-scan/scans`). Refused with 402 `module_locked` (`reason` in the message) when the licence,
 		 *     the offer or the booking do not allow it, with 409 `quota_empty` or `cap_reached`, and with
 		 *     409 `price_changed` when `acceptPriceCents` is given and differs from the current price.
 		 */
@@ -8424,6 +8425,191 @@ export interface paths {
 		 *     anyway and `warning` says so. Audited as `license.addon.remove`.
 		 */
 		delete: operations['removeScanModuleAddonKey'];
+		options?: never;
+		head?: never;
+		patch?: never;
+		trace?: never;
+	};
+	'/scan-modules/kubernetes/rules': {
+		parameters: {
+			query?: never;
+			header?: never;
+			path?: never;
+			cookie?: never;
+		};
+		/** Rules of the Kubernetes check with area, severity, why and fix */
+		get: operations['listKubernetesRules'];
+		put?: never;
+		post?: never;
+		delete?: never;
+		options?: never;
+		head?: never;
+		patch?: never;
+		trace?: never;
+	};
+	'/scan-modules/kubernetes/settings': {
+		parameters: {
+			query?: never;
+			header?: never;
+			path?: never;
+			cookie?: never;
+		};
+		/** Whether the Kubernetes check runs after every manifest apply (needs `scan:read` on the cluster) */
+		get: operations['getKubernetesCheckSettings'];
+		/**
+		 * Run the Kubernetes check after every manifest apply (needs `scan:run` on the cluster), audited
+		 * @description With `afterApply` every successful manifest apply on the cluster starts a Kubernetes check (source
+		 *     `deploy`); it counts against the quota like every other check. Audited as `scan.kubernetes.settings`.
+		 */
+		put: operations['setKubernetesCheckSettings'];
+		post?: never;
+		delete?: never;
+		options?: never;
+		head?: never;
+		patch?: never;
+		trace?: never;
+	};
+	'/external-scan': {
+		parameters: {
+			query?: never;
+			header?: never;
+			path?: never;
+			cookie?: never;
+		};
+		/**
+		 * Domains of the active tenant for the external scan with their newest grade (needs `scan:read`)
+		 * @description Domains that CON10ER manages (proxy hosts, stack domains) and domains confirmed by the DNS record
+		 *     `_con10er-verify.<domain>` (TXT `con10er-verify=<token>`), plus domains still waiting for the record.
+		 *     Only managed and verified domains can be checked.
+		 */
+		get: operations['getExternalScan'];
+		put?: never;
+		post?: never;
+		delete?: never;
+		options?: never;
+		head?: never;
+		patch?: never;
+		trace?: never;
+	};
+	'/external-scan/domains': {
+		parameters: {
+			query?: never;
+			header?: never;
+			path?: never;
+			cookie?: never;
+		};
+		get?: never;
+		put?: never;
+		/**
+		 * Add a domain that CON10ER does not manage (needs `scan:run`), audited
+		 * @description The domain waits for its DNS proof; when the TXT record is already there it is verified at once.
+		 *     Audited as `scan.external.domain.add`.
+		 */
+		post: operations['addExternalDomain'];
+		delete?: never;
+		options?: never;
+		head?: never;
+		patch?: never;
+		trace?: never;
+	};
+	'/external-scan/domains/{domain}': {
+		parameters: {
+			query?: never;
+			header?: never;
+			path: {
+				domain: components['parameters']['ExternalDomainName'];
+			};
+			cookie?: never;
+		};
+		get?: never;
+		/** Change the weekly check of a domain (needs `scan:run`), audited */
+		put: operations['updateExternalDomain'];
+		post?: never;
+		/**
+		 * Remove a domain with its checks (needs `scan:run`), audited
+		 * @description Managed domains lose only their settings and checks; they stay in the list.
+		 */
+		delete: operations['deleteExternalDomain'];
+		options?: never;
+		head?: never;
+		patch?: never;
+		trace?: never;
+	};
+	'/external-scan/domains/{domain}/verification': {
+		parameters: {
+			query?: never;
+			header?: never;
+			path: {
+				domain: components['parameters']['ExternalDomainName'];
+			};
+			cookie?: never;
+		};
+		get?: never;
+		put?: never;
+		/**
+		 * Look up the TXT record of a domain now (needs `scan:run`), audited
+		 * @description Answers 409 `not_verified` while the record is missing. Audited as `scan.external.domain.verify`.
+		 */
+		post: operations['verifyExternalDomain'];
+		delete?: never;
+		options?: never;
+		head?: never;
+		patch?: never;
+		trace?: never;
+	};
+	'/external-scan/scans': {
+		parameters: {
+			query?: never;
+			header?: never;
+			path?: never;
+			cookie?: never;
+		};
+		get?: never;
+		put?: never;
+		/**
+		 * Check domains now (needs `scan:run`); one domain is one scan of the quota
+		 * @description Every domain passes the Metering Gate on its own (licence, offer, booking, quota). Refused with 402
+		 *     `module_locked`, 409 `quota_empty`, `cap_reached`, `not_verified` or `price_changed`. The checks run in
+		 *     the background; poll `GET /external-scan`.
+		 */
+		post: operations['startExternalScan'];
+		delete?: never;
+		options?: never;
+		head?: never;
+		patch?: never;
+		trace?: never;
+	};
+	'/external-scan/runs': {
+		parameters: {
+			query?: never;
+			header?: never;
+			path?: never;
+			cookie?: never;
+		};
+		/** Checks of the active tenant, newest first (needs `scan:read`) */
+		get: operations['listExternalRuns'];
+		put?: never;
+		post?: never;
+		delete?: never;
+		options?: never;
+		head?: never;
+		patch?: never;
+		trace?: never;
+	};
+	'/external-scan/runs/{runId}': {
+		parameters: {
+			query?: never;
+			header?: never;
+			path: {
+				runId: components['parameters']['ModuleRunId'];
+			};
+			cookie?: never;
+		};
+		/** One check with its report (needs `scan:read`) */
+		get: operations['getExternalRun'];
+		put?: never;
+		post?: never;
+		delete?: never;
 		options?: never;
 		head?: never;
 		patch?: never;
@@ -11498,7 +11684,7 @@ export interface components {
 			 * @description images (CVE in an image), config (rule in a stack; image = stack ID, package = service), secrets (vulnId = fingerprint; image = stack ID or image reference), host (check ID; image = host ID)
 			 * @enum {string}
 			 */
-			module?: 'images' | 'config' | 'secrets' | 'host';
+			module?: 'images' | 'config' | 'secrets' | 'host' | 'kubernetes';
 			/** @description A secret marked as false alarm */
 			falsePositive?: boolean;
 			createdBy: string;
@@ -11520,7 +11706,7 @@ export interface components {
 			 * @description Module of the exception (default images)
 			 * @enum {string}
 			 */
-			module?: 'images' | 'config' | 'secrets' | 'host';
+			module?: 'images' | 'config' | 'secrets' | 'host' | 'kubernetes';
 			falsePositive?: boolean;
 		};
 		ScanCheckRequest: {
@@ -13986,7 +14172,11 @@ export interface components {
 				| 'scan_host_cis'
 				| 'scan_host_cis_quota'
 				| 'scan_sbom'
-				| 'scan_sbom_quota';
+				| 'scan_sbom_quota'
+				| 'scan_k8s'
+				| 'scan_k8s_quota'
+				| 'scan_external'
+				| 'scan_external_quota';
 			numeric: boolean;
 			/** @description Effective value (numbers, -1 unlimited; booleans 0 or 1) */
 			value: number;
@@ -16952,7 +17142,7 @@ export interface components {
 			environmentId: string;
 			environmentName?: string;
 			/** @enum {string} */
-			targetKind: 'stack' | 'image' | 'host';
+			targetKind: 'stack' | 'image' | 'host' | 'cluster';
 			targetId: string;
 			targetName: string;
 			/** @enum {string} */
@@ -16971,6 +17161,9 @@ export interface components {
 			score?: components['schemas']['HostScore'];
 			/** @description Packages of an SBOM run */
 			packages?: number;
+			cluster?: components['schemas']['KubernetesClusterInfo'];
+			/** @description What the run could not read (e.g. no right to list ClusterRoleBindings) */
+			notes?: string[];
 			error?: string;
 			createdBy?: string;
 		};
@@ -16987,6 +17180,14 @@ export interface components {
 			after?: string[];
 			value?: string;
 			automated?: boolean;
+			object?: components['schemas']['KubernetesObjectRef'];
+			/** @description Pods or objects a Kubernetes finding covers */
+			affected?: number;
+			/** @description Suggested fix as Kubernetes manifest (applied only through the manifest apply with dry run) */
+			manifest?: string;
+			manifestName?: string;
+			/** @description Suggested change of the object (YAML fragment, applied by hand) */
+			patch?: string;
 		};
 		ModuleFinding: {
 			runId: string;
@@ -17189,6 +17390,13 @@ export interface components {
 			 * @enum {string}
 			 */
 			emptyQuota: 'overdraft' | 'unchecked';
+			/**
+			 * @description Where the external scan runs: remote (scanning service of the vendor) or local (from this server, not from outside)
+			 * @enum {string}
+			 */
+			externalRunner?: 'remote' | 'local';
+			/** @description Endpoint of the scanning service (CON10ER_EXTERNAL_SCAN_URL) */
+			externalEndpoint?: string;
 			month: string;
 			shopUrl: string;
 			totalCents: number;
@@ -17224,6 +17432,8 @@ export interface components {
 			template?: components['schemas']['ScanModuleTemplate'];
 			/** @enum {string} */
 			emptyQuota?: 'overdraft' | 'unchecked';
+			/** @enum {string} */
+			externalRunner?: 'remote' | 'local';
 		};
 		ScanModuleBillingRow: {
 			tenantId: string;
@@ -17267,6 +17477,184 @@ export interface components {
 			file: string;
 			draftVersion: number;
 		};
+		KubernetesRule: {
+			id: string;
+			/** @enum {string} */
+			area: 'rbac' | 'pod' | 'network' | 'resources' | 'images' | 'secrets';
+			title: string;
+			severity: components['schemas']['ModuleSeverity'];
+			why: string;
+			fix: string;
+		};
+		KubernetesCheckSettings: {
+			environmentId: string;
+			/** @description Run the Kubernetes check after every manifest apply */
+			afterApply: boolean;
+		};
+		KubernetesObjectRef: {
+			kind: string;
+			namespace?: string;
+			name: string;
+		};
+		KubernetesClusterInfo: {
+			version?: string;
+			nodes?: number;
+			namespaces?: number;
+			workloads?: number;
+			/** @description Findings per area (rbac, pod, network, resources, images, secrets) */
+			areas?: {
+				[key: string]: number;
+			};
+		};
+		ExternalScanStatus: {
+			domains: components['schemas']['ExternalDomain'][];
+			/** @description Token of this installation for the TXT record `_con10er-verify.<domain>` (value `con10er-verify=<token>`) */
+			verifyToken: string;
+			/**
+			 * @description remote (scanning service of the vendor on the internet) or local (from this server, not from outside)
+			 * @enum {string}
+			 */
+			runner: 'remote' | 'local';
+			/** @description Where the remote scanning service runs (from its last answer) */
+			location?: string;
+			canManage: boolean;
+			canRun: boolean;
+		};
+		ExternalDomain: {
+			domain: string;
+			/**
+			 * @description managed (proxy host or stack domain of CON10ER), verified (DNS record found), pending (waiting for the DNS record)
+			 * @enum {string}
+			 */
+			origin: 'managed' | 'verified' | 'pending';
+			/** @description What makes a managed domain (e.g. "Proxy-Host", "Stack shop") */
+			managedBy?: string;
+			/** Format: date-time */
+			verifiedAt?: string;
+			/** @description Domain whose TXT record verified this one (the domain or a parent) */
+			verifiedName?: string;
+			/** @description Name of the TXT record to create */
+			verifyRecord?: string;
+			weekly: boolean;
+			running: boolean;
+			last?: components['schemas']['ExternalRun'];
+			previousGrade?: string;
+		};
+		ExternalDomainRequest: {
+			domain: string;
+			weekly?: boolean;
+		};
+		ExternalDomainSettings: {
+			weekly: boolean;
+		};
+		ExternalScanRequest: {
+			domains: string[];
+			/** @description The price per check the caller was shown; refused with 409 when it changed */
+			acceptPriceCents?: number;
+		};
+		ExternalRun: {
+			id: string;
+			domain: string;
+			/** @enum {string} */
+			status: 'running' | 'succeeded' | 'failed';
+			/** @enum {string} */
+			mode: 'remote' | 'local';
+			location?: string;
+			/** @enum {string} */
+			source: 'manual' | 'schedule' | 'assistant';
+			/** @enum {string} */
+			grade?: 'A+' | 'A' | 'B' | 'C' | 'D' | 'F';
+			counts: components['schemas']['ModuleCounts'];
+			total: number;
+			/** @description Days until the certificate runs out (negative when expired) */
+			daysLeft?: number;
+			error?: string;
+			/** Format: date-time */
+			startedAt: string;
+			/** Format: date-time */
+			finishedAt?: string;
+			createdBy?: string;
+		};
+		ExternalRunDetail: components['schemas']['ExternalRun'] & {
+			report?: components['schemas']['ExternalReport'];
+		};
+		/** @description Result of one domain (contract con10er.external-scan/v1, docs/externer-scan-api.md) */
+		ExternalReport: {
+			domain: string;
+			addresses: string[];
+			/** Format: date-time */
+			checkedAt: string;
+			grade: string;
+			reasons: string[];
+			tls?: components['schemas']['ExternalTLS'];
+			certificate?: components['schemas']['ExternalCertificate'];
+			ports: components['schemas']['ExternalPort'][];
+			headers: components['schemas']['ExternalHeader'][];
+			redirect?: components['schemas']['ExternalRedirect'];
+			server?: string;
+			poweredBy?: string;
+			findings: components['schemas']['ExternalFinding'][];
+			error?: string;
+		};
+		ExternalTLS: {
+			reachable: boolean;
+			versions: {
+				version: string;
+				supported: boolean;
+			}[];
+			weakCiphers: string[];
+			cipher?: string;
+			ocspStapled: boolean;
+			error?: string;
+		};
+		ExternalCertificate: {
+			subject: string;
+			issuer: string;
+			sans: string[];
+			/** Format: date-time */
+			notBefore: string;
+			/** Format: date-time */
+			notAfter: string;
+			daysLeft: number;
+			expired: boolean;
+			hostnameMatch: boolean;
+			chainValid: boolean;
+			chainError?: string;
+			selfSigned: boolean;
+			keyType?: string;
+			keyBits?: number;
+			signatureAlgorithm?: string;
+		};
+		ExternalPort: {
+			port: number;
+			service: string;
+			open: boolean;
+			/** @enum {string} */
+			risk?: 'ok' | 'review' | 'high' | 'critical';
+			note?: string;
+		};
+		ExternalHeader: {
+			name: string;
+			present: boolean;
+			ok: boolean;
+			value?: string;
+			note?: string;
+		};
+		ExternalRedirect: {
+			httpReachable: boolean;
+			toHttps: boolean;
+			status?: number;
+			location?: string;
+		};
+		ExternalFinding: {
+			id: string;
+			/** @enum {string} */
+			area: 'tls' | 'certificate' | 'ports' | 'headers' | 'http';
+			severity: components['schemas']['ModuleSeverity'];
+			title: string;
+			why: string;
+			fix: string;
+		};
 	};
 	responses: {
 		/** @description Error */
@@ -17281,6 +17669,7 @@ export interface components {
 	};
 	parameters: {
 		ScanModuleKey: components['schemas']['ScanModuleKey'];
+		ExternalDomainName: string;
 		ModuleRunId: string;
 		StackGroupId: string;
 		/** @description Name of the Compose project (the stack name for managed stacks) */
@@ -30620,6 +31009,253 @@ export interface operations {
 				};
 				content: {
 					'application/json': components['schemas']['ScanModuleAdmin'];
+				};
+			};
+		};
+	};
+	listKubernetesRules: {
+		parameters: {
+			query?: never;
+			header?: never;
+			path?: never;
+			cookie?: never;
+		};
+		requestBody?: never;
+		responses: {
+			/** @description Rules */
+			200: {
+				headers: {
+					[name: string]: unknown;
+				};
+				content: {
+					'application/json': components['schemas']['KubernetesRule'][];
+				};
+			};
+		};
+	};
+	getKubernetesCheckSettings: {
+		parameters: {
+			query: {
+				environmentId: string;
+			};
+			header?: never;
+			path?: never;
+			cookie?: never;
+		};
+		requestBody?: never;
+		responses: {
+			/** @description Settings */
+			200: {
+				headers: {
+					[name: string]: unknown;
+				};
+				content: {
+					'application/json': components['schemas']['KubernetesCheckSettings'];
+				};
+			};
+		};
+	};
+	setKubernetesCheckSettings: {
+		parameters: {
+			query?: never;
+			header?: never;
+			path?: never;
+			cookie?: never;
+		};
+		requestBody: {
+			content: {
+				'application/json': components['schemas']['KubernetesCheckSettings'];
+			};
+		};
+		responses: {
+			/** @description Settings */
+			200: {
+				headers: {
+					[name: string]: unknown;
+				};
+				content: {
+					'application/json': components['schemas']['KubernetesCheckSettings'];
+				};
+			};
+		};
+	};
+	getExternalScan: {
+		parameters: {
+			query?: never;
+			header?: never;
+			path?: never;
+			cookie?: never;
+		};
+		requestBody?: never;
+		responses: {
+			/** @description Domains */
+			200: {
+				headers: {
+					[name: string]: unknown;
+				};
+				content: {
+					'application/json': components['schemas']['ExternalScanStatus'];
+				};
+			};
+		};
+	};
+	addExternalDomain: {
+		parameters: {
+			query?: never;
+			header?: never;
+			path?: never;
+			cookie?: never;
+		};
+		requestBody: {
+			content: {
+				'application/json': components['schemas']['ExternalDomainRequest'];
+			};
+		};
+		responses: {
+			/** @description Domain */
+			200: {
+				headers: {
+					[name: string]: unknown;
+				};
+				content: {
+					'application/json': components['schemas']['ExternalDomain'];
+				};
+			};
+		};
+	};
+	updateExternalDomain: {
+		parameters: {
+			query?: never;
+			header?: never;
+			path: {
+				domain: components['parameters']['ExternalDomainName'];
+			};
+			cookie?: never;
+		};
+		requestBody: {
+			content: {
+				'application/json': components['schemas']['ExternalDomainSettings'];
+			};
+		};
+		responses: {
+			/** @description Domain */
+			200: {
+				headers: {
+					[name: string]: unknown;
+				};
+				content: {
+					'application/json': components['schemas']['ExternalDomain'];
+				};
+			};
+		};
+	};
+	deleteExternalDomain: {
+		parameters: {
+			query?: never;
+			header?: never;
+			path: {
+				domain: components['parameters']['ExternalDomainName'];
+			};
+			cookie?: never;
+		};
+		requestBody?: never;
+		responses: {
+			/** @description Removed */
+			204: {
+				headers: {
+					[name: string]: unknown;
+				};
+				content?: never;
+			};
+		};
+	};
+	verifyExternalDomain: {
+		parameters: {
+			query?: never;
+			header?: never;
+			path: {
+				domain: components['parameters']['ExternalDomainName'];
+			};
+			cookie?: never;
+		};
+		requestBody?: never;
+		responses: {
+			/** @description Domain */
+			200: {
+				headers: {
+					[name: string]: unknown;
+				};
+				content: {
+					'application/json': components['schemas']['ExternalDomain'];
+				};
+			};
+		};
+	};
+	startExternalScan: {
+		parameters: {
+			query?: never;
+			header?: never;
+			path?: never;
+			cookie?: never;
+		};
+		requestBody: {
+			content: {
+				'application/json': components['schemas']['ExternalScanRequest'];
+			};
+		};
+		responses: {
+			/** @description Checks started */
+			202: {
+				headers: {
+					[name: string]: unknown;
+				};
+				content: {
+					'application/json': components['schemas']['ExternalRun'][];
+				};
+			};
+		};
+	};
+	listExternalRuns: {
+		parameters: {
+			query?: {
+				domain?: string;
+				limit?: number;
+			};
+			header?: never;
+			path?: never;
+			cookie?: never;
+		};
+		requestBody?: never;
+		responses: {
+			/** @description Runs */
+			200: {
+				headers: {
+					[name: string]: unknown;
+				};
+				content: {
+					'application/json': components['schemas']['ExternalRun'][];
+				};
+			};
+		};
+	};
+	getExternalRun: {
+		parameters: {
+			query?: never;
+			header?: never;
+			path: {
+				runId: components['parameters']['ModuleRunId'];
+			};
+			cookie?: never;
+		};
+		requestBody?: never;
+		responses: {
+			/** @description Run */
+			200: {
+				headers: {
+					[name: string]: unknown;
+				};
+				content: {
+					'application/json': components['schemas']['ExternalRunDetail'];
 				};
 			};
 		};

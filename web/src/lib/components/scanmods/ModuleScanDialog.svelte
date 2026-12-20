@@ -42,9 +42,14 @@
 	let busy = $state(false);
 	let failure = $state('');
 
-	const docker = $derived(environments.filter((e) => e.runtime !== 'kubernetes'));
+	// The Kubernetes check runs on clusters, every other module on Docker hosts.
+	const docker = $derived(
+		environments.filter((e) =>
+			module === 'kubernetes' ? e.runtime === 'kubernetes' : e.runtime !== 'kubernetes'
+		)
+	);
 	const needsStack = $derived(module === 'config');
-	const hostOnly = $derived(module === 'host');
+	const hostOnly = $derived(module === 'host' || module === 'kubernetes');
 
 	onOpen(
 		() => open,
@@ -135,7 +140,9 @@
 	<form id="{uid}-form" class="flex flex-col gap-4" onsubmit={submit}>
 		{#if failure}<Notice kind="error">{failure}</Notice>{/if}
 		<label class="flex flex-col gap-1.5 text-sm">
-			<span class="font-medium">{m.sm_scan_host()}</span>
+			<span class="font-medium">
+				{module === 'kubernetes' ? m.k8x_cluster() : m.sm_scan_host()}
+			</span>
 			<select class="input" bind:value={envId} required>
 				{#each docker as e (e.id)}<option value={e.id}>{e.name}</option>{/each}
 			</select>

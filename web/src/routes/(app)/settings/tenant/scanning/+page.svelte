@@ -171,8 +171,8 @@
 		void Promise.all([call(api.GET('/schedules')), call(api.GET('/environments'))])
 			.then(([s, e]) => {
 				schedules = s.filter((x) => x.jobType === 'module_scan' || x.jobType === 'scan');
-				envs = e.filter((x) => x.runtime !== 'kubernetes');
-				presetEnv ||= envs[0]?.id ?? '';
+				envs = e;
+				presetEnv ||= presetEnvs[0]?.id ?? '';
 			})
 			.catch((err) => (failure = errorMessage(err)));
 	});
@@ -204,6 +204,12 @@
 			target: { module: 'sbom', allStacks: true },
 			cron: '45 2 * * 0'
 		},
+		kubernetes: {
+			name: m.k8x_preset,
+			job: 'module_scan',
+			target: { module: 'kubernetes', cluster: true },
+			cron: '0 6 * * *'
+		},
 		images: {
 			name: m.sm_set_preset_images,
 			job: 'scan',
@@ -211,6 +217,13 @@
 			cron: '0 2 * * *'
 		}
 	};
+	// The Kubernetes check runs on clusters, the other presets on Docker hosts.
+	const presetEnvs = $derived(
+		envs.filter((x) => (preset === 'kubernetes') === (x.runtime === 'kubernetes'))
+	);
+	$effect(() => {
+		if (!presetEnvs.some((x) => x.id === presetEnv)) presetEnv = presetEnvs[0]?.id ?? '';
+	});
 	const presetUsable = (k: string) =>
 		k === 'images' || !!status?.modules.find((i) => i.key === k)?.usable;
 	async function addSchedule(e: SubmitEvent) {
@@ -325,7 +338,7 @@
 							{/each}
 						</select>
 						<select class="input h-8 w-auto" bind:value={presetEnv} aria-label={m.sm_scan_host()}>
-							{#each envs as e (e.id)}<option value={e.id}>{e.name}</option>{/each}
+							{#each presetEnvs as e (e.id)}<option value={e.id}>{e.name}</option>{/each}
 						</select>
 						<button
 							type="submit"

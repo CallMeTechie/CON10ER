@@ -176,9 +176,20 @@
 		tplOpen = true;
 	}
 
+	// Short column names of the price table (six modules side by side).
+	const colLabel = (k: string) =>
+		k === 'kubernetes'
+			? 'K8s'
+			: k === 'sbom'
+				? 'SBOM'
+				: k === 'config'
+					? m.sm_set_col_config_short()
+					: moduleShort(k);
+
 	async function saveSettings(body: {
 		template?: ScanModuleTemplate;
 		emptyQuota?: 'overdraft' | 'unchecked';
+		externalRunner?: 'remote' | 'local';
 	}) {
 		busy = true;
 		try {
@@ -349,12 +360,19 @@
 			{/if}
 		</section>
 	{:else}
-		<div class="grid grid-cols-4 items-stretch gap-2.5">
+		<div class="grid grid-cols-3 items-stretch gap-2.5">
 			{#each data.licence as l (l.module)}
 				<section class="card flex min-w-0 flex-col gap-1.5 px-3.5 py-3">
 					<span class="flex items-center gap-2">
 						<ModuleIcon module={l.module} size={24} locked={!l.licensed} />
 						<b class="truncate text-[13px]">{moduleName(l.module)}</b>
+						{#if l.module === 'kubernetes' || l.module === 'external'}
+							<span
+								class="rounded-full bg-chip-info px-1.5 py-px text-[9.5px] font-bold text-[#075985] uppercase"
+							>
+								{m.sm_set_new()}
+							</span>
+						{/if}
 					</span>
 					<span class="flex items-center justify-between gap-2 text-xs">
 						{#if !l.licensed}
@@ -363,6 +381,14 @@
 							>
 								{m.sm_lk_not_in_licence()}
 							</span>
+							<a
+								href={data.shopUrl}
+								target="_blank"
+								rel="noopener noreferrer"
+								class="flex items-center gap-1 font-semibold text-brand-blue hover:underline"
+							>
+								{m.sm_set_in_shop()}<ExternalLink class="size-3" aria-hidden="true" />
+							</a>
 						{:else}
 							<span
 								class="rounded-full px-2 py-px text-[10px] font-bold whitespace-nowrap uppercase {l.kind ===
@@ -409,95 +435,99 @@
 				<h2 class="text-base font-bold whitespace-nowrap">{m.sm_set_prices_title()}</h2>
 				<span class="text-xs text-ink-muted">{m.sm_set_prices_sub()}</span>
 			</div>
-			<table class="w-full text-[13px]">
-				<caption class="sr-only">{m.sm_set_prices_title()}</caption>
-				<thead>
-					<tr
-						class="border-y border-line bg-[#fafbfd] text-left text-[11px] font-semibold tracking-[.06em] text-ink-muted uppercase"
-					>
-						<th scope="col" class="px-4 py-2.5">{m.sm_set_col_tenant()}</th>
-						{#each PAID_MODULES as k (k)}
-							{@const Icon = MODULE_ICONS[k]!}
-							<th scope="col" class="px-2.5 py-2.5">
-								<span class="flex items-center gap-1.5">
-									<Icon class="size-3.5" aria-hidden="true" />{moduleShort(k)}
-								</span>
-							</th>
-						{/each}
-						<th scope="col" class="px-4 py-2.5 text-right">{m.sm_set_col_month()}</th>
-					</tr>
-				</thead>
-				<tbody>
-					{#each data.tenants as r, i (r.tenantId)}
-						<tr class="border-b border-line-soft">
-							<td class="px-4 py-2.5 whitespace-nowrap">
-								<span class="flex items-center gap-2.5">
-									<span
-										class="grid size-[26px] place-items-center rounded-md text-[10.5px] font-bold text-white"
-										style="background:{r.kind === 'own' ? '#475467' : palette[i % palette.length]}"
-									>
-										{initials(r.name)}
+			<div class="overflow-x-auto">
+				<table class="w-full text-[13px]">
+					<caption class="sr-only">{m.sm_set_prices_title()}</caption>
+					<thead>
+						<tr
+							class="border-y border-line bg-[#fafbfd] text-left text-[11px] font-semibold tracking-[.06em] text-ink-muted uppercase"
+						>
+							<th scope="col" class="px-4 py-2.5">{m.sm_set_col_tenant()}</th>
+							{#each PAID_MODULES as k (k)}
+								{@const Icon = MODULE_ICONS[k]!}
+								<th scope="col" class="px-1.5 py-2.5">
+									<span class="flex items-center gap-1.5">
+										<Icon class="size-3.5" aria-hidden="true" />{colLabel(k)}
 									</span>
-									<span class="flex flex-col">
-										<b>{r.name}</b><span class="text-xs text-ink-faint">{kindLabel(r)}</span>
-									</span>
-								</span>
-							</td>
-							{#each r.offers as o (o.module)}
-								<td class="px-2.5 py-2.5">
-									<div class="flex flex-col gap-1">
-										<button
-											type="button"
-											class="flex h-[30px] w-[122px] items-center justify-between gap-1.5 rounded-[7px] border px-2.5 text-left text-[12.5px] whitespace-nowrap {o.mode ===
-												'always' || o.mode === 'none'
-												? 'border-line-strong bg-[#f8fafc] text-ink-faint'
-												: 'border-line-strong bg-white font-semibold'} disabled:opacity-60"
-											disabled={o.mode === 'always' || !licensed(o.module)}
-											onclick={() => openEdit(r, o)}
-											aria-label={m.sm_set_edit_offer({
-												tenant: r.name,
-												module: moduleName(o.module)
-											})}
-										>
-											<span class="truncate">
-												{modeLabel(o)}
-												{#if o.mode === 'flat' || o.mode === 'per_scan'}<span
-														class="font-medium text-ink-muted"
-													>
-														{euroShort(o.priceCents)}
-													</span>{/if}
-											</span>
-										</button>
-										{#if o.mode === 'always'}
-											<span class="text-xs text-ink-faint">&nbsp;</span>
-										{:else if o.booked}
-											<span
-												class="flex items-center gap-1 text-xs font-semibold whitespace-nowrap text-success-ink"
-											>
-												<span class="size-[7px] rounded-full bg-dot-ok"
-												></span>{m.sm_set_booked()}{o.mode === 'per_scan' && o.monthScans
-													? ' · ' + m.sm_set_scans({ n: o.monthScans })
-													: ''}{o.cancelAt ? ' · ' + m.sm_set_cancelled() : ''}
-											</span>
-										{:else if o.mode === 'none'}
-											<span class="text-xs whitespace-nowrap text-ink-faint">
-												{licensed(o.module) ? m.sm_set_hidden() : m.sm_lk_not_in_licence()}
-											</span>
-										{:else}
-											<span class="text-xs whitespace-nowrap text-ink-faint">
-												{m.sm_set_offered()}
-											</span>
-										{/if}
-									</div>
-								</td>
+								</th>
 							{/each}
-							<td class="px-4 py-2.5 text-right whitespace-nowrap">
-								<b>{r.kind === 'own' ? '–' : euro(r.monthAmountCents)}</b>
-							</td>
+							<th scope="col" class="px-4 py-2.5 text-right">{m.sm_set_col_month()}</th>
 						</tr>
-					{/each}
-				</tbody>
-			</table>
+					</thead>
+					<tbody>
+						{#each data.tenants as r, i (r.tenantId)}
+							<tr class="border-b border-line-soft">
+								<td class="px-4 py-2.5 whitespace-nowrap">
+									<span class="flex items-center gap-2.5">
+										<span
+											class="grid size-[26px] place-items-center rounded-md text-[10.5px] font-bold text-white"
+											style="background:{r.kind === 'own'
+												? '#475467'
+												: palette[i % palette.length]}"
+										>
+											{initials(r.name)}
+										</span>
+										<span class="flex flex-col">
+											<b>{r.name}</b><span class="text-xs text-ink-faint">{kindLabel(r)}</span>
+										</span>
+									</span>
+								</td>
+								{#each r.offers as o (o.module)}
+									<td class="px-1.5 py-2.5">
+										<div class="flex flex-col gap-1">
+											<button
+												type="button"
+												class="flex h-[30px] w-[94px] items-center justify-between gap-1.5 rounded-[7px] border px-2.5 text-left text-[12.5px] whitespace-nowrap {o.mode ===
+													'always' || o.mode === 'none'
+													? 'border-line-strong bg-[#f8fafc] text-ink-faint'
+													: 'border-line-strong bg-white font-semibold'} disabled:opacity-60"
+												disabled={o.mode === 'always' || !licensed(o.module)}
+												onclick={() => openEdit(r, o)}
+												aria-label={m.sm_set_edit_offer({
+													tenant: r.name,
+													module: moduleName(o.module)
+												})}
+											>
+												<span class="truncate">
+													{modeLabel(o)}
+													{#if o.mode === 'flat' || o.mode === 'per_scan'}<span
+															class="font-medium text-ink-muted"
+														>
+															{euroShort(o.priceCents)}
+														</span>{/if}
+												</span>
+											</button>
+											{#if o.mode === 'always'}
+												<span class="text-xs text-ink-faint">&nbsp;</span>
+											{:else if o.booked}
+												<span
+													class="flex items-center gap-1 text-xs font-semibold whitespace-nowrap text-success-ink"
+												>
+													<span class="size-[7px] rounded-full bg-dot-ok"
+													></span>{m.sm_set_booked()}{o.mode === 'per_scan' && o.monthScans
+														? ' · ' + m.sm_set_scans({ n: o.monthScans })
+														: ''}{o.cancelAt ? ' · ' + m.sm_set_cancelled() : ''}
+												</span>
+											{:else if o.mode === 'none'}
+												<span class="text-xs whitespace-nowrap text-ink-faint">
+													{licensed(o.module) ? m.sm_set_hidden() : m.sm_lk_not_in_licence()}
+												</span>
+											{:else}
+												<span class="text-xs whitespace-nowrap text-ink-faint">
+													{m.sm_set_offered()}
+												</span>
+											{/if}
+										</div>
+									</td>
+								{/each}
+								<td class="px-4 py-2.5 text-right whitespace-nowrap">
+									<b>{r.kind === 'own' ? '–' : euro(r.monthAmountCents)}</b>
+								</td>
+							</tr>
+						{/each}
+					</tbody>
+				</table>
+			</div>
 			<div class="flex items-center gap-3 border-t border-line bg-[#fafbfd] px-4 py-2.5">
 				<Toggle
 					checked={data.template.enabled}
@@ -513,6 +543,34 @@
 				<button type="button" class="btn btn-secondary btn-sm" onclick={openTemplate}>
 					{m.sm_set_tpl_edit()}
 				</button>
+			</div>
+		</section>
+
+		<section
+			class="flex flex-col gap-2 rounded-xl border border-[#bae6fd] bg-[#f0f9ff] px-4 py-3 text-[13px] leading-[1.55]"
+			aria-label={m.ext_runner_title()}
+		>
+			<p>{m.sm_set_k8s_ext_note()}</p>
+			<div class="flex flex-wrap items-center gap-3">
+				<b class="text-[13px]">{m.ext_runner_title()}</b>
+				<select
+					class="input h-8 w-auto"
+					value={data.externalRunner ?? 'remote'}
+					disabled={busy}
+					aria-label={m.ext_runner_title()}
+					onchange={(e) =>
+						void saveSettings({
+							externalRunner: (e.currentTarget as HTMLSelectElement).value as 'remote' | 'local'
+						})}
+				>
+					<option value="remote">{m.ext_runner_remote()}</option>
+					<option value="local">{m.ext_runner_local()}</option>
+				</select>
+				{#if data.externalRunner === 'local'}
+					<span class="text-xs text-warning-ink">{m.ext_runner_local_hint()}</span>
+				{:else if data.externalEndpoint}
+					<span class="font-mono text-xs text-ink-faint">{data.externalEndpoint}</span>
+				{/if}
 			</div>
 		</section>
 
