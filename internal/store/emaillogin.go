@@ -18,11 +18,11 @@ const (
 	SettingEmailLoginNotice = "auth.email_login_notice"
 )
 
-// EmailToken purpose of invitations: the link sets the first password and
+// EmailTokenInvite is the EmailToken purpose of invitations: the link sets the first password and
 // confirms the address (7 days).
 const EmailTokenInvite = "invite"
 
-// EmailToken purpose of the "Das war ich nicht" link sent to the old
+// EmailTokenRevert is the EmailToken purpose of the "Das war ich nicht" link sent to the old
 // address after a change of the address (7 days).
 const EmailTokenRevert = "revert"
 
