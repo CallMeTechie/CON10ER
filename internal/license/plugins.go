@@ -29,6 +29,8 @@ var Plugins = []Plugin{
 	{Slug: "con10er-scan-config", Prefix: "CNSC", Flag: ScanConfig, Quota: ScanConfigQuota},
 	{Slug: "con10er-scan-host", Prefix: "CNSH", Flag: ScanHostCIS, Quota: ScanHostCISQuota},
 	{Slug: "con10er-scan-sbom", Prefix: "CNSB", Flag: ScanSBOM, Quota: ScanSBOMQuota},
+	{Slug: "con10er-scan-k8s", Prefix: "CNSK", Flag: ScanK8s, Quota: ScanK8sQuota},
+	{Slug: "con10er-scan-external", Prefix: "CNSE", Flag: ScanExternal, Quota: ScanExternalQuota},
 }
 
 // PluginQuotaFeature is the number feature of every scanner plugin.
@@ -78,7 +80,7 @@ func pluginOfKey(key string) (Plugin, bool) {
 }
 
 // NormalizePluginKey trims and upper-cases an add-on key and checks its
-// form (CNSS-, CNSC-, CNSH- or CNSB-, letters, digits and dashes).
+// form (CNSS-, CNSC-, CNSH-, CNSB-, CNSK- or CNSE-, letters, digits and dashes).
 func NormalizePluginKey(key string) (string, Plugin, bool) {
 	k := strings.ToUpper(strings.TrimSpace(key))
 	p, ok := pluginOfKey(k)
@@ -360,7 +362,7 @@ func PluginErrorText(code string) string {
 func (m *Manager) AddPluginKey(ctx context.Context, key string) (Status, error) {
 	k, pl, ok := NormalizePluginKey(key)
 	if !ok {
-		return Status{}, &ActivationError{Code: "key_format", Message: "Der Schlüssel ist kein Add-on-Schlüssel eines Scanner-Moduls (CNSS-, CNSC-, CNSH- oder CNSB-…)"}
+		return Status{}, &ActivationError{Code: "key_format", Message: "Der Schlüssel ist kein Add-on-Schlüssel eines Scanner-Moduls (CNSS-, CNSC-, CNSH-, CNSB-, CNSK- oder CNSE-…)"}
 	}
 	m.mu.Lock()
 	if err := m.loadLocked(ctx); err != nil {

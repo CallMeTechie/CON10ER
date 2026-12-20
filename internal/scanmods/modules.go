@@ -1,7 +1,8 @@
 // Package scanmods holds the sellable scanner modules of CON10ER (0.9.0):
 // the secret scan, the configuration check of compose stacks, the host
-// check after the CIS Docker Benchmark and the SBOM with a licence
-// overview. The image vulnerability scan (package scan) stays the base
+// check after the CIS Docker Benchmark, the SBOM with a licence
+// overview and the Kubernetes check of a cluster (the external scan of
+// domains lives in package extscan). The image vulnerability scan (package scan) stays the base
 // module and is always included.
 //
 // The engines in this package are pure: they get the content (compose
@@ -30,10 +31,10 @@ const (
 )
 
 // Paid are the modules that need the licence and a booking, in display order.
-var Paid = []string{Secrets, Config, Host, SBOM}
+var Paid = []string{Secrets, Config, Host, SBOM, Kubernetes, External}
 
 // Soon are announced modules that are not built yet.
-var Soon = []string{Kubernetes, External}
+var Soon = []string{}
 
 // All lists every module in display order.
 var All = []string{Images, Secrets, Config, Host, SBOM, Kubernetes, External}
@@ -55,6 +56,10 @@ func LicenceFlag(m string) string {
 		return license.ScanHostCIS
 	case SBOM:
 		return license.ScanSBOM
+	case Kubernetes:
+		return license.ScanK8s
+	case External:
+		return license.ScanExternal
 	}
 	return ""
 }
@@ -70,6 +75,10 @@ func QuotaKey(m string) string {
 		return license.ScanHostCISQuota
 	case SBOM:
 		return license.ScanSBOMQuota
+	case Kubernetes:
+		return license.ScanK8sQuota
+	case External:
+		return license.ScanExternalQuota
 	}
 	return ""
 }
@@ -100,6 +109,8 @@ const (
 	TargetStack = "stack"
 	TargetImage = "image"
 	TargetHost  = "host"
+	// TargetCluster is a Kubernetes environment (module kubernetes).
+	TargetCluster = "cluster"
 )
 
 // Sources of a scan.
@@ -208,4 +219,21 @@ type Detail struct {
 	Value string `json:"value,omitempty"`
 	// Automated is false for host checks that need a manual review.
 	Automated *bool `json:"automated,omitempty"`
+	// Object is the Kubernetes object of a finding of the Kubernetes check.
+	Object *ObjectRef `json:"object,omitempty"`
+	// Affected is the number of pods or objects a Kubernetes finding covers.
+	Affected int `json:"affected,omitempty"`
+	// Manifest is a suggested fix as a Kubernetes manifest (applied only
+	// through the manifest apply with approval); Patch is a fix that is a
+	// change of the object (shown as YAML, applied by hand).
+	Manifest     string `json:"manifest,omitempty"`
+	ManifestName string `json:"manifestName,omitempty"`
+	Patch        string `json:"patch,omitempty"`
+}
+
+// ObjectRef names a Kubernetes object.
+type ObjectRef struct {
+	Kind      string `json:"kind"`
+	Namespace string `json:"namespace,omitempty"`
+	Name      string `json:"name"`
 }
