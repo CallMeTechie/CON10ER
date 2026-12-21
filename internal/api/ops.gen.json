@@ -1521,6 +1521,33 @@
   "bodyRequired": true
  },
  {
+  "id": "connectCloudShop",
+  "method": "POST",
+  "path": "/cloud/shop-link",
+  "summary": "Connect the shop (platform administrators with a sign-in session and a fresh confirmation), audited",
+  "tags": [
+   "cloud"
+  ],
+  "body": {
+   "properties": {
+    "password": {
+     "description": "Only for accounts without a second factor",
+     "format": "password",
+     "type": "string"
+    },
+    "stackId": {
+     "description": "Stack the shop runs in",
+     "type": "string"
+    }
+   },
+   "required": [
+    "stackId"
+   ],
+   "type": "object"
+  },
+  "bodyRequired": true
+ },
+ {
   "id": "connectGateControl",
   "method": "POST",
   "path": "/gatecontrol/connect",
@@ -6167,6 +6194,26 @@
   "bodyRequired": true
  },
  {
+  "id": "disconnectCloudShop",
+  "method": "POST",
+  "path": "/cloud/shop-link/disconnect",
+  "summary": "Disconnect the shop (confirmation as for connecting), audited",
+  "tags": [
+   "cloud"
+  ],
+  "body": {
+   "properties": {
+    "password": {
+     "description": "Only for accounts without a second factor",
+     "format": "password",
+     "type": "string"
+    }
+   },
+   "type": "object"
+  },
+  "bodyRequired": true
+ },
+ {
   "id": "disconnectGateControl",
   "method": "DELETE",
   "path": "/gatecontrol",
@@ -7051,6 +7098,15 @@
      "type": "string"
     }
    }
+  ]
+ },
+ {
+  "id": "getCloudShopLink",
+  "method": "GET",
+  "path": "/cloud/shop-link",
+  "summary": "Connection of the shop to the cloud API (platform administrators with a sign-in session)",
+  "tags": [
+   "cloud"
   ]
  },
  {
@@ -13922,6 +13978,26 @@
     }
    }
   ]
+ },
+ {
+  "id": "rotateCloudShopToken",
+  "method": "POST",
+  "path": "/cloud/shop-link/rotate",
+  "summary": "Renew the token of the shop (confirmation as for connecting), audited",
+  "tags": [
+   "cloud"
+  ],
+  "body": {
+   "properties": {
+    "password": {
+     "description": "Only for accounts without a second factor",
+     "format": "password",
+     "type": "string"
+    }
+   },
+   "type": "object"
+  },
+  "bodyRequired": true
  },
  {
   "id": "rotateStackGitWebhookSecret",

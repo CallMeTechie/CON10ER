@@ -249,6 +249,9 @@ func (h *handlers) meTenant(ctx context.Context, p *principal) *api.MeTenant {
 		}
 		out.Cloud = h.meCloud(ctx, out.ActiveId)
 	}
+	if out.PlatformAdmin && h.opts.Cloud.Enabled {
+		out.CloudEnabled = ptr(true)
+	}
 	var active store.Tenant
 	if out.ActiveId != "" {
 		if t, err := h.opts.Store.GetTenant(uctx, out.ActiveId); err == nil {

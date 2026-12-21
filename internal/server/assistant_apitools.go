@@ -590,7 +590,7 @@ func (h *handlers) strictOptions() api.StrictHTTPServerOptions {
 		ResponseErrorHandlerFunc: func(w http.ResponseWriter, r *http.Request, err error) {
 			var he *httpError
 			if errors.As(err, &he) {
-				writeErrorBody(w, r, he.Status, he.body())
+				writeErrorBody(w, r, he.Status, he.body(h.cloudUpgradeURL()))
 				return
 			}
 			h.log.ErrorContext(r.Context(), "api handler failed", "error", err, "path", r.URL.Path)

@@ -557,6 +557,12 @@ func (h *handlers) StartViewSession(ctx context.Context, req api.StartViewSessio
 // confirmViewChanges demands a new confirmation for "Ändern erlauben": a
 // recent second factor, or the password when none is set up.
 func (h *handlers) confirmViewChanges(ctx context.Context, p *principal, password string) error {
+	return h.confirmWithPassword(ctx, p, password, "viewas.confirm", "Bitte bestätige „Ändern erlauben“ mit deinem Passwort")
+}
+
+// confirmWithPassword demands a recent second factor, or the password when
+// none is set up; a wrong password is audited as action.
+func (h *handlers) confirmWithPassword(ctx context.Context, p *principal, password, action, ask string) error {
 	has, err := h.opts.Auth.HasSecondFactor(ctx, p.User)
 	if err != nil {
 		return err
@@ -568,13 +574,13 @@ func (h *handlers) confirmViewChanges(ctx context.Context, p *principal, passwor
 		return nil
 	}
 	if password == "" {
-		return errStatus(http.StatusForbidden, "password_required", "Bitte bestätige „Ändern erlauben“ mit deinem Passwort")
+		return errStatus(http.StatusForbidden, "password_required", ask)
 	}
 	if err := h.opts.Auth.CheckPassword(ctx, p.User, password); err != nil {
 		if errors.Is(err, auth.ErrRateLimited) {
 			return errRateLimited
 		}
-		h.audit(ctx, auditEntry{Action: "viewas.confirm", ResourceType: "user", ResourceID: p.User.ID, ResourceName: p.User.LoginName(),
+		h.audit(ctx, auditEntry{Action: action, ResourceType: "user", ResourceID: p.User.ID, ResourceName: p.User.LoginName(),
 			Outcome: outcomeFailure})
 		return errStatus(http.StatusBadRequest, "invalid_password", "Das Passwort ist falsch")
 	}

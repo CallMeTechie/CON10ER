@@ -89,6 +89,7 @@ func (h *handlers) CreateUser(ctx context.Context, req api.CreateUserRequestObje
 		return nil, badRequest("Lege ein Passwort fest (mindestens 12 Zeichen) oder sende eine Einladung per E-Mail")
 	}
 	// CON10ER Cloud: the plan limits the people of a tenant.
+	defer h.cloudHoldLimits(ctx, tenantOfCtx(ctx))()
 	if err := h.cloudCheckUsers(ctx, tenantOfCtx(ctx)); err != nil {
 		return nil, err
 	}

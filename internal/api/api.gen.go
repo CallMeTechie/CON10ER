@@ -11285,6 +11285,73 @@ type CloudPlanInfo struct {
 	Plan CloudPlan `json:"plan"`
 }
 
+// CloudShopConfirm defines model for CloudShopConfirm.
+type CloudShopConfirm struct {
+	// Password Only for accounts without a second factor
+	Password *string `json:"password,omitempty"`
+}
+
+// CloudShopConnect defines model for CloudShopConnect.
+type CloudShopConnect struct {
+	// Password Only for accounts without a second factor
+	Password *string `json:"password,omitempty"`
+
+	// StackId Stack the shop runs in
+	StackId string `json:"stackId"`
+}
+
+// CloudShopLink Connection of the shop, never with the token itself
+type CloudShopLink struct {
+	AccountName string     `json:"accountName"`
+	Connected   bool       `json:"connected"`
+	ConnectedAt *time.Time `json:"connectedAt,omitempty"`
+	ConnectedBy *string    `json:"connectedBy,omitempty"`
+
+	// DeployNeeded The stack was not deployed since the token was written
+	DeployNeeded *bool `json:"deployNeeded,omitempty"`
+
+	// DraftChanged The draft of the stack differs from the deployed revision
+	DraftChanged    *bool   `json:"draftChanged,omitempty"`
+	EnvironmentName *string `json:"environmentName,omitempty"`
+
+	// LastUsedAt Last request of the shop with the current token
+	LastUsedAt *time.Time `json:"lastUsedAt,omitempty"`
+
+	// PreviousTokenUntil The token before the last renewal still works, until this time or the first request of the new one
+	PreviousTokenUntil *time.Time `json:"previousTokenUntil,omitempty"`
+
+	// SecretChanged The secret was changed or deleted since
+	SecretChanged *bool  `json:"secretChanged,omitempty"`
+	SecretName    string `json:"secretName"`
+
+	// SecretUsed The Compose file mentions the secret
+	SecretUsed *bool `json:"secretUsed,omitempty"`
+
+	// ShopAdminUrl Customers in the administration of the shop
+	ShopAdminUrl string  `json:"shopAdminUrl"`
+	StackId      *string `json:"stackId,omitempty"`
+
+	// StackMissing The stack was deleted
+	StackMissing *bool   `json:"stackMissing,omitempty"`
+	StackName    *string `json:"stackName,omitempty"`
+
+	// Stacks Stacks to choose from while not connected, the suggested one first
+	Stacks         *[]CloudShopStack `json:"stacks,omitempty"`
+	TokenCreatedAt *time.Time        `json:"tokenCreatedAt,omitempty"`
+}
+
+// CloudShopStack defines model for CloudShopStack.
+type CloudShopStack struct {
+	EnvironmentName string `json:"environmentName"`
+	Id              string `json:"id"`
+	Name            string `json:"name"`
+
+	// SecretUsed The Compose file mentions the secret
+	SecretUsed bool   `json:"secretUsed"`
+	Suggested  bool   `json:"suggested"`
+	TenantName string `json:"tenantName"`
+}
+
 // CloudTenant defines model for CloudTenant.
 type CloudTenant struct {
 	Admin     CloudAdmin `json:"admin"`
@@ -11307,10 +11374,13 @@ type CloudTenant struct {
 	ReadOnlyUntil *time.Time       `json:"readOnlyUntil"`
 	Slug          string           `json:"slug"`
 	State         CloudTenantState `json:"state"`
-	TenantId      string           `json:"tenantId"`
-	TrialEndsAt   *time.Time       `json:"trialEndsAt"`
-	UpdatedAt     time.Time        `json:"updatedAt"`
-	Usage         CloudUsage       `json:"usage"`
+
+	// StateSince When the tenant got its current state
+	StateSince  time.Time  `json:"stateSince"`
+	TenantId    string     `json:"tenantId"`
+	TrialEndsAt *time.Time `json:"trialEndsAt"`
+	UpdatedAt   time.Time  `json:"updatedAt"`
+	Usage       CloudUsage `json:"usage"`
 }
 
 // CloudTenantCreate defines model for CloudTenantCreate.
@@ -15282,6 +15352,9 @@ type MeTenant struct {
 
 	// Cloud The active tenant is a CON10ER Cloud tenant
 	Cloud *MeCloud `json:"cloud,omitempty"`
+
+	// CloudEnabled Only for platform administrators, CON10ER Cloud is on (CON10ER_CLOUD), so Settings › Server shows Cloud-Kunden
+	CloudEnabled *bool `json:"cloudEnabled,omitempty"`
 
 	// HomeId Home tenant of the user
 	HomeId string `json:"homeId"`
@@ -22240,6 +22313,15 @@ type TestBackupRepositoryJSONRequestBody = BackupHostRequest
 // RefreshBackupUsageJSONRequestBody defines body for RefreshBackupUsage for application/json ContentType.
 type RefreshBackupUsageJSONRequestBody = BackupHostRequest
 
+// ConnectCloudShopJSONRequestBody defines body for ConnectCloudShop for application/json ContentType.
+type ConnectCloudShopJSONRequestBody = CloudShopConnect
+
+// DisconnectCloudShopJSONRequestBody defines body for DisconnectCloudShop for application/json ContentType.
+type DisconnectCloudShopJSONRequestBody = CloudShopConfirm
+
+// RotateCloudShopTokenJSONRequestBody defines body for RotateCloudShopToken for application/json ContentType.
+type RotateCloudShopTokenJSONRequestBody = CloudShopConfirm
+
 // CreateCloudTenantJSONRequestBody defines body for CreateCloudTenant for application/json ContentType.
 type CreateCloudTenantJSONRequestBody = CloudTenantCreate
 
@@ -23145,6 +23227,18 @@ type ServerInterface interface {
 	// CloudEmailAvailable Whether an e-mail address is free for the administrator of a new cloud tenant (needs `cloud:manage`)
 	// (GET /cloud/email-available)
 	CloudEmailAvailable(w http.ResponseWriter, r *http.Request, params CloudEmailAvailableParams)
+	// GetCloudShopLink Connection of the shop to the cloud API (platform administrators with a sign-in session)
+	// (GET /cloud/shop-link)
+	GetCloudShopLink(w http.ResponseWriter, r *http.Request)
+	// ConnectCloudShop Connect the shop (platform administrators with a sign-in session and a fresh confirmation), audited
+	// (POST /cloud/shop-link)
+	ConnectCloudShop(w http.ResponseWriter, r *http.Request)
+	// DisconnectCloudShop Disconnect the shop (confirmation as for connecting), audited
+	// (POST /cloud/shop-link/disconnect)
+	DisconnectCloudShop(w http.ResponseWriter, r *http.Request)
+	// RotateCloudShopToken Renew the token of the shop (confirmation as for connecting), audited
+	// (POST /cloud/shop-link/rotate)
+	RotateCloudShopToken(w http.ResponseWriter, r *http.Request)
 	// CloudSlugAvailable Whether a short name is free for a new cloud tenant (needs `cloud:manage`)
 	// (GET /cloud/slug-available)
 	CloudSlugAvailable(w http.ResponseWriter, r *http.Request, params CloudSlugAvailableParams)
@@ -25304,6 +25398,30 @@ func (_ Unimplemented) RefreshBackupUsage(w http.ResponseWriter, r *http.Request
 // CloudEmailAvailable Whether an e-mail address is free for the administrator of a new cloud tenant (needs `cloud:manage`)
 // (GET /cloud/email-available)
 func (_ Unimplemented) CloudEmailAvailable(w http.ResponseWriter, r *http.Request, params CloudEmailAvailableParams) {
+	w.WriteHeader(http.StatusNotImplemented)
+}
+
+// GetCloudShopLink Connection of the shop to the cloud API (platform administrators with a sign-in session)
+// (GET /cloud/shop-link)
+func (_ Unimplemented) GetCloudShopLink(w http.ResponseWriter, r *http.Request) {
+	w.WriteHeader(http.StatusNotImplemented)
+}
+
+// ConnectCloudShop Connect the shop (platform administrators with a sign-in session and a fresh confirmation), audited
+// (POST /cloud/shop-link)
+func (_ Unimplemented) ConnectCloudShop(w http.ResponseWriter, r *http.Request) {
+	w.WriteHeader(http.StatusNotImplemented)
+}
+
+// DisconnectCloudShop Disconnect the shop (confirmation as for connecting), audited
+// (POST /cloud/shop-link/disconnect)
+func (_ Unimplemented) DisconnectCloudShop(w http.ResponseWriter, r *http.Request) {
+	w.WriteHeader(http.StatusNotImplemented)
+}
+
+// RotateCloudShopToken Renew the token of the shop (confirmation as for connecting), audited
+// (POST /cloud/shop-link/rotate)
+func (_ Unimplemented) RotateCloudShopToken(w http.ResponseWriter, r *http.Request) {
 	w.WriteHeader(http.StatusNotImplemented)
 }
 
@@ -31030,6 +31148,62 @@ func (siw *ServerInterfaceWrapper) CloudEmailAvailable(w http.ResponseWriter, r 
 
 	handler := http.Handler(http.HandlerFunc(func(w http.ResponseWriter, r *http.Request) {
 		siw.Handler.CloudEmailAvailable(w, r, params)
+	}))
+
+	for _, middleware := range siw.HandlerMiddlewares {
+		handler = middleware(handler)
+	}
+
+	handler.ServeHTTP(w, r)
+}
+
+// GetCloudShopLink operation middleware
+func (siw *ServerInterfaceWrapper) GetCloudShopLink(w http.ResponseWriter, r *http.Request) {
+
+	handler := http.Handler(http.HandlerFunc(func(w http.ResponseWriter, r *http.Request) {
+		siw.Handler.GetCloudShopLink(w, r)
+	}))
+
+	for _, middleware := range siw.HandlerMiddlewares {
+		handler = middleware(handler)
+	}
+
+	handler.ServeHTTP(w, r)
+}
+
+// ConnectCloudShop operation middleware
+func (siw *ServerInterfaceWrapper) ConnectCloudShop(w http.ResponseWriter, r *http.Request) {
+
+	handler := http.Handler(http.HandlerFunc(func(w http.ResponseWriter, r *http.Request) {
+		siw.Handler.ConnectCloudShop(w, r)
+	}))
+
+	for _, middleware := range siw.HandlerMiddlewares {
+		handler = middleware(handler)
+	}
+
+	handler.ServeHTTP(w, r)
+}
+
+// DisconnectCloudShop operation middleware
+func (siw *ServerInterfaceWrapper) DisconnectCloudShop(w http.ResponseWriter, r *http.Request) {
+
+	handler := http.Handler(http.HandlerFunc(func(w http.ResponseWriter, r *http.Request) {
+		siw.Handler.DisconnectCloudShop(w, r)
+	}))
+
+	for _, middleware := range siw.HandlerMiddlewares {
+		handler = middleware(handler)
+	}
+
+	handler.ServeHTTP(w, r)
+}
+
+// RotateCloudShopToken operation middleware
+func (siw *ServerInterfaceWrapper) RotateCloudShopToken(w http.ResponseWriter, r *http.Request) {
+
+	handler := http.Handler(http.HandlerFunc(func(w http.ResponseWriter, r *http.Request) {
+		siw.Handler.RotateCloudShopToken(w, r)
 	}))
 
 	for _, middleware := range siw.HandlerMiddlewares {
@@ -45240,6 +45414,18 @@ func HandlerWithOptions(si ServerInterface, options ChiServerOptions) http.Handl
 		r.Get(options.BaseURL+"/cloud/workspace", wrapper.GetCloudWorkspace)
 	})
 	r.Group(func(r chi.Router) {
+		r.Get(options.BaseURL+"/cloud/shop-link", wrapper.GetCloudShopLink)
+	})
+	r.Group(func(r chi.Router) {
+		r.Post(options.BaseURL+"/cloud/shop-link", wrapper.ConnectCloudShop)
+	})
+	r.Group(func(r chi.Router) {
+		r.Post(options.BaseURL+"/cloud/shop-link/rotate", wrapper.RotateCloudShopToken)
+	})
+	r.Group(func(r chi.Router) {
+		r.Post(options.BaseURL+"/cloud/shop-link/disconnect", wrapper.DisconnectCloudShop)
+	})
+	r.Group(func(r chi.Router) {
 		r.Get(options.BaseURL+"/audit/export", wrapper.ExportAuditEvents)
 	})
 	r.Group(func(r chi.Router) {
@@ -48705,6 +48891,87 @@ type CloudEmailAvailableResponseObject interface {
 type CloudEmailAvailable200JSONResponse CloudAvailability
 
 func (response CloudEmailAvailable200JSONResponse) VisitCloudEmailAvailableResponse(w http.ResponseWriter) error {
+
+	var buf bytes.Buffer
+	if err := runtime.JSONMarshalWrite(&buf, response); err != nil {
+		return err
+	}
+	w.Header().Set("Content-Type", "application/json")
+	w.WriteHeader(200)
+	_, err := buf.WriteTo(w)
+	return err
+}
+
+type GetCloudShopLinkRequestObject struct {
+}
+
+type GetCloudShopLinkResponseObject interface {
+	VisitGetCloudShopLinkResponse(w http.ResponseWriter) error
+}
+
+type GetCloudShopLink200JSONResponse CloudShopLink
+
+func (response GetCloudShopLink200JSONResponse) VisitGetCloudShopLinkResponse(w http.ResponseWriter) error {
+
+	var buf bytes.Buffer
+	if err := runtime.JSONMarshalWrite(&buf, response); err != nil {
+		return err
+	}
+	w.Header().Set("Content-Type", "application/json")
+	w.WriteHeader(200)
+	_, err := buf.WriteTo(w)
+	return err
+}
+
+type ConnectCloudShopRequestObject struct {
+	Body *ConnectCloudShopJSONRequestBody
+}
+
+type ConnectCloudShopResponseObject interface {
+	VisitConnectCloudShopResponse(w http.ResponseWriter) error
+}
+
+type ConnectCloudShop200JSONResponse CloudShopLink
+
+func (response ConnectCloudShop200JSONResponse) VisitConnectCloudShopResponse(w http.ResponseWriter) error {
+
+	var buf bytes.Buffer
+	if err := runtime.JSONMarshalWrite(&buf, response); err != nil {
+		return err
+	}
+	w.Header().Set("Content-Type", "application/json")
+	w.WriteHeader(200)
+	_, err := buf.WriteTo(w)
+	return err
+}
+
+type DisconnectCloudShopRequestObject struct {
+	Body *DisconnectCloudShopJSONRequestBody
+}
+
+type DisconnectCloudShopResponseObject interface {
+	VisitDisconnectCloudShopResponse(w http.ResponseWriter) error
+}
+
+type DisconnectCloudShop204Response struct {
+}
+
+func (response DisconnectCloudShop204Response) VisitDisconnectCloudShopResponse(w http.ResponseWriter) error {
+	w.WriteHeader(204)
+	return nil
+}
+
+type RotateCloudShopTokenRequestObject struct {
+	Body *RotateCloudShopTokenJSONRequestBody
+}
+
+type RotateCloudShopTokenResponseObject interface {
+	VisitRotateCloudShopTokenResponse(w http.ResponseWriter) error
+}
+
+type RotateCloudShopToken200JSONResponse CloudShopLink
+
+func (response RotateCloudShopToken200JSONResponse) VisitRotateCloudShopTokenResponse(w http.ResponseWriter) error {
 
 	var buf bytes.Buffer
 	if err := runtime.JSONMarshalWrite(&buf, response); err != nil {
@@ -59155,6 +59422,18 @@ type StrictServerInterface interface {
 	// CloudEmailAvailable Whether an e-mail address is free for the administrator of a new cloud tenant (needs `cloud:manage`)
 	// (GET /cloud/email-available)
 	CloudEmailAvailable(ctx context.Context, request CloudEmailAvailableRequestObject) (CloudEmailAvailableResponseObject, error)
+	// GetCloudShopLink Connection of the shop to the cloud API (platform administrators with a sign-in session)
+	// (GET /cloud/shop-link)
+	GetCloudShopLink(ctx context.Context, request GetCloudShopLinkRequestObject) (GetCloudShopLinkResponseObject, error)
+	// ConnectCloudShop Connect the shop (platform administrators with a sign-in session and a fresh confirmation), audited
+	// (POST /cloud/shop-link)
+	ConnectCloudShop(ctx context.Context, request ConnectCloudShopRequestObject) (ConnectCloudShopResponseObject, error)
+	// DisconnectCloudShop Disconnect the shop (confirmation as for connecting), audited
+	// (POST /cloud/shop-link/disconnect)
+	DisconnectCloudShop(ctx context.Context, request DisconnectCloudShopRequestObject) (DisconnectCloudShopResponseObject, error)
+	// RotateCloudShopToken Renew the token of the shop (confirmation as for connecting), audited
+	// (POST /cloud/shop-link/rotate)
+	RotateCloudShopToken(ctx context.Context, request RotateCloudShopTokenRequestObject) (RotateCloudShopTokenResponseObject, error)
 	// CloudSlugAvailable Whether a short name is free for a new cloud tenant (needs `cloud:manage`)
 	// (GET /cloud/slug-available)
 	CloudSlugAvailable(ctx context.Context, request CloudSlugAvailableRequestObject) (CloudSlugAvailableResponseObject, error)
@@ -64286,6 +64565,123 @@ func (sh *strictHandler) CloudEmailAvailable(w http.ResponseWriter, r *http.Requ
 		sh.options.ResponseErrorHandlerFunc(w, r, err)
 	} else if validResponse, ok := response.(CloudEmailAvailableResponseObject); ok {
 		if err := validResponse.VisitCloudEmailAvailableResponse(w); err != nil {
+			sh.options.ResponseErrorHandlerFunc(w, r, err)
+		}
+	} else if response != nil {
+		sh.options.ResponseErrorHandlerFunc(w, r, fmt.Errorf("unexpected response type: %T", response))
+	}
+}
+
+// GetCloudShopLink operation middleware
+func (sh *strictHandler) GetCloudShopLink(w http.ResponseWriter, r *http.Request) {
+	var request GetCloudShopLinkRequestObject
+
+	handler := func(ctx context.Context, w http.ResponseWriter, r *http.Request, request any) (any, error) {
+		return sh.ssi.GetCloudShopLink(ctx, request.(GetCloudShopLinkRequestObject))
+	}
+	for _, middleware := range sh.middlewares {
+		handler = middleware(handler, "GetCloudShopLink")
+	}
+
+	response, err := handler(r.Context(), w, r, request)
+
+	if err != nil {
+		sh.options.ResponseErrorHandlerFunc(w, r, err)
+	} else if validResponse, ok := response.(GetCloudShopLinkResponseObject); ok {
+		if err := validResponse.VisitGetCloudShopLinkResponse(w); err != nil {
+			sh.options.ResponseErrorHandlerFunc(w, r, err)
+		}
+	} else if response != nil {
+		sh.options.ResponseErrorHandlerFunc(w, r, fmt.Errorf("unexpected response type: %T", response))
+	}
+}
+
+// ConnectCloudShop operation middleware
+func (sh *strictHandler) ConnectCloudShop(w http.ResponseWriter, r *http.Request) {
+	var request ConnectCloudShopRequestObject
+
+	var body ConnectCloudShopJSONRequestBody
+	if err := runtime.BindJSONBody(r, &body); err != nil {
+		sh.options.RequestErrorHandlerFunc(w, r, fmt.Errorf("can't decode JSON body: %w", err))
+		return
+	}
+	request.Body = &body
+
+	handler := func(ctx context.Context, w http.ResponseWriter, r *http.Request, request any) (any, error) {
+		return sh.ssi.ConnectCloudShop(ctx, request.(ConnectCloudShopRequestObject))
+	}
+	for _, middleware := range sh.middlewares {
+		handler = middleware(handler, "ConnectCloudShop")
+	}
+
+	response, err := handler(r.Context(), w, r, request)
+
+	if err != nil {
+		sh.options.ResponseErrorHandlerFunc(w, r, err)
+	} else if validResponse, ok := response.(ConnectCloudShopResponseObject); ok {
+		if err := validResponse.VisitConnectCloudShopResponse(w); err != nil {
+			sh.options.ResponseErrorHandlerFunc(w, r, err)
+		}
+	} else if response != nil {
+		sh.options.ResponseErrorHandlerFunc(w, r, fmt.Errorf("unexpected response type: %T", response))
+	}
+}
+
+// DisconnectCloudShop operation middleware
+func (sh *strictHandler) DisconnectCloudShop(w http.ResponseWriter, r *http.Request) {
+	var request DisconnectCloudShopRequestObject
+
+	var body DisconnectCloudShopJSONRequestBody
+	if err := runtime.BindJSONBody(r, &body); err != nil {
+		sh.options.RequestErrorHandlerFunc(w, r, fmt.Errorf("can't decode JSON body: %w", err))
+		return
+	}
+	request.Body = &body
+
+	handler := func(ctx context.Context, w http.ResponseWriter, r *http.Request, request any) (any, error) {
+		return sh.ssi.DisconnectCloudShop(ctx, request.(DisconnectCloudShopRequestObject))
+	}
+	for _, middleware := range sh.middlewares {
+		handler = middleware(handler, "DisconnectCloudShop")
+	}
+
+	response, err := handler(r.Context(), w, r, request)
+
+	if err != nil {
+		sh.options.ResponseErrorHandlerFunc(w, r, err)
+	} else if validResponse, ok := response.(DisconnectCloudShopResponseObject); ok {
+		if err := validResponse.VisitDisconnectCloudShopResponse(w); err != nil {
+			sh.options.ResponseErrorHandlerFunc(w, r, err)
+		}
+	} else if response != nil {
+		sh.options.ResponseErrorHandlerFunc(w, r, fmt.Errorf("unexpected response type: %T", response))
+	}
+}
+
+// RotateCloudShopToken operation middleware
+func (sh *strictHandler) RotateCloudShopToken(w http.ResponseWriter, r *http.Request) {
+	var request RotateCloudShopTokenRequestObject
+
+	var body RotateCloudShopTokenJSONRequestBody
+	if err := runtime.BindJSONBody(r, &body); err != nil {
+		sh.options.RequestErrorHandlerFunc(w, r, fmt.Errorf("can't decode JSON body: %w", err))
+		return
+	}
+	request.Body = &body
+
+	handler := func(ctx context.Context, w http.ResponseWriter, r *http.Request, request any) (any, error) {
+		return sh.ssi.RotateCloudShopToken(ctx, request.(RotateCloudShopTokenRequestObject))
+	}
+	for _, middleware := range sh.middlewares {
+		handler = middleware(handler, "RotateCloudShopToken")
+	}
+
+	response, err := handler(r.Context(), w, r, request)
+
+	if err != nil {
+		sh.options.ResponseErrorHandlerFunc(w, r, err)
+	} else if validResponse, ok := response.(RotateCloudShopTokenResponseObject); ok {
+		if err := validResponse.VisitRotateCloudShopTokenResponse(w); err != nil {
 			sh.options.ResponseErrorHandlerFunc(w, r, err)
 		}
 	} else if response != nil {

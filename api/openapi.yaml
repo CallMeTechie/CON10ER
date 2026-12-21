@@ -7049,6 +7049,82 @@ paths:
             application/json:
               schema:
                 $ref: "#/components/schemas/CloudWorkspace"
+  /cloud/shop-link:
+    get:
+      operationId: getCloudShopLink
+      tags: [cloud]
+      summary: Connection of the shop to the cloud API (platform administrators with a sign-in session)
+      description: |
+        Status without the token: the stack it was written into, when the token was created and
+        last used, and whether the shop must be deployed again. Not connected: the stacks to choose from.
+      responses:
+        "200":
+          description: Status
+          content:
+            application/json:
+              schema:
+                $ref: "#/components/schemas/CloudShopLink"
+    post:
+      operationId: connectCloudShop
+      tags: [cloud]
+      summary: Connect the shop (platform administrators with a sign-in session and a fresh confirmation), audited
+      description: |
+        Creates the service account `shop` with a role that holds only `cloud:manage`, creates a
+        token and writes it into the secret `CON10ER_CLOUD_TOKEN` of the stack. The token is never
+        returned. Confirmation: a recent second factor (403 `step_up_required`), without one the
+        password (403 `password_required`). Errors: 409 `shop_connected`, 409 `shop_account_taken`
+        (an account or role of that name has other permissions), 403 `shop_stack_foreign` (stack of
+        a cloud customer). The shop uses the token after its stack is deployed again.
+      requestBody:
+        required: true
+        content:
+          application/json:
+            schema:
+              $ref: "#/components/schemas/CloudShopConnect"
+      responses:
+        "200":
+          description: Connected
+          content:
+            application/json:
+              schema:
+                $ref: "#/components/schemas/CloudShopLink"
+  /cloud/shop-link/rotate:
+    post:
+      operationId: rotateCloudShopToken
+      tags: [cloud]
+      summary: Renew the token of the shop (confirmation as for connecting), audited
+      description: |
+        Writes a new token into the secret first. The one before stays valid until the new one is
+        used for the first time, at most 24 hours, so the running shop keeps working until it is
+        deployed again. Errors: 409 `shop_not_connected`, 409 `shop_stack_gone`.
+      requestBody:
+        required: true
+        content:
+          application/json:
+            schema:
+              $ref: "#/components/schemas/CloudShopConfirm"
+      responses:
+        "200":
+          description: Renewed
+          content:
+            application/json:
+              schema:
+                $ref: "#/components/schemas/CloudShopLink"
+  /cloud/shop-link/disconnect:
+    post:
+      operationId: disconnectCloudShop
+      tags: [cloud]
+      summary: Disconnect the shop (confirmation as for connecting), audited
+      description: Revokes the tokens at once and removes the service account and the secret.
+      requestBody:
+        required: true
+        content:
+          application/json:
+            schema:
+              $ref: "#/components/schemas/CloudShopConfirm"
+      responses:
+        "204":
+          description: Disconnected
   /audit/export:
     get:
       operationId: exportAuditEvents
@@ -20262,6 +20338,9 @@ components:
           description: Provider of the active tenant when it is a sub-tenant
         cloud:
           $ref: "#/components/schemas/MeCloud"
+        cloudEnabled:
+          type: boolean
+          description: Only for platform administrators, CON10ER Cloud is on (CON10ER_CLOUD), so Settings › Server shows Cloud-Kunden
     CloudPlan:
       type: string
       enum: [start, team, business]
@@ -20317,7 +20396,7 @@ components:
           enum: [sent, accepted, expired]
     CloudTenant:
       type: object
-      required: [tenantId, slug, name, externalRef, plan, limits, limitsOverridden, features, state, trialEndsAt, readOnlyUntil, deleteAt,
+      required: [tenantId, slug, name, externalRef, plan, limits, limitsOverridden, features, state, stateSince, trialEndsAt, readOnlyUntil, deleteAt,
         usage, admin, createdAt, updatedAt]
       properties:
         tenantId:
@@ -20340,6 +20419,10 @@ components:
           $ref: "#/components/schemas/CloudFeatures"
         state:
           $ref: "#/components/schemas/CloudTenantState"
+        stateSince:
+          type: string
+          format: date-time
+          description: When the tenant got its current state
         trialEndsAt:
           type: string
           format: date-time
@@ -20429,6 +20512,97 @@ components:
           $ref: "#/components/schemas/CloudLimits"
         features:
           $ref: "#/components/schemas/CloudFeatures"
+    CloudShopConfirm:
+      type: object
+      properties:
+        password:
+          type: string
+          format: password
+          description: Only for accounts without a second factor
+    CloudShopConnect:
+      type: object
+      required: [stackId]
+      properties:
+        stackId:
+          type: string
+          description: Stack the shop runs in
+        password:
+          type: string
+          format: password
+          description: Only for accounts without a second factor
+    CloudShopStack:
+      type: object
+      required: [id, name, environmentName, tenantName, suggested, secretUsed]
+      properties:
+        id:
+          type: string
+        name:
+          type: string
+        environmentName:
+          type: string
+        tenantName:
+          type: string
+        suggested:
+          type: boolean
+        secretUsed:
+          type: boolean
+          description: The Compose file mentions the secret
+    CloudShopLink:
+      type: object
+      required: [connected, secretName, accountName, shopAdminUrl]
+      description: Connection of the shop, never with the token itself
+      properties:
+        connected:
+          type: boolean
+        secretName:
+          type: string
+        accountName:
+          type: string
+        shopAdminUrl:
+          type: string
+          description: Customers in the administration of the shop
+        stackId:
+          type: string
+        stackName:
+          type: string
+        environmentName:
+          type: string
+        stackMissing:
+          type: boolean
+          description: The stack was deleted
+        connectedAt:
+          type: string
+          format: date-time
+        connectedBy:
+          type: string
+        tokenCreatedAt:
+          type: string
+          format: date-time
+        lastUsedAt:
+          type: string
+          format: date-time
+          description: Last request of the shop with the current token
+        previousTokenUntil:
+          type: string
+          format: date-time
+          description: The token before the last renewal still works, until this time or the first request of the new one
+        deployNeeded:
+          type: boolean
+          description: The stack was not deployed since the token was written
+        draftChanged:
+          type: boolean
+          description: The draft of the stack differs from the deployed revision
+        secretUsed:
+          type: boolean
+          description: The Compose file mentions the secret
+        secretChanged:
+          type: boolean
+          description: The secret was changed or deleted since
+        stacks:
+          type: array
+          description: Stacks to choose from while not connected, the suggested one first
+          items:
+            $ref: "#/components/schemas/CloudShopStack"
     CloudWorkspace:
       type: object
       required: [tenantId, name, plan, state, limits, features, usage, upgradeUrl, plans]

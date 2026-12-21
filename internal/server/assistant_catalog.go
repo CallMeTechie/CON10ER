@@ -850,6 +850,21 @@ func newRef() string { return uuid.NewString() }
 
 // excludedOperations are API operations without a tool, with the reason.
 var excludedOperations = map[string]string{ //nolint:gosec // reasons, not credentials
+	// CON10ER Cloud (0.11.0): customers and their subscriptions belong to the shop and the operator.
+	"listCloudTenants":      "Cloud-Kunden verwaltet der Shop über sein Dienstkonto oder der Betreiber im Browser",
+	"getCloudTenant":        "Cloud-Kunden verwaltet der Shop über sein Dienstkonto oder der Betreiber im Browser",
+	"createCloudTenant":     "Cloud-Mandanten legt nur der Shop nach einer Bestellung an",
+	"updateCloudTenant":     "Plan, Limits und Sperre eines Kunden ändert nur der Shop oder ein Mensch beim Betreiber",
+	"deleteCloudTenant":     "Einen Kunden mit allen Daten löscht nur der Shop, der Ablauf der Frist oder ein Mensch",
+	"resendCloudInvitation": "Einladungen an Kunden verschickt nur der Shop oder ein Mensch beim Betreiber",
+	"cloudSlugAvailable":    "Nur für die Bestellung im Shop",
+	"cloudEmailAvailable":   "Verrät, ob eine Adresse ein Konto hat – nur für die Bestellung im Shop",
+	"getCloudWorkspace":     "Plan und Nutzung zeigt die Oberfläche; Limits meldet jede abgelehnte Änderung selbst",
+	"getCloudShopLink":      "Den Zugang des Shops verwaltet nur ein Mensch in seiner Anmeldesitzung",
+	"connectCloudShop":      "Den Shop verbindet nur ein Mensch mit frischer Bestätigung, nie ein Assistent",
+	"rotateCloudShopToken":  "Das Token des Shops erneuert nur ein Mensch mit frischer Bestätigung, nie ein Assistent",
+	"disconnectCloudShop":   "Den Shop trennt nur ein Mensch mit frischer Bestätigung, nie ein Assistent",
+	"exportAuditEvents":     "Datei für Menschen; der Assistent liest das Audit-Log seitenweise (list_audit_events)",
 	// Komplettsicherung (0.7.0): passphrases, recovery codes and Einspielen stay with people.
 	"setupFullBackupKey":          "Passphrase und Wiederherstellungscode legt nur ein Mensch fest",
 	"changeFullBackupPassphrase":  "Passphrase ändert nur ein Mensch",

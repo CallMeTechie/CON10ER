@@ -417,6 +417,7 @@ type handlers struct {
 
 	shellMu sync.Mutex
 	shells  map[string]int // open host terminals per environment
+	cloud   cloudState
 
 	git   *gitState
 	files *fileState

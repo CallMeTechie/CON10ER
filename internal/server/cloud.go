@@ -12,6 +12,7 @@ import (
 	"regexp"
 	"slices"
 	"strings"
+	"sync"
 	"time"
 
 	"github.com/google/uuid"
@@ -42,13 +43,18 @@ type CloudOptions struct {
 }
 
 const (
-	// cloudUpgradeURL is where a tenant changes its plan (answers of plan_limit).
-	cloudUpgradeURL = "https://con10er.com/konto/cloud"
+	// Pages of the shop (below CON10ER_SHOP_URL): where a tenant changes its
+	// plan (answers of plan_limit) and where the operator finds the customers.
+	cloudShopAccountPath = "/de/konto/cloud"
+	cloudShopAdminPath   = "/de/admin/kunden"
 	// cloudReminderEarly and cloudReminderLate are the reminders before deletion.
 	cloudReminderEarly = 7 * 24 * time.Hour
 	cloudReminderLate  = 24 * time.Hour
 	// cloudTrialGrace is how long a trial may run past its end without word from the shop.
 	cloudTrialGrace = 3 * 24 * time.Hour
+	// cloudForgetTimeout bounds removing the Komplettsicherungen of a deleted
+	// tenant from its backup targets.
+	cloudForgetTimeout = time.Minute
 	// noticeCloud is the kind of user notices of CON10ER Cloud.
 	noticeCloud = "cloud"
 )
@@ -66,6 +72,14 @@ var cloudPlans = map[string]cloudPlan{
 	"team":  {hosts: 10, users: 10, features: api.CloudFeatures{Sso: true, FourEyes: true, Alerts: true}},
 	"business": {hosts: 30, users: -1, features: api.CloudFeatures{Sso: true, FourEyes: true, Alerts: true, AuditExport: true,
 		PrioritySupport: true}},
+}
+
+// cloudState serialises what changes cloud tenants, so parallel requests of
+// the shop and the lifecycle job do not overwrite each other, and what
+// counts against a limit between the check and the new row.
+type cloudState struct {
+	tenants sync.Mutex
+	limits  sync.Mutex
 }
 
 // cloudPlanName is the name of a plan in messages.
@@ -113,16 +127,28 @@ type planLimit struct {
 	Plan     string
 }
 
-func (e *httpError) body() api.Error {
+// body is the answer of an error; shop is the page where a tenant changes its plan.
+func (e *httpError) body(shop string) api.Error {
 	out := api.Error{Code: e.Code, Message: e.Message}
 	if l := e.Limit; l != nil {
-		out.Plan, out.UpgradeUrl = ptr(l.Plan), ptr(cloudUpgradeURL)
+		out.Plan, out.UpgradeUrl = ptr(l.Plan), ptr(shop)
 		if l.Resource != "" {
 			out.Resource, out.Limit, out.Used = ptr(api.ErrorResource(l.Resource)), ptr(l.Limit), ptr(l.Used)
 		}
 	}
 	return out
 }
+
+// shopBase is the shop without a trailing slash (CON10ER_SHOP_URL).
+func (h *handlers) shopBase() string {
+	if base := strings.TrimRight(h.opts.License.ShopURL, "/"); base != "" {
+		return base
+	}
+	return defaultShopURL
+}
+
+// cloudUpgradeURL is where a tenant changes its plan.
+func (h *handlers) cloudUpgradeURL() string { return h.shopBase() + cloudShopAccountPath }
 
 func (h *handlers) cloudNow() time.Time {
 	if h.opts.Cloud.Now != nil {
@@ -136,7 +162,12 @@ func (h *handlers) requireCloud(ctx context.Context) (*principal, error) {
 	if !h.opts.Cloud.Enabled {
 		return nil, errCloudDisabled
 	}
-	return require(ctx, auth.PermCloudManage)
+	p, err := require(ctx, auth.PermCloudManage)
+	if err != nil {
+		return nil, err
+	}
+	h.shopTokenUsed(ctx, p)
+	return p, nil
 }
 
 // cloudOf returns the cloud row of a tenant, ok false for other tenants.
@@ -239,8 +270,23 @@ func (h *handlers) cloudCheckHosts(ctx context.Context, tenantID string, pending
 	return nil
 }
 
+// cloudHoldLimits keeps others from using up a limit of a cloud tenant
+// between the check and the new row; call the returned function afterwards.
+func (h *handlers) cloudHoldLimits(ctx context.Context, tenantID string) func() {
+	if _, ok := h.cloudOf(ctx, tenantID); !ok {
+		return func() {}
+	}
+	h.cloud.limits.Lock()
+	return h.cloud.limits.Unlock
+}
+
 // cloudCheckUsers refuses another person above the plan of a cloud tenant.
 func (h *handlers) cloudCheckUsers(ctx context.Context, tenantID string) error {
+	return h.cloudCheckNewUsers(ctx, tenantID, 1)
+}
+
+// cloudCheckNewUsers refuses n more people when they do not fit the plan.
+func (h *handlers) cloudCheckNewUsers(ctx context.Context, tenantID string, n int) error {
 	c, ok := h.cloudOf(ctx, tenantID)
 	if !ok || c.LimitUsers < 0 {
 		return nil
@@ -249,7 +295,7 @@ func (h *handlers) cloudCheckUsers(ctx context.Context, tenantID string) error {
 	if err != nil {
 		return err
 	}
-	if u.Users >= c.LimitUsers {
+	if n > 0 && u.Users+n > c.LimitUsers {
 		return errPlanLimit(c, "users", c.LimitUsers, u.Users)
 	}
 	return nil
@@ -277,18 +323,23 @@ func tenantOfCtx(ctx context.Context) string {
 }
 
 // cloudEnrollCheck is asked by the hub before an agent registers: a host
-// above the plan is turned away (hosts registered before always come back).
-func (h *handlers) cloudEnrollCheck(ctx context.Context, e store.Environment) error {
-	if e.AgentCertSerial != "" {
-		return nil
+// above the plan is turned away (hosts registered before always come back),
+// and read-only or suspended tenants connect nothing. The hub calls done
+// when the host is registered.
+func (h *handlers) cloudEnrollCheck(ctx context.Context, e store.Environment) (done func(), err error) {
+	done = h.cloudHoldLimits(ctx, e.TenantID)
+	reason := "tenant_state"
+	if err = h.cloudJobAllowed(ctx, e.ID); err == nil && e.AgentCertSerial == "" {
+		reason, err = "plan_limit", h.cloudCheckHosts(ctx, e.TenantID, false)
 	}
-	if err := h.cloudCheckHosts(ctx, e.TenantID, false); err != nil {
+	if err != nil {
+		done()
 		h.audit(withActor(ctx, actor{Type: "system", Name: "agent"}), auditEntry{Action: "agent.enroll", ResourceType: "environment",
 			ResourceID: e.ID, ResourceName: e.Name, EnvironmentID: e.ID, TenantID: e.TenantID, Outcome: outcomeDenied,
-			Details: map[string]any{"reason": "plan_limit"}})
-		return err
+			Details: map[string]any{"reason": reason}})
+		return nil, err
 	}
-	return nil
+	return done, nil
 }
 
 // ---- guard of read-only and suspended tenants ----
@@ -299,15 +350,24 @@ func (h *handlers) cloudEnrollCheck(ctx context.Context, e store.Environment) er
 func (h *handlers) cloudGuard(next http.Handler) http.Handler {
 	return http.HandlerFunc(func(w http.ResponseWriter, r *http.Request) {
 		if err := h.cloudRefuses(r); err != nil {
-			var he *httpError
-			if errors.As(err, &he) {
-				writeErrorBody(w, r, he.Status, he.body())
-				return
+			h.writeAPIError(w, r, err)
+			return
+		}
+		if p, ok := principalFrom(r.Context()); ok && p.Grants != nil && p.View == nil && isUpgrade(r) {
+			// Terminals of a cloud tenant end when it is suspended or read-only.
+			if c, ok := h.cloudOf(r.Context(), p.Grants.Tenant()); ok {
+				w = h.trackViewConn(w, r, store.ViewSession{ID: cloudConns(c.TenantID), ExpiresAt: time.Now().Add(cloudConnMax)})
 			}
 		}
 		next.ServeHTTP(w, r)
 	})
 }
+
+// cloudConnMax is the longest a terminal of a cloud tenant stays open.
+const cloudConnMax = 24 * time.Hour
+
+// cloudConns names the open connections of a cloud tenant.
+func cloudConns(tenantID string) string { return "cloud:" + tenantID }
 
 func (h *handlers) cloudRefuses(r *http.Request) error {
 	p, ok := principalFrom(r.Context())
@@ -319,11 +379,18 @@ func (h *handlers) cloudRefuses(r *http.Request) error {
 		return nil
 	}
 	st, err := h.opts.Store.CloudState(store.Unscoped(r.Context()), tenant)
-	if err != nil || st == "" {
-		return nil //nolint:nilerr // no cloud tenant
+	if err != nil {
+		return err
+	}
+	if cloudAlwaysAllowed(r.URL.Path) {
+		return nil
 	}
 	switch st {
 	case store.CloudSuspended, store.CloudDeleted:
+		// The operator may still look at a suspended tenant ("Ansicht übernehmen").
+		if p.View != nil && !cloudWrite(r.Method, r.URL.Path) {
+			return nil
+		}
 		return errSuspended
 	case store.CloudReadOnly:
 		if cloudWrite(r.Method, r.URL.Path) && !cloudReadOnlyAllowed(r.Method, r.URL.Path) {
@@ -342,11 +409,23 @@ func cloudWrite(method, path string) bool {
 	return strings.HasSuffix(path, "/exec") || strings.HasSuffix(path, "/host-shell") || strings.HasSuffix(path, "/attach")
 }
 
+// cloudPath is the path of a request below /api/v1.
+func cloudPath(path string) string {
+	return "/" + strings.TrimPrefix(strings.TrimPrefix(path, "/api/v1"), "/")
+}
+
+// cloudAlwaysAllowed are requests of a person that never touch the tenant:
+// ending a borrowed view and signing out.
+func cloudAlwaysAllowed(path string) bool {
+	path = cloudPath(path)
+	return path == "/view-sessions/current" || strings.HasPrefix(path, "/view-sessions/current/") || path == "/auth/logout"
+}
+
 // cloudReadOnlyAllowed are the changes a read-only tenant may still make:
 // its own account (password, second factor, sessions, sign-out) and a
 // Komplettsicherung to download.
 func cloudReadOnlyAllowed(method, path string) bool {
-	path = "/" + strings.TrimPrefix(strings.TrimPrefix(path, "/api/v1"), "/")
+	path = cloudPath(path)
 	switch {
 	case strings.HasPrefix(path, "/auth/"):
 		return true
@@ -368,7 +447,11 @@ func (h *handlers) cloudJobAllowed(ctx context.Context, envID string) error {
 	if err != nil {
 		return nil //nolint:nilerr // the job reports unknown hosts itself
 	}
-	switch st, _ := h.opts.Store.CloudState(store.Unscoped(ctx), e.TenantID); st {
+	st, err := h.opts.Store.CloudState(store.Unscoped(ctx), e.TenantID)
+	if err != nil {
+		return err
+	}
+	switch st {
 	case store.CloudReadOnly, store.CloudDeleted:
 		return errReadOnly
 	case store.CloudSuspended:
@@ -382,8 +465,11 @@ func (h *handlers) cloudLoginRefused(ctx context.Context, u store.User) error {
 	if u.TenantID == "" || u.TenantID == store.DefaultTenantID || h.opts.Store == nil {
 		return nil
 	}
-	switch st, _ := h.opts.Store.CloudState(store.Unscoped(ctx), u.TenantID); st {
-	case store.CloudSuspended, store.CloudDeleted:
+	st, err := h.opts.Store.CloudState(store.Unscoped(ctx), u.TenantID)
+	if err != nil {
+		return err
+	}
+	if st == store.CloudSuspended || st == store.CloudDeleted {
 		return errSuspended
 	}
 	return nil
@@ -395,7 +481,7 @@ func (h *handlers) cloudLoginRefused(ctx context.Context, u store.User) error {
 func (h *handlers) toAPICloud(ctx context.Context, c store.CloudTenant) (api.CloudTenant, error) {
 	out := api.CloudTenant{TenantId: c.TenantID, Slug: c.Slug, Name: c.Name, ExternalRef: c.ExternalRef, Plan: api.CloudPlan(c.Plan),
 		Limits: api.CloudLimits{Hosts: c.LimitHosts, Users: c.LimitUsers}, LimitsOverridden: c.LimitsOverridden,
-		Features: cloudFeatures(c.Plan), State: api.CloudTenantState(c.State), TrialEndsAt: c.TrialEndsAt, ReadOnlyUntil: c.ReadOnlyUntil,
+		Features: cloudFeatures(c.Plan), State: api.CloudTenantState(c.State), StateSince: c.StateSince, TrialEndsAt: c.TrialEndsAt, ReadOnlyUntil: c.ReadOnlyUntil,
 		DeleteAt: c.DeleteAt, CreatedAt: c.CreatedAt, UpdatedAt: c.UpdatedAt,
 		Admin: api.CloudAdmin{UserId: c.AdminUserID, Email: c.AdminEmail, InviteStatus: api.CloudAdminInviteStatusExpired}}
 	if c.State == store.CloudDeleted {
@@ -440,6 +526,8 @@ func (h *handlers) idempotent(ctx context.Context, p *principal, key *string, op
 		b, err := json.Marshal(v)
 		return status, b, err
 	}
+	h.cloud.tenants.Lock()
+	defer h.cloud.tenants.Unlock()
 	k := strings.TrimSpace(deref(key))
 	if k == "" {
 		status, v, err := run()
@@ -617,7 +705,7 @@ func (h *handlers) createCloud(ctx context.Context, p *principal, b api.CloudTen
 			return 0, nil, errStatus(http.StatusConflict, "tenant_limit", "Die Lizenz dieses Servers erlaubt keine weiteren Mandanten")
 		}
 	}
-	now := time.Now().UTC()
+	now := time.Now().UTC().Truncate(time.Microsecond)
 	t := store.Tenant{ID: uuid.NewString(), Name: name, Slug: slug, Status: store.TenantActive, ContactEmail: email,
 		CreatedBy: p.User.Username, CreatedAt: now, UpdatedBy: p.User.Username, UpdatedAt: now, Kind: store.TenantKindCloud}
 	if err := h.opts.Store.CreateTenant(uctx, t); err != nil {
@@ -627,14 +715,14 @@ func (h *handlers) createCloud(ctx context.Context, p *principal, b api.CloudTen
 		return 0, nil, err
 	}
 	c := store.CloudTenant{TenantID: t.ID, Slug: slug, Name: name, ExternalRef: ref, Plan: b.Plan, LimitHosts: plan.hosts,
-		LimitUsers: plan.users, State: store.CloudActive, AdminEmail: email, CreatedAt: now, UpdatedAt: now}
+		LimitUsers: plan.users, State: store.CloudActive, StateSince: now, AdminEmail: email, CreatedAt: now, UpdatedAt: now}
 	if b.TrialEndsAt != nil {
 		c.State, c.TrialEndsAt = store.CloudTrial, ptr(b.TrialEndsAt.UTC())
 	}
 	if b.Limits != nil && (b.Limits.Hosts != plan.hosts || b.Limits.Users != plan.users) {
 		c.LimitHosts, c.LimitUsers, c.LimitsOverridden = b.Limits.Hosts, b.Limits.Users, true
 	}
-	undo := func() { _ = h.opts.Store.PurgeTenant(uctx, t.ID) }
+	undo := func() { _ = h.opts.Store.PurgeTenant(uctx, t.ID, now) }
 	undoAll := func() {
 		undo()
 		_ = h.opts.Store.DeleteCloudTenant(uctx, t.ID)
@@ -667,6 +755,7 @@ func (h *handlers) createCloud(ctx context.Context, p *principal, b api.CloudTen
 	}
 	c.AdminUserID = u.ID
 	if err := h.opts.Store.UpdateCloudTenant(uctx, c); err != nil {
+		undoAll()
 		return 0, nil, err
 	}
 	h.audit(ctx, auditEntry{Action: "cloud.tenant.create", ResourceType: "tenant", ResourceID: t.ID, ResourceName: t.Name,
@@ -766,28 +855,33 @@ func (h *handlers) updateCloud(ctx context.Context, p *principal, id string, b a
 			*cur = &x
 		}
 	}
-	setDate("trialEndsAt", &c.TrialEndsAt, b.TrialEndsAt)
-	setDate("readOnlyUntil", &c.ReadOnlyUntil, b.ReadOnlyUntil)
-	before := c.DeleteAt
-	setDate("deleteAt", &c.DeleteAt, b.DeleteAt)
-	if before == nil || c.DeleteAt == nil || !before.Equal(*c.DeleteAt) {
-		c.Reminded7dAt, c.Reminded1dAt = nil, nil // a new date gets its reminders again
-	}
 	stateFrom := c.State
 	if b.State != nil && *b.State != c.State {
 		if !slices.Contains(cloudPatchStates, *b.State) {
 			return api.CloudTenant{}, errStatus(http.StatusUnprocessableEntity, "invalid_state",
 				"Zustand: trial, active, past_due, suspended oder read_only (gelöscht wird mit DELETE)")
 		}
-		c.State = *b.State
-		if c.State == store.CloudTrial {
+		c.State, c.StateSince = *b.State, time.Now().UTC().Truncate(time.Microsecond)
+		switch c.State {
+		case store.CloudTrial:
 			c.TrialNoticedAt = nil
+			fallthrough
+		case store.CloudActive, store.CloudPastDue:
+			// The subscription runs again: a deletion planned before must not
+			// come back with the next cancellation.
+			c.ReadOnlyUntil, c.DeleteAt, c.Reminded7dAt, c.Reminded1dAt = nil, nil, nil, nil
 		}
+	}
+	setDate("trialEndsAt", &c.TrialEndsAt, b.TrialEndsAt)
+	setDate("readOnlyUntil", &c.ReadOnlyUntil, b.ReadOnlyUntil)
+	setDate("deleteAt", &c.DeleteAt, b.DeleteAt)
+	if changes["deleteAt"] != nil {
+		c.Reminded7dAt, c.Reminded1dAt = nil, nil // a new date gets its reminders again
 	}
 	if reason := strings.TrimSpace(deref(b.Reason)); reason != "" {
 		changes["reason"] = truncate(reason, 500)
 	}
-	now := time.Now().UTC()
+	now := time.Now().UTC().Truncate(time.Microsecond)
 	c.UpdatedAt = now
 	if err := h.opts.Store.UpdateCloudTenant(uctx, c); err != nil {
 		return api.CloudTenant{}, err
@@ -811,6 +905,9 @@ func (h *handlers) updateCloud(ctx context.Context, p *principal, id string, b a
 		ended := 0
 		if c.State == store.CloudSuspended {
 			ended = h.endTenantSessions(ctx, c.TenantID)
+		}
+		if c.State == store.CloudSuspended || c.State == store.CloudReadOnly {
+			closeViewConns(cloudConns(c.TenantID))
 		}
 		h.audit(ctx, auditEntry{Action: "cloud.tenant.state", ResourceType: "tenant", ResourceID: c.TenantID, ResourceName: c.Name,
 			Outcome: outcomeSuccess, Details: map[string]any{"from": stateFrom, "to": c.State, "sessionsEnded": ended}})
@@ -863,30 +960,39 @@ func (h *handlers) DeleteCloudTenant(ctx context.Context, req api.DeleteCloudTen
 // Komplettsicherungen; the audit entry goes to the operator.
 func (h *handlers) deleteCloud(ctx context.Context, c store.CloudTenant, why string) error {
 	uctx := store.Unscoped(ctx)
+	// No Komplettsicherung is written or restored while the tenant goes.
+	scope := store.FullBackupTenantScope(c.TenantID)
+	if err := h.fbClaim(scope, "Löschung"); err != nil {
+		return err
+	}
+	defer h.fbRelease(scope)
 	envs, err := h.opts.Store.ListEnvironments(store.WithTenant(uctx, c.TenantID))
 	if err != nil {
 		return err
 	}
-	files, err := h.opts.Store.ListFullBackupFiles(uctx, "", 0)
+	usage, err := h.opts.Store.CloudUsageOf(uctx, c.TenantID)
 	if err != nil {
 		return err
 	}
-	removed := 0
-	for _, f := range files {
-		if f.TenantID != c.TenantID {
-			continue
-		}
-		if f.LocalPath != "" {
-			_ = os.Remove(f.LocalPath)
-		}
-		if err := h.opts.Store.DeleteFullBackupFile(uctx, f.ID); err == nil {
-			removed++
-		}
-	}
-	usage, _ := h.opts.Store.CloudUsageOf(uctx, c.TenantID)
-	if err := h.opts.Store.PurgeTenant(uctx, c.TenantID); err != nil {
+	// The files first: once the rows are gone nobody knows where they are.
+	backups, err := h.cloudDropBackups(uctx, c.TenantID)
+	if err != nil {
 		return err
 	}
+	recordings, err := h.opts.Store.TenantRecordings(uctx, c.TenantID)
+	if err != nil {
+		return err
+	}
+	for _, p := range recordings {
+		if err := removeFile(p); err != nil {
+			return err
+		}
+	}
+	now := time.Now().UTC()
+	if err := h.opts.Store.PurgeTenant(uctx, c.TenantID, now); err != nil {
+		return err
+	}
+	closeViewConns(cloudConns(c.TenantID))
 	for _, e := range envs {
 		if h.opts.Hub != nil {
 			h.opts.Hub.Disconnect(e.ID)
@@ -896,16 +1002,78 @@ func (h *handlers) deleteCloud(ctx context.Context, c store.CloudTenant, why str
 		}
 		h.kubeForget(e.ID)
 	}
-	from := c.State
-	now := time.Now().UTC()
-	c.State, c.UpdatedAt = store.CloudDeleted, now
-	if err := h.opts.Store.UpdateCloudTenant(uctx, c); err != nil {
-		return err
+	h.kickRoutes("")
+	details := map[string]any{"slug": c.Slug, "externalRef": c.ExternalRef, "from": c.State, "by": why, "hosts": len(envs),
+		"users": usage.Users, "fullBackups": backups.files, "fullBackupsRemote": backups.remote}
+	if len(backups.failed) > 0 {
+		details["fullBackupsRemoteFailed"] = backups.failed
 	}
 	h.audit(store.WithTenant(ctx, store.DefaultTenantID), auditEntry{Action: "cloud.tenant.delete", ResourceType: "tenant",
-		ResourceID: c.TenantID, ResourceName: c.Name, TenantID: store.DefaultTenantID, Outcome: outcomeSuccess,
-		Details: map[string]any{"slug": c.Slug, "externalRef": c.ExternalRef, "from": from, "by": why, "hosts": len(envs),
-			"users": usage.Users, "fullBackups": removed}})
+		ResourceID: c.TenantID, ResourceName: c.Name, TenantID: store.DefaultTenantID, Outcome: outcomeSuccess, Details: details})
+	return nil
+}
+
+// droppedBackups counts the Komplettsicherungen removed with a tenant.
+type droppedBackups struct {
+	files  int // files known to the server
+	remote int // of these removed from a backup target
+	// failed are files that could not be removed from their backup target
+	// ("target: file").
+	failed []string
+}
+
+// cloudDropBackups removes the Komplettsicherungen of a tenant from the
+// disk of the server and from the tenant's backup targets, and closes its
+// open imports. A file on disk that cannot be removed stops the deletion
+// (it is tried again). A target that does not answer does not: it belongs
+// to the customer, whose hosts may be gone for good; the audit entry names
+// what stayed there.
+func (h *handlers) cloudDropBackups(ctx context.Context, tenantID string) (droppedBackups, error) {
+	var out droppedBackups
+	scope := store.FullBackupTenantScope(tenantID)
+	h.fb.mu.Lock()
+	for id, s := range h.fb.sessions {
+		if s.run.Scope == scope {
+			s.close()
+			delete(h.fb.sessions, id)
+		}
+	}
+	h.fb.mu.Unlock()
+	files, err := h.opts.Store.ListFullBackupFiles(ctx, "", 0)
+	if err != nil {
+		return out, err
+	}
+	repos := h.fbRepoNames(ctx)
+	rctx, cancel := context.WithTimeout(ctx, cloudForgetTimeout)
+	defer cancel()
+	for _, f := range files {
+		if f.TenantID != tenantID && f.Scope != scope {
+			continue
+		}
+		if f.LocalPath != "" {
+			if err := removeFile(f.LocalPath); err != nil {
+				return out, err
+			}
+		}
+		out.files++
+		if f.SnapshotID == "" || f.RepositoryID == "" {
+			continue
+		}
+		if err := h.fb.forget(rctx, f); err != nil {
+			h.log.WarnContext(ctx, "removing a full backup of a deleted tenant from its target failed", "file", f.ID, "error", err)
+			out.failed = append(out.failed, repos[f.RepositoryID]+": "+f.Name)
+			continue
+		}
+		out.remote++
+	}
+	return out, nil
+}
+
+// removeFile deletes a file; one that is gone already is fine.
+func removeFile(p string) error {
+	if err := os.Remove(p); err != nil && !errors.Is(err, os.ErrNotExist) {
+		return err
+	}
 	return nil
 }
 
@@ -1009,7 +1177,7 @@ func (h *handlers) GetCloudWorkspace(ctx context.Context, _ api.GetCloudWorkspac
 		State: api.CloudTenantState(c.State), Limits: api.CloudLimits{Hosts: c.LimitHosts, Users: c.LimitUsers},
 		Features: cloudFeatures(c.Plan), Usage: api.CloudUsage{Hosts: u.Hosts, Users: u.Users}, PendingHosts: ptr(u.PendingHosts),
 		Stacks: ptr(usage[c.TenantID].Stacks), TrialEndsAt: c.TrialEndsAt, ReadOnlyUntil: c.ReadOnlyUntil, DeleteAt: c.DeleteAt,
-		UpgradeUrl: cloudUpgradeURL, Plans: cloudPlanInfos()}, nil
+		UpgradeUrl: h.cloudUpgradeURL(), Plans: cloudPlanInfos()}, nil
 }
 
 // meCloud is the cloud part of /auth/me.
@@ -1056,6 +1224,8 @@ func (h *handlers) cloudLifecycle(ctx context.Context) {
 	ctx = withActor(store.WithTenant(ctx, store.DefaultTenantID), actor{Type: "system", Name: "cloud"})
 	uctx := store.Unscoped(ctx)
 	now := h.cloudNow()
+	h.cloud.tenants.Lock()
+	defer h.cloud.tenants.Unlock()
 	list, err := h.opts.Store.ListCloudTenants(uctx, store.CloudTenantFilter{})
 	if err != nil {
 		h.log.WarnContext(ctx, "cloud lifecycle", "error", err)

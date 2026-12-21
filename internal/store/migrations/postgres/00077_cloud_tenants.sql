@@ -19,6 +19,7 @@ CREATE TABLE cloud_tenants (
     limit_users       BIGINT NOT NULL,
     limits_overridden BOOLEAN NOT NULL DEFAULT FALSE,
     state             TEXT NOT NULL,
+    state_since       BIGINT NOT NULL,
     trial_ends_at     BIGINT,
     read_only_until   BIGINT,
     delete_at         BIGINT,

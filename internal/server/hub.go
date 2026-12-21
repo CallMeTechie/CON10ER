@@ -54,7 +54,8 @@ type Hub struct {
 
 	onEvent func(envID, name string, connected bool)
 	// enrollCheck may turn an enrollment away (plan limits of CON10ER Cloud).
-	enrollCheck func(ctx context.Context, e store.Environment) error
+	// done is called when the enrollment is over.
+	enrollCheck func(ctx context.Context, e store.Environment) (done func(), err error)
 
 	// enrollFailures throttles enrollments with unknown tokens. It is
 	// global, not per address: enrollment is rare, the endpoint needs no
@@ -78,7 +79,7 @@ func (h *Hub) SetEventHandler(f func(envID, name string, connected bool)) {
 }
 
 // SetEnrollCheck sets the check asked before an agent registers.
-func (h *Hub) SetEnrollCheck(f func(ctx context.Context, e store.Environment) error) {
+func (h *Hub) SetEnrollCheck(f func(ctx context.Context, e store.Environment) (done func(), err error)) {
 	h.mu.Lock()
 	h.enrollCheck = f
 	h.mu.Unlock()
@@ -350,21 +351,24 @@ func (h *Hub) HandleEnroll(w http.ResponseWriter, r *http.Request) {
 	check := h.enrollCheck
 	h.mu.RUnlock()
 	if check != nil {
-		if err := check(ctx, env); err != nil {
+		done, err := check(ctx, env)
+		if err != nil {
 			// The token stays valid: after a plan change the same command works.
 			if env.EnrollExpiresAt != nil {
 				_ = h.db.SetEnrollToken(ctx, env.ID, HashEnrollToken(req.Token), *env.EnrollExpiresAt)
 			}
-			msg := "enrollment refused"
 			var he *httpError
-			if errors.As(err, &he) {
-				msg = he.Message
+			if !errors.As(err, &he) {
+				h.log.Error("enrollment check failed", "error", err)
+				http.Error(w, "store", http.StatusInternalServerError)
+				return
 			}
 			w.Header().Set("Content-Type", "application/json")
-			w.WriteHeader(http.StatusForbidden)
-			_ = json.NewEncoder(w).Encode(map[string]string{"code": "plan_limit", "message": msg})
+			w.WriteHeader(he.Status)
+			_ = json.NewEncoder(w).Encode(map[string]string{"code": he.Code, "message": he.Message})
 			return
 		}
+		defer done()
 	}
 	certPEM, cert, err := h.ca.SignAgentCSR([]byte(req.CSR), env.ID)
 	if err != nil {

@@ -496,6 +496,9 @@ func (h *handlers) fbStartApply(ctx context.Context, imp *fbImport, checkpoint b
 	if imp.plan.Summary.Open > 0 {
 		return errStatus(409, "open_conflicts", fmt.Sprintf("Erst %d offene Konflikte entscheiden", imp.plan.Summary.Open))
 	}
+	if err := h.cloudCheckNewUsers(ctx, imp.run.TenantID, imp.plan.newPeople()); err != nil {
+		return err
+	}
 	scope := imp.run.Scope
 	if err := h.fbClaim(scope, "Import"); err != nil {
 		return err

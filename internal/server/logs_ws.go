@@ -139,7 +139,7 @@ func (h *handlers) streamLogs(w http.ResponseWriter, r *http.Request) {
 func (h *handlers) writeAPIError(w http.ResponseWriter, r *http.Request, err error) {
 	var he *httpError
 	if errors.As(err, &he) {
-		writeError(w, r, he.Status, he.Code, he.Message)
+		writeErrorBody(w, r, he.Status, he.body(h.cloudUpgradeURL()))
 		return
 	}
 	h.log.ErrorContext(r.Context(), "request failed", "error", err, "path", r.URL.Path)

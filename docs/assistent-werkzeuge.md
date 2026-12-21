@@ -127,6 +127,7 @@ also genau die der API.
 
 | Operation | Methode und Pfad | Werkzeug | Stufe | Risiko | Hinweis |
 |---|---|---|---|---|---|
+| `exportAuditEvents` | `GET /audit/export` | – | ausgeschlossen | – | Datei für Menschen; der Assistent liest das Audit-Log seitenweise (list_audit_events) |
 | `verifyAuditLog` | `GET /audit/verify` | `verify_audit_log` | lesen (automatisch) | – | Audit-Log prüfen |
 | `listAuditEvents` | `GET /audit` | `list_audit_events` | lesen (automatisch) | – | Audit-Log |
 | `getTerminalRecording` | `GET /terminal-sessions/{sessionId}/recording` | – | ausgeschlossen | – | Terminal-Aufzeichnungen können eingetippte Secrets enthalten |
@@ -210,6 +211,24 @@ also genau die der API.
 | `updateBackupRepository` | `PUT /backup-repositories/{repositoryId}` | `backup_target_update` | Freigabe | mittel | Backup-Ziel ändern |
 | `listBackupRepositories` | `GET /backup-repositories` | `list_backup_targets` | lesen (automatisch) | – | Backup-Ziele |
 | `createBackupRepository` | `POST /backup-repositories` | `backup_target_create` | Freigabe | mittel | Backup-Ziel anlegen |
+
+### cloud
+
+| Operation | Methode und Pfad | Werkzeug | Stufe | Risiko | Hinweis |
+|---|---|---|---|---|---|
+| `cloudEmailAvailable` | `GET /cloud/email-available` | – | ausgeschlossen | – | Verrät, ob eine Adresse ein Konto hat – nur für die Bestellung im Shop |
+| `disconnectCloudShop` | `POST /cloud/shop-link/disconnect` | – | ausgeschlossen | – | Den Shop trennt nur ein Mensch mit frischer Bestätigung, nie ein Assistent |
+| `rotateCloudShopToken` | `POST /cloud/shop-link/rotate` | – | ausgeschlossen | – | Das Token des Shops erneuert nur ein Mensch mit frischer Bestätigung, nie ein Assistent |
+| `getCloudShopLink` | `GET /cloud/shop-link` | – | ausgeschlossen | – | Den Zugang des Shops verwaltet nur ein Mensch in seiner Anmeldesitzung |
+| `connectCloudShop` | `POST /cloud/shop-link` | – | ausgeschlossen | – | Den Shop verbindet nur ein Mensch mit frischer Bestätigung, nie ein Assistent |
+| `cloudSlugAvailable` | `GET /cloud/slug-available` | – | ausgeschlossen | – | Nur für die Bestellung im Shop |
+| `resendCloudInvitation` | `POST /cloud/tenants/{tenantId}/invitation` | – | ausgeschlossen | – | Einladungen an Kunden verschickt nur der Shop oder ein Mensch beim Betreiber |
+| `deleteCloudTenant` | `DELETE /cloud/tenants/{tenantId}` | – | ausgeschlossen | – | Einen Kunden mit allen Daten löscht nur der Shop, der Ablauf der Frist oder ein Mensch |
+| `getCloudTenant` | `GET /cloud/tenants/{tenantId}` | – | ausgeschlossen | – | Cloud-Kunden verwaltet der Shop über sein Dienstkonto oder der Betreiber im Browser |
+| `updateCloudTenant` | `PATCH /cloud/tenants/{tenantId}` | – | ausgeschlossen | – | Plan, Limits und Sperre eines Kunden ändert nur der Shop oder ein Mensch beim Betreiber |
+| `listCloudTenants` | `GET /cloud/tenants` | – | ausgeschlossen | – | Cloud-Kunden verwaltet der Shop über sein Dienstkonto oder der Betreiber im Browser |
+| `createCloudTenant` | `POST /cloud/tenants` | – | ausgeschlossen | – | Cloud-Mandanten legt nur der Shop nach einer Bestellung an |
+| `getCloudWorkspace` | `GET /cloud/workspace` | – | ausgeschlossen | – | Plan und Nutzung zeigt die Oberfläche; Limits meldet jede abgelehnte Änderung selbst |
 
 ### containers
 
@@ -815,4 +834,4 @@ also genau die der API.
 
 ## Summe
 
-577 Operationen: 344 mit Werkzeug, 233 ausgeschlossen. 372 Werkzeuge.
+591 Operationen: 344 mit Werkzeug, 247 ausgeschlossen. 372 Werkzeuge.
