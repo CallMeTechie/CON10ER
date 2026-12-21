@@ -1072,7 +1072,7 @@ func (h *handlers) cloudDropBackups(ctx context.Context, tenantID string) (dropp
 
 // removeFile deletes a file; one that is gone already is fine.
 func removeFile(p string) error {
-	if err := os.Remove(p); err != nil && !errors.Is(err, os.ErrNotExist) {
+	if err := os.Remove(p); err != nil && !errors.Is(err, os.ErrNotExist) { //nolint:gosec // G703: paths the server built and stored itself
 		return err
 	}
 	return nil

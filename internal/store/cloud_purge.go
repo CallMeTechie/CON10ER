@@ -150,7 +150,7 @@ var purgeSteps = []purgeStep{
 
 // purgeCascades are tables whose rows go with a row purgeSteps deletes:
 // table → parent, both checked against the schema by the test.
-var purgeCascades = map[string]string{
+var purgeCascades = map[string]string{ //nolint:gosec // G101: names of tables, not credentials
 	"alert_states":         "alert_rules",
 	"app_installs":         "stacks",
 	"approval_decisions":   "approval_requests",
