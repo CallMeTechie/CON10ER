@@ -7795,6 +7795,7 @@ func (e UserKind) Valid() bool {
 
 // Defines values for UserNoticeKind.
 const (
+	UserNoticeKindCloud          UserNoticeKind = "cloud"
 	UserNoticeKindFullbackup     UserNoticeKind = "fullbackup"
 	UserNoticeKindRemoteSupport  UserNoticeKind = "remote_support"
 	UserNoticeKindSupportRequest UserNoticeKind = "support_request"
@@ -7804,6 +7805,8 @@ const (
 // Valid indicates whether the value is a known member of the UserNoticeKind enum.
 func (e UserNoticeKind) Valid() bool {
 	switch e {
+	case UserNoticeKindCloud:
+		return true
 	case UserNoticeKindFullbackup:
 		return true
 	case UserNoticeKindRemoteSupport:
@@ -11370,7 +11373,10 @@ type CloudTenant struct {
 	Name             string `json:"name"`
 
 	// Plan start 3 hosts / 3 people; team 10 / 10 with SSO, four-eyes, alerts; business 30 / unlimited with audit export and priority support
-	Plan          CloudPlan        `json:"plan"`
+	Plan CloudPlan `json:"plan"`
+
+	// PlanLimits Defaults of the plan (differ from `limits` when overridden)
+	PlanLimits    CloudLimits      `json:"planLimits"`
 	ReadOnlyUntil *time.Time       `json:"readOnlyUntil"`
 	Slug          string           `json:"slug"`
 	State         CloudTenantState `json:"state"`

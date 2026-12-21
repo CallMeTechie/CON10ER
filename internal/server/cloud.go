@@ -481,7 +481,8 @@ func (h *handlers) cloudLoginRefused(ctx context.Context, u store.User) error {
 func (h *handlers) toAPICloud(ctx context.Context, c store.CloudTenant) (api.CloudTenant, error) {
 	out := api.CloudTenant{TenantId: c.TenantID, Slug: c.Slug, Name: c.Name, ExternalRef: c.ExternalRef, Plan: api.CloudPlan(c.Plan),
 		Limits: api.CloudLimits{Hosts: c.LimitHosts, Users: c.LimitUsers}, LimitsOverridden: c.LimitsOverridden,
-		Features: cloudFeatures(c.Plan), State: api.CloudTenantState(c.State), StateSince: c.StateSince, TrialEndsAt: c.TrialEndsAt, ReadOnlyUntil: c.ReadOnlyUntil,
+		PlanLimits: api.CloudLimits{Hosts: cloudPlans[c.Plan].hosts, Users: cloudPlans[c.Plan].users},
+		Features:   cloudFeatures(c.Plan), State: api.CloudTenantState(c.State), StateSince: c.StateSince, TrialEndsAt: c.TrialEndsAt, ReadOnlyUntil: c.ReadOnlyUntil,
 		DeleteAt: c.DeleteAt, CreatedAt: c.CreatedAt, UpdatedAt: c.UpdatedAt,
 		Admin: api.CloudAdmin{UserId: c.AdminUserID, Email: c.AdminEmail, InviteStatus: api.CloudAdminInviteStatusExpired}}
 	if c.State == store.CloudDeleted {

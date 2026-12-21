@@ -20396,7 +20396,7 @@ components:
           enum: [sent, accepted, expired]
     CloudTenant:
       type: object
-      required: [tenantId, slug, name, externalRef, plan, limits, limitsOverridden, features, state, stateSince, trialEndsAt, readOnlyUntil, deleteAt,
+      required: [tenantId, slug, name, externalRef, plan, limits, planLimits, limitsOverridden, features, state, stateSince, trialEndsAt, readOnlyUntil, deleteAt,
         usage, admin, createdAt, updatedAt]
       properties:
         tenantId:
@@ -20412,6 +20412,10 @@ components:
           $ref: "#/components/schemas/CloudPlan"
         limits:
           $ref: "#/components/schemas/CloudLimits"
+        planLimits:
+          allOf:
+            - $ref: "#/components/schemas/CloudLimits"
+          description: Defaults of the plan (differ from `limits` when overridden)
         limitsOverridden:
           type: boolean
           description: The operator set the limits; plan changes keep them
@@ -24588,7 +24592,7 @@ components:
           type: string
         kind:
           type: string
-          enum: [viewas, remote_support, support_request, fullbackup]
+          enum: [viewas, remote_support, support_request, fullbackup, cloud]
         createdAt:
           type: string
           format: date-time

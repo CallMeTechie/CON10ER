@@ -3,6 +3,7 @@
 	import Modal from '../Modal.svelte';
 	import Notice from '../Notice.svelte';
 	import { api, call, errorMessage } from '#lib/api/client.ts';
+	import { planLimit } from '#lib/cloud.svelte.ts';
 	import { session } from '#lib/session.svelte.ts';
 	import { toasts } from '#lib/toast.svelte.ts';
 	import { m, roleLabel } from '#lib/i18n.ts';
@@ -61,7 +62,8 @@
 			open = false;
 			oncreated();
 		} catch (err) {
-			failure = errorMessage(err);
+			if (planLimit.handle(err)) open = false;
+			else failure = errorMessage(err);
 		} finally {
 			busy = false;
 		}

@@ -239,7 +239,7 @@ func TestCloudCreate(t *testing.T) {
 	b := cloudOrder("acme")
 	b.TrialEndsAt = &trial
 	ct, jana := e.order(t, b)
-	if ct.State != "trial" || ct.TrialEndsAt == nil || !ct.TrialEndsAt.Equal(trial) || ct.Limits.Hosts != 3 || ct.Limits.Users != 3 ||
+	if ct.State != "trial" || ct.TrialEndsAt == nil || !ct.TrialEndsAt.Equal(trial) || ct.Limits.Hosts != 3 || ct.Limits.Users != 3 || ct.PlanLimits != ct.Limits ||
 		ct.LimitsOverridden || ct.Features.Sso || ct.Features.FourEyes || ct.Features.Alerts || ct.Features.AuditExport ||
 		ct.Usage.Hosts != 0 || ct.Usage.Users != 1 || ct.Admin.Email != "it@acme.example" || ct.Admin.InviteStatus != "sent" || ct.StateSince.IsZero() {
 		t.Fatalf("created: %+v", ct)

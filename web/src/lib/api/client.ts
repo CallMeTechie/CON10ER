@@ -166,7 +166,9 @@ export class ApiFailure extends Error {
 	constructor(
 		message: string,
 		readonly status: number,
-		readonly code?: string
+		readonly code?: string,
+		/** The whole answer, e.g. the limit and plan of `plan_limit`. */
+		readonly detail?: ApiError
 	) {
 		super(message);
 		this.name = 'ApiFailure';
@@ -196,7 +198,7 @@ export async function call<T>(
 		// Both lead to Einstellungen › Persönlich › Sicherheit, where only account endpoints are needed.
 		if (error.code === 'mfa_setup_required' || error.code === 'password_change_required')
 			onMfaSetupRequired?.();
-		throw new ApiFailure(error.message, response.status, error.code);
+		throw new ApiFailure(error.message, response.status, error.code, error);
 	}
 	throw new ApiFailure(fallbackMessage(response.status), response.status);
 }
