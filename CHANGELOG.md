@@ -6,6 +6,16 @@ Alle nennenswerten Änderungen an CON10ER stehen in dieser Datei. Das Format fol
 
 ## [Unreleased]
 
+### Hinzugefügt
+
+- **CON10ER Cloud** (`CON10ER_CLOUD=on`, Standard aus): Ein Shop legt für jedes Abo über die Cloud-Schnittstelle einen Mandanten mit Administrator an und verschickt die Einladung. Pläne Start (3 Hosts, 3 Benutzer), Team (10/10, SSO, Vier-Augen-Freigaben, Alarme) und Business (30/unbegrenzt, Export des Audit-Logs, bevorzugter Support). Limits greifen beim Anbinden eines Hosts – auch bei der Registrierung des Agents –, beim Anlegen, Einladen und bei der ersten Anmeldung über SSO sowie beim Einspielen einer Komplettsicherung; Vorhandenes läuft immer weiter.
+- **Abo-Zustände:** Testphase, aktiv, Zahlung offen, gesperrt (keine Anmeldung, API-Token wirkungslos, offene Terminals enden) und nur lesen (ansehen, eigenes Konto, Komplettsicherung; Änderungen und Aufträge abgelehnt). Gekündigte Mandanten bekommen 7 Tage und 1 Tag vorher eine E-Mail und werden dann mit Komplettsicherungen (auf dem Server und auf ihren Backup-Zielen) und Terminal-Aufzeichnungen gelöscht. Das Audit-Log bleibt.
+- **Einstellungen › Server › Cloud-Kunden:** Übersicht, Filter, Ansicht übernehmen, Limits mit Grund überschreiben, sperren und entsperren, Einladung erneut senden.
+- **Shop verbinden:** ein Klick eines Plattform-Administrators (Anmeldesitzung und frische Bestätigung) legt das Dienstkonto `shop` nur mit `cloud:manage` an und schreibt das Token direkt in das Secret `CON10ER_CLOUD_TOKEN` des Shop-Stacks. „Token erneuern“ ohne Ausfall: Das alte Token gilt bis zum ersten Aufruf mit dem neuen, höchstens 24 Stunden. Kein Werkzeug für Assistent oder MCP.
+- **Erste Schritte** für Administratoren neuer Cloud-Mandanten: Agent-Befehl für Docker, Podman und Compose, Team einladen, erste App, Plan mit Nutzung; Hinweis mit Planvergleich, wenn ein Limit erreicht ist.
+- **Audit-Log als CSV exportieren** (`GET /audit/export`, höchstens 50 000 Einträge des aktiven Mandanten); in CON10ER Cloud Teil des Plans Business.
+- **API:** `/cloud/tenants`, `/cloud/slug-available`, `/cloud/email-available`, `/cloud/workspace`, `/cloud/shop-link`, Kopfzeile `Idempotency-Key`; Fehler `plan_limit` und `plan_feature` nennen Plan, Limit und Nutzung. Berechtigung `cloud:manage` (nur Plattform), Audit-Aktionen `cloud.tenant.*`, `cloud.shop.*`, `audit.export`, Migration 00077 (`tenants.kind`, `cloud_tenants`, `cloud_idempotency`). Handbuch: „Erste Schritte in CON10ER Cloud“ und „Cloud-Kunden und Shop-Anbindung“.
+
 ## [0.10.0] – 2026-12-21
 
 ### Geändert

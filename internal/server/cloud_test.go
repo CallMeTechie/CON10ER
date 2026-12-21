@@ -421,6 +421,9 @@ func (e *cloudTest) enroll(t *testing.T, c *cl, envID string) (string, error) {
 	if st := c.do("POST", "/environments/"+envID+"/enrollment", nil, &en); st != 201 {
 		t.Fatalf("enrollment: %d", st)
 	}
+	if left := time.Until(en.ExpiresAt); left < 23*time.Hour || left > 24*time.Hour {
+		t.Errorf("token of a cloud host is valid for %s", left)
+	}
 	return en.Token, e.enrollWith(t, en.Token)
 }
 

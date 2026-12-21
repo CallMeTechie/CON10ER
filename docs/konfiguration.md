@@ -98,7 +98,7 @@ Shop-Schlüssel und ruft nie die Admin-API von ACTIV.8 auf. Ablauf: Handbuch, Ka
 | Variable | Standard | Bedeutung |
 |---|---|---|
 | `CON10ER_LICENSE_URL` | `https://activ8.dev` | Basisadresse von ACTIV.8 für Prüfung, öffentliche Schlüssel und EOL-Datei. |
-| `CON10ER_SHOP_URL` | `https://con10er.com` | Basisadresse des Shops. „Upgrade“ öffnet `<Shop>/kaufen?plan=<Plan>&interval=<month\|year\|lifetime>&return=<Lizenzseite>`, „Abo verwalten“ `<Shop>/konto?return=<Lizenzseite>`. Der Rücksprung (`CON10ER_PUBLIC_URL` + `/settings?tab=license&license=return`) löst sofort eine Online-Prüfung aus. |
+| `CON10ER_SHOP_URL` | `https://con10er.com` | Basisadresse des Shops. „Upgrade“ öffnet `<Shop>/kaufen?plan=<Plan>&interval=<month\|year\|lifetime>&return=<Lizenzseite>`, „Abo verwalten“ `<Shop>/konto?return=<Lizenzseite>`. Der Rücksprung (`CON10ER_PUBLIC_URL` + `/settings?tab=license&license=return`) löst sofort eine Online-Prüfung aus. CON10ER Cloud (0.11.0) verlinkt „Im Shop upgraden“ auf `<Shop>/de/konto/cloud` und „Im Shop-Admin“ auf `<Shop>/de/admin/kunden`. |
 | `CON10ER_VENDOR_SUPPORT_URL` | `https://con10er.com` | Support-API des Herstellers: Dorthin gibt der Betreiber Support-Anfragen weiter (Lizenzschlüssel als Bearer-Token, Installations-ID im Kopf `X-CON10ER-Installation`); Antworten holt der Server jede Minute ab. Nur mit Pro-, Provider- oder Betreiber-Lizenz und nicht offline. Im Fernsupport schickt der Server auch die Modellrunden des Hersteller-Assistenten dorthin (0.8.0, `/api/remote-assist/v1/…`, siehe [Fernsupport](fernsupport.md)). |
 | `CON10ER_EXTERNAL_SCAN_URL` | `https://con10er.com/api/scan/external/v1` | Prüfdienst des Externen Scans (Scanner-Modul „Externer Scan“): CON10ER schickt `POST <URL>/scans` mit den zu prüfenden Domains, Lizenzschlüssel als Bearer-Token und Installations-ID im Kopf `X-CON10ER-Installation`. Vertrag in [Externer Scan – API des Prüfdienstes](externer-scan-api.md). Mit „von diesem Server aus“ (Einstellungen › Server › Scanner-Module) prüft der Server selbst und braucht den Dienst nicht. |
 
@@ -126,6 +126,18 @@ Erreichbar sein muss `activ8.dev` (für Weitergaben an den Hersteller auch `con1
 |---|---|---|
 | `CON10ER_GIT_ALLOW_PRIVATE` | `false` | Git-Repositories auf Hosts in privaten, Loopback- oder Link-Local-Netzen erlauben (z. B. Gitea im LAN). |
 | `CON10ER_GIT_POLLING` | `true` | Git-Polling für Stacks mit `pollIntervalSeconds` > 0 ausführen. |
+
+### CON10ER Cloud
+
+Nur für Betreiber, deren Shop Arbeitsbereiche auf diesem Server verkauft (0.11.0). Ablauf: Handbuch, „Cloud-Kunden und
+Shop-Anbindung“.
+
+| Variable | Standard | Bedeutung |
+|---|---|---|
+| `CON10ER_CLOUD` | `off` | `on` schaltet die Cloud-Schnittstelle (`/api/v1/cloud/…`), die Seite Einstellungen › Server › Cloud-Kunden und den stündlichen Lebenszyklus ein (Erinnerungen 7 Tage und 1 Tag vor der Löschung, Löschung gekündigter Mandanten, Hinweis auf überfällige Testphasen). `off`: Die Endpunkte antworten 404 `cloud_disabled`; Limits, „nur lesen“ und Sperren bestehender Cloud-Mandanten gelten weiter. Andere Werte als `on`/`off` verhindern den Start. Einladungen brauchen den E-Mail-Versand. |
+
+Der Shop meldet sich mit einem Token der Berechtigung `cloud:manage` an. Es entsteht über „Shop verbinden“ und liegt als
+Secret `CON10ER_CLOUD_TOKEN` im Stack des **Shops**; der CON10ER-Server selbst liest diese Variable nicht.
 
 ### Dateien
 

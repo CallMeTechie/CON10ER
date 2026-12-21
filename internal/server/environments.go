@@ -26,6 +26,15 @@ import (
 // EnrollTokenTTL is how long an enrollment token is valid.
 const EnrollTokenTTL = 15 * time.Minute
 
+// enrollTokenTTL is how long a token for a host of the tenant is valid: in
+// CON10ER Cloud a day, customers set their server up when they get to it.
+func (h *handlers) enrollTokenTTL(ctx context.Context, tenantID string) time.Duration {
+	if _, ok := h.cloudOf(ctx, tenantID); ok {
+		return 24 * time.Hour
+	}
+	return EnrollTokenTTL
+}
+
 // AgentImageRepo is the agent image shown in enrollment commands when
 // CON10ER_AGENT_IMAGE is not set; the tag is the server's own version.
 const AgentImageRepo = "ghcr.io/callmetechie/con10er-agent"
@@ -456,7 +465,7 @@ func (h *handlers) agentJoinCommand(ctx context.Context, e store.Environment, po
 	raw := make([]byte, 24)
 	_, _ = rand.Read(raw)
 	token := "c10e_" + base64.RawURLEncoding.EncodeToString(raw)
-	exp := time.Now().Add(EnrollTokenTTL).UTC().Truncate(time.Second)
+	exp := time.Now().Add(h.enrollTokenTTL(ctx, e.TenantID)).UTC().Truncate(time.Second)
 	if err := h.opts.Store.SetEnrollToken(ctx, e.ID, HashEnrollToken(token), exp); err != nil {
 		return "", time.Time{}, "", err
 	}

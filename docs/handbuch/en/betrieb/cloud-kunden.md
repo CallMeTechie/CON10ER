@@ -1,0 +1,88 @@
+---
+title: Cloud customers and the shop connection
+summary: CON10ER Cloud on your server – connecting the shop with one click, renewing its token, changing limits, suspending customers and what a deletion removes.
+order: 110
+related: [mandanten/ueberblick, mandanten/ansicht-uebernehmen, zugriff/audit-log, betrieb/konfiguration]
+open_in: /settings/server/cloud
+open_in_label: Cloud customers
+keywords: [cloud, cloud customers, shop, connect the shop, CON10ER_CLOUD, CON10ER_CLOUD_TOKEN, "cloud:manage", limits, suspend, trial, deletion]
+questions: How do I connect the shop to CON10ER?|How do I renew the shop's token without an outage?|How do I change the limit of a customer?|What is removed when a customer is deleted?
+updated: 0.11.0
+---
+
+With **CON10ER Cloud** a shop sells workspaces on your server. Every customer is a **tenant** of its own that the shop creates through the cloud API after the order. You find them all under **Settings › Server › Cloud customers**.
+
+## Switching it on {#einschalten}
+
+Set `CON10ER_CLOUD=on` and restart CON10ER. Without the switch the page is missing and the API answers 404. You also need:
+
+- **e-mail delivery** (Settings › Server › E-mail delivery) – without it no invitations go out and orders are refused,
+- a licence that allows enough **tenants**.
+
+If you switch CON10ER Cloud off again later, limits and suspensions of existing customers stay in force. Only the API, reminders and deletions pause.
+
+## Connecting the shop {#shop-verbinden}
+
+1. Open **Cloud customers** and choose the stack of the shop under **Shop connection**. CON10ER suggests `con10er-shop`.
+2. Click **Connect the shop** and confirm with your second factor (without one with your password).
+3. Click **Deploy now**. Only then does the shop know the token.
+
+CON10ER creates the service account `shop` for this. Its role `cloud-shop` holds only `cloud:manage`: it can manage cloud tenants and nothing else. CON10ER writes the token straight into the secret `CON10ER_CLOUD_TOKEN` of the stack. You never see it, and it is neither in the audit log nor in the server logs.
+
+The Compose file of the shop has to pass the secret on, otherwise the page points it out:
+
+```yaml
+services:
+  shop:
+    environment:
+      CON10ER_CLOUD_TOKEN: ${CON10ER_CLOUD_TOKEN}
+```
+
+Only a **platform administrator in their sign-in session** can connect, renew and disconnect – neither an API token nor the AI assistant.
+
+> [!NOTE]
+> If an account `shop` or a role `cloud-shop` with other permissions exists already, CON10ER changes nothing and stops. Rename or delete it, then connect the shop again.
+
+### Renewing the token {#token-erneuern}
+
+**Renew the token** first writes a new token into the secret. The previous one stays valid until the shop uses the new one for the first time, at most 24 hours. Deploy the shop within that time and it does not notice the change. If you suspect that a token got into the wrong hands, use **Disconnect** and connect again: that ends every token at once.
+
+### Disconnecting {#trennen}
+
+**Disconnect** revokes the token at once and removes service account and secret. A secret you changed yourself stays. Until you connect the shop again it cannot create or change workspaces. Existing customers keep working.
+
+## The list {#liste}
+
+| Status | Meaning |
+|---|---|
+| **Trial** | runs until the given date; if the shop is silent for 3 days after it you get a notice in the inbox |
+| **active** | paid subscription |
+| **payment due** | the shop reported a failed payment, the customer keeps working |
+| **suspended** | no sign-in, API tokens of the tenant have no effect |
+| **cancelled** | read-only until the given date, then deletion |
+
+**Open** is [taking over the view](hb:mandanten/ansicht-uebernehmen) with a reason and an entry in the customer's audit log.
+
+## Changing limits {#limits}
+
+**Change limits …** overrides hosts and users of the plan, e.g. as a goodwill gesture. The reason goes into the audit log. Your own limits stay when the plan changes; **Back to the plan** ends them. Features such as SSO or four-eyes approvals always follow the plan.
+
+## Suspending {#sperren}
+
+**Suspend …** signs everyone in the tenant out and prevents new sign-ins. Open terminals end, new jobs on its hosts are refused. Containers keep running. **Lift the suspension** restores the state that fits the subscription. The shop may change the state again with the next subscription event.
+
+## Deletion {#loeschung}
+
+A cancelled customer is deleted automatically on the deletion date. Its administrators get an e-mail 7 days and 1 day before. CON10ER checks once an hour.
+
+Removed are hosts, stacks, users, vault, schedules, domains and everything else that belongs to the tenant, plus terminal recordings and its **full backups** – on the server and on its backup targets. If CON10ER cannot reach a backup target, it deletes the tenant anyway and names the files left behind in the entry `cloud.tenant.delete` of your audit log.
+
+What stays:
+
+- the **audit log**, because its entries are chained by checksums. It still holds names, e-mail and IP addresses of the customer's people.
+- a record with company name, short name, subscription number, plan and dates, so the shop can follow what happened,
+- your own **server backups** until their retention ends. They contain the customer's data as well.
+- snapshots the customer wrote to their own targets with their own backup policies.
+
+> [!WARNING]
+> How long you may or must keep these data depends on your contracts and on data protection law. Settle that before you sell CON10ER Cloud.

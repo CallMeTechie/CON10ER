@@ -1,6 +1,7 @@
 package server
 
 import (
+	"cmp"
 	"context"
 	"encoding/json"
 	"errors"
@@ -393,7 +394,7 @@ func (h *handlers) ConnectCloudShop(ctx context.Context, req api.ConnectCloudSho
 	}
 	now := time.Now().UTC()
 	l := shopLink{StackID: s.ID, StackName: s.Name, AccountID: u.ID, TokenID: id, SecretHash: digest, ConnectedAt: now,
-		ConnectedBy: p.User.LoginName(), TokenAt: now}
+		ConnectedBy: cmp.Or(p.User.DisplayName, p.User.LoginName()), TokenAt: now}
 	if err := h.saveShopLink(ctx, l); err != nil {
 		_ = h.dropShopToken(ctx, id)
 		return nil, err

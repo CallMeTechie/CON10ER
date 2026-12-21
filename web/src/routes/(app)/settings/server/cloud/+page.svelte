@@ -16,7 +16,6 @@
 	import ConfirmDialog from '#lib/components/ConfirmDialog.svelte';
 	import Menu, { type MenuEntry } from '#lib/components/Menu.svelte';
 	import Notice from '#lib/components/Notice.svelte';
-	import PageHeader from '#lib/components/PageHeader.svelte';
 	import SearchField from '#lib/components/SearchField.svelte';
 	import Spinner from '#lib/components/Spinner.svelte';
 	import StatusChip from '#lib/components/StatusChip.svelte';
@@ -271,15 +270,17 @@
 {/snippet}
 
 <div class="flex flex-col gap-4">
-	<PageHeader title={m.cloud_op_title()} subtitle={m.cloud_op_text()}>
-		{#snippet actions()}
-			{#if link}
-				<a class="btn btn-secondary" href={link.shopAdminUrl} target="_blank" rel="noopener">
-					<ExternalLink class="size-4" aria-hidden="true" />{m.cloud_op_shop_admin()}
-				</a>
-			{/if}
-		{/snippet}
-	</PageHeader>
+	<div class="flex items-start justify-between gap-4 max-sm:flex-col">
+		<div class="min-w-0">
+			<h1 class="font-display text-[28px] leading-tight font-bold">{m.cloud_op_title()}</h1>
+			<p class="mt-1.5 text-sm text-ink-muted">{m.cloud_op_text()}</p>
+		</div>
+		{#if link}
+			<a class="btn btn-secondary shrink-0" href={link.shopAdminUrl} target="_blank" rel="noopener">
+				<ExternalLink class="size-4" aria-hidden="true" />{m.cloud_op_shop_admin()}
+			</a>
+		{/if}
+	</div>
 
 	{#if failure}<Notice kind="error" title={m.cloud_op_load_failed()}>{failure}</Notice>{/if}
 
@@ -309,8 +310,12 @@
 
 		{#if tenants.length}
 			<div class="flex flex-wrap items-center gap-2">
-				<div class="w-[260px] max-sm:w-full">
-					<SearchField bind:value={query} label={m.cloud_op_search()} />
+				<div class="max-sm:w-full">
+					<SearchField
+						bind:value={query}
+						label={m.cloud_op_search()}
+						placeholder={m.cloud_op_search()}
+					/>
 				</div>
 				<Menu
 					label={m.cloud_op_f_state()}
@@ -347,7 +352,7 @@
 					{tenants.length ? m.cloud_op_no_match() : m.cloud_op_empty()}
 				</p>
 			{:else}
-				<div class="overflow-x-auto">
+				<div class="relative overflow-x-auto">
 					<table class="data-table min-w-[720px]">
 						<caption class="sr-only">{m.cloud_op_title()}</caption>
 						<thead>
@@ -366,15 +371,14 @@
 								<tr>
 									<th
 										scope="row"
-										class="border-b border-line-soft text-sm font-normal tracking-normal normal-case"
+										class="border-b border-line-soft text-sm font-normal tracking-normal normal-case [tr:last-child>&]:border-b-0"
 									>
 										<span class="flex items-center gap-2.5">
 											<TenantBadge id={t.tenantId} name={t.name} />
 											<span class="flex min-w-0 flex-col gap-px">
 												<b class="text-ink">{t.name}</b>
 												<span class="text-xs text-ink-faint">
-													<span class="font-mono">{t.slug}</span>{#if extra}
-														· {extra}{/if}
+													<span class="font-mono">{t.slug}</span>{#if extra}{' · ' + extra}{/if}
 												</span>
 											</span>
 										</span>
@@ -393,8 +397,7 @@
 											<span class="text-xs whitespace-nowrap">
 												<b>{t.usage.hosts}</b> / {t.limits.hosts < 0
 													? '∞'
-													: t.limits.hosts}{#if full}
-													· {m.cloud_op_full()}{/if}
+													: t.limits.hosts}{#if full}{' · ' + m.cloud_op_full()}{/if}
 											</span>
 											<span class="block h-1.5 overflow-hidden rounded-full bg-line-soft">
 												<span

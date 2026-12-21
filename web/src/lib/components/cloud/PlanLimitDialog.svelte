@@ -26,7 +26,7 @@
 <Modal
 	bind:open={planLimit.open}
 	title={users ? m.cloud_lim_users_title() : m.cloud_lim_hosts_title()}
-	size="md"
+	size="plan"
 >
 	{#if ws}
 		{@const Icon = users ? UsersRound : Server}
@@ -96,7 +96,11 @@
 		</div>
 	{/if}
 	{#snippet footer()}
-		<button type="button" class="btn btn-ghost mr-auto text-brand-blue" onclick={remove}>
+		<button
+			type="button"
+			class="btn mr-auto !px-0 text-brand-blue hover:underline"
+			onclick={remove}
+		>
 			{users ? m.cloud_lim_users_remove() : m.cloud_lim_hosts_remove()}
 		</button>
 		<button type="button" class="btn btn-secondary" onclick={() => (planLimit.open = false)}>

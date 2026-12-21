@@ -397,7 +397,7 @@
 						</div>
 						{#if failure}<Notice kind="error">{failure}</Notice>{/if}
 						{#if enrollment}
-							<div class="flex flex-wrap items-center gap-2.5">
+							<div class="flex flex-wrap items-center gap-2.5 {expired ? '' : 'max-sm:hidden'}">
 								<div
 									role="radiogroup"
 									aria-label={m.cloud_s2_engine()}
@@ -424,11 +424,15 @@
 										? 'font-semibold text-danger-ink'
 										: 'text-ink-faint'} max-sm:hidden"
 								>
-									{expired ? m.cloud_s2_token_expired() : m.cloud_s2_token({ hours })}
+									{expired
+										? m.cloud_s2_token_expired()
+										: hours === 1
+											? m.cloud_s2_token_one()
+											: m.cloud_s2_token({ hours })}
 								</span>
 								<button
 									type="button"
-									class="btn btn-secondary btn-sm {expired ? '' : 'max-sm:hidden'}"
+									class="btn btn-secondary btn-sm"
 									disabled={busy}
 									onclick={() => issue()}
 								>
