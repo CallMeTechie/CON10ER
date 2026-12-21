@@ -173,6 +173,9 @@ func (h *handlers) TestKubernetesConnection(ctx context.Context, req api.TestKub
 	if _, err := require(ctx, auth.PermEnvironmentManage); err != nil {
 		return nil, err
 	}
+	if err := h.cloudAgentOnly(ctx); err != nil {
+		return nil, err
+	}
 	creds, err := kubeCredentials(*req.Body)
 	if err != nil {
 		var he *httpError
@@ -223,6 +226,9 @@ func (h *handlers) ListKubernetesNamespaces(ctx context.Context, req api.ListKub
 	if _, err := require(ctx, auth.PermEnvironmentManage); err != nil {
 		return nil, err
 	}
+	if err := h.cloudAgentOnly(ctx); err != nil {
+		return nil, err
+	}
 	body := *req.Body
 	body.Namespaces = nil
 	creds, err := kubeCredentials(body)
@@ -255,6 +261,9 @@ func (h *handlers) ListKubeconfigContexts(ctx context.Context, req api.ListKubec
 	if _, err := require(ctx, auth.PermEnvironmentManage); err != nil {
 		return nil, err
 	}
+	if err := h.cloudAgentOnly(ctx); err != nil {
+		return nil, err
+	}
 	out := api.ListKubeconfigContexts200JSONResponse{Contexts: []api.KubeconfigContext{}}
 	if len(req.Body.Kubeconfig) > kube.MaxCredentialSize {
 		out.Message = ptr("Die Kubeconfig ist zu groß")
@@ -280,6 +289,9 @@ func (h *handlers) ListKubeconfigContexts(ctx context.Context, req api.ListKubec
 
 func (h *handlers) CreateKubernetesEnvironment(ctx context.Context, req api.CreateKubernetesEnvironmentRequestObject) (api.CreateKubernetesEnvironmentResponseObject, error) {
 	if _, err := require(ctx, auth.PermEnvironmentManage); err != nil {
+		return nil, err
+	}
+	if err := h.cloudAgentOnly(ctx); err != nil {
 		return nil, err
 	}
 	name, err := validEnvName(req.Body.Name)

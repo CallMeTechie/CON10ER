@@ -399,7 +399,7 @@ func (h *handlers) UpdateAssistantSettings(ctx context.Context, req api.UpdateAs
 		}
 		if (b.Levels.Critical == api.LevelModeFourEyes) != (cfg.Levels[catCritical] == modeFourEyes) {
 			// The level of critical plans is the four-eyes rule of the tenant.
-			if b.Levels.Critical == api.LevelModeFourEyes && !h.license().Has(licFourEyes) {
+			if b.Levels.Critical == api.LevelModeFourEyes && !h.tenantFeature(ctx, licFourEyes) {
 				return nil, errStatus(http.StatusForbidden, "four_eyes_not_licensed", "Vier-Augen-Freigaben gehören zur Edition Pro")
 			}
 			p, _ := principalFrom(ctx)

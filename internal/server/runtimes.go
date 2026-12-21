@@ -280,6 +280,9 @@ func (h *handlers) TestEnvironmentConnection(ctx context.Context, req api.TestEn
 	if _, err := require(ctx, auth.PermEnvironmentManage); err != nil {
 		return nil, err
 	}
+	if err := h.cloudAgentOnly(ctx); err != nil {
+		return nil, err
+	}
 	b := req.Body
 	var stored *store.Environment
 	if b.EnvironmentId != nil && b.Tls == nil {

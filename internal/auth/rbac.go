@@ -103,8 +103,11 @@ func (s *Service) GrantsIn(ctx context.Context, u store.User, restrict []string,
 	if err != nil {
 		return nil, err
 	}
-	g := ComputeTenantGrants(set, TenantGrantInput{HomeRole: u.Role, HomeTenant: home, Bindings: bindings,
-		ActiveTenant: tenant, EnvTenants: envTenants})
+	in := TenantGrantInput{HomeRole: u.Role, HomeTenant: home, Bindings: bindings, ActiveTenant: tenant, EnvTenants: envTenants}
+	if t, err := s.db.GetTenant(ctx, tenant); err == nil && t.Kind == store.TenantKindCloud {
+		in.TenantPlatform = CloudTenantPermissions
+	}
+	g := ComputeTenantGrants(set, in)
 	g.Restrict(restrict)
 	policy, err := s.MFAPolicy(ctx)
 	if err != nil {

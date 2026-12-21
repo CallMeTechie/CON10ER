@@ -242,6 +242,15 @@ func (h *handlers) CreateEnvironment(ctx context.Context, req api.CreateEnvironm
 	if req.Body.Connection != nil {
 		conn = *req.Body.Connection
 	}
+	// CON10ER Cloud: hosts come through the agent and count against the plan.
+	if conn != api.CreateEnvironmentRequestConnectionAgent {
+		if err := h.cloudAgentOnly(ctx); err != nil {
+			return nil, err
+		}
+	}
+	if err := h.cloudCheckHosts(ctx, tenantOfCtx(ctx), true); err != nil {
+		return nil, err
+	}
 	if req.Body.Location != nil || req.Body.Labels != nil {
 		// Validate before anything is created.
 		if err := validateHostLabelInput(req.Body.Location, req.Body.Labels); err != nil {
@@ -309,6 +318,11 @@ func (h *handlers) UpdateEnvironment(ctx context.Context, req api.UpdateEnvironm
 	scanChange := req.Body.Scanner != nil || req.Body.ScanAfterDeploy != nil
 	labelChange := req.Body.Location != nil || req.Body.Labels != nil
 	connChange := req.Body.Host != nil || req.Body.Port != nil || req.Body.Tls != nil || req.Body.Socket != nil
+	if connChange {
+		if err := h.cloudAgentOnly(ctx); err != nil {
+			return nil, err
+		}
+	}
 	if req.Body.Name != nil || scanChange || labelChange || connChange || req.Body.HostShellEnabled == nil {
 		if _, err := require(ctx, auth.PermEnvironmentManage); err != nil {
 			return nil, err

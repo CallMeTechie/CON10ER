@@ -262,7 +262,7 @@ func (h *handlers) monRule(r store.AlertRule) monitoring.Rule {
 	for _, s := range r.Steps {
 		mr.Steps = append(mr.Steps, monitoring.Step{AfterMinutes: s.AfterMinutes, ChannelID: s.ChannelID})
 	}
-	pro := h.licenseLimits().Has(licMonitoringAlerts)
+	pro := h.tenantFeature(store.WithTenant(context.Background(), r.TenantID), licMonitoringAlerts)
 	if !pro && len(mr.Steps) > 1 {
 		mr.Steps = mr.Steps[:1]
 	}
@@ -691,8 +691,10 @@ func (h *handlers) applyRule(ctx context.Context, r *store.AlertRule, in alertIn
 		r.Enabled = *in.enabled
 	}
 	// Pro: quiet hours and more than one step.
-	if (r.Quiet != "" || len(r.Steps) > 1) && !h.licenseLimits().Has(licMonitoringAlerts) {
-		return errLicense(licMonitoringAlerts)
+	if r.Quiet != "" || len(r.Steps) > 1 {
+		if err := h.requireTenantFeature(ctx, licMonitoringAlerts); err != nil {
+			return err
+		}
 	}
 	return nil
 }

@@ -53,6 +53,8 @@ type Hub struct {
 	info     map[string]agent.Info
 
 	onEvent func(envID, name string, connected bool)
+	// enrollCheck may turn an enrollment away (plan limits of CON10ER Cloud).
+	enrollCheck func(ctx context.Context, e store.Environment) error
 
 	// enrollFailures throttles enrollments with unknown tokens. It is
 	// global, not per address: enrollment is rare, the endpoint needs no
@@ -72,6 +74,13 @@ const (
 func (h *Hub) SetEventHandler(f func(envID, name string, connected bool)) {
 	h.mu.Lock()
 	h.onEvent = f
+	h.mu.Unlock()
+}
+
+// SetEnrollCheck sets the check asked before an agent registers.
+func (h *Hub) SetEnrollCheck(f func(ctx context.Context, e store.Environment) error) {
+	h.mu.Lock()
+	h.enrollCheck = f
 	h.mu.Unlock()
 }
 
@@ -336,6 +345,26 @@ func (h *Hub) HandleEnroll(w http.ResponseWriter, r *http.Request) {
 		_ = AuditSystem(ctx, h.db, "agent.enroll", "environment", "", "", map[string]any{"outcome": "denied", "remote": r.RemoteAddr})
 		http.Error(w, `{"code":"invalid_token","message":"token unknown or expired"}`, http.StatusUnauthorized)
 		return
+	}
+	h.mu.RLock()
+	check := h.enrollCheck
+	h.mu.RUnlock()
+	if check != nil {
+		if err := check(ctx, env); err != nil {
+			// The token stays valid: after a plan change the same command works.
+			if env.EnrollExpiresAt != nil {
+				_ = h.db.SetEnrollToken(ctx, env.ID, HashEnrollToken(req.Token), *env.EnrollExpiresAt)
+			}
+			msg := "enrollment refused"
+			var he *httpError
+			if errors.As(err, &he) {
+				msg = he.Message
+			}
+			w.Header().Set("Content-Type", "application/json")
+			w.WriteHeader(http.StatusForbidden)
+			_ = json.NewEncoder(w).Encode(map[string]string{"code": "plan_limit", "message": msg})
+			return
+		}
 	}
 	certPEM, cert, err := h.ca.SignAgentCSR([]byte(req.CSR), env.ID)
 	if err != nil {

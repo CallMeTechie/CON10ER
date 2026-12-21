@@ -91,6 +91,8 @@ type httpError struct {
 	Status  int
 	Code    string
 	Message string
+	// Limit carries the fields of plan_limit and plan_feature (CON10ER Cloud).
+	Limit *planLimit
 }
 
 func (e *httpError) Error() string { return e.Message }

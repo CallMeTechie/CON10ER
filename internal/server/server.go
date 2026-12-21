@@ -239,6 +239,8 @@ type Options struct {
 	VendorSupport VendorSupportOptions
 	// ExternalScan configures the external scan of domains (scanner module "external").
 	ExternalScan ExternalScanOptions
+	// Cloud configures CON10ER Cloud (0.11.0, CON10ER_CLOUD).
+	Cloud CloudOptions
 }
 
 // New returns the root HTTP handler.
@@ -311,8 +313,10 @@ func newServer(o Options) (*handlers, http.Handler) {
 	h.startDNS()
 	h.startViewSweeper()
 	h.startFullBackup()
+	h.startCloud()
 	if o.Hub != nil {
 		o.Hub.SetEventHandler(h.agentEvent)
+		o.Hub.SetEnrollCheck(h.cloudEnrollCheck)
 	}
 	cop := http.NewCrossOriginProtection()
 	if o.Hub != nil {
@@ -341,6 +345,7 @@ func newServer(o Options) (*handlers, http.Handler) {
 		ar.Use(h.authenticate)
 		ar.Use(func(next http.Handler) http.Handler { return cop.Handler(next) })
 		ar.Use(limitRequestBodies)
+		ar.Use(h.cloudGuard)
 		ar.Get("/environments/{envId}/containers/{containerId}/logs/stream", h.streamLogs)
 		ar.Get("/environments/{envId}/swarm/services/{serviceId}/logs/stream", h.streamServiceLogs)
 		ar.Get("/environments/{envId}/containers/{containerId}/stats/stream", h.streamStats)
@@ -390,13 +395,14 @@ func ping(ctx context.Context, p Pinger) error {
 }
 
 func writeError(w http.ResponseWriter, r *http.Request, status int, code, msg string) {
+	writeErrorBody(w, r, status, api.Error{Code: code, Message: msg})
+}
+
+func writeErrorBody(w http.ResponseWriter, r *http.Request, status int, e api.Error) {
+	e.RequestId = ptr(middleware.GetReqID(r.Context()))
 	w.Header().Set("Content-Type", "application/json")
 	w.WriteHeader(status)
-	_ = json.NewEncoder(w).Encode(api.Error{
-		Code:      code,
-		Message:   msg,
-		RequestId: ptr(middleware.GetReqID(r.Context())),
-	})
+	_ = json.NewEncoder(w).Encode(e)
 }
 
 func ptr[T any](v T) *T { return &v }

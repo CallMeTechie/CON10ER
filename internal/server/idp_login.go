@@ -187,7 +187,7 @@ func (h *handlers) resolveExternalUser(ctx context.Context, p store.IdentityProv
 		if err != nil {
 			return u, err
 		}
-		if !h.ssoLoginAllowed(u.Role) {
+		if !h.ssoLoginAllowed(u.Role) || !h.cloudSSOAllowed(ctx, u) {
 			return u, errLicenseSSO
 		}
 		if err := h.opts.Store.TouchIdentity(ctx, link.ID, truncate(ext.username, 256), truncate(ext.email, 256), now); err != nil {
@@ -245,6 +245,13 @@ func (h *handlers) resolveExternalUser(ctx context.Context, p store.IdentityProv
 // administrators, so nobody is locked out of fixing the licence.
 func (h *handlers) ssoLoginAllowed(role string) bool {
 	return h.licenseLimits().Has(license.SSO) || role == auth.RoleAdministrator
+}
+
+// cloudSSOAllowed reports whether a person of a cloud tenant may sign in
+// through OIDC or LDAP: only plans with SSO include it.
+func (h *handlers) cloudSSOAllowed(ctx context.Context, u store.User) bool {
+	c, ok := h.cloudOf(ctx, u.TenantID)
+	return !ok || cloudFeatures(c.Plan).Sso
 }
 
 // externalLoginFailed audits a failed external sign-in.

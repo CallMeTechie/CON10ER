@@ -137,6 +137,7 @@ func (h *handlers) fbSealSetting(key, value string) string {
 // fbServerTables are the server-level tables and how rows are selected.
 var fbServerTables = []struct{ name, where string }{
 	{"tenants", ""},
+	{"cloud_tenants", ""},
 	{"environments", ""},
 	{"environment_labels", ""},
 	{"settings", ""},

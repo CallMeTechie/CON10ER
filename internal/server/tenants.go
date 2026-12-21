@@ -188,6 +188,9 @@ func (v tenantView) toAPI(t store.Tenant) api.Tenant {
 	if t.ParentID != "" {
 		out.ParentName = ptr(v.tenants[t.ParentID].Name)
 	}
+	if t.Kind == store.TenantKindCloud {
+		out.Kind = ptr(api.TenantKindCloud)
+	}
 	return out
 }
 
@@ -244,6 +247,7 @@ func (h *handlers) meTenant(ctx context.Context, p *principal) *api.MeTenant {
 		if t, err := h.opts.Store.GetTenant(uctx, out.ActiveId); err == nil {
 			out.ActiveName, out.ActiveSlug = t.Name, ptr(t.Slug)
 		}
+		out.Cloud = h.meCloud(ctx, out.ActiveId)
 	}
 	var active store.Tenant
 	if out.ActiveId != "" {
@@ -711,6 +715,10 @@ func (h *handlers) DeleteTenant(ctx context.Context, req api.DeleteTenantRequest
 	if t.ID == store.DefaultTenantID {
 		return nil, errStatus(http.StatusConflict, "default_tenant", "Den Standard-Mandanten kann man nicht löschen")
 	}
+	if t.Kind == store.TenantKindCloud {
+		return nil, errStatus(http.StatusConflict, "cloud_tenant",
+			"Cloud-Mandanten löscht der Shop oder der Betreiber unter Einstellungen › Server › Cloud-Kunden")
+	}
 	switch err := h.opts.Store.DeleteTenant(uctx, t.ID); {
 	case errors.Is(err, store.ErrTenantNotEmpty):
 		return nil, errStatus(http.StatusConflict, "tenant_not_empty",
@@ -749,7 +757,11 @@ func (h *handlers) AssignTenantHost(ctx context.Context, req api.AssignTenantHos
 	}
 	from := e.TenantID
 	if from != t.ID {
-		if err := h.checkHostQuota(uctx, t, 1); err != nil {
+		err := h.checkHostQuota(uctx, t, 1)
+		if err == nil {
+			err = h.cloudCheckHosts(uctx, t.ID, false)
+		}
+		if err != nil {
 			h.audit(ctx, auditEntry{Action: "tenant.host.assign", ResourceType: "environment", ResourceID: e.ID, ResourceName: e.Name,
 				EnvironmentID: e.ID, TenantID: t.ID, Outcome: outcomeDenied, Details: map[string]any{"reason": "quota", "tenant": t.Name}})
 			return nil, err

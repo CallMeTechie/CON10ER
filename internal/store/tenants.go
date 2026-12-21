@@ -89,10 +89,20 @@ type Tenant struct {
 	ParentID string
 	// QuotaTenants is the number of sub-tenants a provider may have (0 = unlimited).
 	QuotaTenants int
+	// Kind is TenantKindStandard or TenantKindCloud (CON10ER Cloud, 0.11.0).
+	Kind string
 }
 
+// Tenant kinds.
+const (
+	TenantKindStandard = "standard"
+	// TenantKindCloud is a tenant the shop created for a CON10ER Cloud
+	// subscription (cloud_tenants holds its plan and state).
+	TenantKindCloud = "cloud"
+)
+
 const tenantColumns = `id, name, slug, quota_hosts, quota_stacks, quota_storage_bytes, status, contact_email,
-	created_by, created_at, updated_by, updated_at, provider, parent_id, quota_tenants`
+	created_by, created_at, updated_by, updated_at, provider, parent_id, quota_tenants, kind`
 
 func scanTenant(row interface{ Scan(...any) error }) (Tenant, error) {
 	var (
@@ -100,7 +110,7 @@ func scanTenant(row interface{ Scan(...any) error }) (Tenant, error) {
 		created, updated int64
 	)
 	err := row.Scan(&t.ID, &t.Name, &t.Slug, &t.QuotaHosts, &t.QuotaStacks, &t.QuotaStorage, &t.Status, &t.ContactEmail,
-		&t.CreatedBy, &created, &t.UpdatedBy, &updated, &t.Provider, &t.ParentID, &t.QuotaTenants)
+		&t.CreatedBy, &created, &t.UpdatedBy, &updated, &t.Provider, &t.ParentID, &t.QuotaTenants, &t.Kind)
 	if errors.Is(err, sql.ErrNoRows) {
 		return Tenant{}, ErrNotFound
 	}
@@ -139,9 +149,12 @@ func (d *DB) CreateTenant(ctx context.Context, t Tenant) error {
 	if t.Status == "" {
 		t.Status = TenantActive
 	}
-	_, err := d.ExecContext(ctx, d.q(`INSERT INTO tenants (`+tenantColumns+`) VALUES (?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?)`),
+	if t.Kind == "" {
+		t.Kind = TenantKindStandard
+	}
+	_, err := d.ExecContext(ctx, d.q(`INSERT INTO tenants (`+tenantColumns+`) VALUES (?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?)`),
 		t.ID, t.Name, t.Slug, t.QuotaHosts, t.QuotaStacks, t.QuotaStorage, t.Status, t.ContactEmail,
-		t.CreatedBy, micros(t.CreatedAt), t.UpdatedBy, micros(t.UpdatedAt), t.Provider, t.ParentID, t.QuotaTenants)
+		t.CreatedBy, micros(t.CreatedAt), t.UpdatedBy, micros(t.UpdatedAt), t.Provider, t.ParentID, t.QuotaTenants, t.Kind)
 	if isUniqueViolation(err) {
 		return ErrConflict
 	}

@@ -110,6 +110,9 @@ type Server struct {
 	// (CON10ER_PORT_PROBE=off, default on): ports no container holds are
 	// then reported as unknown.
 	PortProbeDisabled bool
+	// Cloud switches on CON10ER Cloud: the cloud API for the shop, cloud
+	// tenants and their lifecycle (CON10ER_CLOUD=on, default off).
+	Cloud bool
 	// Jobs enables the job runner and scheduler (CON10ER_JOBS, default true).
 	Jobs bool
 	// JobWorkers is the number of jobs run at the same time
@@ -360,6 +363,13 @@ func loadServer(getenv func(string) string) (Server, error) {
 	}
 	if c.FilesMaxUpload, err = ParseBytes(get("CON10ER_FILES_MAX_UPLOAD", "512MiB")); err != nil || c.FilesMaxUpload <= 0 {
 		errs = append(errs, fmt.Errorf("CON10ER_FILES_MAX_UPLOAD: must be a positive size such as 512MiB"))
+	}
+	switch v := strings.ToLower(strings.TrimSpace(get("CON10ER_CLOUD", "off"))); v {
+	case "on", "true":
+		c.Cloud = true
+	case "off", "false", "":
+	default:
+		errs = append(errs, fmt.Errorf("CON10ER_CLOUD: must be on or off, got %q", v))
 	}
 	if c.Jobs, err = strconv.ParseBool(get("CON10ER_JOBS", "true")); err != nil {
 		errs = append(errs, fmt.Errorf("CON10ER_JOBS: %w", err))

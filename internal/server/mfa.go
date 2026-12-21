@@ -118,6 +118,9 @@ func (h *handlers) CompleteLogin(ctx context.Context, req api.CompleteLoginReque
 	if err := h.loginError(ctx, err, ""); err != nil {
 		return nil, err
 	}
+	if err := h.refuseSuspendedLogin(ctx, u); err != nil {
+		return nil, err
+	}
 	h.signedIn(ctx, u, token, f.Method)
 	return api.CompleteLogin200JSONResponse(toAPIUser(u)), nil
 }
@@ -159,6 +162,9 @@ func (h *handlers) PasskeyLogin(ctx context.Context, req api.PasskeyLoginRequest
 		return nil, webauthnError(err)
 	}
 	if err := h.loginError(ctx, err, ""); err != nil {
+		return nil, err
+	}
+	if err := h.refuseSuspendedLogin(ctx, u); err != nil {
 		return nil, err
 	}
 	h.signedIn(ctx, u, token, "passkey")

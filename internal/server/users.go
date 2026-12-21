@@ -88,6 +88,10 @@ func (h *handlers) CreateUser(ctx context.Context, req api.CreateUserRequestObje
 	case !invite && password == "":
 		return nil, badRequest("Lege ein Passwort fest (mindestens 12 Zeichen) oder sende eine Einladung per E-Mail")
 	}
+	// CON10ER Cloud: the plan limits the people of a tenant.
+	if err := h.cloudCheckUsers(ctx, tenantOfCtx(ctx)); err != nil {
+		return nil, err
+	}
 	if email != "" {
 		if inUse, err := h.opts.Store.EmailInUse(store.Unscoped(ctx), email, ""); err != nil {
 			return nil, err
@@ -235,7 +239,10 @@ func (h *handlers) UpdateUser(ctx context.Context, req api.UpdateUserRequestObje
 		if !p.Grants.Has(auth.PermApprovalManage) {
 			return nil, errStatus(http.StatusForbidden, "forbidden", "Nur Admins (approval:manage) legen fest, wer Vier-Augen-Freigaben erteilen darf")
 		}
-		if *b.CanApprove && !h.license().Has(licFourEyes) {
+		if *b.CanApprove && !h.tenantFeature(ctx, licFourEyes) {
+			if c, ok := h.activeCloud(ctx); ok {
+				return nil, errPlanFeature(c.Plan, licenseFeatureName(licFourEyes))
+			}
 			return nil, errStatus(http.StatusForbidden, "four_eyes_not_licensed", "Vier-Augen-Freigaben gehören zur Edition Pro")
 		}
 		if err := h.opts.Store.SetUserCanApprove(ctx, u.ID, *b.CanApprove, time.Now().UTC()); err != nil {

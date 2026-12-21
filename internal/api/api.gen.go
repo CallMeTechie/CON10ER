@@ -1076,6 +1076,78 @@ func (e ChatMessageRole) Valid() bool {
 	}
 }
 
+// Defines values for CloudAdminInviteStatus.
+const (
+	CloudAdminInviteStatusAccepted CloudAdminInviteStatus = "accepted"
+	CloudAdminInviteStatusExpired  CloudAdminInviteStatus = "expired"
+	CloudAdminInviteStatusSent     CloudAdminInviteStatus = "sent"
+)
+
+// Valid indicates whether the value is a known member of the CloudAdminInviteStatus enum.
+func (e CloudAdminInviteStatus) Valid() bool {
+	switch e {
+	case CloudAdminInviteStatusAccepted:
+		return true
+	case CloudAdminInviteStatusExpired:
+		return true
+	case CloudAdminInviteStatusSent:
+		return true
+	default:
+		return false
+	}
+}
+
+// Defines values for CloudPlan.
+const (
+	CloudPlanBusiness CloudPlan = "business"
+	CloudPlanStart    CloudPlan = "start"
+	CloudPlanTeam     CloudPlan = "team"
+)
+
+// Valid indicates whether the value is a known member of the CloudPlan enum.
+func (e CloudPlan) Valid() bool {
+	switch e {
+	case CloudPlanBusiness:
+		return true
+	case CloudPlanStart:
+		return true
+	case CloudPlanTeam:
+		return true
+	default:
+		return false
+	}
+}
+
+// Defines values for CloudTenantState.
+const (
+	CloudTenantStateActive    CloudTenantState = "active"
+	CloudTenantStateDeleted   CloudTenantState = "deleted"
+	CloudTenantStatePastDue   CloudTenantState = "past_due"
+	CloudTenantStateReadOnly  CloudTenantState = "read_only"
+	CloudTenantStateSuspended CloudTenantState = "suspended"
+	CloudTenantStateTrial     CloudTenantState = "trial"
+)
+
+// Valid indicates whether the value is a known member of the CloudTenantState enum.
+func (e CloudTenantState) Valid() bool {
+	switch e {
+	case CloudTenantStateActive:
+		return true
+	case CloudTenantStateDeleted:
+		return true
+	case CloudTenantStatePastDue:
+		return true
+	case CloudTenantStateReadOnly:
+		return true
+	case CloudTenantStateSuspended:
+		return true
+	case CloudTenantStateTrial:
+		return true
+	default:
+		return false
+	}
+}
+
 // Defines values for ContainerAction.
 const (
 	ContainerActionKill    ContainerAction = "kill"
@@ -1988,6 +2060,24 @@ func (e EnvironmentRuntime) Valid() bool {
 	case EnvironmentRuntimePodman:
 		return true
 	case EnvironmentRuntimeSwarm:
+		return true
+	default:
+		return false
+	}
+}
+
+// Defines values for ErrorResource.
+const (
+	ErrorResourceHosts ErrorResource = "hosts"
+	ErrorResourceUsers ErrorResource = "users"
+)
+
+// Valid indicates whether the value is a known member of the ErrorResource enum.
+func (e ErrorResource) Valid() bool {
+	switch e {
+	case ErrorResourceHosts:
+		return true
+	case ErrorResourceUsers:
 		return true
 	default:
 		return false
@@ -7028,6 +7118,24 @@ func (e SystemInfoDatabase) Valid() bool {
 	}
 }
 
+// Defines values for TenantKind.
+const (
+	TenantKindCloud    TenantKind = "cloud"
+	TenantKindStandard TenantKind = "standard"
+)
+
+// Valid indicates whether the value is a known member of the TenantKind enum.
+func (e TenantKind) Valid() bool {
+	switch e {
+	case TenantKindCloud:
+		return true
+	case TenantKindStandard:
+		return true
+	default:
+		return false
+	}
+}
+
 // Defines values for TenantStatus.
 const (
 	TenantStatusActive    TenantStatus = "active"
@@ -7100,6 +7208,24 @@ func (e TenantAuditEntryOutcome) Valid() bool {
 	case TenantAuditEntryOutcomeFailure:
 		return true
 	case TenantAuditEntryOutcomeSuccess:
+		return true
+	default:
+		return false
+	}
+}
+
+// Defines values for TenantDetailKind.
+const (
+	TenantDetailKindCloud    TenantDetailKind = "cloud"
+	TenantDetailKindStandard TenantDetailKind = "standard"
+)
+
+// Valid indicates whether the value is a known member of the TenantDetailKind enum.
+func (e TenantDetailKind) Valid() bool {
+	switch e {
+	case TenantDetailKindCloud:
+		return true
+	case TenantDetailKindStandard:
 		return true
 	default:
 		return false
@@ -11112,6 +11238,153 @@ type ChatMessage struct {
 // ChatMessageRole defines model for ChatMessage.Role.
 type ChatMessageRole string
 
+// CloudAdmin defines model for CloudAdmin.
+type CloudAdmin struct {
+	Email        string                 `json:"email"`
+	InviteStatus CloudAdminInviteStatus `json:"inviteStatus"`
+	UserId       string                 `json:"userId"`
+}
+
+// CloudAdminInviteStatus defines model for CloudAdmin.InviteStatus.
+type CloudAdminInviteStatus string
+
+// CloudAvailability defines model for CloudAvailability.
+type CloudAvailability struct {
+	Available bool `json:"available"`
+
+	// Reason Why not: invalid, reserved, taken
+	Reason *string `json:"reason,omitempty"`
+}
+
+// CloudFeatures defines model for CloudFeatures.
+type CloudFeatures struct {
+	Alerts          bool `json:"alerts"`
+	AuditExport     bool `json:"auditExport"`
+	FourEyes        bool `json:"fourEyes"`
+	PrioritySupport bool `json:"prioritySupport"`
+	Sso             bool `json:"sso"`
+}
+
+// CloudLimits -1 = unlimited
+type CloudLimits struct {
+	Hosts int `json:"hosts"`
+	Users int `json:"users"`
+}
+
+// CloudPlan start 3 hosts / 3 people; team 10 / 10 with SSO, four-eyes, alerts; business 30 / unlimited with audit export and priority support
+type CloudPlan string
+
+// CloudPlanInfo defines model for CloudPlanInfo.
+type CloudPlanInfo struct {
+	Features CloudFeatures `json:"features"`
+
+	// Limits -1 = unlimited
+	Limits CloudLimits `json:"limits"`
+
+	// Plan start 3 hosts / 3 people; team 10 / 10 with SSO, four-eyes, alerts; business 30 / unlimited with audit export and priority support
+	Plan CloudPlan `json:"plan"`
+}
+
+// CloudTenant defines model for CloudTenant.
+type CloudTenant struct {
+	Admin     CloudAdmin `json:"admin"`
+	CreatedAt time.Time  `json:"createdAt"`
+	DeleteAt  *time.Time `json:"deleteAt"`
+
+	// ExternalRef Subscription ID of the shop, unique
+	ExternalRef string        `json:"externalRef"`
+	Features    CloudFeatures `json:"features"`
+
+	// Limits -1 = unlimited
+	Limits CloudLimits `json:"limits"`
+
+	// LimitsOverridden The operator set the limits; plan changes keep them
+	LimitsOverridden bool   `json:"limitsOverridden"`
+	Name             string `json:"name"`
+
+	// Plan start 3 hosts / 3 people; team 10 / 10 with SSO, four-eyes, alerts; business 30 / unlimited with audit export and priority support
+	Plan          CloudPlan        `json:"plan"`
+	ReadOnlyUntil *time.Time       `json:"readOnlyUntil"`
+	Slug          string           `json:"slug"`
+	State         CloudTenantState `json:"state"`
+	TenantId      string           `json:"tenantId"`
+	TrialEndsAt   *time.Time       `json:"trialEndsAt"`
+	UpdatedAt     time.Time        `json:"updatedAt"`
+	Usage         CloudUsage       `json:"usage"`
+}
+
+// CloudTenantCreate defines model for CloudTenantCreate.
+type CloudTenantCreate struct {
+	AdminEmail  string `json:"adminEmail"`
+	AdminName   string `json:"adminName"`
+	ExternalRef string `json:"externalRef"`
+
+	// Limits -1 = unlimited
+	Limits *CloudLimits `json:"limits,omitempty"`
+	Name   string       `json:"name"`
+	Plan   string       `json:"plan"`
+
+	// Slug Short name: ^[a-z][a-z0-9-]{1,30}[a-z0-9]$, no reserved names
+	Slug        string     `json:"slug"`
+	TrialEndsAt *time.Time `json:"trialEndsAt,omitempty"`
+}
+
+// CloudTenantState defines model for CloudTenantState.
+type CloudTenantState string
+
+// CloudTenantUpdate defines model for CloudTenantUpdate.
+type CloudTenantUpdate struct {
+	DeleteAt *time.Time `json:"deleteAt"`
+
+	// Limits -1 = unlimited
+	Limits        *CloudLimits `json:"limits,omitempty"`
+	Name          *string      `json:"name,omitempty"`
+	Plan          *string      `json:"plan,omitempty"`
+	ReadOnlyUntil *time.Time   `json:"readOnlyUntil"`
+
+	// Reason Why the operator changed something (audit log; e.g. overriding the limits)
+	Reason      *string    `json:"reason,omitempty"`
+	State       *string    `json:"state,omitempty"`
+	TrialEndsAt *time.Time `json:"trialEndsAt"`
+}
+
+// CloudUsage defines model for CloudUsage.
+type CloudUsage struct {
+	// Hosts Connected hosts (an agent host counts once its agent registered)
+	Hosts int `json:"hosts"`
+
+	// Users People of the tenant (service accounts do not count)
+	Users int `json:"users"`
+}
+
+// CloudWorkspace defines model for CloudWorkspace.
+type CloudWorkspace struct {
+	DeleteAt *time.Time    `json:"deleteAt,omitempty"`
+	Features CloudFeatures `json:"features"`
+
+	// Limits -1 = unlimited
+	Limits CloudLimits `json:"limits"`
+	Name   string      `json:"name"`
+
+	// PendingHosts Hosts created whose agent has not registered yet
+	PendingHosts *int `json:"pendingHosts,omitempty"`
+
+	// Plan start 3 hosts / 3 people; team 10 / 10 with SSO, four-eyes, alerts; business 30 / unlimited with audit export and priority support
+	Plan CloudPlan `json:"plan"`
+
+	// Plans Every plan with its limits and features, for comparisons
+	Plans         []CloudPlanInfo  `json:"plans"`
+	ReadOnlyUntil *time.Time       `json:"readOnlyUntil,omitempty"`
+	Stacks        *int             `json:"stacks,omitempty"`
+	State         CloudTenantState `json:"state"`
+	TenantId      string           `json:"tenantId"`
+	TrialEndsAt   *time.Time       `json:"trialEndsAt,omitempty"`
+
+	// UpgradeUrl Where the tenant changes its plan (the shop)
+	UpgradeUrl string     `json:"upgradeUrl"`
+	Usage      CloudUsage `json:"usage"`
+}
+
 // ConfigRule defines model for ConfigRule.
 type ConfigRule struct {
 	DefaultAction ScanPolicyAction `json:"defaultAction"`
@@ -12315,10 +12588,28 @@ type EnvironmentTLS struct {
 // Error defines model for Error.
 type Error struct {
 	// Code Example: not_found
-	Code      string  `json:"code"`
-	Message   string  `json:"message"`
+	Code string `json:"code"`
+
+	// Limit Only with `plan_limit`
+	Limit   *int   `json:"limit,omitempty"`
+	Message string `json:"message"`
+
+	// Plan Only with `plan_limit` and `plan_feature`
+	Plan      *string `json:"plan,omitempty"`
 	RequestId *string `json:"requestId,omitempty"`
+
+	// Resource Only with `plan_limit` (CON10ER Cloud): what reached the limit of the plan
+	Resource *ErrorResource `json:"resource,omitempty"`
+
+	// UpgradeUrl Only with `plan_limit` and `plan_feature`: where the plan is changed
+	UpgradeUrl *string `json:"upgradeUrl,omitempty"`
+
+	// Used Only with `plan_limit`
+	Used *int `json:"used,omitempty"`
 }
+
+// ErrorResource Only with `plan_limit` (CON10ER Cloud): what reached the limit of the plan
+type ErrorResource string
 
 // ExternalCertificate defines model for ExternalCertificate.
 type ExternalCertificate struct {
@@ -14954,6 +15245,13 @@ type Me struct {
 // MeAuthMethod defines model for Me.AuthMethod.
 type MeAuthMethod string
 
+// MeCloud The active tenant is a CON10ER Cloud tenant
+type MeCloud struct {
+	// Plan start 3 hosts / 3 people; team 10 / 10 with SSO, four-eyes, alerts; business 30 / unlimited with audit export and priority support
+	Plan  CloudPlan        `json:"plan"`
+	State CloudTenantState `json:"state"`
+}
+
 // MeMfa defines model for MeMfa.
 type MeMfa struct {
 	// Enabled A second factor is set up
@@ -14981,6 +15279,9 @@ type MeTenant struct {
 	// ActiveProvider The active tenant is a provider
 	ActiveProvider *bool   `json:"activeProvider,omitempty"`
 	ActiveSlug     *string `json:"activeSlug,omitempty"`
+
+	// Cloud The active tenant is a CON10ER Cloud tenant
+	Cloud *MeCloud `json:"cloud,omitempty"`
 
 	// HomeId Home tenant of the user
 	HomeId string `json:"homeId"`
@@ -19224,8 +19525,11 @@ type Tenant struct {
 	Id           string    `json:"id"`
 
 	// IsDefault The tenant every installation has; data from before 0.4.0 belongs to it
-	IsDefault bool   `json:"isDefault"`
-	Name      string `json:"name"`
+	IsDefault bool `json:"isDefault"`
+
+	// Kind cloud for tenants of CON10ER Cloud subscriptions (managed under Cloud-Kunden)
+	Kind *TenantKind `json:"kind,omitempty"`
+	Name string      `json:"name"`
 
 	// ParentId Provider of a sub-tenant
 	ParentId   *string `json:"parentId,omitempty"`
@@ -19240,6 +19544,9 @@ type Tenant struct {
 	Status TenantStatus `json:"status"`
 	Usage  TenantUsage  `json:"usage"`
 }
+
+// TenantKind cloud for tenants of CON10ER Cloud subscriptions (managed under Cloud-Kunden)
+type TenantKind string
 
 // TenantStatus defines model for Tenant.Status.
 type TenantStatus string
@@ -19322,8 +19629,11 @@ type TenantDetail struct {
 	Id           string             `json:"id"`
 
 	// IsDefault The tenant every installation has; data from before 0.4.0 belongs to it
-	IsDefault bool   `json:"isDefault"`
-	Name      string `json:"name"`
+	IsDefault bool `json:"isDefault"`
+
+	// Kind cloud for tenants of CON10ER Cloud subscriptions (managed under Cloud-Kunden)
+	Kind *TenantDetailKind `json:"kind,omitempty"`
+	Name string            `json:"name"`
 
 	// ParentId Provider of a sub-tenant
 	ParentId   *string `json:"parentId,omitempty"`
@@ -19340,6 +19650,9 @@ type TenantDetail struct {
 	Users  []TenantUser       `json:"users"`
 	Zones  []TenantZone       `json:"zones"`
 }
+
+// TenantDetailKind cloud for tenants of CON10ER Cloud subscriptions (managed under Cloud-Kunden)
+type TenantDetailKind string
 
 // TenantDetailStatus defines model for TenantDetail.Status.
 type TenantDetailStatus string
@@ -20649,6 +20962,9 @@ type GroupId = string
 // HandbookLang defines model for HandbookLang.
 type HandbookLang string
 
+// IdempotencyKey defines model for IdempotencyKey.
+type IdempotencyKey = string
+
 // IncidentId defines model for IncidentId.
 type IncidentId = string
 
@@ -20841,6 +21157,15 @@ type ListAuditEventsParams struct {
 // ListAuditEventsParamsScope defines parameters for ListAuditEvents.
 type ListAuditEventsParamsScope string
 
+// ExportAuditEventsParams defines parameters for ExportAuditEvents.
+type ExportAuditEventsParams struct {
+	// Action Only events whose action starts with this text
+	Action *string `form:"action,omitempty" json:"action,omitempty"`
+
+	// Since Only events from this time on
+	Since *time.Time `form:"since,omitempty" json:"since,omitempty"`
+}
+
 // ListBackupBindMountsParams defines parameters for ListBackupBindMounts.
 type ListBackupBindMountsParams struct {
 	EnvironmentId string `form:"environmentId" json:"environmentId"`
@@ -20909,6 +21234,47 @@ type GetBackupRepositoryStatsParams struct {
 
 // GetBackupRepositoryStatsParamsMode defines parameters for GetBackupRepositoryStats.
 type GetBackupRepositoryStatsParamsMode string
+
+// CloudEmailAvailableParams defines parameters for CloudEmailAvailable.
+type CloudEmailAvailableParams struct {
+	Email string `form:"email" json:"email"`
+}
+
+// CloudSlugAvailableParams defines parameters for CloudSlugAvailable.
+type CloudSlugAvailableParams struct {
+	Slug string `form:"slug" json:"slug"`
+}
+
+// ListCloudTenantsParams defines parameters for ListCloudTenants.
+type ListCloudTenantsParams struct {
+	// ExternalRef Only the tenant of this subscription (the shop's reference)
+	ExternalRef *string           `form:"externalRef,omitempty" json:"externalRef,omitempty"`
+	State       *CloudTenantState `form:"state,omitempty" json:"state,omitempty"`
+}
+
+// CreateCloudTenantParams defines parameters for CreateCloudTenant.
+type CreateCloudTenantParams struct {
+	// IdempotencyKey The same key with the same body gets the same answer (kept one day); another body 409 `idempotency_conflict`
+	IdempotencyKey *IdempotencyKey `json:"Idempotency-Key,omitempty"`
+}
+
+// DeleteCloudTenantParams defines parameters for DeleteCloudTenant.
+type DeleteCloudTenantParams struct {
+	// IdempotencyKey The same key with the same body gets the same answer (kept one day); another body 409 `idempotency_conflict`
+	IdempotencyKey *IdempotencyKey `json:"Idempotency-Key,omitempty"`
+}
+
+// UpdateCloudTenantParams defines parameters for UpdateCloudTenant.
+type UpdateCloudTenantParams struct {
+	// IdempotencyKey The same key with the same body gets the same answer (kept one day); another body 409 `idempotency_conflict`
+	IdempotencyKey *IdempotencyKey `json:"Idempotency-Key,omitempty"`
+}
+
+// ResendCloudInvitationParams defines parameters for ResendCloudInvitation.
+type ResendCloudInvitationParams struct {
+	// IdempotencyKey The same key with the same body gets the same answer (kept one day); another body 409 `idempotency_conflict`
+	IdempotencyKey *IdempotencyKey `json:"Idempotency-Key,omitempty"`
+}
 
 // PreviewCronParams defines parameters for PreviewCron.
 type PreviewCronParams struct {
@@ -21874,6 +22240,12 @@ type TestBackupRepositoryJSONRequestBody = BackupHostRequest
 // RefreshBackupUsageJSONRequestBody defines body for RefreshBackupUsage for application/json ContentType.
 type RefreshBackupUsageJSONRequestBody = BackupHostRequest
 
+// CreateCloudTenantJSONRequestBody defines body for CreateCloudTenant for application/json ContentType.
+type CreateCloudTenantJSONRequestBody = CloudTenantCreate
+
+// UpdateCloudTenantJSONRequestBody defines body for UpdateCloudTenant for application/json ContentType.
+type UpdateCloudTenantJSONRequestBody = CloudTenantUpdate
+
 // LookupDNSJSONRequestBody defines body for LookupDNS for application/json ContentType.
 type LookupDNSJSONRequestBody = DnsLookupRequest
 
@@ -22545,6 +22917,9 @@ type ServerInterface interface {
 	// ListAuditEvents Audit events, newest first
 	// (GET /audit)
 	ListAuditEvents(w http.ResponseWriter, r *http.Request, params ListAuditEventsParams)
+	// ExportAuditEvents Audit events of the active tenant as CSV (needs `audit:read`; cloud tenants need a plan with audit export)
+	// (GET /audit/export)
+	ExportAuditEvents(w http.ResponseWriter, r *http.Request, params ExportAuditEventsParams)
 	// VerifyAuditLog Check the hash chain of the audit log
 	// (GET /audit/verify)
 	VerifyAuditLog(w http.ResponseWriter, r *http.Request)
@@ -22767,6 +23142,33 @@ type ServerInterface interface {
 	// RefreshBackupUsage Start a `backup_usage` job that measures the storage usage of a target (needs `backup:run`)
 	// (POST /backup-repositories/{repositoryId}/usage)
 	RefreshBackupUsage(w http.ResponseWriter, r *http.Request, repositoryId RepositoryId)
+	// CloudEmailAvailable Whether an e-mail address is free for the administrator of a new cloud tenant (needs `cloud:manage`)
+	// (GET /cloud/email-available)
+	CloudEmailAvailable(w http.ResponseWriter, r *http.Request, params CloudEmailAvailableParams)
+	// CloudSlugAvailable Whether a short name is free for a new cloud tenant (needs `cloud:manage`)
+	// (GET /cloud/slug-available)
+	CloudSlugAvailable(w http.ResponseWriter, r *http.Request, params CloudSlugAvailableParams)
+	// ListCloudTenants Cloud tenants (needs `cloud:manage`; only with CON10ER_CLOUD=on)
+	// (GET /cloud/tenants)
+	ListCloudTenants(w http.ResponseWriter, r *http.Request, params ListCloudTenantsParams)
+	// CreateCloudTenant Create a cloud tenant with its administrator and send the invitation (needs `cloud:manage`), audited
+	// (POST /cloud/tenants)
+	CreateCloudTenant(w http.ResponseWriter, r *http.Request, params CreateCloudTenantParams)
+	// DeleteCloudTenant Delete a cloud tenant now with its hosts, people and Komplettsicherungen (needs `cloud:manage`), audited
+	// (DELETE /cloud/tenants/{tenantId})
+	DeleteCloudTenant(w http.ResponseWriter, r *http.Request, tenantId TenantId, params DeleteCloudTenantParams)
+	// GetCloudTenant One cloud tenant with its usage (needs `cloud:manage`)
+	// (GET /cloud/tenants/{tenantId})
+	GetCloudTenant(w http.ResponseWriter, r *http.Request, tenantId TenantId)
+	// UpdateCloudTenant Change plan, limits, state, dates or name of a cloud tenant (needs `cloud:manage`), audited
+	// (PATCH /cloud/tenants/{tenantId})
+	UpdateCloudTenant(w http.ResponseWriter, r *http.Request, tenantId TenantId, params UpdateCloudTenantParams)
+	// ResendCloudInvitation Send the invitation of the tenant's administrator again (needs `cloud:manage`), audited
+	// (POST /cloud/tenants/{tenantId}/invitation)
+	ResendCloudInvitation(w http.ResponseWriter, r *http.Request, tenantId TenantId, params ResendCloudInvitationParams)
+	// GetCloudWorkspace Plan, limits, usage and state of the active cloud tenant (any signed-in person of the tenant)
+	// (GET /cloud/workspace)
+	GetCloudWorkspace(w http.ResponseWriter, r *http.Request)
 	// PreviewCron Check a cron expression and show its description and next runs
 	// (GET /cron-preview)
 	PreviewCron(w http.ResponseWriter, r *http.Request, params PreviewCronParams)
@@ -24449,6 +24851,12 @@ func (_ Unimplemented) ListAuditEvents(w http.ResponseWriter, r *http.Request, p
 	w.WriteHeader(http.StatusNotImplemented)
 }
 
+// ExportAuditEvents Audit events of the active tenant as CSV (needs `audit:read`; cloud tenants need a plan with audit export)
+// (GET /audit/export)
+func (_ Unimplemented) ExportAuditEvents(w http.ResponseWriter, r *http.Request, params ExportAuditEventsParams) {
+	w.WriteHeader(http.StatusNotImplemented)
+}
+
 // VerifyAuditLog Check the hash chain of the audit log
 // (GET /audit/verify)
 func (_ Unimplemented) VerifyAuditLog(w http.ResponseWriter, r *http.Request) {
@@ -24890,6 +25298,60 @@ func (_ Unimplemented) TestBackupRepository(w http.ResponseWriter, r *http.Reque
 // RefreshBackupUsage Start a `backup_usage` job that measures the storage usage of a target (needs `backup:run`)
 // (POST /backup-repositories/{repositoryId}/usage)
 func (_ Unimplemented) RefreshBackupUsage(w http.ResponseWriter, r *http.Request, repositoryId RepositoryId) {
+	w.WriteHeader(http.StatusNotImplemented)
+}
+
+// CloudEmailAvailable Whether an e-mail address is free for the administrator of a new cloud tenant (needs `cloud:manage`)
+// (GET /cloud/email-available)
+func (_ Unimplemented) CloudEmailAvailable(w http.ResponseWriter, r *http.Request, params CloudEmailAvailableParams) {
+	w.WriteHeader(http.StatusNotImplemented)
+}
+
+// CloudSlugAvailable Whether a short name is free for a new cloud tenant (needs `cloud:manage`)
+// (GET /cloud/slug-available)
+func (_ Unimplemented) CloudSlugAvailable(w http.ResponseWriter, r *http.Request, params CloudSlugAvailableParams) {
+	w.WriteHeader(http.StatusNotImplemented)
+}
+
+// ListCloudTenants Cloud tenants (needs `cloud:manage`; only with CON10ER_CLOUD=on)
+// (GET /cloud/tenants)
+func (_ Unimplemented) ListCloudTenants(w http.ResponseWriter, r *http.Request, params ListCloudTenantsParams) {
+	w.WriteHeader(http.StatusNotImplemented)
+}
+
+// CreateCloudTenant Create a cloud tenant with its administrator and send the invitation (needs `cloud:manage`), audited
+// (POST /cloud/tenants)
+func (_ Unimplemented) CreateCloudTenant(w http.ResponseWriter, r *http.Request, params CreateCloudTenantParams) {
+	w.WriteHeader(http.StatusNotImplemented)
+}
+
+// DeleteCloudTenant Delete a cloud tenant now with its hosts, people and Komplettsicherungen (needs `cloud:manage`), audited
+// (DELETE /cloud/tenants/{tenantId})
+func (_ Unimplemented) DeleteCloudTenant(w http.ResponseWriter, r *http.Request, tenantId TenantId, params DeleteCloudTenantParams) {
+	w.WriteHeader(http.StatusNotImplemented)
+}
+
+// GetCloudTenant One cloud tenant with its usage (needs `cloud:manage`)
+// (GET /cloud/tenants/{tenantId})
+func (_ Unimplemented) GetCloudTenant(w http.ResponseWriter, r *http.Request, tenantId TenantId) {
+	w.WriteHeader(http.StatusNotImplemented)
+}
+
+// UpdateCloudTenant Change plan, limits, state, dates or name of a cloud tenant (needs `cloud:manage`), audited
+// (PATCH /cloud/tenants/{tenantId})
+func (_ Unimplemented) UpdateCloudTenant(w http.ResponseWriter, r *http.Request, tenantId TenantId, params UpdateCloudTenantParams) {
+	w.WriteHeader(http.StatusNotImplemented)
+}
+
+// ResendCloudInvitation Send the invitation of the tenant's administrator again (needs `cloud:manage`), audited
+// (POST /cloud/tenants/{tenantId}/invitation)
+func (_ Unimplemented) ResendCloudInvitation(w http.ResponseWriter, r *http.Request, tenantId TenantId, params ResendCloudInvitationParams) {
+	w.WriteHeader(http.StatusNotImplemented)
+}
+
+// GetCloudWorkspace Plan, limits, usage and state of the active cloud tenant (any signed-in person of the tenant)
+// (GET /cloud/workspace)
+func (_ Unimplemented) GetCloudWorkspace(w http.ResponseWriter, r *http.Request) {
 	w.WriteHeader(http.StatusNotImplemented)
 }
 
@@ -28931,6 +29393,52 @@ func (siw *ServerInterfaceWrapper) ListAuditEvents(w http.ResponseWriter, r *htt
 	handler.ServeHTTP(w, r)
 }
 
+// ExportAuditEvents operation middleware
+func (siw *ServerInterfaceWrapper) ExportAuditEvents(w http.ResponseWriter, r *http.Request) {
+
+	var err error
+	_ = err
+
+	// Parameter object where we will unmarshal all parameters from the context
+	var params ExportAuditEventsParams
+
+	// ------------- Optional query parameter "action" -------------
+
+	err = runtime.BindQueryParameterWithOptions("form", true, false, "action", r.URL.Query(), &params.Action, runtime.BindQueryParameterOptions{Type: "string", Format: ""})
+	if err != nil {
+		var requiredError *runtime.RequiredParameterError
+		if errors.As(err, &requiredError) {
+			siw.ErrorHandlerFunc(w, r, &RequiredParamError{ParamName: "action"})
+		} else {
+			siw.ErrorHandlerFunc(w, r, &InvalidParamFormatError{ParamName: "action", Err: err})
+		}
+		return
+	}
+
+	// ------------- Optional query parameter "since" -------------
+
+	err = runtime.BindQueryParameterWithOptions("form", true, false, "since", r.URL.Query(), &params.Since, runtime.BindQueryParameterOptions{Type: "string", Format: "date-time"})
+	if err != nil {
+		var requiredError *runtime.RequiredParameterError
+		if errors.As(err, &requiredError) {
+			siw.ErrorHandlerFunc(w, r, &RequiredParamError{ParamName: "since"})
+		} else {
+			siw.ErrorHandlerFunc(w, r, &InvalidParamFormatError{ParamName: "since", Err: err})
+		}
+		return
+	}
+
+	handler := http.Handler(http.HandlerFunc(func(w http.ResponseWriter, r *http.Request) {
+		siw.Handler.ExportAuditEvents(w, r, params)
+	}))
+
+	for _, middleware := range siw.HandlerMiddlewares {
+		handler = middleware(handler)
+	}
+
+	handler.ServeHTTP(w, r)
+}
+
 // VerifyAuditLog operation middleware
 func (siw *ServerInterfaceWrapper) VerifyAuditLog(w http.ResponseWriter, r *http.Request) {
 
@@ -30489,6 +30997,349 @@ func (siw *ServerInterfaceWrapper) RefreshBackupUsage(w http.ResponseWriter, r *
 
 	handler := http.Handler(http.HandlerFunc(func(w http.ResponseWriter, r *http.Request) {
 		siw.Handler.RefreshBackupUsage(w, r, repositoryId)
+	}))
+
+	for _, middleware := range siw.HandlerMiddlewares {
+		handler = middleware(handler)
+	}
+
+	handler.ServeHTTP(w, r)
+}
+
+// CloudEmailAvailable operation middleware
+func (siw *ServerInterfaceWrapper) CloudEmailAvailable(w http.ResponseWriter, r *http.Request) {
+
+	var err error
+	_ = err
+
+	// Parameter object where we will unmarshal all parameters from the context
+	var params CloudEmailAvailableParams
+
+	// ------------- Required query parameter "email" -------------
+
+	err = runtime.BindQueryParameterWithOptions("form", true, true, "email", r.URL.Query(), &params.Email, runtime.BindQueryParameterOptions{Type: "string", Format: ""})
+	if err != nil {
+		var requiredError *runtime.RequiredParameterError
+		if errors.As(err, &requiredError) {
+			siw.ErrorHandlerFunc(w, r, &RequiredParamError{ParamName: "email"})
+		} else {
+			siw.ErrorHandlerFunc(w, r, &InvalidParamFormatError{ParamName: "email", Err: err})
+		}
+		return
+	}
+
+	handler := http.Handler(http.HandlerFunc(func(w http.ResponseWriter, r *http.Request) {
+		siw.Handler.CloudEmailAvailable(w, r, params)
+	}))
+
+	for _, middleware := range siw.HandlerMiddlewares {
+		handler = middleware(handler)
+	}
+
+	handler.ServeHTTP(w, r)
+}
+
+// CloudSlugAvailable operation middleware
+func (siw *ServerInterfaceWrapper) CloudSlugAvailable(w http.ResponseWriter, r *http.Request) {
+
+	var err error
+	_ = err
+
+	// Parameter object where we will unmarshal all parameters from the context
+	var params CloudSlugAvailableParams
+
+	// ------------- Required query parameter "slug" -------------
+
+	err = runtime.BindQueryParameterWithOptions("form", true, true, "slug", r.URL.Query(), &params.Slug, runtime.BindQueryParameterOptions{Type: "string", Format: ""})
+	if err != nil {
+		var requiredError *runtime.RequiredParameterError
+		if errors.As(err, &requiredError) {
+			siw.ErrorHandlerFunc(w, r, &RequiredParamError{ParamName: "slug"})
+		} else {
+			siw.ErrorHandlerFunc(w, r, &InvalidParamFormatError{ParamName: "slug", Err: err})
+		}
+		return
+	}
+
+	handler := http.Handler(http.HandlerFunc(func(w http.ResponseWriter, r *http.Request) {
+		siw.Handler.CloudSlugAvailable(w, r, params)
+	}))
+
+	for _, middleware := range siw.HandlerMiddlewares {
+		handler = middleware(handler)
+	}
+
+	handler.ServeHTTP(w, r)
+}
+
+// ListCloudTenants operation middleware
+func (siw *ServerInterfaceWrapper) ListCloudTenants(w http.ResponseWriter, r *http.Request) {
+
+	var err error
+	_ = err
+
+	// Parameter object where we will unmarshal all parameters from the context
+	var params ListCloudTenantsParams
+
+	// ------------- Optional query parameter "externalRef" -------------
+
+	err = runtime.BindQueryParameterWithOptions("form", true, false, "externalRef", r.URL.Query(), &params.ExternalRef, runtime.BindQueryParameterOptions{Type: "string", Format: ""})
+	if err != nil {
+		var requiredError *runtime.RequiredParameterError
+		if errors.As(err, &requiredError) {
+			siw.ErrorHandlerFunc(w, r, &RequiredParamError{ParamName: "externalRef"})
+		} else {
+			siw.ErrorHandlerFunc(w, r, &InvalidParamFormatError{ParamName: "externalRef", Err: err})
+		}
+		return
+	}
+
+	// ------------- Optional query parameter "state" -------------
+
+	err = runtime.BindQueryParameterWithOptions("form", true, false, "state", r.URL.Query(), &params.State, runtime.BindQueryParameterOptions{Type: "string", Format: ""})
+	if err != nil {
+		var requiredError *runtime.RequiredParameterError
+		if errors.As(err, &requiredError) {
+			siw.ErrorHandlerFunc(w, r, &RequiredParamError{ParamName: "state"})
+		} else {
+			siw.ErrorHandlerFunc(w, r, &InvalidParamFormatError{ParamName: "state", Err: err})
+		}
+		return
+	}
+
+	handler := http.Handler(http.HandlerFunc(func(w http.ResponseWriter, r *http.Request) {
+		siw.Handler.ListCloudTenants(w, r, params)
+	}))
+
+	for _, middleware := range siw.HandlerMiddlewares {
+		handler = middleware(handler)
+	}
+
+	handler.ServeHTTP(w, r)
+}
+
+// CreateCloudTenant operation middleware
+func (siw *ServerInterfaceWrapper) CreateCloudTenant(w http.ResponseWriter, r *http.Request) {
+
+	var err error
+	_ = err
+
+	// Parameter object where we will unmarshal all parameters from the context
+	var params CreateCloudTenantParams
+
+	headers := r.Header
+
+	// ------------- Optional header parameter "Idempotency-Key" -------------
+	if valueList, found := headers[http.CanonicalHeaderKey("Idempotency-Key")]; found {
+		var IdempotencyKey IdempotencyKey
+		n := len(valueList)
+		if n != 1 {
+			siw.ErrorHandlerFunc(w, r, &TooManyValuesForParamError{ParamName: "Idempotency-Key", Count: n})
+			return
+		}
+
+		err = runtime.BindStyledParameterWithOptions("simple", "Idempotency-Key", valueList[0], &IdempotencyKey, runtime.BindStyledParameterOptions{ParamLocation: runtime.ParamLocationHeader, Explode: false, Required: false, Type: "string", Format: ""})
+		if err != nil {
+			siw.ErrorHandlerFunc(w, r, &InvalidParamFormatError{ParamName: "Idempotency-Key", Err: err})
+			return
+		}
+
+		params.IdempotencyKey = &IdempotencyKey
+
+	}
+
+	handler := http.Handler(http.HandlerFunc(func(w http.ResponseWriter, r *http.Request) {
+		siw.Handler.CreateCloudTenant(w, r, params)
+	}))
+
+	for _, middleware := range siw.HandlerMiddlewares {
+		handler = middleware(handler)
+	}
+
+	handler.ServeHTTP(w, r)
+}
+
+// DeleteCloudTenant operation middleware
+func (siw *ServerInterfaceWrapper) DeleteCloudTenant(w http.ResponseWriter, r *http.Request) {
+
+	var err error
+	_ = err
+
+	// ------------- Path parameter "tenantId" -------------
+	var tenantId TenantId
+
+	err = runtime.BindStyledParameterWithOptions("simple", "tenantId", chi.URLParam(r, "tenantId"), &tenantId, runtime.BindStyledParameterOptions{ParamLocation: runtime.ParamLocationPath, Explode: false, Required: true, Type: "string", Format: "", ValueIsUnescaped: r.URL.RawPath == ""})
+	if err != nil {
+		siw.ErrorHandlerFunc(w, r, &InvalidParamFormatError{ParamName: "tenantId", Err: err})
+		return
+	}
+
+	// Parameter object where we will unmarshal all parameters from the context
+	var params DeleteCloudTenantParams
+
+	headers := r.Header
+
+	// ------------- Optional header parameter "Idempotency-Key" -------------
+	if valueList, found := headers[http.CanonicalHeaderKey("Idempotency-Key")]; found {
+		var IdempotencyKey IdempotencyKey
+		n := len(valueList)
+		if n != 1 {
+			siw.ErrorHandlerFunc(w, r, &TooManyValuesForParamError{ParamName: "Idempotency-Key", Count: n})
+			return
+		}
+
+		err = runtime.BindStyledParameterWithOptions("simple", "Idempotency-Key", valueList[0], &IdempotencyKey, runtime.BindStyledParameterOptions{ParamLocation: runtime.ParamLocationHeader, Explode: false, Required: false, Type: "string", Format: ""})
+		if err != nil {
+			siw.ErrorHandlerFunc(w, r, &InvalidParamFormatError{ParamName: "Idempotency-Key", Err: err})
+			return
+		}
+
+		params.IdempotencyKey = &IdempotencyKey
+
+	}
+
+	handler := http.Handler(http.HandlerFunc(func(w http.ResponseWriter, r *http.Request) {
+		siw.Handler.DeleteCloudTenant(w, r, tenantId, params)
+	}))
+
+	for _, middleware := range siw.HandlerMiddlewares {
+		handler = middleware(handler)
+	}
+
+	handler.ServeHTTP(w, r)
+}
+
+// GetCloudTenant operation middleware
+func (siw *ServerInterfaceWrapper) GetCloudTenant(w http.ResponseWriter, r *http.Request) {
+
+	var err error
+	_ = err
+
+	// ------------- Path parameter "tenantId" -------------
+	var tenantId TenantId
+
+	err = runtime.BindStyledParameterWithOptions("simple", "tenantId", chi.URLParam(r, "tenantId"), &tenantId, runtime.BindStyledParameterOptions{ParamLocation: runtime.ParamLocationPath, Explode: false, Required: true, Type: "string", Format: "", ValueIsUnescaped: r.URL.RawPath == ""})
+	if err != nil {
+		siw.ErrorHandlerFunc(w, r, &InvalidParamFormatError{ParamName: "tenantId", Err: err})
+		return
+	}
+
+	handler := http.Handler(http.HandlerFunc(func(w http.ResponseWriter, r *http.Request) {
+		siw.Handler.GetCloudTenant(w, r, tenantId)
+	}))
+
+	for _, middleware := range siw.HandlerMiddlewares {
+		handler = middleware(handler)
+	}
+
+	handler.ServeHTTP(w, r)
+}
+
+// UpdateCloudTenant operation middleware
+func (siw *ServerInterfaceWrapper) UpdateCloudTenant(w http.ResponseWriter, r *http.Request) {
+
+	var err error
+	_ = err
+
+	// ------------- Path parameter "tenantId" -------------
+	var tenantId TenantId
+
+	err = runtime.BindStyledParameterWithOptions("simple", "tenantId", chi.URLParam(r, "tenantId"), &tenantId, runtime.BindStyledParameterOptions{ParamLocation: runtime.ParamLocationPath, Explode: false, Required: true, Type: "string", Format: "", ValueIsUnescaped: r.URL.RawPath == ""})
+	if err != nil {
+		siw.ErrorHandlerFunc(w, r, &InvalidParamFormatError{ParamName: "tenantId", Err: err})
+		return
+	}
+
+	// Parameter object where we will unmarshal all parameters from the context
+	var params UpdateCloudTenantParams
+
+	headers := r.Header
+
+	// ------------- Optional header parameter "Idempotency-Key" -------------
+	if valueList, found := headers[http.CanonicalHeaderKey("Idempotency-Key")]; found {
+		var IdempotencyKey IdempotencyKey
+		n := len(valueList)
+		if n != 1 {
+			siw.ErrorHandlerFunc(w, r, &TooManyValuesForParamError{ParamName: "Idempotency-Key", Count: n})
+			return
+		}
+
+		err = runtime.BindStyledParameterWithOptions("simple", "Idempotency-Key", valueList[0], &IdempotencyKey, runtime.BindStyledParameterOptions{ParamLocation: runtime.ParamLocationHeader, Explode: false, Required: false, Type: "string", Format: ""})
+		if err != nil {
+			siw.ErrorHandlerFunc(w, r, &InvalidParamFormatError{ParamName: "Idempotency-Key", Err: err})
+			return
+		}
+
+		params.IdempotencyKey = &IdempotencyKey
+
+	}
+
+	handler := http.Handler(http.HandlerFunc(func(w http.ResponseWriter, r *http.Request) {
+		siw.Handler.UpdateCloudTenant(w, r, tenantId, params)
+	}))
+
+	for _, middleware := range siw.HandlerMiddlewares {
+		handler = middleware(handler)
+	}
+
+	handler.ServeHTTP(w, r)
+}
+
+// ResendCloudInvitation operation middleware
+func (siw *ServerInterfaceWrapper) ResendCloudInvitation(w http.ResponseWriter, r *http.Request) {
+
+	var err error
+	_ = err
+
+	// ------------- Path parameter "tenantId" -------------
+	var tenantId TenantId
+
+	err = runtime.BindStyledParameterWithOptions("simple", "tenantId", chi.URLParam(r, "tenantId"), &tenantId, runtime.BindStyledParameterOptions{ParamLocation: runtime.ParamLocationPath, Explode: false, Required: true, Type: "string", Format: "", ValueIsUnescaped: r.URL.RawPath == ""})
+	if err != nil {
+		siw.ErrorHandlerFunc(w, r, &InvalidParamFormatError{ParamName: "tenantId", Err: err})
+		return
+	}
+
+	// Parameter object where we will unmarshal all parameters from the context
+	var params ResendCloudInvitationParams
+
+	headers := r.Header
+
+	// ------------- Optional header parameter "Idempotency-Key" -------------
+	if valueList, found := headers[http.CanonicalHeaderKey("Idempotency-Key")]; found {
+		var IdempotencyKey IdempotencyKey
+		n := len(valueList)
+		if n != 1 {
+			siw.ErrorHandlerFunc(w, r, &TooManyValuesForParamError{ParamName: "Idempotency-Key", Count: n})
+			return
+		}
+
+		err = runtime.BindStyledParameterWithOptions("simple", "Idempotency-Key", valueList[0], &IdempotencyKey, runtime.BindStyledParameterOptions{ParamLocation: runtime.ParamLocationHeader, Explode: false, Required: false, Type: "string", Format: ""})
+		if err != nil {
+			siw.ErrorHandlerFunc(w, r, &InvalidParamFormatError{ParamName: "Idempotency-Key", Err: err})
+			return
+		}
+
+		params.IdempotencyKey = &IdempotencyKey
+
+	}
+
+	handler := http.Handler(http.HandlerFunc(func(w http.ResponseWriter, r *http.Request) {
+		siw.Handler.ResendCloudInvitation(w, r, tenantId, params)
+	}))
+
+	for _, middleware := range siw.HandlerMiddlewares {
+		handler = middleware(handler)
+	}
+
+	handler.ServeHTTP(w, r)
+}
+
+// GetCloudWorkspace operation middleware
+func (siw *ServerInterfaceWrapper) GetCloudWorkspace(w http.ResponseWriter, r *http.Request) {
+
+	handler := http.Handler(http.HandlerFunc(func(w http.ResponseWriter, r *http.Request) {
+		siw.Handler.GetCloudWorkspace(w, r)
 	}))
 
 	for _, middleware := range siw.HandlerMiddlewares {
@@ -44362,6 +45213,36 @@ func HandlerWithOptions(si ServerInterface, options ChiServerOptions) http.Handl
 		r.Post(options.BaseURL+"/tenants/{tenantId}/users", wrapper.CreateTenantUser)
 	})
 	r.Group(func(r chi.Router) {
+		r.Get(options.BaseURL+"/cloud/tenants", wrapper.ListCloudTenants)
+	})
+	r.Group(func(r chi.Router) {
+		r.Post(options.BaseURL+"/cloud/tenants", wrapper.CreateCloudTenant)
+	})
+	r.Group(func(r chi.Router) {
+		r.Delete(options.BaseURL+"/cloud/tenants/{tenantId}", wrapper.DeleteCloudTenant)
+	})
+	r.Group(func(r chi.Router) {
+		r.Get(options.BaseURL+"/cloud/tenants/{tenantId}", wrapper.GetCloudTenant)
+	})
+	r.Group(func(r chi.Router) {
+		r.Patch(options.BaseURL+"/cloud/tenants/{tenantId}", wrapper.UpdateCloudTenant)
+	})
+	r.Group(func(r chi.Router) {
+		r.Post(options.BaseURL+"/cloud/tenants/{tenantId}/invitation", wrapper.ResendCloudInvitation)
+	})
+	r.Group(func(r chi.Router) {
+		r.Get(options.BaseURL+"/cloud/slug-available", wrapper.CloudSlugAvailable)
+	})
+	r.Group(func(r chi.Router) {
+		r.Get(options.BaseURL+"/cloud/email-available", wrapper.CloudEmailAvailable)
+	})
+	r.Group(func(r chi.Router) {
+		r.Get(options.BaseURL+"/cloud/workspace", wrapper.GetCloudWorkspace)
+	})
+	r.Group(func(r chi.Router) {
+		r.Get(options.BaseURL+"/audit/export", wrapper.ExportAuditEvents)
+	})
+	r.Group(func(r chi.Router) {
 		r.Get(options.BaseURL+"/tenant-addresses", wrapper.ListTenantAddresses)
 	})
 	r.Group(func(r chi.Router) {
@@ -46199,6 +47080,48 @@ func (response ListAuditEvents200JSONResponse) VisitListAuditEventsResponse(w ht
 	return err
 }
 
+type ExportAuditEventsRequestObject struct {
+	Params ExportAuditEventsParams
+}
+
+type ExportAuditEventsResponseObject interface {
+	VisitExportAuditEventsResponse(w http.ResponseWriter) error
+}
+
+type ExportAuditEvents200ResponseHeaders struct {
+	ContentDisposition *string
+}
+
+type ExportAuditEvents200TextcsvResponse struct {
+	Body          io.Reader
+	Headers       ExportAuditEvents200ResponseHeaders
+	ContentLength int64
+}
+
+func (response ExportAuditEvents200TextcsvResponse) VisitExportAuditEventsResponse(w http.ResponseWriter) error {
+
+	w.Header().Set("Content-Type", "text/csv")
+	if response.ContentLength != 0 {
+		w.Header().Set("Content-Length", fmt.Sprint(response.ContentLength))
+	}
+	if response.Headers.ContentDisposition != nil {
+		{
+			v, err := runtime.StyleParamWithOptions("simple", false, "Content-Disposition", *response.Headers.ContentDisposition, runtime.StyleParamOptions{ParamLocation: runtime.ParamLocationHeader, Type: "string", Format: ""})
+			if err != nil {
+				return fmt.Errorf("error styling response header Content-Disposition: %w", err)
+			}
+			w.Header().Set("Content-Disposition", v)
+		}
+	}
+	w.WriteHeader(200)
+
+	if closer, ok := response.Body.(io.ReadCloser); ok {
+		defer closer.Close()
+	}
+	_, err := io.Copy(w, response.Body)
+	return err
+}
+
 type VerifyAuditLogRequestObject struct {
 }
 
@@ -47767,6 +48690,210 @@ func (response RefreshBackupUsage202JSONResponse) VisitRefreshBackupUsageRespons
 	}
 	w.Header().Set("Content-Type", "application/json")
 	w.WriteHeader(202)
+	_, err := buf.WriteTo(w)
+	return err
+}
+
+type CloudEmailAvailableRequestObject struct {
+	Params CloudEmailAvailableParams
+}
+
+type CloudEmailAvailableResponseObject interface {
+	VisitCloudEmailAvailableResponse(w http.ResponseWriter) error
+}
+
+type CloudEmailAvailable200JSONResponse CloudAvailability
+
+func (response CloudEmailAvailable200JSONResponse) VisitCloudEmailAvailableResponse(w http.ResponseWriter) error {
+
+	var buf bytes.Buffer
+	if err := runtime.JSONMarshalWrite(&buf, response); err != nil {
+		return err
+	}
+	w.Header().Set("Content-Type", "application/json")
+	w.WriteHeader(200)
+	_, err := buf.WriteTo(w)
+	return err
+}
+
+type CloudSlugAvailableRequestObject struct {
+	Params CloudSlugAvailableParams
+}
+
+type CloudSlugAvailableResponseObject interface {
+	VisitCloudSlugAvailableResponse(w http.ResponseWriter) error
+}
+
+type CloudSlugAvailable200JSONResponse CloudAvailability
+
+func (response CloudSlugAvailable200JSONResponse) VisitCloudSlugAvailableResponse(w http.ResponseWriter) error {
+
+	var buf bytes.Buffer
+	if err := runtime.JSONMarshalWrite(&buf, response); err != nil {
+		return err
+	}
+	w.Header().Set("Content-Type", "application/json")
+	w.WriteHeader(200)
+	_, err := buf.WriteTo(w)
+	return err
+}
+
+type ListCloudTenantsRequestObject struct {
+	Params ListCloudTenantsParams
+}
+
+type ListCloudTenantsResponseObject interface {
+	VisitListCloudTenantsResponse(w http.ResponseWriter) error
+}
+
+type ListCloudTenants200JSONResponse []CloudTenant
+
+func (response ListCloudTenants200JSONResponse) VisitListCloudTenantsResponse(w http.ResponseWriter) error {
+
+	var buf bytes.Buffer
+	if err := runtime.JSONMarshalWrite(&buf, response); err != nil {
+		return err
+	}
+	w.Header().Set("Content-Type", "application/json")
+	w.WriteHeader(200)
+	_, err := buf.WriteTo(w)
+	return err
+}
+
+type CreateCloudTenantRequestObject struct {
+	Params CreateCloudTenantParams
+	Body   *CreateCloudTenantJSONRequestBody
+}
+
+type CreateCloudTenantResponseObject interface {
+	VisitCreateCloudTenantResponse(w http.ResponseWriter) error
+}
+
+type CreateCloudTenant200JSONResponse CloudTenant
+
+func (response CreateCloudTenant200JSONResponse) VisitCreateCloudTenantResponse(w http.ResponseWriter) error {
+
+	var buf bytes.Buffer
+	if err := runtime.JSONMarshalWrite(&buf, response); err != nil {
+		return err
+	}
+	w.Header().Set("Content-Type", "application/json")
+	w.WriteHeader(200)
+	_, err := buf.WriteTo(w)
+	return err
+}
+
+type CreateCloudTenant201JSONResponse CloudTenant
+
+func (response CreateCloudTenant201JSONResponse) VisitCreateCloudTenantResponse(w http.ResponseWriter) error {
+
+	var buf bytes.Buffer
+	if err := runtime.JSONMarshalWrite(&buf, response); err != nil {
+		return err
+	}
+	w.Header().Set("Content-Type", "application/json")
+	w.WriteHeader(201)
+	_, err := buf.WriteTo(w)
+	return err
+}
+
+type DeleteCloudTenantRequestObject struct {
+	TenantId TenantId `json:"tenantId"`
+	Params   DeleteCloudTenantParams
+}
+
+type DeleteCloudTenantResponseObject interface {
+	VisitDeleteCloudTenantResponse(w http.ResponseWriter) error
+}
+
+type DeleteCloudTenant204Response struct {
+}
+
+func (response DeleteCloudTenant204Response) VisitDeleteCloudTenantResponse(w http.ResponseWriter) error {
+	w.WriteHeader(204)
+	return nil
+}
+
+type GetCloudTenantRequestObject struct {
+	TenantId TenantId `json:"tenantId"`
+}
+
+type GetCloudTenantResponseObject interface {
+	VisitGetCloudTenantResponse(w http.ResponseWriter) error
+}
+
+type GetCloudTenant200JSONResponse CloudTenant
+
+func (response GetCloudTenant200JSONResponse) VisitGetCloudTenantResponse(w http.ResponseWriter) error {
+
+	var buf bytes.Buffer
+	if err := runtime.JSONMarshalWrite(&buf, response); err != nil {
+		return err
+	}
+	w.Header().Set("Content-Type", "application/json")
+	w.WriteHeader(200)
+	_, err := buf.WriteTo(w)
+	return err
+}
+
+type UpdateCloudTenantRequestObject struct {
+	TenantId TenantId `json:"tenantId"`
+	Params   UpdateCloudTenantParams
+	Body     *UpdateCloudTenantJSONRequestBody
+}
+
+type UpdateCloudTenantResponseObject interface {
+	VisitUpdateCloudTenantResponse(w http.ResponseWriter) error
+}
+
+type UpdateCloudTenant200JSONResponse CloudTenant
+
+func (response UpdateCloudTenant200JSONResponse) VisitUpdateCloudTenantResponse(w http.ResponseWriter) error {
+
+	var buf bytes.Buffer
+	if err := runtime.JSONMarshalWrite(&buf, response); err != nil {
+		return err
+	}
+	w.Header().Set("Content-Type", "application/json")
+	w.WriteHeader(200)
+	_, err := buf.WriteTo(w)
+	return err
+}
+
+type ResendCloudInvitationRequestObject struct {
+	TenantId TenantId `json:"tenantId"`
+	Params   ResendCloudInvitationParams
+}
+
+type ResendCloudInvitationResponseObject interface {
+	VisitResendCloudInvitationResponse(w http.ResponseWriter) error
+}
+
+type ResendCloudInvitation204Response struct {
+}
+
+func (response ResendCloudInvitation204Response) VisitResendCloudInvitationResponse(w http.ResponseWriter) error {
+	w.WriteHeader(204)
+	return nil
+}
+
+type GetCloudWorkspaceRequestObject struct {
+}
+
+type GetCloudWorkspaceResponseObject interface {
+	VisitGetCloudWorkspaceResponse(w http.ResponseWriter) error
+}
+
+type GetCloudWorkspace200JSONResponse CloudWorkspace
+
+func (response GetCloudWorkspace200JSONResponse) VisitGetCloudWorkspaceResponse(w http.ResponseWriter) error {
+
+	var buf bytes.Buffer
+	if err := runtime.JSONMarshalWrite(&buf, response); err != nil {
+		return err
+	}
+	w.Header().Set("Content-Type", "application/json")
+	w.WriteHeader(200)
 	_, err := buf.WriteTo(w)
 	return err
 }
@@ -57800,6 +58927,9 @@ type StrictServerInterface interface {
 	// ListAuditEvents Audit events, newest first
 	// (GET /audit)
 	ListAuditEvents(ctx context.Context, request ListAuditEventsRequestObject) (ListAuditEventsResponseObject, error)
+	// ExportAuditEvents Audit events of the active tenant as CSV (needs `audit:read`; cloud tenants need a plan with audit export)
+	// (GET /audit/export)
+	ExportAuditEvents(ctx context.Context, request ExportAuditEventsRequestObject) (ExportAuditEventsResponseObject, error)
 	// VerifyAuditLog Check the hash chain of the audit log
 	// (GET /audit/verify)
 	VerifyAuditLog(ctx context.Context, request VerifyAuditLogRequestObject) (VerifyAuditLogResponseObject, error)
@@ -58022,6 +59152,33 @@ type StrictServerInterface interface {
 	// RefreshBackupUsage Start a `backup_usage` job that measures the storage usage of a target (needs `backup:run`)
 	// (POST /backup-repositories/{repositoryId}/usage)
 	RefreshBackupUsage(ctx context.Context, request RefreshBackupUsageRequestObject) (RefreshBackupUsageResponseObject, error)
+	// CloudEmailAvailable Whether an e-mail address is free for the administrator of a new cloud tenant (needs `cloud:manage`)
+	// (GET /cloud/email-available)
+	CloudEmailAvailable(ctx context.Context, request CloudEmailAvailableRequestObject) (CloudEmailAvailableResponseObject, error)
+	// CloudSlugAvailable Whether a short name is free for a new cloud tenant (needs `cloud:manage`)
+	// (GET /cloud/slug-available)
+	CloudSlugAvailable(ctx context.Context, request CloudSlugAvailableRequestObject) (CloudSlugAvailableResponseObject, error)
+	// ListCloudTenants Cloud tenants (needs `cloud:manage`; only with CON10ER_CLOUD=on)
+	// (GET /cloud/tenants)
+	ListCloudTenants(ctx context.Context, request ListCloudTenantsRequestObject) (ListCloudTenantsResponseObject, error)
+	// CreateCloudTenant Create a cloud tenant with its administrator and send the invitation (needs `cloud:manage`), audited
+	// (POST /cloud/tenants)
+	CreateCloudTenant(ctx context.Context, request CreateCloudTenantRequestObject) (CreateCloudTenantResponseObject, error)
+	// DeleteCloudTenant Delete a cloud tenant now with its hosts, people and Komplettsicherungen (needs `cloud:manage`), audited
+	// (DELETE /cloud/tenants/{tenantId})
+	DeleteCloudTenant(ctx context.Context, request DeleteCloudTenantRequestObject) (DeleteCloudTenantResponseObject, error)
+	// GetCloudTenant One cloud tenant with its usage (needs `cloud:manage`)
+	// (GET /cloud/tenants/{tenantId})
+	GetCloudTenant(ctx context.Context, request GetCloudTenantRequestObject) (GetCloudTenantResponseObject, error)
+	// UpdateCloudTenant Change plan, limits, state, dates or name of a cloud tenant (needs `cloud:manage`), audited
+	// (PATCH /cloud/tenants/{tenantId})
+	UpdateCloudTenant(ctx context.Context, request UpdateCloudTenantRequestObject) (UpdateCloudTenantResponseObject, error)
+	// ResendCloudInvitation Send the invitation of the tenant's administrator again (needs `cloud:manage`), audited
+	// (POST /cloud/tenants/{tenantId}/invitation)
+	ResendCloudInvitation(ctx context.Context, request ResendCloudInvitationRequestObject) (ResendCloudInvitationResponseObject, error)
+	// GetCloudWorkspace Plan, limits, usage and state of the active cloud tenant (any signed-in person of the tenant)
+	// (GET /cloud/workspace)
+	GetCloudWorkspace(ctx context.Context, request GetCloudWorkspaceRequestObject) (GetCloudWorkspaceResponseObject, error)
 	// PreviewCron Check a cron expression and show its description and next runs
 	// (GET /cron-preview)
 	PreviewCron(ctx context.Context, request PreviewCronRequestObject) (PreviewCronResponseObject, error)
@@ -60989,6 +62146,32 @@ func (sh *strictHandler) ListAuditEvents(w http.ResponseWriter, r *http.Request,
 	}
 }
 
+// ExportAuditEvents operation middleware
+func (sh *strictHandler) ExportAuditEvents(w http.ResponseWriter, r *http.Request, params ExportAuditEventsParams) {
+	var request ExportAuditEventsRequestObject
+
+	request.Params = params
+
+	handler := func(ctx context.Context, w http.ResponseWriter, r *http.Request, request any) (any, error) {
+		return sh.ssi.ExportAuditEvents(ctx, request.(ExportAuditEventsRequestObject))
+	}
+	for _, middleware := range sh.middlewares {
+		handler = middleware(handler, "ExportAuditEvents")
+	}
+
+	response, err := handler(r.Context(), w, r, request)
+
+	if err != nil {
+		sh.options.ResponseErrorHandlerFunc(w, r, err)
+	} else if validResponse, ok := response.(ExportAuditEventsResponseObject); ok {
+		if err := validResponse.VisitExportAuditEventsResponse(w); err != nil {
+			sh.options.ResponseErrorHandlerFunc(w, r, err)
+		}
+	} else if response != nil {
+		sh.options.ResponseErrorHandlerFunc(w, r, fmt.Errorf("unexpected response type: %T", response))
+	}
+}
+
 // VerifyAuditLog operation middleware
 func (sh *strictHandler) VerifyAuditLog(w http.ResponseWriter, r *http.Request) {
 	var request VerifyAuditLogRequestObject
@@ -63077,6 +64260,255 @@ func (sh *strictHandler) RefreshBackupUsage(w http.ResponseWriter, r *http.Reque
 		sh.options.ResponseErrorHandlerFunc(w, r, err)
 	} else if validResponse, ok := response.(RefreshBackupUsageResponseObject); ok {
 		if err := validResponse.VisitRefreshBackupUsageResponse(w); err != nil {
+			sh.options.ResponseErrorHandlerFunc(w, r, err)
+		}
+	} else if response != nil {
+		sh.options.ResponseErrorHandlerFunc(w, r, fmt.Errorf("unexpected response type: %T", response))
+	}
+}
+
+// CloudEmailAvailable operation middleware
+func (sh *strictHandler) CloudEmailAvailable(w http.ResponseWriter, r *http.Request, params CloudEmailAvailableParams) {
+	var request CloudEmailAvailableRequestObject
+
+	request.Params = params
+
+	handler := func(ctx context.Context, w http.ResponseWriter, r *http.Request, request any) (any, error) {
+		return sh.ssi.CloudEmailAvailable(ctx, request.(CloudEmailAvailableRequestObject))
+	}
+	for _, middleware := range sh.middlewares {
+		handler = middleware(handler, "CloudEmailAvailable")
+	}
+
+	response, err := handler(r.Context(), w, r, request)
+
+	if err != nil {
+		sh.options.ResponseErrorHandlerFunc(w, r, err)
+	} else if validResponse, ok := response.(CloudEmailAvailableResponseObject); ok {
+		if err := validResponse.VisitCloudEmailAvailableResponse(w); err != nil {
+			sh.options.ResponseErrorHandlerFunc(w, r, err)
+		}
+	} else if response != nil {
+		sh.options.ResponseErrorHandlerFunc(w, r, fmt.Errorf("unexpected response type: %T", response))
+	}
+}
+
+// CloudSlugAvailable operation middleware
+func (sh *strictHandler) CloudSlugAvailable(w http.ResponseWriter, r *http.Request, params CloudSlugAvailableParams) {
+	var request CloudSlugAvailableRequestObject
+
+	request.Params = params
+
+	handler := func(ctx context.Context, w http.ResponseWriter, r *http.Request, request any) (any, error) {
+		return sh.ssi.CloudSlugAvailable(ctx, request.(CloudSlugAvailableRequestObject))
+	}
+	for _, middleware := range sh.middlewares {
+		handler = middleware(handler, "CloudSlugAvailable")
+	}
+
+	response, err := handler(r.Context(), w, r, request)
+
+	if err != nil {
+		sh.options.ResponseErrorHandlerFunc(w, r, err)
+	} else if validResponse, ok := response.(CloudSlugAvailableResponseObject); ok {
+		if err := validResponse.VisitCloudSlugAvailableResponse(w); err != nil {
+			sh.options.ResponseErrorHandlerFunc(w, r, err)
+		}
+	} else if response != nil {
+		sh.options.ResponseErrorHandlerFunc(w, r, fmt.Errorf("unexpected response type: %T", response))
+	}
+}
+
+// ListCloudTenants operation middleware
+func (sh *strictHandler) ListCloudTenants(w http.ResponseWriter, r *http.Request, params ListCloudTenantsParams) {
+	var request ListCloudTenantsRequestObject
+
+	request.Params = params
+
+	handler := func(ctx context.Context, w http.ResponseWriter, r *http.Request, request any) (any, error) {
+		return sh.ssi.ListCloudTenants(ctx, request.(ListCloudTenantsRequestObject))
+	}
+	for _, middleware := range sh.middlewares {
+		handler = middleware(handler, "ListCloudTenants")
+	}
+
+	response, err := handler(r.Context(), w, r, request)
+
+	if err != nil {
+		sh.options.ResponseErrorHandlerFunc(w, r, err)
+	} else if validResponse, ok := response.(ListCloudTenantsResponseObject); ok {
+		if err := validResponse.VisitListCloudTenantsResponse(w); err != nil {
+			sh.options.ResponseErrorHandlerFunc(w, r, err)
+		}
+	} else if response != nil {
+		sh.options.ResponseErrorHandlerFunc(w, r, fmt.Errorf("unexpected response type: %T", response))
+	}
+}
+
+// CreateCloudTenant operation middleware
+func (sh *strictHandler) CreateCloudTenant(w http.ResponseWriter, r *http.Request, params CreateCloudTenantParams) {
+	var request CreateCloudTenantRequestObject
+
+	request.Params = params
+
+	var body CreateCloudTenantJSONRequestBody
+	if err := runtime.BindJSONBody(r, &body); err != nil {
+		sh.options.RequestErrorHandlerFunc(w, r, fmt.Errorf("can't decode JSON body: %w", err))
+		return
+	}
+	request.Body = &body
+
+	handler := func(ctx context.Context, w http.ResponseWriter, r *http.Request, request any) (any, error) {
+		return sh.ssi.CreateCloudTenant(ctx, request.(CreateCloudTenantRequestObject))
+	}
+	for _, middleware := range sh.middlewares {
+		handler = middleware(handler, "CreateCloudTenant")
+	}
+
+	response, err := handler(r.Context(), w, r, request)
+
+	if err != nil {
+		sh.options.ResponseErrorHandlerFunc(w, r, err)
+	} else if validResponse, ok := response.(CreateCloudTenantResponseObject); ok {
+		if err := validResponse.VisitCreateCloudTenantResponse(w); err != nil {
+			sh.options.ResponseErrorHandlerFunc(w, r, err)
+		}
+	} else if response != nil {
+		sh.options.ResponseErrorHandlerFunc(w, r, fmt.Errorf("unexpected response type: %T", response))
+	}
+}
+
+// DeleteCloudTenant operation middleware
+func (sh *strictHandler) DeleteCloudTenant(w http.ResponseWriter, r *http.Request, tenantId TenantId, params DeleteCloudTenantParams) {
+	var request DeleteCloudTenantRequestObject
+
+	request.TenantId = tenantId
+	request.Params = params
+
+	handler := func(ctx context.Context, w http.ResponseWriter, r *http.Request, request any) (any, error) {
+		return sh.ssi.DeleteCloudTenant(ctx, request.(DeleteCloudTenantRequestObject))
+	}
+	for _, middleware := range sh.middlewares {
+		handler = middleware(handler, "DeleteCloudTenant")
+	}
+
+	response, err := handler(r.Context(), w, r, request)
+
+	if err != nil {
+		sh.options.ResponseErrorHandlerFunc(w, r, err)
+	} else if validResponse, ok := response.(DeleteCloudTenantResponseObject); ok {
+		if err := validResponse.VisitDeleteCloudTenantResponse(w); err != nil {
+			sh.options.ResponseErrorHandlerFunc(w, r, err)
+		}
+	} else if response != nil {
+		sh.options.ResponseErrorHandlerFunc(w, r, fmt.Errorf("unexpected response type: %T", response))
+	}
+}
+
+// GetCloudTenant operation middleware
+func (sh *strictHandler) GetCloudTenant(w http.ResponseWriter, r *http.Request, tenantId TenantId) {
+	var request GetCloudTenantRequestObject
+
+	request.TenantId = tenantId
+
+	handler := func(ctx context.Context, w http.ResponseWriter, r *http.Request, request any) (any, error) {
+		return sh.ssi.GetCloudTenant(ctx, request.(GetCloudTenantRequestObject))
+	}
+	for _, middleware := range sh.middlewares {
+		handler = middleware(handler, "GetCloudTenant")
+	}
+
+	response, err := handler(r.Context(), w, r, request)
+
+	if err != nil {
+		sh.options.ResponseErrorHandlerFunc(w, r, err)
+	} else if validResponse, ok := response.(GetCloudTenantResponseObject); ok {
+		if err := validResponse.VisitGetCloudTenantResponse(w); err != nil {
+			sh.options.ResponseErrorHandlerFunc(w, r, err)
+		}
+	} else if response != nil {
+		sh.options.ResponseErrorHandlerFunc(w, r, fmt.Errorf("unexpected response type: %T", response))
+	}
+}
+
+// UpdateCloudTenant operation middleware
+func (sh *strictHandler) UpdateCloudTenant(w http.ResponseWriter, r *http.Request, tenantId TenantId, params UpdateCloudTenantParams) {
+	var request UpdateCloudTenantRequestObject
+
+	request.TenantId = tenantId
+	request.Params = params
+
+	var body UpdateCloudTenantJSONRequestBody
+	if err := runtime.BindJSONBody(r, &body); err != nil {
+		sh.options.RequestErrorHandlerFunc(w, r, fmt.Errorf("can't decode JSON body: %w", err))
+		return
+	}
+	request.Body = &body
+
+	handler := func(ctx context.Context, w http.ResponseWriter, r *http.Request, request any) (any, error) {
+		return sh.ssi.UpdateCloudTenant(ctx, request.(UpdateCloudTenantRequestObject))
+	}
+	for _, middleware := range sh.middlewares {
+		handler = middleware(handler, "UpdateCloudTenant")
+	}
+
+	response, err := handler(r.Context(), w, r, request)
+
+	if err != nil {
+		sh.options.ResponseErrorHandlerFunc(w, r, err)
+	} else if validResponse, ok := response.(UpdateCloudTenantResponseObject); ok {
+		if err := validResponse.VisitUpdateCloudTenantResponse(w); err != nil {
+			sh.options.ResponseErrorHandlerFunc(w, r, err)
+		}
+	} else if response != nil {
+		sh.options.ResponseErrorHandlerFunc(w, r, fmt.Errorf("unexpected response type: %T", response))
+	}
+}
+
+// ResendCloudInvitation operation middleware
+func (sh *strictHandler) ResendCloudInvitation(w http.ResponseWriter, r *http.Request, tenantId TenantId, params ResendCloudInvitationParams) {
+	var request ResendCloudInvitationRequestObject
+
+	request.TenantId = tenantId
+	request.Params = params
+
+	handler := func(ctx context.Context, w http.ResponseWriter, r *http.Request, request any) (any, error) {
+		return sh.ssi.ResendCloudInvitation(ctx, request.(ResendCloudInvitationRequestObject))
+	}
+	for _, middleware := range sh.middlewares {
+		handler = middleware(handler, "ResendCloudInvitation")
+	}
+
+	response, err := handler(r.Context(), w, r, request)
+
+	if err != nil {
+		sh.options.ResponseErrorHandlerFunc(w, r, err)
+	} else if validResponse, ok := response.(ResendCloudInvitationResponseObject); ok {
+		if err := validResponse.VisitResendCloudInvitationResponse(w); err != nil {
+			sh.options.ResponseErrorHandlerFunc(w, r, err)
+		}
+	} else if response != nil {
+		sh.options.ResponseErrorHandlerFunc(w, r, fmt.Errorf("unexpected response type: %T", response))
+	}
+}
+
+// GetCloudWorkspace operation middleware
+func (sh *strictHandler) GetCloudWorkspace(w http.ResponseWriter, r *http.Request) {
+	var request GetCloudWorkspaceRequestObject
+
+	handler := func(ctx context.Context, w http.ResponseWriter, r *http.Request, request any) (any, error) {
+		return sh.ssi.GetCloudWorkspace(ctx, request.(GetCloudWorkspaceRequestObject))
+	}
+	for _, middleware := range sh.middlewares {
+		handler = middleware(handler, "GetCloudWorkspace")
+	}
+
+	response, err := handler(r.Context(), w, r, request)
+
+	if err != nil {
+		sh.options.ResponseErrorHandlerFunc(w, r, err)
+	} else if validResponse, ok := response.(GetCloudWorkspaceResponseObject); ok {
+		if err := validResponse.VisitGetCloudWorkspaceResponse(w); err != nil {
 			sh.options.ResponseErrorHandlerFunc(w, r, err)
 		}
 	} else if response != nil {

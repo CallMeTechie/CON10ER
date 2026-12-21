@@ -201,7 +201,7 @@ func (h *handlers) ListApprovalRules(ctx context.Context, _ api.ListApprovalRule
 		return nil, err
 	}
 	out := api.ApprovalRuleList{Rules: make([]api.ApprovalRule, 0, len(rules)), Approvers: make([]api.TenantUser, 0, len(approvers)),
-		Licensed: h.license().Has(licFourEyes), TenantId: tenant}
+		Licensed: h.tenantFeature(store.WithTenant(ctx, tenant), licFourEyes), TenantId: tenant}
 	if t, err := h.opts.Store.GetTenant(store.Unscoped(ctx), tenant); err == nil {
 		out.TenantName = t.Name
 	}
@@ -236,7 +236,10 @@ func (h *handlers) UpdateApprovalRule(ctx context.Context, req api.UpdateApprova
 	if !slices.Contains(store.ApprovalRuleNames, rule) {
 		return nil, badRequest("Unbekannte Regel")
 	}
-	if req.Body.Enabled && !h.license().Has(licFourEyes) {
+	if req.Body.Enabled && !h.tenantFeature(ctx, licFourEyes) {
+		if c, ok := h.activeCloud(ctx); ok {
+			return nil, errPlanFeature(c.Plan, licenseFeatureName(licFourEyes))
+		}
 		return nil, errStatus(http.StatusForbidden, "four_eyes_not_licensed",
 			"Vier-Augen-Freigaben gehören zur Edition Pro. Mit einer Pro-Lizenz lassen sich die Regeln einschalten.")
 	}

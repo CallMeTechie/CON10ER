@@ -117,6 +117,8 @@ func licenseFeatureName(key string) string {
 		return "Vier-Augen-Freigaben"
 	case license.MonitoringAlerts:
 		return "Die Eskalation von Alarmregeln (mit Ruhezeiten)"
+	case featureAuditExport:
+		return "Der Export des Audit-Logs"
 	case license.AppCatalogGit:
 		return "App-Kataloge aus Git"
 	case license.WildcardCerts:
