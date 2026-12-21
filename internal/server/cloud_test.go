@@ -54,6 +54,7 @@ func newCloudTest(t *testing.T, mod func(*Options)) *cloudTest {
 	t.Helper()
 	clock := &fakeClock{t: time.Now()}
 	e := newEnvWith(t, func(o *Options) {
+		o.DataDir = t.TempDir()
 		o.NotifyPolicy = netguard.Policy{AllowPrivate: true}
 		o.Cloud = CloudOptions{Enabled: true, LifecycleInterval: -1, Now: clock.now}
 		if mod != nil {
