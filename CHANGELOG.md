@@ -6,6 +6,8 @@ Alle nennenswerten Änderungen an CON10ER stehen in dieser Datei. Das Format fol
 
 ## [Unreleased]
 
+## [0.10.0] – 2026-12-21
+
 ### Geändert
 
 - **Anmeldung mit E-Mail-Adresse:** Die E-Mail-Adresse ist der Anmeldename, einen eigenen Benutzernamen gibt es in der Oberfläche nicht mehr. Die Anmeldeseite fragt nach „E-Mail-Adresse“ und Passwort (Groß-/Kleinschreibung egal); die Fehlermeldung „E-Mail-Adresse oder Passwort ist falsch“ verrät nicht, ob es die Adresse gibt, und die Antwort dauert gleich lang. Sperre nach Fehlversuchen und Ratenbegrenzung wirken weiter. OIDC/LDAP, Passkeys und der zweite Faktor bleiben unverändert.
@@ -585,7 +587,8 @@ Konfiguration, API und Datenbankschema noch inkompatibel ändern; Hinweise dazu 
 
 - Siehe [Threat-Model](docs/threat-model.md) für Vertrauensgrenzen, Gegenmaßnahmen und bekannte Grenzen.
 
-[Unreleased]: https://github.com/CallMeTechie/CON10ER/compare/v0.9.0...HEAD
+[Unreleased]: https://github.com/CallMeTechie/CON10ER/compare/v0.10.0...HEAD
+[0.10.0]: https://github.com/CallMeTechie/CON10ER/compare/v0.9.0...v0.10.0
 [0.9.0]: https://github.com/CallMeTechie/CON10ER/compare/v0.8.1...v0.9.0
 [0.8.1]: https://github.com/CallMeTechie/CON10ER/compare/v0.8.0...v0.8.1
 [0.8.0]: https://github.com/CallMeTechie/CON10ER/compare/v0.7.2...v0.8.0
