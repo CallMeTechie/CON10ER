@@ -209,7 +209,7 @@ func (s *fbSpool) finish(err error) error {
 	defer s.h.fb.mu.Unlock()
 	s.writing = false
 	if err != nil {
-		_ = os.Remove(s.path)
+		_ = os.Remove(s.path) //nolint:gosec // path built by the server
 		delete(s.h.fb.spools, s.path)
 	}
 	return err
