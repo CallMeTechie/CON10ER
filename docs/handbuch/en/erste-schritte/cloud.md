@@ -32,6 +32,8 @@ If you have a Compose file of your own, click **Paste a Compose file** or **Star
 
 Under **Stacks** you see address, status and last backup. **Open** takes you to the app, the menu **…** to putting it back and deleting it. Your plan and the backup are below.
 
+Which apps run on your own hosts only is listed under [Apps in CON10ER Cloud](hb:app-vorlagen/katalog#cloud).
+
 ### What is different in CON10ER Cloud {#unterschiede}
 
 - **An address instead of a port:** published ports (`ports:`) become internal ports. From outside you reach your app through its domain.

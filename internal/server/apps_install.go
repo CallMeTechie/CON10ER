@@ -1,6 +1,7 @@
 package server
 
 import (
+	"cmp"
 	"context"
 	"encoding/json"
 	"errors"
@@ -36,8 +37,8 @@ type appPlan struct {
 	choices   []savedChoice
 	repo      *store.BackupRepository
 	preview   api.AppInstallPreview
-	// auto is set when the stack gets the automatic address of CON10ER Cloud.
-	auto bool
+	// auto is the automatic address the stack gets in CON10ER Cloud.
+	auto string
 	// portProblem is the first busy host port ("" when none).
 	portProblem string
 }
@@ -77,6 +78,45 @@ func templateChoices(t *appcatalog.Template, login *bool, svcs []domains.Service
 		out = append(out, savedChoice{Service: s, Mode: api.StackDomainChoiceMode(domains.ModeInternal)})
 	}
 	return out
+}
+
+// mainOnly keeps the main domain: further services would need names below the
+// automatic address, which the certificate of the app domain does not cover.
+func mainOnly(cs []savedChoice) []savedChoice {
+	out := slices.Clone(cs)
+	for i, c := range out {
+		if c.Mode != api.StackDomainChoiceMode(domains.ModeMain) {
+			out[i] = savedChoice{Service: c.Service, Mode: api.StackDomainChoiceMode(domains.ModeInternal)}
+		}
+	}
+	return out
+}
+
+// appAddress gives an app in CON10ER Cloud its automatic address, with the
+// port and the login its template asks for.
+func (h *handlers) appAddress(ctx context.Context, p *appPlan, s store.Stack) error {
+	dc, err := h.loadDomainContext(ctx, s, p.env)
+	if err != nil {
+		return err
+	}
+	if dc.parseErr != "" {
+		return badRequest(dc.parseErr)
+	}
+	cs, err := effectiveChoices(domains.Propose(dc.services, domains.Options{}), nil, p.choices)
+	if err != nil {
+		return err
+	}
+	for i := range cs {
+		if cs[i].Mode != domains.ModeMain {
+			cs[i].Mode = domains.ModeInternal
+		}
+	}
+	if _, err := h.applyDomainRoutes(ctx, dc, domainInput{domain: p.auto}, cs); err != nil {
+		return err
+	}
+	h.audit(ctx, auditEntry{Action: "stack.domain.apply", ResourceType: "stack", ResourceID: s.ID, ResourceName: s.Name, EnvironmentID: p.env.ID,
+		Outcome: outcomeSuccess, Details: map[string]any{"domain": p.auto, "automatic": true}})
+	return nil
 }
 
 var previewVarRe = regexp.MustCompile(`\$\{([A-Za-z_][A-Za-z0-9_]*)[^}]*\}`)
@@ -193,6 +233,9 @@ func (h *handlers) planApp(ctx context.Context, sourceID, appID string, b api.Ap
 	if err != nil {
 		return nil, err
 	}
+	if reason, no := t.CloudReason(); no && isSlot(env) {
+		return nil, errStatus(http.StatusUnprocessableEntity, "cloud_app_unsupported", t.Name+" läuft nur auf eigenen Hosts. "+reason.In(lang[string](ctx, nil)))
+	}
 	p := &appPlan{cat: c, tpl: t, env: env, stackName: strings.TrimSpace(b.StackName), domain: normDomain(deref(b.Domain))}
 	pv := api.AppInstallPreview{StackName: p.stackName, EnvironmentId: env.ID, EnvironmentName: env.Name, Runtime: nonEmpty(env.Runtime),
 		SourceName: c.name, Signed: c.signed, Services: []api.AppPreviewService{}, Volumes: []api.AppPreviewVolume{},
@@ -223,7 +266,16 @@ func (h *handlers) planApp(ctx context.Context, sourceID, appID string, b api.Ap
 	if b.Values != nil {
 		values = *b.Values
 	}
-	p.rendered, err = t.Render(appcatalog.Input{Values: values, Domain: p.domain, Stack: p.stackName, NoHost: isSlot(env)})
+	address := p.domain
+	if isSlot(env) && b.Domain == nil {
+		// Not a suggestion: without another wish the stack gets it, and the
+		// app has to know it.
+		if p.auto, err = h.cloudAppAddress(ctx, env, p.stackName); err != nil {
+			return nil, err
+		}
+		address = p.auto
+	}
+	p.rendered, err = t.Render(appcatalog.Input{Values: values, Domain: address, Stack: p.stackName, Cloud: isSlot(env)})
 	var fe *appcatalog.FieldError
 	switch {
 	case errors.As(err, &fe):
@@ -306,11 +358,7 @@ func (h *handlers) planApp(ctx context.Context, sourceID, appID string, b api.Ap
 	}
 	if dom.Domain == "" && b.Domain == nil && dom.Supported {
 		if isSlot(env) {
-			// Not a suggestion: without another wish the stack gets it.
-			if dom.Domain, err = h.cloudAppAddress(ctx, env, p.stackName); err != nil {
-				return nil, err
-			}
-			p.auto = dom.Domain != ""
+			dom.Domain = p.auto
 		} else {
 			dom.Domain = h.suggestDomain(ctx, p.stackName)
 		}
@@ -323,8 +371,12 @@ func (h *handlers) planApp(ctx context.Context, sourceID, appID string, b api.Ap
 	if len(t.Domain.Routes) > 0 && err == nil {
 		svcs, perr := domains.ParseServices(p.rendered.Compose, p.rendered.Env)
 		if perr == nil {
+			choices := templateChoices(t, b.RouteLogin, svcs)
+			if p.auto != "" {
+				choices = mainOnly(choices)
+			}
 			proposal := domains.Propose(svcs, domains.Options{ClientIP: clientAddr(ctx)})
-			cs, cerr := effectiveChoices(proposal, nil, templateChoices(t, b.RouteLogin, svcs))
+			cs, cerr := effectiveChoices(proposal, nil, choices)
 			if cerr == nil {
 				for _, sc := range toSavedChoices(cs) {
 					if sc.Mode == api.StackDomainChoiceMode(domains.ModeInternal) {
@@ -336,7 +388,7 @@ func (h *handlers) planApp(ctx context.Context, sourceID, appID string, b api.Ap
 						dom.RouteLogin = ptr(true)
 					}
 				}
-				p.choices = templateChoices(t, b.RouteLogin, svcs)
+				p.choices = choices
 			}
 		}
 		if dom.RouteLogin == nil {
@@ -529,7 +581,7 @@ func (h *handlers) InstallApp(ctx context.Context, req api.InstallAppRequestObje
 	params, _ := json.Marshal(p.rendered.Values)
 	if err := h.opts.Store.PutAppInstall(ctx, store.AppInstall{StackID: s.ID, SourceID: p.cat.id, AppID: p.tpl.ID,
 		TemplateVersion: p.tpl.Version, AppVersion: p.tpl.AppVersion, Params: string(params), ComposeHash: composeHash(p.rendered.Compose),
-		Domain: p.domain, InstalledBy: pr.User.Username, InstalledAt: now, UpdatedBy: pr.User.Username, UpdatedAt: now}); err != nil {
+		Domain: cmp.Or(p.domain, p.auto), InstalledBy: pr.User.Username, InstalledAt: now, UpdatedBy: pr.User.Username, UpdatedAt: now}); err != nil {
 		rollback()
 		return nil, err
 	}
@@ -545,20 +597,17 @@ func (h *handlers) InstallApp(ctx context.Context, req api.InstallAppRequestObje
 		}
 		out.Domain = ptr(p.domain)
 	} else if isSlot(p.env) {
-		var (
-			addr string
-			err  error
-		)
+		var err error
 		if b.Domain != nil {
 			err = h.opts.Store.SetCloudNoAddress(ctx, s.ID)
-		} else {
-			addr, err = h.autoAddress(ctx, s, p.env)
+		} else if p.auto != "" {
+			err = h.appAddress(ctx, p, s)
 		}
 		if err != nil {
 			rollback()
 			return nil, err
 		}
-		out.Domain = nonEmpty(addr)
+		out.Domain = nonEmpty(p.auto)
 	}
 	h.audit(ctx, auditEntry{Action: "app.install", ResourceType: "stack", ResourceID: s.ID, ResourceName: s.Name, EnvironmentID: p.env.ID,
 		Outcome: outcomeSuccess, Details: map[string]any{"source": p.cat.id, "app": p.tpl.ID, "templateVersion": p.tpl.Version,

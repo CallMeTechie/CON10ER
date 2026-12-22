@@ -20,9 +20,6 @@ var (
 	hostPathRe   = regexp.MustCompile(`^/[A-Za-z0-9._/@+-]{0,255}$`)
 )
 
-// localtimeRe finds the line that mounts the time zone files of the host.
-var localtimeRe = regexp.MustCompile(`(?m)^[ \t]*-[ \t]*["']?/etc/(?:localtime|timezone):[^\n]*\n`)
-
 // Host paths a volume parameter may not use.
 var deniedPaths = []string{"/", "/etc", "/proc", "/sys", "/dev", "/boot", "/root", "/var/run", "/run", "/var/lib/docker", "/usr", "/bin",
 	"/sbin", "/lib"}
@@ -117,6 +114,9 @@ func (p Parameter) Validate(v string) (string, error) {
 		}
 		// compose.yaml declares the named volume of the template; another
 		// name would refer to an undeclared volume.
+		if v == p.cloudVolume {
+			return v, nil // e.g. a stack that moved here from the CON10ER Cloud
+		}
 		if !volumeNameRe.MatchString(v) || (p.Default != "" && v != p.Default) {
 			if IsHostPath(p.Default) {
 				return "", errors.New("absoluter Pfad auf dem Host erwartet")
@@ -149,10 +149,8 @@ type Input struct {
 	Domain string
 	// Stack is the stack name.
 	Stack string
-	// NoHost renders for CON10ER Cloud, where a stack sees nothing of its
-	// host: folders of the host become named volumes, and the host's
-	// /etc/localtime is left out.
-	NoHost bool
+	// Cloud renders for the CON10ER Cloud: named volumes, no host ports.
+	Cloud bool
 }
 
 // Rendered is a template ready to become a stack.
@@ -189,16 +187,8 @@ func (t *Template) Render(in Input) (Rendered, error) {
 		}
 	}
 	active := map[string]bool{}
-	var declare []string
 	for _, p := range t.Parameters {
 		raw, given := in.Values[p.Name]
-		// The value is stored with the installation, so an update finds the
-		// volume again without the option.
-		if v := p.namedVolume(); v != "" && (in.NoHost || strings.TrimSpace(raw) == v) {
-			out.Values[p.Name], active[p.Name] = v, true
-			declare = append(declare, v)
-			continue
-		}
 		switch p.From {
 		case FromDomain:
 			raw, given = in.Domain, true
@@ -235,6 +225,12 @@ func (t *Template) Render(in Input) (Rendered, error) {
 		if !given && p.From == "" {
 			raw = p.Default
 		}
+		if in.Cloud {
+			var err error
+			if raw, err = p.cloudValue(raw); err != nil {
+				return out, &FieldError{Param: p.Name, Message: err.Error()}
+			}
+		}
 		v, err := p.Validate(raw)
 		if err != nil && p.From == "" {
 			return out, &FieldError{Param: p.Name, Message: err.Error()}
@@ -249,42 +245,9 @@ func (t *Template) Render(in Input) (Rendered, error) {
 	if err != nil {
 		return out, err
 	}
-	if in.NoHost {
-		c = localtimeRe.ReplaceAllString(c, "")
-	}
-	out.Compose = declareVolumes(c, declare)
+	out.Compose = c
 	out.Env = renderEnv(t, out.Values)
 	return out, nil
-}
-
-// namedVolume is the volume that replaces the host folder of the parameter
-// ("" when the template does not ask for one): "/srv/media" becomes "media".
-func (p Parameter) namedVolume() string {
-	if p.Type != TypeVolume || !IsHostPath(p.Default) {
-		return ""
-	}
-	if v := path.Base(p.Default); volumeNameRe.MatchString(v) {
-		return v
-	}
-	return ""
-}
-
-// declareVolumes adds names to the top-level volumes of a compose.yaml.
-func declareVolumes(src string, names []string) string {
-	if len(names) == 0 {
-		return src
-	}
-	add := ""
-	for _, n := range names {
-		add += "  " + n + ":\n"
-	}
-	lines := strings.SplitAfter(src, "\n")
-	for i, l := range lines {
-		if strings.TrimRight(l, " \r\n") == "volumes:" {
-			return strings.Join(lines[:i], "") + "volumes:\n" + add + strings.Join(lines[i+1:], "")
-		}
-	}
-	return strings.TrimRight(src, "\n") + "\n\nvolumes:\n" + add
 }
 
 // applyConditions keeps the lines of "# @if NAME" blocks whose parameter

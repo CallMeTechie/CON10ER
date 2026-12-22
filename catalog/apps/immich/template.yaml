@@ -11,7 +11,7 @@ icon: {svg: logo.svg, text: IM, color: indigo}
 homepage: https://immich.app
 license: AGPL-3.0-only
 keywords: [fotos, photos, videos, galerie, backup]
-version: 1
+version: 2
 appVersion: 3.4.3
 minCon10er: 0.4.0
 stackName: fotos

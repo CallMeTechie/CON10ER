@@ -6301,7 +6301,8 @@ export interface paths {
 		 * Preview an installation without changing anything (needs `stack:read` on the host)
 		 * @description Renders the template with the values, checks them and returns compose.yaml, the .env file, the secrets that
 		 *     would be generated, the domain proposal (with the hints of the template) and the proposed backup policy.
-		 *     Problems with single values are listed in `problems`.
+		 *     Problems with single values are listed in `problems`. With the target `cloud` an app that only runs on hosts
+		 *     of one's own answers 422 `cloud_app_unsupported`, here and at the installation.
 		 */
 		post: operations['previewAppInstall'];
 		delete?: never;
@@ -15404,6 +15405,13 @@ export interface components {
 			signed: boolean;
 			/** @description Extra search terms of the template */
 			keywords?: string[];
+			cloud?: components['schemas']['AppCloud'];
+		};
+		/** @description Only for customers of CON10ER Cloud - whether the app runs there (environmentId `cloud`) */
+		AppCloud: {
+			/** @description False - the app runs on hosts of one's own only. Customers without such hosts do not get it in the list */
+			supported: boolean;
+			reason?: components['schemas']['AppText'];
 		};
 		AppList: {
 			apps: components['schemas']['AppSummary'][];
@@ -15441,6 +15449,11 @@ export interface components {
 			 * @enum {string}
 			 */
 			protocol?: 'tcp' | 'udp' | 'tcp+udp';
+			/**
+			 * @description Only for customers of CON10ER Cloud: the form leaves the parameter out when the target is `cloud`
+			 *     (volumes, host ports, resources and access to the host are settled there)
+			 */
+			cloudHidden?: boolean;
 		};
 		AppDomainRoute: {
 			service: string;

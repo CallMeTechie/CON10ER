@@ -36,7 +36,7 @@ Cloud-Hosts und die Einstellungen dazu ändern nur Plattform-Administratoren, ni
 
 ## Obergrenzen, Adressen und Sicherung {#obergrenzen}
 
-- **Obergrenzen** gelten für jeden Stack aller Kunden: Arbeitsspeicher, CPU und Prozesse je Container, Container je Stack und Speicherplatz. CON10ER misst jede Stunde. Stößt ein Stack an eine Grenze, bekommt der Kunde einen Hinweis ohne Zahlen, und du siehst die Messwerte. Den Speicherplatz begrenzt CON10ER nicht hart. Neue Werte gelten für einen Container, sobald sein Stack neu deployt wird.
+- **Obergrenzen** gelten für jeden Stack aller Kunden: Arbeitsspeicher, CPU und Prozesse je Container, Container je Stack und Speicherplatz. CON10ER misst jede Stunde. Stößt ein Stack an eine Grenze, bekommt der Kunde einen Hinweis ohne Zahlen, und du siehst die Messwerte. Den Speicherplatz begrenzt CON10ER nicht hart. Neue Werte gelten für einen Container, sobald sein Stack neu deployt wird. Von den Apps im Katalog verlangt nur Immich mehr als den Standard von 2048 MB: je 3 GB für Server und Machine Learning. CON10ER senkt das auf deine Obergrenze; stell 3072 MB ein, wenn Kunden Immich ernsthaft nutzen sollen.
 - **App-Domain:** Neue Stacks bekommen eine Adresse wie `blog-acme.con10er.cloud`. Du brauchst einen DNS-Eintrag `*.<App-Domain>` auf CON10ER Edge und ein Wildcard-Zertifikat. Kein Kunde kann Adressen eines anderen übernehmen.
 - **Backup-Ziel:** CON10ER sichert jede Nacht die Volumes aller Stacks und behält sie 7 Tage. Das Ziel muss von jedem Cloud-Host aus erreichbar sein (S3, SFTP oder REST). Ohne Ziel gibt es keine Sicherung.
 

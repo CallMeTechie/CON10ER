@@ -372,6 +372,10 @@ func (h *handlers) ListApps(ctx context.Context, req api.ListAppsRequestObject) 
 	counts := h.installCounts(ctx)
 	out := api.AppList{Apps: []api.AppSummary{}, Categories: []string{}}
 	seen := map[string]bool{}
+	customer, ownHosts, err := h.cloudCustomer(ctx)
+	if err != nil {
+		return nil, err
+	}
 	for _, c := range h.appCatalogs(ctx) {
 		if src := deref(req.Params.SourceId); src != "" && src != c.id {
 			continue
@@ -383,8 +387,15 @@ func (h *handlers) ListApps(ctx context.Context, req api.ListAppsRequestObject) 
 			if q != "" && !strings.Contains(strings.ToLower(t.Name+" "+t.Description.DE+" "+t.Description.EN+" "+t.ID+" "+strings.Join(t.Keywords, " ")), q) {
 				continue
 			}
+			if _, no := t.CloudReason(); no && customer && !ownHosts {
+				continue
+			}
 			seen[t.Category] = true
-			out.Apps = append(out.Apps, h.appSummary(c, t, counts[c.id+"/"+t.ID]))
+			s := h.appSummary(c, t, counts[c.id+"/"+t.ID])
+			if customer {
+				s.Cloud = appCloud(t)
+			}
+			out.Apps = append(out.Apps, s)
 		}
 	}
 	for _, cat := range appcatalog.Categories {
@@ -393,6 +404,25 @@ func (h *handlers) ListApps(ctx context.Context, req api.ListAppsRequestObject) 
 		}
 	}
 	return api.ListApps200JSONResponse(out), nil
+}
+
+// cloudCustomer reports whether the active tenant is a customer of CON10ER
+// Cloud, and whether it has hosts of its own or may connect some.
+func (h *handlers) cloudCustomer(ctx context.Context) (customer, ownHosts bool, err error) {
+	c, ok := h.activeCloud(ctx)
+	if !ok || !h.opts.Cloud.Enabled {
+		return false, true, nil
+	}
+	if cloudFeatures(c.Plan).OwnHosts {
+		return true, true, nil
+	}
+	u, err := h.opts.Store.CloudUsageOf(store.Unscoped(ctx), c.TenantID)
+	return true, u.Hosts > 0, err
+}
+
+func appCloud(t *appcatalog.Template) *api.AppCloud {
+	reason, no := t.CloudReason()
+	return &api.AppCloud{Supported: !no, Reason: optText(reason)}
 }
 
 // compatible reports whether this version of CON10ER is at least
@@ -435,6 +465,13 @@ func (h *handlers) GetApp(ctx context.Context, req api.GetAppRequestObject) (api
 		BackupSchedule:  backupSchedule(t), BackupNote: optText(t.Backup.Note),
 		Resources: api.AppResources{MemoryMB: t.Resources.MemoryMB, Cpus: t.Resources.CPUs, DiskGB: t.Resources.DiskGB,
 			Note: optText(t.Resources.Note)}, MinCon10er: nonEmpty(t.MinCon10er), Compatible: compatible(t.MinCon10er)}
+	customer, _, err := h.cloudCustomer(ctx)
+	if err != nil {
+		return nil, err
+	}
+	if customer {
+		out.Cloud = appCloud(t)
+	}
 	for _, p := range t.Parameters {
 		if !p.Visible() {
 			continue
@@ -447,6 +484,9 @@ func (h *handlers) GetApp(ctx context.Context, req api.GetAppRequestObject) (api
 		}
 		if p.Type == appcatalog.TypePassword {
 			ap.Length = ptr(p.Generate.Length)
+		}
+		if customer {
+			ap.CloudHidden = ptr(p.CloudHidden())
 		}
 		if len(p.Options) > 0 {
 			opts := make([]api.AppOption, 0, len(p.Options))

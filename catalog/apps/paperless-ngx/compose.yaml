@@ -48,3 +48,5 @@ volumes:
   data:
   media:
   pgdata:
+  # nur in der CON10ER Cloud, sonst ist consume ein Ordner auf dem Host
+  consume:

@@ -32,6 +32,8 @@ Hast du eine eigene Compose-Datei, klicke auf **Compose-Datei einfügen** oder *
 
 Unter **Stacks** siehst du Adresse, Status und letzte Sicherung. **Öffnen** führt zur App, das Menü **…** zum Zurücksetzen und Löschen. Darunter stehen dein Plan und die Sicherung.
 
+Welche Apps nur auf eigenen Hosts laufen, steht unter [Apps in der CON10ER Cloud](hb:app-vorlagen/katalog#cloud).
+
 ### Was in der CON10ER Cloud anders ist {#unterschiede}
 
 - **Adresse statt Port:** Freigegebene Ports (`ports:`) werden zu internen Ports. Von außen erreichst du deine App über ihre Domain.

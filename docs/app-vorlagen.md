@@ -135,6 +135,25 @@ backup:
 
 Die Richtlinie sichert den ganzen Stack; Hooks laufen per `exec` im Container `<stack>-<service>-1`.
 
+## Vorlagen in der CON10ER Cloud
+
+Das Format hat dafür bewusst **kein Feld**: `template.yaml` wird mit `KnownFields` gelesen, ältere Versionen würden eine
+Vorlage mit einem neuen Feld ablehnen. `internal/appcatalog/cloud.go` leitet beim Lesen aus der Vorlage ab:
+
+- **Ordner wird Volume:** Ist der Default eines `volume`-Parameters ein Host-Ordner und deklariert `volumes:` der compose.yaml ein
+  Volume mit dem Namen aus `label` (in beiden Sprachen gleich), nimmt CON10ER in der Cloud dieses Volume. Auf eigenen Hosts bleibt
+  der Ordner. Nur eintragen, wenn die Daten auch über die Weboberfläche der App hineinkommen.
+- **Nur auf eigenen Hosts** läuft eine Vorlage mit Host-Ordner ohne solches Volume, mit `domain.tcp` oder einem UDP-Host-Port, ohne
+  `domain.routes` oder mit etwas, das die Cloud-Prüfung sperrt (Docker-Socket, Geräte, Host-Netz, feste Host-Mounts …). Das gilt
+  auch für einen optionalen Textparameter, der ein Gerät einschaltet.
+- **Schalter:** Ein `bool`, der nur Zugriff auf den Host einschaltet, bleibt in der Cloud aus.
+- **Nicht im Formular** (`cloudHidden` in der API): `volume`, `hostport`, `group: resources` und solche Schalter.
+
+`TestOfficialCatalogCloud` schickt jede Vorlage durch die Compose-Prüfung für Cloud-Stacks; die Liste der übrigen steht dort in
+`ownHostsOnly`. Installation und Vorschau mit Ziel `cloud` lehnen sie mit 422 `cloud_app_unsupported` ab. Ohne eigene Domain-Angabe
+rendert CON10ER die Vorlage mit der automatischen Adresse; weitere Dienste mit eigener Subdomain (Element Web bei Matrix) gibt es
+nur mit eigener Domain.
+
 ## Logos
 
 `icon.svg` verweist auf eine SVG-Datei im Verzeichnis der App (`[a-z0-9_-]+\.svg`, höchstens 32 KiB). `appcatalog.CheckSVG`

@@ -74,6 +74,22 @@ Every parameter is a Compose variable. Its `name` (upper-case letters, digits, `
 
 `group: resources` puts a parameter under **Resources**. CON10ER fills `from: domain`, `from: url` and `from: stack` itself (domain, `https://<domain>`, stack name); the form does not show them.
 
+## Templates for CON10ER Cloud {#cloud}
+
+CON10ER Cloud has no folders of the host and no host ports. CON10ER tells from the template itself whether it runs there; there is no field for it.
+
+If the default of a `volume` parameter is a folder, declare a volume with the name of its `label` under `volumes:` of compose.yaml. In CON10ER Cloud CON10ER takes this volume, on your own hosts still the folder:
+
+```yaml
+# template.yaml
+- {name: INBOX, type: volume, label: inbox, default: /srv/inbox}
+# compose.yaml
+volumes:
+  inbox:
+```
+
+Only do this if the files can also be added through the web interface of the app. A template runs on your own hosts only if it needs a folder without such a volume, the Docker socket, devices or the host network, a UDP port or `domain.tcp`, or has no `domain.routes`. A `bool` parameter that only switches on access to the host stays off in CON10ER Cloud.
+
 ## Logo and notes {#logo}
 
 `icon.svg` names an SVG file in the directory of the app (e.g. `logo.svg`, at most 32 KiB). It belongs to the catalog and its signature. CON10ER checks it against an allowlist when reading: only shapes, groups, gradients, clip paths and masks with geometry and presentation attributes; no scripts, event attributes, `style`, `class`, text, images or external references. A refused logo is listed among the problems of the catalog; the app then shows `text` and `color`. The interface shows logos as images only.

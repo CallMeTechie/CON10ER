@@ -198,6 +198,8 @@ CON10ER zieht sie nicht um. Entfernen lässt sich ein Host erst, wenn kein Stack
 Diese Werte gelten für alle Cloud-Hosts:
 
 - **Arbeitsspeicher, CPU-Kerne, Prozesse** je Container und **Container je Stack** setzt der Docker-Filter durch.
+  Von den Apps im Katalog verlangt nur Immich mehr als den Standard von 2048 MB (je 3 GB für Server und Machine Learning);
+  der Filter senkt das auf die Obergrenze. Fotos und Hörbücher überschreiten auch den Speicherplatz (Standard 20 GB) schnell.
 - **Speicherplatz je Stack** misst CON10ER stündlich. Docker kann ihn nicht hart begrenzen: Der Kunde und du bekommen einen
   Hinweis, es wird nichts abgeschaltet. Behalte den Speicherplatz des Hosts deshalb selbst im Auge.
 - **App-Domain**, zum Beispiel `con10er.cloud`: Jeder Stack bekommt eine Adresse `<stack>-<kurzname>.con10er.cloud`. Richte
