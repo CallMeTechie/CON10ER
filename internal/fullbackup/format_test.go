@@ -476,3 +476,30 @@ func TestKDFLimits(t *testing.T) {
 		t.Fatalf("huge memory accepted: %v", err)
 	}
 }
+
+// What a file asks for is limited to what CON10ER has always written.
+func TestKDFCostOfFiles(t *testing.T) {
+	salt := make([]byte, 16)
+	for _, p := range []KDFParams{
+		{Alg: "argon2id", Memory: 512 * 1024, Time: 1, Threads: 1, Salt: salt},
+		{Alg: "argon2id", Memory: 64, Time: 16, Threads: 1, Salt: salt},
+		{Alg: "argon2id", Memory: 64, Time: 1, Threads: 255, Salt: salt},
+	} {
+		if _, err := p.derive([]byte("x")); err == nil {
+			t.Errorf("%+v accepted", p)
+		}
+	}
+	if _, err := (KDFParams{Alg: "argon2id", Memory: 256 * 1024, Time: 3, Threads: 4, Salt: salt}).derive([]byte("x")); err != nil {
+		t.Errorf("parameters of every file so far: %v", err)
+	}
+	k, _, err := NewBackupKey("korrekt pferd batterie")
+	if err != nil {
+		t.Fatal(err)
+	}
+	for range 5 {
+		k.Slots = append(k.Slots, k.Slots...)
+	}
+	if _, err := k.Unlock("korrekt pferd batterie"); err == nil {
+		t.Error("a key with 64 slots accepted")
+	}
+}

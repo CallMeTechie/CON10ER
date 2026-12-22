@@ -725,20 +725,23 @@ func (h *handlers) fbOpenStored(ctx context.Context, c fbCaller, f store.FullBac
 			return nil, err
 		}
 		p, temp = filepath.Join(dir, uuid.NewString()+fullbackup.Extension), true
-		out, err := os.OpenFile(p, os.O_CREATE|os.O_EXCL|os.O_WRONLY, 0o600) //nolint:gosec // path built by the server
-		if err != nil {
-			return nil, err
-		}
-		err = h.fbFetch(store.Unscoped(ctx), f, out)
-		if cerr := out.Close(); err == nil {
-			err = cerr
-		}
-		if err != nil {
-			_ = os.Remove(p)
+		if err := h.fbFetchTemp(store.Unscoped(ctx), c.scope, c.fbOperator(), f, p); err != nil {
+			var he *httpError
+			if errors.As(err, &he) {
+				return nil, he
+			}
 			return nil, errStatus(502, "fetch_failed", "Die Datei ließ sich nicht vom Backup-Ziel holen: "+errMessage(err))
 		}
 	}
-	return h.fbOpenImport(ctx, c.p, c.scope, c.tenant, p, f.Name, temp, f.ID)
+	imp, err := h.fbOpenImport(ctx, c.p, c.scope, c.tenant, p, f.Name, temp, f.ID)
+	if err != nil {
+		if temp {
+			_ = os.Remove(p)
+		}
+		return nil, err
+	}
+	imp.ownFile = f.SHA256 != "" && f.SHA256 == imp.file.End.SHA256 && imp.verify.OK()
+	return imp, nil
 }
 
 func (h *handlers) TestRestoreFullBackup(ctx context.Context, req api.TestRestoreFullBackupRequestObject) (api.TestRestoreFullBackupResponseObject, error) {

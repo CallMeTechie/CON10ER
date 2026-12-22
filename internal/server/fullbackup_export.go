@@ -34,6 +34,7 @@ type fbState struct {
 	// setupRuns lets the person who restored a fresh server follow the
 	// restore with the (then used up) setup token.
 	setupRuns map[string]string
+	spools    map[string]*fbSpool // files to import, by path
 	wg        sync.WaitGroup
 	// now is replaced by tests.
 	now func() time.Time
@@ -42,7 +43,7 @@ type fbState struct {
 }
 
 func (h *handlers) startFullBackup() {
-	h.fb = &fbState{sessions: map[string]*fbImport{}, busy: map[string]string{}, setupRuns: map[string]string{}, now: time.Now,
+	h.fb = &fbState{sessions: map[string]*fbImport{}, busy: map[string]string{}, setupRuns: map[string]string{}, spools: map[string]*fbSpool{}, now: time.Now,
 		forget: h.fbForget}
 	if h.opts.Store == nil {
 		return
