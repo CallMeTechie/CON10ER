@@ -309,3 +309,36 @@ func FuzzGuard(f *testing.F) {
 }
 
 type yamlNode = yaml.Node
+
+// Everything that is wrong is told at once, although compose is not asked.
+func TestGuardTellsEverything(t *testing.T) {
+	r, started := spyRunner(t)
+	v, err := r.Validate(context.Background(), Project{Name: "shop", Guard: GuardCloud, Prefix: "cabcdefghij-", Compose: `services:
+  web:
+    image: nginx:1
+    env_file: x.env
+    network_mode: host
+  db:
+    image: postgres:17
+    privileged: true
+    cap_add: [SYS_ADMIN, CHOWN]
+    volumes: ["/srv/db:/data", "data:/x", "/var/run/docker.sock:/var/run/docker.sock"]
+    devices: ["/dev/kvm"]
+volumes: {data: {}}
+`})
+	if err != nil || v.Valid || started() {
+		t.Fatalf("%+v %v", v, err)
+	}
+	all := ""
+	for _, is := range v.Issues {
+		all += is.Text() + "\n"
+	}
+	for _, want := range []string{"Dienst web, Zeile 4: env_file", "Dienst web, Zeile 5: network_mode: host", "Zeile 8: privileged", "SYS_ADMIN", "Ziel /data", "Docker-Socket", "devices"} {
+		if !strings.Contains(all, want) {
+			t.Errorf("%q missing in:\n%s", want, all)
+		}
+	}
+	if len(v.Issues) != 7 {
+		t.Errorf("%d problems:\n%s", len(v.Issues), all)
+	}
+}
