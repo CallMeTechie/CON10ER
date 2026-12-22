@@ -229,6 +229,9 @@ func (h *handlers) Login(ctx context.Context, req api.LoginRequestObject) (api.L
 		return nil, err
 	}
 	u := res.User
+	if err := h.refuseSuspendedLogin(ctx, u); err != nil {
+		return nil, err
+	}
 	if res.PendingToken != "" {
 		h.setPendingCookie(ri, res.PendingToken)
 		methods := make([]api.SecondFactorMethod, 0, len(res.Methods))
@@ -239,6 +242,19 @@ func (h *handlers) Login(ctx context.Context, req api.LoginRequestObject) (api.L
 	}
 	h.signedIn(ctx, u, res.SessionToken, "password")
 	return api.Login200JSONResponse(toAPIUser(u)), nil
+}
+
+// refuseSuspendedLogin ends the session just created for a person of a
+// suspended cloud tenant and refuses the sign-in.
+func (h *handlers) refuseSuspendedLogin(ctx context.Context, u store.User) error {
+	err := h.cloudLoginRefused(ctx, u)
+	if err == nil {
+		return nil
+	}
+	_ = h.opts.Store.DeleteUserSessions(store.Unscoped(ctx), u.ID, "")
+	h.audit(ctx, auditEntry{Action: "auth.login", ResourceType: "user", ResourceID: u.ID, ResourceName: u.LoginName(),
+		Outcome: outcomeDenied, TenantID: u.TenantID, Details: map[string]any{"reason": "tenant suspended"}})
+	return err
 }
 
 // loginError maps sign-in errors to responses and audits failures.

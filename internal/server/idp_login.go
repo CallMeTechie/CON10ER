@@ -74,6 +74,12 @@ var (
 	// still sign in through OIDC or LDAP (to fix the licence).
 	errLicenseSSO = &loginFailure{"license_required", http.StatusForbidden,
 		"Die Anmeldung über OIDC und LDAP braucht eine Pro-Lizenz. Melde dich mit deinem lokalen Konto an oder wende dich an einen Administrator."}
+	// CON10ER Cloud: the plan or the state of the person's tenant refuses the sign-in.
+	errSSOPlanFeature = &loginFailure{"plan_feature", http.StatusForbidden,
+		"Die Anmeldung über OIDC und LDAP gehört nicht zum Plan dieses Arbeitsbereichs. Melde dich mit E-Mail-Adresse und Passwort an."}
+	errSSOPlanLimit = &loginFailure{"plan_limit", http.StatusForbidden,
+		"Alle Benutzer des Plans sind belegt. Ein Administrator muss zuerst den Plan wechseln oder ein Konto entfernen."}
+	errSSOSuspended   = &loginFailure{"tenant_suspended", http.StatusForbidden, errSuspended.Error()}
 	errIDPUnavailable = &loginFailure{"idp_unavailable", http.StatusServiceUnavailable,
 		"Der Anmeldeanbieter ist nicht erreichbar oder falsch eingerichtet."}
 )
@@ -190,6 +196,9 @@ func (h *handlers) resolveExternalUser(ctx context.Context, p store.IdentityProv
 		if !h.ssoLoginAllowed(u.Role) {
 			return u, errLicenseSSO
 		}
+		if err := h.cloudSSOAllowed(ctx, u); err != nil {
+			return u, err
+		}
 		if err := h.opts.Store.TouchIdentity(ctx, link.ID, truncate(ext.username, 256), truncate(ext.email, 256), now); err != nil {
 			return u, err
 		}
@@ -209,6 +218,19 @@ func (h *handlers) resolveExternalUser(ctx context.Context, p store.IdentityProv
 			return u, err
 		}
 		if _, err := h.opts.Store.GetRole(ctx, p.DefaultRole); err != nil {
+			return u, err
+		}
+		// A new account counts like an invited one (CON10ER Cloud).
+		tenant := tenantOfCtx(ctx)
+		if err := h.cloudSSOAllowed(ctx, store.User{TenantID: tenant}); err != nil {
+			return u, err
+		}
+		defer h.cloudHoldLimits(ctx, tenant)()
+		if err := h.cloudCheckUsers(ctx, tenant); err != nil {
+			var he *httpError
+			if errors.As(err, &he) {
+				return u, errSSOPlanLimit
+			}
 			return u, err
 		}
 		display := strings.TrimSpace(ext.name)
@@ -245,6 +267,18 @@ func (h *handlers) resolveExternalUser(ctx context.Context, p store.IdentityProv
 // administrators, so nobody is locked out of fixing the licence.
 func (h *handlers) ssoLoginAllowed(role string) bool {
 	return h.licenseLimits().Has(license.SSO) || role == auth.RoleAdministrator
+}
+
+// cloudSSOAllowed refuses people of cloud tenants the sign-in through OIDC
+// or LDAP when the plan does not include it or the tenant is suspended.
+func (h *handlers) cloudSSOAllowed(ctx context.Context, u store.User) error {
+	if err := h.cloudLoginRefused(ctx, u); err != nil {
+		return errSSOSuspended
+	}
+	if c, ok := h.cloudOf(ctx, u.TenantID); ok && !cloudFeatures(c.Plan).Sso {
+		return errSSOPlanFeature
+	}
+	return nil
 }
 
 // externalLoginFailed audits a failed external sign-in.

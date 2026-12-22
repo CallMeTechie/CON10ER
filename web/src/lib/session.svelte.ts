@@ -89,7 +89,8 @@ export type Permission =
 	| 'monitoring:manage'
 	| 'vault:read'
 	| 'vault:manage'
-	| 'support:viewas';
+	| 'support:viewas'
+	| 'cloud:manage';
 
 /**
  * Permissions that only read (0.6.0): in a borrowed view with "Nur ansehen" every other

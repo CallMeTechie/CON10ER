@@ -30,6 +30,8 @@ export function reasonId(reason: unknown): ReasonId | undefined {
 		case 'license':
 		case 'license_required':
 			return 'license';
+		case 'plan_limit':
+			return 'quota';
 		case 'quota':
 		case 'daily_limit':
 		case 'internal_target':
@@ -449,6 +451,17 @@ export const ACTIVITY_PARTS: Record<string, readonly [object: string, verb: stri
 	'viewas.start': ['v060_obj_view', 'started'],
 	'viewas.tool': ['v060_obj_view_tool', 'used'],
 	'volume.remove': ['volume', 'removed'],
+	// CON10ER Cloud (0.11.0)
+	'audit.export': ['v110_obj_audit_export', 'downloaded'],
+	'cloud.shop.confirm': ['v110_obj_shop_password', 'confirmed'],
+	'cloud.shop.connect': ['v110_obj_shop_link', 'connected'],
+	'cloud.shop.disconnect': ['v110_obj_shop_link', 'disconnected'],
+	'cloud.shop.rotate': ['v110_obj_shop_token', 'renewed'],
+	'cloud.tenant.create': ['v110_obj_cloud_tenant', 'created'],
+	'cloud.tenant.delete': ['v110_obj_cloud_tenant', 'deleted'],
+	'cloud.tenant.invite': ['v110_obj_cloud_invite', 'renewed'],
+	'cloud.tenant.state': ['v110_obj_cloud_state', 'changed'],
+	'cloud.tenant.update': ['v110_obj_cloud_tenant', 'changed'],
 	// Komplettsicherung (0.7.0)
 	'fullbackup.check': ['v070_obj_fb_file', 'checked'],
 	'fullbackup.create': ['v070_obj_fb_file', 'created'],

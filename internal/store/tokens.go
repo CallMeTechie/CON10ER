@@ -116,6 +116,15 @@ func (d *DB) DeleteAPIToken(ctx context.Context, id string) error {
 	return mustAffect(res)
 }
 
+// ExpireAPIToken sets when a token stops working.
+func (d *DB) ExpireAPIToken(ctx context.Context, id string, at time.Time) error {
+	res, err := d.ExecContext(ctx, d.q(`UPDATE api_tokens SET expires_at = ? WHERE id = ?`), micros(at), id)
+	if err != nil {
+		return err
+	}
+	return mustAffect(res)
+}
+
 // TouchAPIToken records the last use of a token.
 func (d *DB) TouchAPIToken(ctx context.Context, id string, at time.Time, ip string) error {
 	_, err := d.ExecContext(ctx, d.q(`UPDATE api_tokens SET last_used_at = ?, last_used_ip = ? WHERE id = ?`), micros(at), ip, id)

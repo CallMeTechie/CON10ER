@@ -3,9 +3,13 @@
 
 	export interface MenuItem {
 		label: string;
+		/** Small second line under the label. */
+		sub?: string;
 		icon?: Component;
 		onselect?: () => void;
 		href?: string;
+		/** Opens `href` in a new tab. */
+		external?: boolean;
 		danger?: boolean;
 		disabled?: boolean;
 		/** Shown after the label as a reason when the item is disabled. */
@@ -122,6 +126,15 @@
 		'flex w-full items-center gap-2.5 rounded-md px-3 py-2 text-left text-sm outline-none';
 </script>
 
+{#snippet text(item: MenuItem)}
+	{#if item.sub}
+		<span class="flex flex-col">
+			{item.label}
+			<span class="text-[11.5px] {dark ? 'text-nav-muted' : 'text-ink-muted'}">{item.sub}</span>
+		</span>
+	{:else}{item.label}{/if}
+{/snippet}
+
 <button
 	bind:this={button}
 	type="button"
@@ -156,6 +169,8 @@
 		{:else if item.href && !item.disabled}
 			<a
 				href={item.href}
+				target={item.external ? '_blank' : undefined}
+				rel={item.external ? 'noopener' : undefined}
 				role="menuitem"
 				tabindex="-1"
 				class="{itemBase} {dark
@@ -164,7 +179,7 @@
 				onclick={() => select(item)}
 			>
 				{#if item.icon}<item.icon class="size-4 shrink-0" aria-hidden="true" />{/if}
-				{item.label}
+				{@render text(item)}
 			</a>
 		{:else}
 			<button
@@ -182,7 +197,7 @@
 				onclick={() => select(item)}
 			>
 				{#if item.icon}<item.icon class="size-4 shrink-0" aria-hidden="true" />{/if}
-				<span class="flex-1">{item.label}</span>
+				<span class="flex-1">{@render text(item)}</span>
 				{#if item.disabled && item.hint}
 					<span class="text-xs text-ink-faint">{item.hint}</span>
 				{/if}

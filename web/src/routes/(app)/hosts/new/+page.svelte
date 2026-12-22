@@ -21,6 +21,7 @@
 		type BadgeKind,
 		type ConnectionTestResult
 	} from '#lib/runtimes.ts';
+	import { meCloud, planLimit } from '#lib/cloud.svelte.ts';
 	import { useBreadcrumbs } from '#lib/breadcrumbs.svelte.ts';
 	import { rbacManifest, type KubeTestResult } from '#lib/kubernetes.ts';
 	import { downloadText } from '#lib/download.ts';
@@ -37,11 +38,14 @@
 
 	// 1 · Verbindungsart
 	const initialType = page.url.searchParams.get('type');
+	// CON10ER Cloud: hosts always connect through the agent.
+	const agentOnly = !!meCloud();
 	let type = $state<HostType>(
-		initialType === 'tcp' ||
-			initialType === 'podman' ||
-			initialType === 'swarm' ||
-			initialType === 'kubernetes'
+		!agentOnly &&
+			(initialType === 'tcp' ||
+				initialType === 'podman' ||
+				initialType === 'swarm' ||
+				initialType === 'kubernetes')
 			? initialType
 			: 'agent'
 	);
@@ -87,7 +91,7 @@
 	// The docked help leaves little room: compact kind buttons, one column.
 	const compact = $derived(helpPanel.open);
 
-	const cards: {
+	const allCards: {
 		id: HostType;
 		badge: BadgeKind;
 		title: () => string;
@@ -136,6 +140,8 @@
 			available: AVAILABLE_RUNTIMES.kubernetes
 		}
 	];
+
+	const cards = agentOnly ? allCards.filter((c) => c.id === 'agent') : allCards;
 
 	/** What the current choice connects: an agent, a local socket or Docker TCP. */
 	const mode = $derived<'agent' | 'socket' | 'tcp' | 'k8s' | 'other'>(
@@ -295,7 +301,7 @@
 				await goto('/hosts');
 			}
 		} catch (err) {
-			failure = errorMessage(err);
+			if (!planLimit.handle(err)) failure = errorMessage(err);
 		} finally {
 			creating = false;
 		}

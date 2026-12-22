@@ -84,7 +84,13 @@ const (
 	PermVaultRead          = "vault:read"
 	PermVaultManage        = "vault:manage"
 	PermSupportViewAs      = "support:viewas"
+	PermCloudManage        = "cloud:manage"
 )
+
+// CloudTenantPermissions are the platform permissions that take effect in
+// tenant bindings of a CON10ER Cloud tenant (0.11.0): its administrators
+// connect their own hosts through the agent.
+var CloudTenantPermissions = []string{PermEnvironmentManage}
 
 // Permission scopes.
 const (
@@ -171,6 +177,7 @@ var Catalog = []PermissionInfo{
 	{PermApprovalManage, "Vier-Augen-Regeln des Mandanten festlegen und Freigebende im Benutzerprofil bestimmen", ScopeGlobal},
 	{PermSupportViewAs, "Ansicht übernehmen: CON10ER für begrenzte Zeit so sehen wie ein Mandanten-Admin, ein Benutzer oder ein Provider (mit Grund, im Audit-Log; Plattform)", ScopePlatform},
 	{PermTenantManage, "Mandanten anlegen, ändern und sperren, Kontingente, Hosts zuweisen, eigene IPs (Plattform-Administrator)", ScopePlatform},
+	{PermCloudManage, "CON10ER Cloud: Cloud-Mandanten über die Cloud-Schnittstelle anlegen, ändern, sperren und löschen (für das Dienstkonto des Shops; Plattform)", ScopePlatform},
 	{PermHostShell, "Shell direkt auf dem Docker-Host öffnen (nur pro Umgebung bindbar)", ScopeEnvironmentOnly},
 }
 
@@ -319,6 +326,9 @@ type TenantGrantInput struct {
 	ActiveTenant string
 	// EnvTenants maps every host to its tenant.
 	EnvTenants map[string]string
+	// TenantPlatform are platform permissions that also take effect in
+	// bindings of ActiveTenant (CloudTenantPermissions for cloud tenants).
+	TenantPlatform []string
 }
 
 // ComputeTenantGrants computes the permissions of a principal in its
@@ -351,10 +361,10 @@ func ComputeTenantGrants(roles RoleSet, in TenantGrantInput) *Grants {
 			}
 		}
 	}
-	return computeGrants(roles, active, in.ActiveTenant, envs)
+	return computeGrants(roles, active, in.ActiveTenant, envs, in.TenantPlatform...)
 }
 
-func computeGrants(roles RoleSet, bindings []Binding, tenant string, envs map[string]bool) *Grants {
+func computeGrants(roles RoleSet, bindings []Binding, tenant string, envs map[string]bool, tenantPlatform ...string) *Grants {
 	g := &Grants{global: map[string]bool{}, env: map[string]map[string]bool{}, tenant: tenant, envs: envs}
 	for _, b := range bindings {
 		r, ok := roles[b.Role]
@@ -371,6 +381,8 @@ func computeGrants(roles RoleSet, bindings []Binding, tenant string, envs map[st
 					if p == PermTenantManage {
 						g.platformAdmin = true
 					}
+				} else if b.TenantID != "" && b.TenantID == tenant && slices.Contains(tenantPlatform, p) {
+					g.global[p] = true
 				}
 			case b.EnvironmentID == "" && (scope == ScopeGlobal || scope == ScopeEnvironment):
 				g.global[p] = true

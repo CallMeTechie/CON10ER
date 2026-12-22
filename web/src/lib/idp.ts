@@ -17,6 +17,12 @@ export function idpLoginError(code: string): string {
 			return m.idp_error_group_denied();
 		case 'license_required':
 			return m.idp_error_license_required();
+		case 'plan_feature':
+			return m.cloud_idp_plan_feature();
+		case 'plan_limit':
+			return m.cloud_idp_plan_limit();
+		case 'tenant_suspended':
+			return m.cloud_idp_suspended();
 		case 'account_disabled':
 			return m.idp_error_account_disabled();
 		case 'account_locked':

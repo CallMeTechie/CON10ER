@@ -7,6 +7,7 @@
 	import Notice from './Notice.svelte';
 	import Spinner from './Spinner.svelte';
 	import { api, call, errorMessage, type Enrollment, type Environment } from '#lib/api/client.ts';
+	import { planLimit } from '#lib/cloud.svelte.ts';
 	import { composeFromRun, highlightLine } from '#lib/agentcommand.ts';
 	import { engineText } from '#lib/runtimes.ts';
 	import { formatDateTime, m } from '#lib/i18n.ts';
@@ -67,7 +68,7 @@
 			showCompose = false;
 			await issueToken();
 		} catch (err) {
-			failure = errorMessage(err);
+			if (!planLimit.handle(err)) failure = errorMessage(err);
 		} finally {
 			busy = false;
 		}

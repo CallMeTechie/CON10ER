@@ -123,6 +123,7 @@ export const pageHelp: { path: string; ref: string }[] = [
 	{ path: '/settings/tenant/address', ref: 'mandanten/eigene-ip' },
 	{ path: '/settings/tenant/audit', ref: 'zugriff/audit-log' },
 	{ path: '/settings/server/tenants', ref: 'mandanten/verwalten' },
+	{ path: '/settings/server/cloud', ref: 'betrieb/cloud-kunden' },
 	{ path: '/settings/server/login', ref: 'zugriff/oidc-ldap' },
 	{ path: '/settings/server/tls', ref: 'betrieb/https' },
 	{ path: '/settings/server/updates', ref: 'betrieb/update' },

@@ -10,7 +10,7 @@
 	import { SETTINGS } from '#lib/settings-nav.ts';
 	import { shellData } from '#lib/shell.svelte.ts';
 	import { updateHint } from '#lib/sysupdate.svelte.ts';
-	import { formatRelative, m } from '#lib/i18n.ts';
+	import { formatDate, formatRelative, m } from '#lib/i18n.ts';
 	import { loadNotices, type UserNotice } from '#lib/viewas.svelte.ts';
 
 	/**
@@ -128,6 +128,33 @@
 					tone:
 						ev === 'failed' ? 'danger' : ev === 'reminder' || ev === 'exported' ? 'warn' : 'info'
 				});
+				continue;
+			}
+			if (n.kind === 'cloud') {
+				// CON10ER Cloud (0.11.0): the workspace is about to be deleted; for the operator a
+				// trial the shop did not follow up.
+				const d = n.data as Record<string, string | undefined>;
+				if (d.event === 'trial_overdue') {
+					out.push({
+						key: `cloud:${n.id}`,
+						title: m.cloud_n_trial_overdue({ tenant: d.tenant ?? '' }),
+						meta: m.cloud_n_trial_meta({ date: formatDate(d.trialEndsAt) }),
+						href: SETTINGS.cloud,
+						tone: 'warn'
+					});
+				} else if (d.event === 'delete_7d' || d.event === 'delete_1d') {
+					const date = formatDate(d.deleteAt);
+					out.push({
+						key: `cloud:${n.id}`,
+						title:
+							d.event === 'delete_1d'
+								? m.cloud_n_delete_1d({ date })
+								: m.cloud_n_delete_7d({ date }),
+						meta: m.cloud_n_delete_meta(),
+						href: SETTINGS.tenantBackup,
+						tone: 'danger'
+					});
+				}
 				continue;
 			}
 			if (n.kind !== 'viewas') continue;

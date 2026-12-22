@@ -37,10 +37,13 @@ type fbState struct {
 	wg        sync.WaitGroup
 	// now is replaced by tests.
 	now func() time.Time
+	// forget removes a file from its backup target (replaced by tests).
+	forget func(ctx context.Context, f store.FullBackupFile) error
 }
 
 func (h *handlers) startFullBackup() {
-	h.fb = &fbState{sessions: map[string]*fbImport{}, busy: map[string]string{}, setupRuns: map[string]string{}, now: time.Now}
+	h.fb = &fbState{sessions: map[string]*fbImport{}, busy: map[string]string{}, setupRuns: map[string]string{}, now: time.Now,
+		forget: h.fbForget}
 	if h.opts.Store == nil {
 		return
 	}

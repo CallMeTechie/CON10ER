@@ -19,7 +19,7 @@
 		open?: boolean;
 		title: string;
 		description?: string;
-		size?: 'sm' | 'md' | 'lg' | 'dialog' | 'form' | 'wide' | 'xl';
+		size?: 'sm' | 'md' | 'plan' | 'lg' | 'dialog' | 'form' | 'wide' | 'xl';
 		children: Snippet;
 		footer?: Snippet;
 		/** Rendered in the header below the description (e.g. the steps of a wizard). */
@@ -59,6 +59,7 @@
 	const width = {
 		sm: 'max-w-md',
 		md: 'max-w-lg',
+		plan: 'max-w-[560px]',
 		lg: 'max-w-2xl',
 		wide: 'max-w-[820px]',
 		dialog: 'max-w-[780px]',

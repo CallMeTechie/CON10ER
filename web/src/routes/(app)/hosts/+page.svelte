@@ -25,6 +25,7 @@
 	import { badgeKind } from '#lib/runtimes.ts';
 	import { hostFilter } from '#lib/shell.svelte.ts';
 	import { olderVersion } from '#lib/agentcommand.ts';
+	import { limitReached, meCloud, planLimit, planName, workspace } from '#lib/cloud.svelte.ts';
 	import { useBreadcrumbs } from '#lib/breadcrumbs.svelte.ts';
 	import { useHostStats } from '#lib/hoststats.svelte.ts';
 	import { usePolling } from '#lib/polling.svelte.ts';
@@ -56,6 +57,12 @@
 	const editTarget = $derived(environments?.find((e) => e.id === editId));
 
 	const canManage = $derived(session.can('environment:manage'));
+	// CON10ER Cloud (0.11.0): how many hosts the plan has left.
+	$effect(() => {
+		void environments?.length;
+		if (meCloud()) void workspace.refresh().catch(() => undefined);
+	});
+	const hostsFull = $derived(!!meCloud() && limitReached(workspace.value, 'hosts'));
 	// The column "Eingang" (M30): how GateControl or CON10ER Edge reaches each host.
 	$effect(() => {
 		if (canAnywhere('proxy:read')) void ingress.load(true);
@@ -418,10 +425,27 @@
 	<PageHeader title={m.nav_hosts()} subtitle={environments ? summary : undefined}>
 		{#snippet actions()}
 			{#if canManage && !(view === 'list' && platformHosts)}
-				<a href="/hosts/new" class="btn btn-primary">
-					<Plus class="size-4" aria-hidden="true" />
-					{m.hosts_add()}
-				</a>
+				{#if hostsFull && workspace.value}
+					<!-- CON10ER Cloud: the plan is used up; the dialog explains the way on. -->
+					<span
+						class="self-center rounded-full bg-chip-warn px-2.5 py-1 text-[11px] font-semibold tracking-wide text-warning-ink uppercase"
+					>
+						{m.cloud_lim_badge_hosts({
+							used: workspace.value.usage.hosts,
+							limit: workspace.value.limits.hosts,
+							plan: planName(workspace.value.plan)
+						})}
+					</span>
+					<button type="button" class="btn btn-primary" onclick={() => planLimit.show('hosts')}>
+						<Plus class="size-4" aria-hidden="true" />
+						{m.hosts_add()}
+					</button>
+				{:else}
+					<a href="/hosts/new" class="btn btn-primary">
+						<Plus class="size-4" aria-hidden="true" />
+						{m.hosts_add()}
+					</a>
+				{/if}
 			{/if}
 		{/snippet}
 	</PageHeader>

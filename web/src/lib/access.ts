@@ -69,7 +69,8 @@ const permissionLabels: Record<string, () => string> = {
 	'assistant:manage': m.tok06_perm_assistant_manage,
 	'system:update': m.tok06_perm_system_update,
 	'tenant:manage': m.tok06_perm_tenant_manage,
-	'support:viewas': m.tok06_perm_support_viewas
+	'support:viewas': m.tok06_perm_support_viewas,
+	'cloud:manage': m.tok06_perm_cloud_manage
 };
 
 const groupLabels: Record<string, () => string> = {

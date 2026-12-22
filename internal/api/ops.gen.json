@@ -1360,6 +1360,44 @@
   ]
  },
  {
+  "id": "cloudEmailAvailable",
+  "method": "GET",
+  "path": "/cloud/email-available",
+  "summary": "Whether an e-mail address is free for the administrator of a new cloud tenant (needs `cloud:manage`)",
+  "tags": [
+   "cloud"
+  ],
+  "params": [
+   {
+    "name": "email",
+    "in": "query",
+    "required": true,
+    "schema": {
+     "type": "string"
+    }
+   }
+  ]
+ },
+ {
+  "id": "cloudSlugAvailable",
+  "method": "GET",
+  "path": "/cloud/slug-available",
+  "summary": "Whether a short name is free for a new cloud tenant (needs `cloud:manage`)",
+  "tags": [
+   "cloud"
+  ],
+  "params": [
+   {
+    "name": "slug",
+    "in": "query",
+    "required": true,
+    "schema": {
+     "type": "string"
+    }
+   }
+  ]
+ },
+ {
   "id": "completeApprovalStep",
   "method": "POST",
   "path": "/approvals/{approvalId}/steps/{stepNumber}/complete",
@@ -1477,6 +1515,33 @@
    },
    "required": [
     "code"
+   ],
+   "type": "object"
+  },
+  "bodyRequired": true
+ },
+ {
+  "id": "connectCloudShop",
+  "method": "POST",
+  "path": "/cloud/shop-link",
+  "summary": "Connect the shop (platform administrators with a sign-in session and a fresh confirmation), audited",
+  "tags": [
+   "cloud"
+  ],
+  "body": {
+   "properties": {
+    "password": {
+     "description": "Only for accounts without a second factor",
+     "format": "password",
+     "type": "string"
+    },
+    "stackId": {
+     "description": "Stack the shop runs in",
+     "type": "string"
+    }
+   },
+   "required": [
+    "stackId"
    ],
    "type": "object"
   },
@@ -2150,6 +2215,81 @@
     "name",
     "kind",
     "config"
+   ],
+   "type": "object"
+  },
+  "bodyRequired": true
+ },
+ {
+  "id": "createCloudTenant",
+  "method": "POST",
+  "path": "/cloud/tenants",
+  "summary": "Create a cloud tenant with its administrator and send the invitation (needs `cloud:manage`), audited",
+  "tags": [
+   "cloud"
+  ],
+  "params": [
+   {
+    "name": "Idempotency-Key",
+    "in": "header",
+    "schema": {
+     "maxLength": 200,
+     "type": "string"
+    },
+    "description": "The same key with the same body gets the same answer (kept one day); another body 409 `idempotency_conflict`"
+   }
+  ],
+  "body": {
+   "properties": {
+    "adminEmail": {
+     "type": "string"
+    },
+    "adminName": {
+     "type": "string"
+    },
+    "externalRef": {
+     "type": "string"
+    },
+    "limits": {
+     "description": "-1 = unlimited",
+     "properties": {
+      "hosts": {
+       "minimum": -1,
+       "type": "integer"
+      },
+      "users": {
+       "minimum": -1,
+       "type": "integer"
+      }
+     },
+     "required": [
+      "hosts",
+      "users"
+     ],
+     "type": "object"
+    },
+    "name": {
+     "type": "string"
+    },
+    "plan": {
+     "type": "string"
+    },
+    "slug": {
+     "description": "Short name: ^[a-z][a-z0-9-]{1,30}[a-z0-9]$, no reserved names",
+     "type": "string"
+    },
+    "trialEndsAt": {
+     "format": "date-time",
+     "type": "string"
+    }
+   },
+   "required": [
+    "slug",
+    "name",
+    "externalRef",
+    "plan",
+    "adminEmail",
+    "adminName"
    ],
    "type": "object"
   },
@@ -5070,6 +5210,34 @@
   ]
  },
  {
+  "id": "deleteCloudTenant",
+  "method": "DELETE",
+  "path": "/cloud/tenants/{tenantId}",
+  "summary": "Delete a cloud tenant now with its hosts, people and Komplettsicherungen (needs `cloud:manage`), audited",
+  "tags": [
+   "cloud"
+  ],
+  "params": [
+   {
+    "name": "tenantId",
+    "in": "path",
+    "required": true,
+    "schema": {
+     "type": "string"
+    }
+   },
+   {
+    "name": "Idempotency-Key",
+    "in": "header",
+    "schema": {
+     "maxLength": 200,
+     "type": "string"
+    },
+    "description": "The same key with the same body gets the same answer (kept one day); another body 409 `idempotency_conflict`"
+   }
+  ]
+ },
+ {
   "id": "deleteContainerFile",
   "method": "DELETE",
   "path": "/environments/{envId}/containers/{containerId}/files",
@@ -6026,6 +6194,26 @@
   "bodyRequired": true
  },
  {
+  "id": "disconnectCloudShop",
+  "method": "POST",
+  "path": "/cloud/shop-link/disconnect",
+  "summary": "Disconnect the shop (confirmation as for connecting), audited",
+  "tags": [
+   "cloud"
+  ],
+  "body": {
+   "properties": {
+    "password": {
+     "description": "Only for accounts without a second factor",
+     "format": "password",
+     "type": "string"
+    }
+   },
+   "type": "object"
+  },
+  "bodyRequired": true
+ },
+ {
   "id": "disconnectGateControl",
   "method": "DELETE",
   "path": "/gatecontrol",
@@ -6343,6 +6531,34 @@
      },
      "type": "array"
     }
+   }
+  ]
+ },
+ {
+  "id": "exportAuditEvents",
+  "method": "GET",
+  "path": "/audit/export",
+  "summary": "Audit events of the active tenant as CSV (needs `audit:read`; cloud tenants need a plan with audit export)",
+  "tags": [
+   "audit"
+  ],
+  "params": [
+   {
+    "name": "action",
+    "in": "query",
+    "schema": {
+     "type": "string"
+    },
+    "description": "Only events whose action starts with this text"
+   },
+   {
+    "name": "since",
+    "in": "query",
+    "schema": {
+     "format": "date-time",
+     "type": "string"
+    },
+    "description": "Only events from this time on"
    }
   ]
  },
@@ -6882,6 +7098,43 @@
      "type": "string"
     }
    }
+  ]
+ },
+ {
+  "id": "getCloudShopLink",
+  "method": "GET",
+  "path": "/cloud/shop-link",
+  "summary": "Connection of the shop to the cloud API (platform administrators with a sign-in session)",
+  "tags": [
+   "cloud"
+  ]
+ },
+ {
+  "id": "getCloudTenant",
+  "method": "GET",
+  "path": "/cloud/tenants/{tenantId}",
+  "summary": "One cloud tenant with its usage (needs `cloud:manage`)",
+  "tags": [
+   "cloud"
+  ],
+  "params": [
+   {
+    "name": "tenantId",
+    "in": "path",
+    "required": true,
+    "schema": {
+     "type": "string"
+    }
+   }
+  ]
+ },
+ {
+  "id": "getCloudWorkspace",
+  "method": "GET",
+  "path": "/cloud/workspace",
+  "summary": "Plan, limits, usage and state of the active cloud tenant (any signed-in person of the tenant)",
+  "tags": [
+   "cloud"
   ]
  },
  {
@@ -9471,6 +9724,40 @@
      "maximum": 1000,
      "minimum": 1,
      "type": "integer"
+    }
+   }
+  ]
+ },
+ {
+  "id": "listCloudTenants",
+  "method": "GET",
+  "path": "/cloud/tenants",
+  "summary": "Cloud tenants (needs `cloud:manage`; only with CON10ER_CLOUD=on)",
+  "tags": [
+   "cloud"
+  ],
+  "params": [
+   {
+    "name": "externalRef",
+    "in": "query",
+    "schema": {
+     "type": "string"
+    },
+    "description": "Only the tenant of this subscription (the shop's reference)"
+   },
+   {
+    "name": "state",
+    "in": "query",
+    "schema": {
+     "enum": [
+      "trial",
+      "active",
+      "past_due",
+      "suspended",
+      "read_only",
+      "deleted"
+     ],
+     "type": "string"
     }
    }
   ]
@@ -13264,6 +13551,34 @@
   "bodyRequired": true
  },
  {
+  "id": "resendCloudInvitation",
+  "method": "POST",
+  "path": "/cloud/tenants/{tenantId}/invitation",
+  "summary": "Send the invitation of the tenant's administrator again (needs `cloud:manage`), audited",
+  "tags": [
+   "cloud"
+  ],
+  "params": [
+   {
+    "name": "tenantId",
+    "in": "path",
+    "required": true,
+    "schema": {
+     "type": "string"
+    }
+   },
+   {
+    "name": "Idempotency-Key",
+    "in": "header",
+    "schema": {
+     "maxLength": 200,
+     "type": "string"
+    },
+    "description": "The same key with the same body gets the same answer (kept one day); another body 409 `idempotency_conflict`"
+   }
+  ]
+ },
+ {
   "id": "resendMyEmailConfirmation",
   "method": "POST",
   "path": "/auth/me/email/resend",
@@ -13663,6 +13978,26 @@
     }
    }
   ]
+ },
+ {
+  "id": "rotateCloudShopToken",
+  "method": "POST",
+  "path": "/cloud/shop-link/rotate",
+  "summary": "Renew the token of the shop (confirmation as for connecting), audited",
+  "tags": [
+   "cloud"
+  ],
+  "body": {
+   "properties": {
+    "password": {
+     "description": "Only for accounts without a second factor",
+     "format": "password",
+     "type": "string"
+    }
+   },
+   "type": "object"
+  },
+  "bodyRequired": true
  },
  {
   "id": "rotateStackGitWebhookSecret",
@@ -16864,6 +17199,83 @@
     "kind",
     "config"
    ],
+   "type": "object"
+  },
+  "bodyRequired": true
+ },
+ {
+  "id": "updateCloudTenant",
+  "method": "PATCH",
+  "path": "/cloud/tenants/{tenantId}",
+  "summary": "Change plan, limits, state, dates or name of a cloud tenant (needs `cloud:manage`), audited",
+  "tags": [
+   "cloud"
+  ],
+  "params": [
+   {
+    "name": "tenantId",
+    "in": "path",
+    "required": true,
+    "schema": {
+     "type": "string"
+    }
+   },
+   {
+    "name": "Idempotency-Key",
+    "in": "header",
+    "schema": {
+     "maxLength": 200,
+     "type": "string"
+    },
+    "description": "The same key with the same body gets the same answer (kept one day); another body 409 `idempotency_conflict`"
+   }
+  ],
+  "body": {
+   "properties": {
+    "deleteAt": {
+     "format": "date-time",
+     "type": "string"
+    },
+    "limits": {
+     "description": "-1 = unlimited",
+     "properties": {
+      "hosts": {
+       "minimum": -1,
+       "type": "integer"
+      },
+      "users": {
+       "minimum": -1,
+       "type": "integer"
+      }
+     },
+     "required": [
+      "hosts",
+      "users"
+     ],
+     "type": "object"
+    },
+    "name": {
+     "type": "string"
+    },
+    "plan": {
+     "type": "string"
+    },
+    "readOnlyUntil": {
+     "format": "date-time",
+     "type": "string"
+    },
+    "reason": {
+     "description": "Why the operator changed something (audit log; e.g. overriding the limits)",
+     "type": "string"
+    },
+    "state": {
+     "type": "string"
+    },
+    "trialEndsAt": {
+     "format": "date-time",
+     "type": "string"
+    }
+   },
    "type": "object"
   },
   "bodyRequired": true

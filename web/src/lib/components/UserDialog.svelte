@@ -6,6 +6,7 @@
 	import Notice from './Notice.svelte';
 	import RoleSelect from './RoleSelect.svelte';
 	import { api, call, errorMessage, type Role, type User } from '#lib/api/client.ts';
+	import { planLimit } from '#lib/cloud.svelte.ts';
 	import { MIN_PASSWORD_LENGTH } from '#lib/passwords.ts';
 	import { session } from '#lib/session.svelte.ts';
 	import { isPlatformAdmin, meTenant } from '#lib/tenants.ts';
@@ -131,7 +132,8 @@
 			open = false;
 			onsaved();
 		} catch (err) {
-			failure = errorMessage(err);
+			if (planLimit.handle(err)) open = false;
+			else failure = errorMessage(err);
 		} finally {
 			busy = false;
 		}

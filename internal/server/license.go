@@ -117,6 +117,8 @@ func licenseFeatureName(key string) string {
 		return "Vier-Augen-Freigaben"
 	case license.MonitoringAlerts:
 		return "Die Eskalation von Alarmregeln (mit Ruhezeiten)"
+	case featureAuditExport:
+		return "Der Export des Audit-Logs"
 	case license.AppCatalogGit:
 		return "App-Kataloge aus Git"
 	case license.WildcardCerts:
@@ -174,10 +176,7 @@ var shopOffers = []struct{ plan, interval string }{
 // shopLinks returns the shop base, the customer area and the upgrade links,
 // each with the return link to the licence page (?license=return).
 func (h *handlers) shopLinks() (base, account string, offers []api.LicenseOffer) {
-	base = strings.TrimRight(h.opts.License.ShopURL, "/")
-	if base == "" {
-		base = defaultShopURL
-	}
+	base = h.shopBase()
 	ret := strings.TrimRight(h.opts.PublicURL, "/") + "/settings/server/license?license=return"
 	link := func(path string, q url.Values) string {
 		if h.opts.PublicURL != "" {

@@ -567,8 +567,11 @@ func redactArgs(v any) any {
 // CSRF): tools call it with the principal already in the context.
 func (h *handlers) internalAPI() http.Handler {
 	h.apiOnce.Do(func() {
+		r := chi.NewRouter()
+		// Read-only and suspended cloud tenants: tools and plans are refused like requests.
+		r.Use(h.cloudGuard)
 		h.apiRouter = api.HandlerWithOptions(api.NewStrictHandlerWithOptions(h, nil, h.strictOptions()),
-			api.ChiServerOptions{BaseRouter: chi.NewRouter()})
+			api.ChiServerOptions{BaseRouter: r})
 	})
 	return h.apiRouter
 }
@@ -587,7 +590,7 @@ func (h *handlers) strictOptions() api.StrictHTTPServerOptions {
 		ResponseErrorHandlerFunc: func(w http.ResponseWriter, r *http.Request, err error) {
 			var he *httpError
 			if errors.As(err, &he) {
-				writeError(w, r, he.Status, he.Code, he.Message)
+				writeErrorBody(w, r, he.Status, he.body(h.cloudUpgradeURL()))
 				return
 			}
 			h.log.ErrorContext(r.Context(), "api handler failed", "error", err, "path", r.URL.Path)

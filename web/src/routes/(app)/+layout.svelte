@@ -1,4 +1,9 @@
 <script lang="ts">
+	import CloudBanner from '#lib/components/cloud/CloudBanner.svelte';
+	import PlanLimitDialog from '#lib/components/cloud/PlanLimitDialog.svelte';
+	import TenantBadge from '#lib/components/tenants/TenantBadge.svelte';
+	import { meCloud, planShort } from '#lib/cloud.svelte.ts';
+	import { meTenant } from '#lib/tenants.ts';
 	import { goto } from '$app/navigation';
 	import { page } from '$app/state';
 	import HelpPanel from '#lib/components/HelpPanel.svelte';
@@ -146,6 +151,22 @@
 
 		<div class="flex min-w-0 flex-1 flex-col {viewFrame.current ? 'overflow-y-auto' : ''}">
 			<Topbar menuOpen={mobileNav} onmenu={() => (mobileNav = !mobileNav)} />
+			{#if meCloud()}
+				<!-- On a phone the sidebar is closed: tenant and plan under the top bar. -->
+				<div
+					class="flex items-center gap-2 bg-nav-raised px-3.5 py-2 text-[12.5px] text-nav-ink md:hidden"
+				>
+					<TenantBadge
+						id={meTenant()?.activeId ?? ''}
+						name={meTenant()?.activeName ?? ''}
+						size="sm"
+					/>
+					<span class="min-w-0 flex-1 truncate">{meTenant()?.activeName}</span>
+					<span class="text-nav-muted">
+						{m.cloud_switch_kind({ plan: planShort(meCloud()?.plan ?? '') })}
+					</span>
+				</div>
+			{/if}
 			<!-- The page lays itself out by the width of <main> (a size container, see
 			     app.css), so next to the dock it behaves like a narrower window. -->
 			<div class="flex min-w-0 flex-1 flex-col {docked ? 'pr-[var(--dock-w,440px)]' : ''}">
@@ -184,6 +205,7 @@
 						<AssistantWorkingBanner />
 						<AssistantOffBanner />
 						<LicenseBanner />
+						<CloudBanner />
 						<EmailMissingBanner />
 						<EmailLoginNotice />
 					{/if}
@@ -200,4 +222,5 @@
 <ViewAsShell />
 <StepUpDialog />
 <HelpPanel />
+<PlanLimitDialog />
 <AssistantDock />

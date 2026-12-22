@@ -1,5 +1,5 @@
 <script lang="ts">
-	import { ChevronDown, ChevronRight, ShieldCheck, Webhook } from '@lucide/svelte';
+	import { ChevronDown, ChevronRight, Download, ShieldCheck, Webhook } from '@lucide/svelte';
 	import Notice from '#lib/components/Notice.svelte';
 	import PageHeader from '#lib/components/PageHeader.svelte';
 	import Spinner from '#lib/components/Spinner.svelte';
@@ -17,7 +17,10 @@
 	} from '#lib/api/client.ts';
 	import { useBreadcrumbs } from '#lib/breadcrumbs.svelte.ts';
 	import type { Tone } from '#lib/containers.ts';
+	import { downloadBlob } from '#lib/download.ts';
+	import { meCloud, workspace } from '#lib/cloud.svelte.ts';
 	import { formatDateTime, formatNumber, m } from '#lib/i18n.ts';
+	import { toasts } from '#lib/toast.svelte.ts';
 	import { isPlatformAdmin, meTenant } from '#lib/tenants.ts';
 
 	/**
@@ -153,6 +156,33 @@
 		}
 	}
 
+	// Export as CSV (0.11.0): the log of the active tenant with the action filter. In CON10ER
+	// Cloud it is part of the plan.
+	let exporting = $state(false);
+	$effect(() => {
+		if (scope === 'tenant' && meCloud()) void workspace.refresh().catch(() => undefined);
+	});
+	const exportInPlan = $derived(!meCloud() || !!workspace.value?.features.auditExport);
+	const canExport = $derived(scope === 'tenant' && !!meTenant()?.activeId);
+
+	async function exportCsv() {
+		exporting = true;
+		try {
+			const blob = await call(
+				api.GET('/audit/export', {
+					params: { query: { action: applied.action || undefined } },
+					parseAs: 'blob'
+				})
+			);
+			const day = new Date().toISOString().slice(0, 10);
+			downloadBlob(`con10er-audit-${day}.csv`, blob as unknown as Blob);
+		} catch (err) {
+			toasts.error(m.cloud_audit_export_failed(), errorMessage(err));
+		} finally {
+			exporting = false;
+		}
+	}
+
 	const outcome: Record<AuditEvent['outcome'], { tone: Tone; label: () => string }> = {
 		success: { tone: 'ok', label: m.audit_outcome_success },
 		failure: { tone: 'error', label: m.audit_outcome_failure },
@@ -238,6 +268,18 @@
 <div class="flex flex-col gap-5">
 	<PageHeader {title} {subtitle}>
 		{#snippet actions()}
+			{#if tab === 'events' && canExport}
+				<button
+					type="button"
+					class="btn btn-secondary"
+					disabled={exporting || !exportInPlan}
+					title={exportInPlan ? undefined : m.cloud_audit_export_plan()}
+					onclick={exportCsv}
+				>
+					<Download class="size-4" aria-hidden="true" />
+					{exporting ? m.cloud_audit_exporting() : m.cloud_audit_export()}
+				</button>
+			{/if}
 			{#if tab === 'events'}
 				<button type="button" class="btn btn-secondary" disabled={verifying} onclick={verify}>
 					<ShieldCheck class="size-4" aria-hidden="true" />

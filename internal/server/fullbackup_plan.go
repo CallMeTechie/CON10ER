@@ -168,6 +168,17 @@ type fbPlan struct {
 	auditTo    string
 }
 
+// newPeople counts the accounts of people the plan adds to the tenant.
+func (p *fbPlan) newPeople() int {
+	n := 0
+	for _, it := range p.Items {
+		if it.Table == "users" && (it.Action == fbActNew || it.Action == fbActCopy) && it.file.Str("kind") != store.UserKindService {
+			n++
+		}
+	}
+	return n
+}
+
 // fbTargetIndex caches what is here for one target tenant.
 type fbTargetIndex struct {
 	tenant string

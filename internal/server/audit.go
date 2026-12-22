@@ -1,8 +1,11 @@
 package server
 
 import (
+	"bytes"
 	"context"
+	"encoding/csv"
 	"encoding/json"
+	"fmt"
 	"strings"
 	"time"
 
@@ -244,4 +247,56 @@ func (h *handlers) VerifyAuditLog(ctx context.Context, _ api.VerifyAuditLogReque
 	}
 	h.audit(ctx, auditEntry{Action: "audit.verify", Outcome: outcomeSuccess, Details: map[string]any{"ok": v.OK, "checked": v.Checked}})
 	return api.VerifyAuditLog200JSONResponse(res), nil
+}
+
+// auditExportMax bounds one audit export.
+const auditExportMax = 50000
+
+// ExportAuditEvents writes the audit events of the active tenant as CSV
+// (0.11.0). For cloud tenants it is a feature of the plan.
+func (h *handlers) ExportAuditEvents(ctx context.Context, req api.ExportAuditEventsRequestObject) (api.ExportAuditEventsResponseObject, error) {
+	if _, err := require(ctx, auth.PermAuditRead); err != nil {
+		return nil, err
+	}
+	if err := h.requireTenantFeature(ctx, featureAuditExport); err != nil {
+		return nil, err
+	}
+	var buf bytes.Buffer
+	w := csv.NewWriter(&buf)
+	_ = w.Write([]string{"time", "actorType", "actorName", "sourceIp", "action", "resourceType", "resourceId", "resourceName",
+		"environmentId", "outcome", "details", "requestId", "hash"})
+	var before int64
+	n := 0
+	for n < auditExportMax {
+		events, err := h.opts.Store.ListAudit(ctx, store.AuditFilter{Limit: 500, BeforeSeq: before, ActionPrefix: deref(req.Params.Action)})
+		if err != nil {
+			return nil, err
+		}
+		done := len(events) < 500
+		for _, e := range events {
+			if req.Params.Since != nil && e.At.Before(*req.Params.Since) {
+				done = true
+				break
+			}
+			row := []string{e.At.UTC().Format(time.RFC3339Nano), e.ActorType, e.ActorName, e.SourceIP, e.Action, e.ResourceType,
+				e.ResourceID, e.ResourceName, e.EnvironmentID, e.Outcome, e.Details, e.RequestID, e.Hash}
+			for i, v := range row {
+				// Spreadsheets would run cells that start like a formula.
+				if v != "" && strings.ContainsRune("=+-@\t\r", rune(v[0])) {
+					row[i] = "'" + v
+				}
+			}
+			_ = w.Write(row)
+			before = e.Seq
+			n++
+		}
+		if done || len(events) == 0 {
+			break
+		}
+	}
+	w.Flush()
+	h.audit(ctx, auditEntry{Action: "audit.export", ResourceType: "audit", Outcome: outcomeSuccess, Details: map[string]any{"events": n}})
+	name := fmt.Sprintf("con10er-audit-%s.csv", time.Now().UTC().Format("2006-01-02"))
+	return api.ExportAuditEvents200TextcsvResponse{Body: &buf, ContentLength: int64(buf.Len()),
+		Headers: api.ExportAuditEvents200ResponseHeaders{ContentDisposition: ptr(`attachment; filename="` + name + `"`)}}, nil
 }

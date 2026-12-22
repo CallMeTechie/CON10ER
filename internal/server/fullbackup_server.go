@@ -43,7 +43,7 @@ type fbServerContent struct {
 // fbServerSettingExcluded lists settings that belong to this installation.
 func fbServerSettingExcluded(key string) bool {
 	for _, p := range []string{"license.", "fullbackup.", "edge.cookieKey", "edge.kubeToken.", "gatecontrol.installationId", "update.check",
-		"tls.acme", "selfupdate."} {
+		"tls.acme", "selfupdate.", settingShopLink} {
 		if strings.HasPrefix(key, p) {
 			return true
 		}
@@ -137,6 +137,7 @@ func (h *handlers) fbSealSetting(key, value string) string {
 // fbServerTables are the server-level tables and how rows are selected.
 var fbServerTables = []struct{ name, where string }{
 	{"tenants", ""},
+	{"cloud_tenants", ""},
 	{"environments", ""},
 	{"environment_labels", ""},
 	{"settings", ""},

@@ -47,7 +47,15 @@ func (h *handlers) registerJobKind(k jobKind) {
 		h.kinds = map[string]jobKind{}
 	}
 	h.kinds[k.name] = k
-	h.runner.Register(jobs.Type{Name: k.name, Handler: k.run, Timeout: k.timeout, MaxAttempts: k.maxAttempts, Backoff: k.backoff})
+	run := k.run
+	// CON10ER Cloud: hosts of read-only or suspended tenants take no more jobs.
+	handler := func(ctx context.Context, r *jobs.Run) (any, error) {
+		if err := h.cloudJobAllowed(ctx, r.Job.EnvironmentID); err != nil {
+			return nil, jobs.Permanent(err)
+		}
+		return run(ctx, r)
+	}
+	h.runner.Register(jobs.Type{Name: k.name, Handler: handler, Timeout: k.timeout, MaxAttempts: k.maxAttempts, Backoff: k.backoff})
 }
 
 func staticPerms(p ...string) func(json.RawMessage) []string {
@@ -367,6 +375,9 @@ func (h *handlers) enqueueAs(ctx context.Context, p *principal, typ, envID strin
 	e, err := h.opts.Store.GetEnvironment(ctx, envID)
 	if err != nil {
 		return store.Job{}, envNotFound(err)
+	}
+	if err := h.cloudJobAllowed(ctx, envID); err != nil {
+		return store.Job{}, err
 	}
 	norm, lock, err := k.prepare(ctx, envID, target)
 	if err != nil {

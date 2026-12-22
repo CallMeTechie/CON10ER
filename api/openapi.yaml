@@ -153,6 +153,8 @@ tags:
     description: Domains per project (stack) – which service is reachable how, DNS state, applying
   - name: tenants
     description: Tenants (Mandanten) – organisations on one instance, their hosts, quotas and own IP addresses
+  - name: cloud
+    description: CON10ER Cloud – tenants the shop creates for cloud subscriptions (CON10ER_CLOUD=on), their plans, limits and states
   - name: license
     description: Edition and licence of this installation (ACTIV.8)
   - name: monitoring
@@ -6868,6 +6870,293 @@ paths:
             application/json:
               schema:
                 $ref: "#/components/schemas/User"
+  /cloud/tenants:
+    get:
+      operationId: listCloudTenants
+      tags: [cloud]
+      summary: Cloud tenants (needs `cloud:manage`; only with CON10ER_CLOUD=on)
+      description: |
+        Every tenant the shop created for a CON10ER Cloud subscription, deleted ones included
+        (state `deleted`), the newest first, each with its current usage. Without
+        `CON10ER_CLOUD=on` every cloud endpoint answers 404 `cloud_disabled`.
+      parameters:
+        - name: externalRef
+          in: query
+          description: Only the tenant of this subscription (the shop's reference)
+          schema:
+            type: string
+        - name: state
+          in: query
+          schema:
+            $ref: "#/components/schemas/CloudTenantState"
+      responses:
+        "200":
+          description: Cloud tenants
+          content:
+            application/json:
+              schema:
+                type: array
+                items:
+                  $ref: "#/components/schemas/CloudTenant"
+    post:
+      operationId: createCloudTenant
+      tags: [cloud]
+      summary: Create a cloud tenant with its administrator and send the invitation (needs `cloud:manage`), audited
+      description: |
+        Creates a tenant of kind cloud, its administrator (role administrator, login = the
+        e-mail address) and sends the invitation (link to set the password, valid 7 days).
+        Idempotent over `externalRef`: a second call with the same reference answers 200 with
+        the existing tenant. Errors: 409 `slug_taken`, 409 `email_taken` (the address has an
+        account on this server: give that account a role in the tenant instead of a second
+        account), 409 `mail_unavailable`, 422 `invalid_slug`, 422 `invalid_plan`.
+      parameters:
+        - $ref: "#/components/parameters/IdempotencyKey"
+      requestBody:
+        required: true
+        content:
+          application/json:
+            schema:
+              $ref: "#/components/schemas/CloudTenantCreate"
+      responses:
+        "200":
+          description: The tenant of this externalRef existed already
+          content:
+            application/json:
+              schema:
+                $ref: "#/components/schemas/CloudTenant"
+        "201":
+          description: Created
+          content:
+            application/json:
+              schema:
+                $ref: "#/components/schemas/CloudTenant"
+  /cloud/tenants/{tenantId}:
+    parameters:
+      - $ref: "#/components/parameters/TenantId"
+    get:
+      operationId: getCloudTenant
+      tags: [cloud]
+      summary: One cloud tenant with its usage (needs `cloud:manage`)
+      responses:
+        "200":
+          description: Cloud tenant
+          content:
+            application/json:
+              schema:
+                $ref: "#/components/schemas/CloudTenant"
+    patch:
+      operationId: updateCloudTenant
+      tags: [cloud]
+      summary: Change plan, limits, state, dates or name of a cloud tenant (needs `cloud:manage`), audited
+      description: |
+        Partial update. A plan change sets limits and features to the plan's defaults unless
+        the operator overrode the limits (`limitsOverridden`); `limits` overrides them (equal
+        to the plan's defaults ends the override). States: `trial`, `active`, `past_due` work
+        normally; `suspended` ends the sessions of the tenant's people, refuses their sign-in
+        and the tenant's API tokens; `read_only` keeps sign-in but refuses every change in the
+        tenant with 403 `tenant_read_only` (except creating and downloading a Komplettsicherung
+        and the own account) and refuses jobs on the tenant's hosts. `deleted` is not set
+        here: use DELETE. Errors: 422 `invalid_plan`, 422 `invalid_state`, 422 `invalid_limits`,
+        409 `tenant_deleted`.
+      parameters:
+        - $ref: "#/components/parameters/IdempotencyKey"
+      requestBody:
+        required: true
+        content:
+          application/json:
+            schema:
+              $ref: "#/components/schemas/CloudTenantUpdate"
+      responses:
+        "200":
+          description: Updated
+          content:
+            application/json:
+              schema:
+                $ref: "#/components/schemas/CloudTenant"
+    delete:
+      operationId: deleteCloudTenant
+      tags: [cloud]
+      summary: Delete a cloud tenant now with its hosts, people and Komplettsicherungen (needs `cloud:manage`), audited
+      description: |
+        Normally CON10ER deletes a tenant itself at `deleteAt`. The tenant's rows go, the audit
+        log stays; the cloud tenant remains readable with state `deleted`. Agents of its hosts
+        lose their connection, containers on the hosts keep running.
+      parameters:
+        - $ref: "#/components/parameters/IdempotencyKey"
+      responses:
+        "204":
+          description: Deleted
+  /cloud/tenants/{tenantId}/invitation:
+    parameters:
+      - $ref: "#/components/parameters/TenantId"
+    post:
+      operationId: resendCloudInvitation
+      tags: [cloud]
+      summary: Send the invitation of the tenant's administrator again (needs `cloud:manage`), audited
+      description: 409 `invite_accepted` when the administrator already set a password.
+      parameters:
+        - $ref: "#/components/parameters/IdempotencyKey"
+      responses:
+        "204":
+          description: Sent
+  /cloud/slug-available:
+    get:
+      operationId: cloudSlugAvailable
+      tags: [cloud]
+      summary: Whether a short name is free for a new cloud tenant (needs `cloud:manage`)
+      parameters:
+        - name: slug
+          in: query
+          required: true
+          schema:
+            type: string
+      responses:
+        "200":
+          description: Answer
+          content:
+            application/json:
+              schema:
+                $ref: "#/components/schemas/CloudAvailability"
+  /cloud/email-available:
+    get:
+      operationId: cloudEmailAvailable
+      tags: [cloud]
+      summary: Whether an e-mail address is free for the administrator of a new cloud tenant (needs `cloud:manage`)
+      description: The shop only tells its customer to choose another address; it never says why.
+      parameters:
+        - name: email
+          in: query
+          required: true
+          schema:
+            type: string
+      responses:
+        "200":
+          description: Answer
+          content:
+            application/json:
+              schema:
+                $ref: "#/components/schemas/CloudAvailability"
+  /cloud/workspace:
+    get:
+      operationId: getCloudWorkspace
+      tags: [cloud]
+      summary: Plan, limits, usage and state of the active cloud tenant (any signed-in person of the tenant)
+      description: 404 `not_cloud` when the active tenant is no cloud tenant.
+      responses:
+        "200":
+          description: Workspace
+          content:
+            application/json:
+              schema:
+                $ref: "#/components/schemas/CloudWorkspace"
+  /cloud/shop-link:
+    get:
+      operationId: getCloudShopLink
+      tags: [cloud]
+      summary: Connection of the shop to the cloud API (platform administrators with a sign-in session)
+      description: |
+        Status without the token: the stack it was written into, when the token was created and
+        last used, and whether the shop must be deployed again. Not connected: the stacks to choose from.
+      responses:
+        "200":
+          description: Status
+          content:
+            application/json:
+              schema:
+                $ref: "#/components/schemas/CloudShopLink"
+    post:
+      operationId: connectCloudShop
+      tags: [cloud]
+      summary: Connect the shop (platform administrators with a sign-in session and a fresh confirmation), audited
+      description: |
+        Creates the service account `shop` with a role that holds only `cloud:manage`, creates a
+        token and writes it into the secret `CON10ER_CLOUD_TOKEN` of the stack. The token is never
+        returned. Confirmation: a recent second factor (403 `step_up_required`), without one the
+        password (403 `password_required`). Errors: 409 `shop_connected`, 409 `shop_account_taken`
+        (an account or role of that name has other permissions), 403 `shop_stack_foreign` (stack of
+        a cloud customer). The shop uses the token after its stack is deployed again.
+      requestBody:
+        required: true
+        content:
+          application/json:
+            schema:
+              $ref: "#/components/schemas/CloudShopConnect"
+      responses:
+        "200":
+          description: Connected
+          content:
+            application/json:
+              schema:
+                $ref: "#/components/schemas/CloudShopLink"
+  /cloud/shop-link/rotate:
+    post:
+      operationId: rotateCloudShopToken
+      tags: [cloud]
+      summary: Renew the token of the shop (confirmation as for connecting), audited
+      description: |
+        Writes a new token into the secret first. The one before stays valid until the new one is
+        used for the first time, at most 24 hours, so the running shop keeps working until it is
+        deployed again. Errors: 409 `shop_not_connected`, 409 `shop_stack_gone`.
+      requestBody:
+        required: true
+        content:
+          application/json:
+            schema:
+              $ref: "#/components/schemas/CloudShopConfirm"
+      responses:
+        "200":
+          description: Renewed
+          content:
+            application/json:
+              schema:
+                $ref: "#/components/schemas/CloudShopLink"
+  /cloud/shop-link/disconnect:
+    post:
+      operationId: disconnectCloudShop
+      tags: [cloud]
+      summary: Disconnect the shop (confirmation as for connecting), audited
+      description: Revokes the tokens at once and removes the service account and the secret.
+      requestBody:
+        required: true
+        content:
+          application/json:
+            schema:
+              $ref: "#/components/schemas/CloudShopConfirm"
+      responses:
+        "204":
+          description: Disconnected
+  /audit/export:
+    get:
+      operationId: exportAuditEvents
+      tags: [audit]
+      summary: Audit events of the active tenant as CSV (needs `audit:read`; cloud tenants need a plan with audit export)
+      description: |
+        Newest first, at most 50000 events. Cloud tenants without the feature `auditExport`
+        get 403 `plan_feature`.
+      parameters:
+        - name: action
+          in: query
+          description: Only events whose action starts with this text
+          schema:
+            type: string
+        - name: since
+          in: query
+          description: Only events from this time on
+          schema:
+            type: string
+            format: date-time
+      responses:
+        "200":
+          description: CSV file
+          headers:
+            Content-Disposition:
+              schema:
+                type: string
+          content:
+            text/csv:
+              schema:
+                type: string
+                format: binary
   /tenant-addresses:
     get:
       operationId: listTenantAddresses
@@ -10669,6 +10958,13 @@ components:
       required: true
       schema:
         type: string
+    IdempotencyKey:
+      name: Idempotency-Key
+      in: header
+      description: The same key with the same body gets the same answer (kept one day); another body 409 `idempotency_conflict`
+      schema:
+        type: string
+        maxLength: 200
     DnsZoneId:
       name: zoneId
       in: path
@@ -10965,6 +11261,22 @@ components:
           type: string
         requestId:
           type: string
+        resource:
+          type: string
+          enum: [hosts, users]
+          description: "Only with `plan_limit` (CON10ER Cloud): what reached the limit of the plan"
+        limit:
+          type: integer
+          description: Only with `plan_limit`
+        used:
+          type: integer
+          description: Only with `plan_limit`
+        plan:
+          type: string
+          description: Only with `plan_limit` and `plan_feature`
+        upgradeUrl:
+          type: string
+          description: "Only with `plan_limit` and `plan_feature`: where the plan is changed"
     AuthStatus:
       type: object
       required: [setupRequired, authenticated]
@@ -20024,6 +20336,326 @@ components:
         activeParentId:
           type: string
           description: Provider of the active tenant when it is a sub-tenant
+        cloud:
+          $ref: "#/components/schemas/MeCloud"
+        cloudEnabled:
+          type: boolean
+          description: Only for platform administrators, CON10ER Cloud is on (CON10ER_CLOUD), so Settings › Server shows Cloud-Kunden
+    CloudPlan:
+      type: string
+      enum: [start, team, business]
+      description: start 3 hosts / 3 people; team 10 / 10 with SSO, four-eyes, alerts; business 30 / unlimited with audit export and priority support
+    CloudTenantState:
+      type: string
+      enum: [trial, active, past_due, suspended, read_only, deleted]
+    CloudLimits:
+      type: object
+      required: [hosts, users]
+      description: -1 = unlimited
+      properties:
+        hosts:
+          type: integer
+          minimum: -1
+        users:
+          type: integer
+          minimum: -1
+    CloudFeatures:
+      type: object
+      required: [sso, fourEyes, alerts, auditExport, prioritySupport]
+      properties:
+        sso:
+          type: boolean
+        fourEyes:
+          type: boolean
+        alerts:
+          type: boolean
+        auditExport:
+          type: boolean
+        prioritySupport:
+          type: boolean
+    CloudUsage:
+      type: object
+      required: [hosts, users]
+      properties:
+        hosts:
+          type: integer
+          description: Connected hosts (an agent host counts once its agent registered)
+        users:
+          type: integer
+          description: People of the tenant (service accounts do not count)
+    CloudAdmin:
+      type: object
+      required: [userId, email, inviteStatus]
+      properties:
+        userId:
+          type: string
+        email:
+          type: string
+        inviteStatus:
+          type: string
+          enum: [sent, accepted, expired]
+    CloudTenant:
+      type: object
+      required: [tenantId, slug, name, externalRef, plan, limits, planLimits, limitsOverridden, features, state, stateSince, trialEndsAt, readOnlyUntil, deleteAt,
+        usage, admin, createdAt, updatedAt]
+      properties:
+        tenantId:
+          type: string
+        slug:
+          type: string
+        name:
+          type: string
+        externalRef:
+          type: string
+          description: Subscription ID of the shop, unique
+        plan:
+          $ref: "#/components/schemas/CloudPlan"
+        limits:
+          $ref: "#/components/schemas/CloudLimits"
+        planLimits:
+          allOf:
+            - $ref: "#/components/schemas/CloudLimits"
+          description: Defaults of the plan (differ from `limits` when overridden)
+        limitsOverridden:
+          type: boolean
+          description: The operator set the limits; plan changes keep them
+        features:
+          $ref: "#/components/schemas/CloudFeatures"
+        state:
+          $ref: "#/components/schemas/CloudTenantState"
+        stateSince:
+          type: string
+          format: date-time
+          description: When the tenant got its current state
+        trialEndsAt:
+          type: string
+          format: date-time
+          nullable: true
+        readOnlyUntil:
+          type: string
+          format: date-time
+          nullable: true
+        deleteAt:
+          type: string
+          format: date-time
+          nullable: true
+        usage:
+          $ref: "#/components/schemas/CloudUsage"
+        admin:
+          $ref: "#/components/schemas/CloudAdmin"
+        createdAt:
+          type: string
+          format: date-time
+        updatedAt:
+          type: string
+          format: date-time
+    CloudTenantCreate:
+      type: object
+      required: [slug, name, externalRef, plan, adminEmail, adminName]
+      properties:
+        slug:
+          type: string
+          description: "Short name: ^[a-z][a-z0-9-]{1,30}[a-z0-9]$, no reserved names"
+        name:
+          type: string
+        externalRef:
+          type: string
+        plan:
+          type: string
+        adminEmail:
+          type: string
+        adminName:
+          type: string
+        trialEndsAt:
+          type: string
+          format: date-time
+        limits:
+          $ref: "#/components/schemas/CloudLimits"
+    CloudTenantUpdate:
+      type: object
+      properties:
+        plan:
+          type: string
+        limits:
+          $ref: "#/components/schemas/CloudLimits"
+        state:
+          type: string
+        trialEndsAt:
+          type: string
+          format: date-time
+          nullable: true
+        readOnlyUntil:
+          type: string
+          format: date-time
+          nullable: true
+        deleteAt:
+          type: string
+          format: date-time
+          nullable: true
+        name:
+          type: string
+        reason:
+          type: string
+          description: Why the operator changed something (audit log; e.g. overriding the limits)
+    CloudAvailability:
+      type: object
+      required: [available]
+      properties:
+        available:
+          type: boolean
+        reason:
+          type: string
+          description: "Why not: invalid, reserved, taken"
+    CloudPlanInfo:
+      type: object
+      required: [plan, limits, features]
+      properties:
+        plan:
+          $ref: "#/components/schemas/CloudPlan"
+        limits:
+          $ref: "#/components/schemas/CloudLimits"
+        features:
+          $ref: "#/components/schemas/CloudFeatures"
+    CloudShopConfirm:
+      type: object
+      properties:
+        password:
+          type: string
+          format: password
+          description: Only for accounts without a second factor
+    CloudShopConnect:
+      type: object
+      required: [stackId]
+      properties:
+        stackId:
+          type: string
+          description: Stack the shop runs in
+        password:
+          type: string
+          format: password
+          description: Only for accounts without a second factor
+    CloudShopStack:
+      type: object
+      required: [id, name, environmentName, tenantName, suggested, secretUsed]
+      properties:
+        id:
+          type: string
+        name:
+          type: string
+        environmentName:
+          type: string
+        tenantName:
+          type: string
+        suggested:
+          type: boolean
+        secretUsed:
+          type: boolean
+          description: The Compose file mentions the secret
+    CloudShopLink:
+      type: object
+      required: [connected, secretName, accountName, shopAdminUrl]
+      description: Connection of the shop, never with the token itself
+      properties:
+        connected:
+          type: boolean
+        secretName:
+          type: string
+        accountName:
+          type: string
+        shopAdminUrl:
+          type: string
+          description: Customers in the administration of the shop
+        stackId:
+          type: string
+        stackName:
+          type: string
+        environmentName:
+          type: string
+        stackMissing:
+          type: boolean
+          description: The stack was deleted
+        connectedAt:
+          type: string
+          format: date-time
+        connectedBy:
+          type: string
+        tokenCreatedAt:
+          type: string
+          format: date-time
+        lastUsedAt:
+          type: string
+          format: date-time
+          description: Last request of the shop with the current token
+        previousTokenUntil:
+          type: string
+          format: date-time
+          description: The token before the last renewal still works, until this time or the first request of the new one
+        deployNeeded:
+          type: boolean
+          description: The stack was not deployed since the token was written
+        draftChanged:
+          type: boolean
+          description: The draft of the stack differs from the deployed revision
+        secretUsed:
+          type: boolean
+          description: The Compose file mentions the secret
+        secretChanged:
+          type: boolean
+          description: The secret was changed or deleted since
+        stacks:
+          type: array
+          description: Stacks to choose from while not connected, the suggested one first
+          items:
+            $ref: "#/components/schemas/CloudShopStack"
+    CloudWorkspace:
+      type: object
+      required: [tenantId, name, plan, state, limits, features, usage, upgradeUrl, plans]
+      properties:
+        tenantId:
+          type: string
+        name:
+          type: string
+        plan:
+          $ref: "#/components/schemas/CloudPlan"
+        state:
+          $ref: "#/components/schemas/CloudTenantState"
+        limits:
+          $ref: "#/components/schemas/CloudLimits"
+        features:
+          $ref: "#/components/schemas/CloudFeatures"
+        usage:
+          $ref: "#/components/schemas/CloudUsage"
+        pendingHosts:
+          type: integer
+          description: Hosts created whose agent has not registered yet
+        stacks:
+          type: integer
+        trialEndsAt:
+          type: string
+          format: date-time
+        readOnlyUntil:
+          type: string
+          format: date-time
+        deleteAt:
+          type: string
+          format: date-time
+        upgradeUrl:
+          type: string
+          description: Where the tenant changes its plan (the shop)
+        plans:
+          type: array
+          description: Every plan with its limits and features, for comparisons
+          items:
+            $ref: "#/components/schemas/CloudPlanInfo"
+    MeCloud:
+      type: object
+      required: [plan, state]
+      description: The active tenant is a CON10ER Cloud tenant
+      properties:
+        plan:
+          $ref: "#/components/schemas/CloudPlan"
+        state:
+          $ref: "#/components/schemas/CloudTenantState"
     TenantRef:
       type: object
       required: [id, name, slug, status]
@@ -20129,6 +20761,10 @@ components:
           description: Provider of a sub-tenant
         parentName:
           type: string
+        kind:
+          type: string
+          enum: [standard, cloud]
+          description: cloud for tenants of CON10ER Cloud subscriptions (managed under Cloud-Kunden)
     TenantList:
       type: object
       required: [tenants, limits]
@@ -23956,7 +24592,7 @@ components:
           type: string
         kind:
           type: string
-          enum: [viewas, remote_support, support_request, fullbackup]
+          enum: [viewas, remote_support, support_request, fullbackup, cloud]
         createdAt:
           type: string
           format: date-time

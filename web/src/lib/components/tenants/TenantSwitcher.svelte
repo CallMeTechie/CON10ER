@@ -2,6 +2,7 @@
 	import { Check, ChevronsUpDown, Lock } from '@lucide/svelte';
 	import TenantBadge from './TenantBadge.svelte';
 	import { errorMessage } from '#lib/api/client.ts';
+	import { planShort } from '#lib/cloud.svelte.ts';
 	import { m } from '#lib/i18n.ts';
 	import { isPlatformAdmin, meTenant, switchTenant } from '#lib/tenants.ts';
 	import { toasts } from '#lib/toast.svelte.ts';
@@ -26,7 +27,14 @@
 	const platform = $derived(isPlatformAdmin() && !view);
 	// In any other borrowed view the tenant is fixed.
 	const locked = $derived(!!view && !providerId);
-	const kind = $derived(t?.activeProvider ? m.vb06_kind_provider() : m.ten_label());
+	// "Cloud · Start" for tenants with a CON10ER Cloud subscription (0.11.0).
+	const kind = $derived(
+		t?.activeProvider
+			? m.vb06_kind_provider()
+			: t?.cloud
+				? m.cloud_switch_kind({ plan: planShort(t.cloud.plan) })
+				: m.ten_label()
+	);
 	const all = $derived(platform && t?.activeId === '');
 	const name = $derived(all ? m.ten_all() : t?.activeName || m.ten_default_name());
 	let open = $state(false);
@@ -71,9 +79,7 @@
 			>
 				<TenantBadge id={t.activeId} {name} {all} />
 				<span class="flex min-w-0 flex-1 flex-col gap-px">
-					<span class="text-[10.5px] tracking-[0.06em] text-nav-muted uppercase">
-						{m.ten_label()}
-					</span>
+					<span class="text-[10.5px] tracking-[0.06em] text-nav-muted uppercase">{kind}</span>
 					<span class="truncate">{name}</span>
 				</span>
 				<ChevronsUpDown class="size-4 shrink-0 text-nav-muted" aria-hidden="true" />

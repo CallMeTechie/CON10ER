@@ -1,0 +1,88 @@
+---
+title: Cloud-Kunden und Shop-Anbindung
+summary: CON10ER Cloud auf deinem Server – wie du den Shop mit einem Klick verbindest, das Token erneuerst, Limits anpasst, Kunden sperrst und was bei der Löschung geschieht.
+order: 110
+related: [mandanten/ueberblick, mandanten/ansicht-uebernehmen, zugriff/audit-log, betrieb/konfiguration]
+open_in: /settings/server/cloud
+open_in_label: Cloud-Kunden
+keywords: [cloud, cloud-kunden, shop, shop verbinden, CON10ER_CLOUD, CON10ER_CLOUD_TOKEN, "cloud:manage", limits, sperren, testphase, löschung]
+questions: Wie verbinde ich den Shop mit CON10ER?|Wie erneuere ich das Token des Shops ohne Ausfall?|Wie ändere ich das Limit eines Kunden?|Was wird bei der Löschung eines Kunden entfernt?
+updated: 0.11.0
+---
+
+Mit **CON10ER Cloud** verkauft ein Shop Arbeitsbereiche auf deinem Server. Jeder Kunde ist ein eigener **Mandant**, den der Shop nach der Bestellung über die Cloud-Schnittstelle anlegt. Du siehst alle unter **Einstellungen › Server › Cloud-Kunden**.
+
+## Einschalten {#einschalten}
+
+Setze `CON10ER_CLOUD=on` und starte CON10ER neu. Ohne den Schalter fehlt die Seite, und die Schnittstelle antwortet mit 404. Außerdem brauchst du:
+
+- den **E-Mail-Versand** (Einstellungen › Server › E-Mail-Versand) – ohne ihn gehen keine Einladungen hinaus, und Bestellungen werden abgelehnt,
+- eine Lizenz, die genug **Mandanten** erlaubt.
+
+Schaltest du CON10ER Cloud später wieder aus, bleiben Limits und Sperren bestehender Kunden in Kraft. Nur die Schnittstelle, Erinnerungen und Löschungen ruhen.
+
+## Shop verbinden {#shop-verbinden}
+
+1. Öffne **Cloud-Kunden** und wähle unter **Shop-Anbindung** den Stack des Shops. CON10ER schlägt `con10er-shop` vor.
+2. Klicke auf **Shop verbinden** und bestätige mit deinem zweiten Faktor (ohne zweiten Faktor mit deinem Passwort).
+3. Klicke auf **Jetzt neu deployen**. Erst danach kennt der Shop das Token.
+
+CON10ER legt dabei das Dienstkonto `shop` an. Seine Rolle `cloud-shop` enthält nur `cloud:manage`: Es kann Cloud-Mandanten verwalten und sonst nichts. Das Token schreibt CON10ER direkt in das Secret `CON10ER_CLOUD_TOKEN` des Stacks. Du bekommst es nicht zu sehen, und es steht weder im Audit-Log noch in den Server-Logs.
+
+Die Compose-Datei des Shops muss das Secret weiterreichen, sonst weist die Seite darauf hin:
+
+```yaml
+services:
+  shop:
+    environment:
+      CON10ER_CLOUD_TOKEN: ${CON10ER_CLOUD_TOKEN}
+```
+
+Verbinden, erneuern und trennen kann nur ein **Plattform-Administrator in seiner Anmeldesitzung** – weder ein API-Token noch der KI-Assistent.
+
+> [!HINWEIS]
+> Gibt es schon ein Konto `shop` oder eine Rolle `cloud-shop` mit anderen Rechten, ändert CON10ER daran nichts und bricht ab. Benenne sie um oder lösche sie, dann verbinde den Shop erneut.
+
+### Token erneuern {#token-erneuern}
+
+**Token erneuern** schreibt zuerst ein neues Token in das Secret. Das bisherige gilt weiter, bis der Shop das neue zum ersten Mal benutzt, höchstens 24 Stunden. Deploye den Shop in dieser Zeit neu, dann merkt er nichts vom Wechsel. Vermutest du, dass ein Token in falsche Hände geraten ist, nimm **Trennen** und verbinde neu: Das macht alle Token sofort ungültig.
+
+### Trennen {#trennen}
+
+**Trennen** widerruft das Token sofort und entfernt Dienstkonto und Secret. Ein Secret, das du selbst geändert hast, bleibt stehen. Bis du den Shop wieder verbindest, kann er keine Arbeitsbereiche anlegen oder ändern. Bestehende Kunden arbeiten weiter.
+
+## Die Liste {#liste}
+
+| Status | Bedeutung |
+|---|---|
+| **Testphase** | läuft bis zum angegebenen Datum; meldet sich der Shop 3 Tage danach nicht, bekommst du einen Hinweis im Eingang |
+| **aktiv** | bezahltes Abo |
+| **Zahlung offen** | der Shop hat eine fehlgeschlagene Zahlung gemeldet, der Kunde arbeitet weiter |
+| **gesperrt** | keine Anmeldung, API-Token des Mandanten ohne Wirkung |
+| **gekündigt** | nur lesen bis zum angegebenen Datum, danach Löschung |
+
+**Öffnen** ist die [Ansicht übernehmen](hb:mandanten/ansicht-uebernehmen) mit Grund und Eintrag im Audit-Log des Kunden.
+
+## Limits ändern {#limits}
+
+**Limits ändern …** überschreibt Hosts und Benutzer des Plans, z. B. aus Kulanz. Der Grund steht im Audit-Log. Eigene Limits bleiben auch bei einem Planwechsel; **Auf Plan zurücksetzen** hebt sie auf. Funktionen wie SSO oder Vier-Augen-Freigaben folgen immer dem Plan.
+
+## Sperren {#sperren}
+
+**Sperren …** meldet alle Benutzer des Mandanten ab und verhindert neue Anmeldungen. Offene Terminals enden, neue Aufträge an seine Hosts werden abgelehnt. Container laufen weiter. **Entsperren** stellt den Zustand wieder her, der zum Abo passt. Der Shop kann den Zustand mit dem nächsten Abo-Ereignis wieder ändern.
+
+## Löschung {#loeschung}
+
+Ein gekündigter Kunde wird zum Löschdatum automatisch gelöscht. Seine Administratoren bekommen 7 Tage und 1 Tag vorher eine E-Mail. CON10ER prüft einmal pro Stunde.
+
+Entfernt werden Hosts, Stacks, Benutzer, Tresor, Zeitpläne, Domains und alles andere, was dem Mandanten gehört, dazu Terminal-Aufzeichnungen und seine **Komplettsicherungen** – auf dem Server und auf seinen Backup-Zielen. Erreicht CON10ER ein Backup-Ziel nicht, löscht es den Mandanten trotzdem und nennt die übrig gebliebenen Dateien im Eintrag `cloud.tenant.delete` deines Audit-Logs.
+
+Es bleiben:
+
+- das **Audit-Log**, weil seine Einträge über Prüfsummen verkettet sind. Es enthält weiterhin Namen, E-Mail- und IP-Adressen von Personen des Kunden.
+- ein Eintrag mit Firmenname, Kurzname, Abo-Nummer, Plan und Daten, damit der Shop den Verlauf nachvollziehen kann,
+- deine eigenen **Server-Sicherungen**, bis ihre Aufbewahrung abläuft. Auch sie enthalten die Daten des Kunden.
+- Snapshots, die der Kunde mit eigenen Backup-Richtlinien auf eigene Ziele geschrieben hat.
+
+> [!ACHTUNG]
+> Wie lange du diese Daten aufbewahren darfst oder musst, hängt von deinen Verträgen und dem Datenschutzrecht ab. Kläre das, bevor du CON10ER Cloud verkaufst.

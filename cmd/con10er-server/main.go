@@ -353,6 +353,7 @@ func run(cfg config.Server, log *slog.Logger, restart *atomic.Bool) error {
 			ReadOnly: cfg.FilesReadOnly, MaxUpload: cfg.FilesMaxUpload, HelperImage: cfg.FilesHelperImage,
 			SpoolDir: spoolDir, CleanupInterval: 10 * time.Minute,
 		},
+		Cloud:              server.CloudOptions{Enabled: cfg.Cloud},
 		JobsDisabled:       !cfg.Jobs,
 		JobWorkers:         cfg.JobWorkers,
 		JobRetention:       time.Duration(cfg.JobRetentionDays) * 24 * time.Hour,
