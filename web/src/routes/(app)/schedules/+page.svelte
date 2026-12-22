@@ -1,4 +1,5 @@
 <script lang="ts">
+	import { shellData } from '#lib/shell.svelte.ts';
 	import { pickable } from '#lib/cloudenv.ts';
 	import { goto } from '$app/navigation';
 	import { page } from '$app/state';
@@ -238,7 +239,7 @@
 						<tr>
 							<th scope="col">{m.col_name()}</th>
 							<th scope="col">{m.jobs_col_type()}</th>
-							<th scope="col">{m.jobs_col_host()}</th>
+							{#if !shellData.cloudOnly}<th scope="col">{m.jobs_col_host()}</th>{/if}
 							<th scope="col">{m.schedules_col_when()}</th>
 							<th scope="col">{m.schedules_col_next()}</th>
 							<th scope="col">{m.schedules_col_last()}</th>
@@ -259,7 +260,9 @@
 									</a>
 								</td>
 								<td class="whitespace-nowrap">{jobTypeLabel(s.jobType)}</td>
-								<td class="whitespace-nowrap">{envName(s.environmentId)}</td>
+								{#if !shellData.cloudOnly}
+									<td class="whitespace-nowrap">{envName(s.environmentId)}</td>
+								{/if}
 								<td class="max-w-72">
 									<div>{s.description}</div>
 									<div class="font-mono text-xs text-ink-faint">

@@ -228,7 +228,7 @@
 					<tr>
 						<th scope="col">{m.jobs_col_type()}</th>
 						<th scope="col">{m.jobs_col_target()}</th>
-						<th scope="col">{m.jobs_col_host()}</th>
+						{#if !shellData.cloudOnly}<th scope="col">{m.jobs_col_host()}</th>{/if}
 						<th scope="col">{m.jobs_col_status()}</th>
 						<th scope="col">{m.jobs_col_created()}</th>
 						<th scope="col" class="text-right">{m.jobs_col_duration()}</th>
@@ -252,7 +252,9 @@
 							>
 								{targetSummary(j.type, j.target, (id) => stackNames[id]) || '–'}
 							</td>
-							<td class="whitespace-nowrap">{envName(j.environmentId)}</td>
+							{#if !shellData.cloudOnly}
+								<td class="whitespace-nowrap">{envName(j.environmentId)}</td>
+							{/if}
 							<td>
 								<span class="inline-flex items-center gap-2">
 									<StatusChip

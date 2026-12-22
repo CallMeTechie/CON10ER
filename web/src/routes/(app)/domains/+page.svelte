@@ -13,6 +13,7 @@
 	import { useBreadcrumbs } from '#lib/breadcrumbs.svelte.ts';
 	import { zoneForHost, type DnsZone } from '#lib/dns.ts';
 	import { canAnywhere } from '#lib/git.ts';
+	import { shellData } from '#lib/shell.svelte.ts';
 	import { m } from '#lib/i18n.ts';
 	import { usePolling } from '#lib/polling.svelte.ts';
 	import { assistantChanges } from '#lib/assistantdock.svelte.ts';
@@ -184,15 +185,19 @@
 	const conflicts = $derived(all.filter(routeConflict));
 	const lastSeen = $derived(new Map(hosts.map((h) => [h.environmentId, h.lastSeen])));
 	const subtitle = $derived(
-		ingress.value?.mode === 'edge'
-			? itext('gc_ov_subtitle', { ip: ingress.value.flow?.address || '–' })
-			: ingress.value?.mode === 'none'
-				? itext('gc_ov_subtitle', { ip: '–' })
-				: conn?.connected
-					? itext('gc_ov_subtitle', { ip: conn.publicIpv4 || conn.publicIpv6 || '–' })
-					: m.gc_ov_subtitle_none()
+		shellData.cloudOnly
+			? m.cloud_domains_subtitle()
+			: ingress.value?.mode === 'edge'
+				? itext('gc_ov_subtitle', { ip: ingress.value.flow?.address || '–' })
+				: ingress.value?.mode === 'none'
+					? itext('gc_ov_subtitle', { ip: '–' })
+					: conn?.connected
+						? itext('gc_ov_subtitle', { ip: conn.publicIpv4 || conn.publicIpv6 || '–' })
+						: m.gc_ov_subtitle_none()
 	);
 
+	/** In CON10ER Cloud there is no host to name. */
+	const cloudOnly = $derived(shellData.cloudOnly);
 	function openNew() {
 		editing = undefined;
 		dialogOpen = true;
@@ -231,7 +236,9 @@
 	{#if !routes && !failure}
 		<div class="card p-6"><Spinner label={m.common_loading()} /></div>
 	{:else if routes}
-		<div class="grid grid-cols-2 gap-4 @main-lg:grid-cols-4">
+		<div
+			class="grid grid-cols-2 gap-4 {cloudOnly ? '@main-lg:grid-cols-3' : '@main-lg:grid-cols-4'}"
+		>
 			<div class="card flex flex-col gap-1 rounded-xl px-4 py-3.5">
 				<span class="label-caps">{m.px_stat_hostnames()}</span>
 				<span class="font-display text-[22px] leading-tight font-bold">{hostnames}</span>
@@ -276,49 +283,53 @@
 					<span class="text-xs font-semibold text-ink-muted">{m.px_stat_certs_none()}</span>
 				{/if}
 			</div>
-			<div class="card flex flex-col gap-1 rounded-xl px-4 py-3.5">
-				<span class="label-caps">{itext('gc_stat_gateways')}</span>
-				{#if edgeMode}
-					<span class="font-display text-[22px] leading-tight font-bold">
-						{edgeHosts.length === 1
-							? m.px_stat_proxies_host_one()
-							: m.px_stat_proxies_hosts({ count: edgeHosts.length })}
-					</span>
-					{#if edgeUnreachable.length}
-						<span class="text-xs font-semibold text-[#92400e]">
-							{m.v06c_stat_hosts_unreachable({ count: edgeUnreachable.length })}
+			{#if !cloudOnly}
+				<div class="card flex flex-col gap-1 rounded-xl px-4 py-3.5">
+					<span class="label-caps">{itext('gc_stat_gateways')}</span>
+					{#if edgeMode}
+						<span class="font-display text-[22px] leading-tight font-bold">
+							{edgeHosts.length === 1
+								? m.px_stat_proxies_host_one()
+								: m.px_stat_proxies_hosts({ count: edgeHosts.length })}
 						</span>
+						{#if edgeUnreachable.length}
+							<span class="text-xs font-semibold text-[#92400e]">
+								{m.v06c_stat_hosts_unreachable({ count: edgeUnreachable.length })}
+							</span>
+						{:else}
+							<span class="text-xs font-semibold text-ink-muted">{itext('gc_stat_no_gc')}</span>
+						{/if}
 					{:else}
-						<span class="text-xs font-semibold text-ink-muted">{itext('gc_stat_no_gc')}</span>
-					{/if}
-				{:else}
-					<span class="font-display text-[22px] leading-tight font-bold">
-						{gateways.length === 1
-							? m.px_stat_proxies_host_one()
-							: m.px_stat_proxies_hosts({ count: gateways.length })}
-					</span>
-					{#if !conn?.connected}
-						<span class="text-xs font-semibold text-ink-muted">{itext('gc_stat_no_gc')}</span>
-					{:else if !gateways.length}
-						<span class="text-xs font-semibold text-ink-muted">{m.px_stat_proxies_none()}</span>
-					{:else if offline.length || conflicts.length}
-						<span class="text-xs font-semibold text-[#92400e]">
-							{[
-								offline.length ? m.gc_stat_offline({ count: offline.length }) : '',
-								conflicts.length === 1
-									? m.gc_origin_conflicts_one()
-									: conflicts.length
-										? m.gc_origin_conflicts({ count: conflicts.length })
-										: ''
-							]
-								.filter(Boolean)
-								.join(' · ')}
+						<span class="font-display text-[22px] leading-tight font-bold">
+							{gateways.length === 1
+								? m.px_stat_proxies_host_one()
+								: m.px_stat_proxies_hosts({ count: gateways.length })}
 						</span>
-					{:else}
-						<span class="text-xs font-semibold text-success-ink">{m.gc_stat_all_connected()}</span>
+						{#if !conn?.connected}
+							<span class="text-xs font-semibold text-ink-muted">{itext('gc_stat_no_gc')}</span>
+						{:else if !gateways.length}
+							<span class="text-xs font-semibold text-ink-muted">{m.px_stat_proxies_none()}</span>
+						{:else if offline.length || conflicts.length}
+							<span class="text-xs font-semibold text-[#92400e]">
+								{[
+									offline.length ? m.gc_stat_offline({ count: offline.length }) : '',
+									conflicts.length === 1
+										? m.gc_origin_conflicts_one()
+										: conflicts.length
+											? m.gc_origin_conflicts({ count: conflicts.length })
+											: ''
+								]
+									.filter(Boolean)
+									.join(' · ')}
+							</span>
+						{:else}
+							<span class="text-xs font-semibold text-success-ink">
+								{m.gc_stat_all_connected()}
+							</span>
+						{/if}
 					{/if}
-				{/if}
-			</div>
+				</div>
+			{/if}
 		</div>
 
 		<div class="flex flex-wrap items-center gap-2">
@@ -333,7 +344,7 @@
 					bind:value={text}
 				/>
 			</label>
-			{#each [{ label: m.px_filter_project(), get: () => project, set: (v: string) => (project = v), options: projects.map( (p) => ({ v: p, l: p }) ) }, { label: m.px_filter_host(), get: () => hostFilter, set: (v: string) => (hostFilter = v), options: hosts.map( (h) => ({ v: h.environmentId, l: h.environmentName }) ) }, { label: m.px_filter_zone(), get: () => zone, set: (v: string) => (zone = v), options: zones.map( (z) => ({ v: z, l: z }) ) }] as f (f.label)}
+			{#each [{ label: m.px_filter_project(), get: () => project, set: (v: string) => (project = v), options: projects.map( (p) => ({ v: p, l: p }) ) }, { label: m.px_filter_host(), get: () => hostFilter, set: (v: string) => (hostFilter = v), options: hosts.map( (h) => ({ v: h.environmentId, l: h.environmentName }) ) }, { label: m.px_filter_zone(), get: () => zone, set: (v: string) => (zone = v), options: zones.map( (z) => ({ v: z, l: z }) ) }].filter((f) => !cloudOnly || f.label !== m.px_filter_host()) as f (f.label)}
 				<label class="filter-select">
 					<span class="sr-only">{f.label}</span>
 					<select value={f.get()} onchange={(e) => f.set(e.currentTarget.value)}>
@@ -368,16 +379,18 @@
 			</span>
 		</div>
 
-		<section class="card overflow-x-auto rounded-xl" aria-labelledby="{uid}-cap">
+		<section class="card relative overflow-x-auto rounded-xl" aria-labelledby="{uid}-cap">
 			<table class="dt w-full min-w-[900px] table-fixed border-collapse">
-				<caption id="{uid}-cap" class="sr-only">{itext('px_routes_caption')}</caption>
+				<caption id="{uid}-cap" class="sr-only">
+					{cloudOnly ? m.px_title() : itext('px_routes_caption')}
+				</caption>
 				<thead>
 					<tr>
 						<th scope="col" class="w-[22%]">{m.px_col_hostname()}</th>
 						<th scope="col" class="w-[24%]">{m.px_col_target()}</th>
 						<th scope="col" class="w-[13%]">{m.px_col_dns()}</th>
 						<th scope="col" class="w-[14%]">{m.px_col_cert()}</th>
-						<th scope="col" class="w-[11%]">{itext('gc_col_gateway')}</th>
+						{#if !cloudOnly}<th scope="col" class="w-[11%]">{itext('gc_col_gateway')}</th>{/if}
 						<th scope="col" class="w-[16%]">{m.gc_col_origin()}</th>
 					</tr>
 				</thead>
@@ -451,29 +464,31 @@
 									<span class="text-xs text-ink-muted">{noCertText(r)}</span>
 								{/if}
 							</td>
-							<td>
-								{#if edgeMode && ih && !conflict}
-									<span class="flex flex-col items-start gap-[3px] text-[13px]">
-										<span>{r.environmentName}</span>
-										<span
-											class="text-[11px] font-semibold {edgeReaches(ih.state)
-												? 'text-ink-muted'
-												: 'text-[#92400e]'}"
-										>
-											{ingressHostText(ih)}{ih.connection === 'local'
-												? ` · ${m.v06c_host_local()}`
-												: ''}
+							{#if !cloudOnly}
+								<td>
+									{#if edgeMode && ih && !conflict}
+										<span class="flex flex-col items-start gap-[3px] text-[13px]">
+											<span>{r.environmentName}</span>
+											<span
+												class="text-[11px] font-semibold {edgeReaches(ih.state)
+													? 'text-ink-muted'
+													: 'text-[#92400e]'}"
+											>
+												{ingressHostText(ih)}{ih.connection === 'local'
+													? ` · ${m.v06c_host_local()}`
+													: ''}
+											</span>
 										</span>
-									</span>
-								{:else if conflict || !r.gateway?.configured}
-									<span class="text-[13px]">–</span>
-								{:else}
-									<span class="flex flex-col items-start gap-[3px] text-[13px]">
-										<span>{r.environmentName}</span>
-										<ModeChip mode={r.gateway.mode} />
-									</span>
-								{/if}
-							</td>
+									{:else if conflict || !r.gateway?.configured}
+										<span class="text-[13px]">–</span>
+									{:else}
+										<span class="flex flex-col items-start gap-[3px] text-[13px]">
+											<span>{r.environmentName}</span>
+											<ModeChip mode={r.gateway.mode} />
+										</span>
+									{/if}
+								</td>
+							{/if}
 							<td>
 								<span
 									class="line-clamp-3 text-xs leading-normal break-words text-ink-muted"
@@ -532,7 +547,7 @@
 						{/each}
 					{:else}
 						<tr>
-							<td colspan="6" class="py-8 text-center text-ink-muted">
+							<td colspan={cloudOnly ? 5 : 6} class="py-8 text-center text-ink-muted">
 								{all.length ? m.px_routes_none_match() : m.px_routes_empty()}
 							</td>
 						</tr>

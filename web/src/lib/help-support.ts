@@ -1,6 +1,7 @@
 /**
  * Hilfe & Support (0.6.0): tabs, the contact address and who may build a support bundle.
  */
+import { meCloud } from '#lib/cloud.svelte.ts';
 import { m } from '#lib/i18n.ts';
 import { session } from '#lib/session.svelte.ts';
 import { isPlatformAdmin } from '#lib/tenants.ts';
@@ -34,7 +35,7 @@ export const canRemote = (): boolean =>
 export const helpTabs: HelpTab[] = [
 	{ href: '/help', label: m.ia06_help_tab_overview },
 	{ href: '/handbook', label: m.hb_nav },
-	{ href: '/help/status', label: m.ia06_help_tab_status },
+	{ href: '/help/status', label: m.ia06_help_tab_status, visible: () => !meCloud() },
 	{ href: '/help/package', label: m.ia06_help_tab_package, visible: canBundle },
 	{ href: '/help/requests', label: m.sr06_tab_requests, visible: () => !session.view },
 	{

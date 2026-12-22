@@ -1,4 +1,5 @@
 <script lang="ts">
+	import { cloudHeld } from '#lib/cloud.svelte.ts';
 	import { Check, CircleAlert, Sparkles } from '@lucide/svelte';
 	import { untrack } from 'svelte';
 	import CodeEditor from './CodeEditor.svelte';
@@ -429,7 +430,7 @@
 {/snippet}
 
 <div class="flex flex-col gap-4">
-	{#if !canWrite}
+	{#if !canWrite && !cloudHeld()}
 		<Notice kind="info">{m.editor_read_only()}</Notice>
 	{/if}
 
@@ -698,7 +699,9 @@
 				</div>
 				<div class="flex flex-col gap-2.5" aria-live="polite">
 					{#if !canDeploy}
-						<p class="text-[13px] text-ink-muted">{m.stk_plan_needs_deploy()}</p>
+						<p class="text-[13px] text-ink-muted">
+							{cloudHeld() ? m.cloud_held_plan() : m.stk_plan_needs_deploy()}
+						</p>
 					{:else if planFailure}
 						<p class="text-[13px] text-danger-ink">{m.stk_plan_failed({ error: planFailure })}</p>
 					{:else if validation && !validation.valid}

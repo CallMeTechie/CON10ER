@@ -202,7 +202,7 @@
 			</dl>
 		</section>
 
-		<section class="card overflow-x-auto" aria-labelledby="schedule-jobs">
+		<section class="card relative overflow-x-auto" aria-labelledby="schedule-jobs">
 			<div class="flex items-center justify-between gap-3 border-b border-line px-4 py-3">
 				<h2 id="schedule-jobs" class="font-display text-lg font-semibold">
 					{m.schedules_recent_jobs()}

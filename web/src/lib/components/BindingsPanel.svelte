@@ -143,7 +143,7 @@
 
 	{#if failure}<Notice kind="error" title={m.bindings_load_failed()}>{failure}</Notice>{/if}
 
-	<div class="card overflow-x-auto">
+	<div class="card relative overflow-x-auto">
 		{#if !bindings}
 			<div class="p-6"><Spinner label={m.common_loading()} /></div>
 		{:else}

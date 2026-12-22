@@ -12,7 +12,14 @@
 	import PlanCard from '#lib/components/cloud/PlanCard.svelte';
 	import ResetStackDialog from '#lib/components/cloud/ResetStackDialog.svelte';
 	import DeleteStackDialog from '#lib/components/DeleteStackDialog.svelte';
-	import { limitReached, mayStart, meCloud, planLimit, workspace } from '#lib/cloud.svelte.ts';
+	import {
+		cloudHeld,
+		limitReached,
+		mayStart,
+		meCloud,
+		planLimit,
+		workspace
+	} from '#lib/cloud.svelte.ts';
 	import { CLOUD_ID, fromEnvironments, shownEnvironment, shownId } from '#lib/cloudenv.ts';
 	import { shellData } from '#lib/shell.svelte.ts';
 	import DomainWizard from '#lib/components/domains/DomainWizard.svelte';
@@ -69,7 +76,7 @@
 	/** The stacks in CON10ER Cloud, from all places. */
 	const cloud = $derived(envId === CLOUD_ID);
 	const ws = $derived(workspace.value);
-	const canWrite = $derived(session.can('stack:write'));
+	const canWrite = $derived(session.can('stack:write') && !cloudHeld());
 	const canDomains = $derived(
 		!!envId &&
 			canInEnvironment('proxy:manage', envId) &&
@@ -274,7 +281,7 @@
 		if (!id) return [];
 		const items: MenuEntry[] = [{ label: m.app_open_stack(), href: stackHref(id) }];
 		if (canWrite) items.push(...rowGroupItems(s));
-		if (session.can('stack:deploy')) {
+		if (session.can('stack:deploy') && !cloudHeld()) {
 			items.push('separator');
 			if (ws?.backupEnabled)
 				items.push({
@@ -300,6 +307,7 @@
 	const cloudLine = $derived.by(() => {
 		const list = stacks ?? [];
 		if (!list.length) return m.cloud_stacks_none();
+		if (cloudHeld()) return m.cloud_stacks_held();
 		const running = list.filter((s) => s.status === 'running').length;
 		const line = m.cloud_stacks_running({ running, total: list.length });
 		return running === list.length && !ws?.notices.length
@@ -402,7 +410,7 @@
 			<div class="p-6"><Spinner label={m.common_loading()} /></div>
 		{:else}
 			<table class="data-table {cloud ? 'sm:min-w-[720px]' : 'min-w-[900px]'}">
-				<caption class="sr-only">{m.stacks_table_caption()}</caption>
+				<caption class="sr-only">{cloud ? m.nav_stacks() : m.stacks_table_caption()}</caption>
 				<thead>
 					<tr>
 						{#if cloud}

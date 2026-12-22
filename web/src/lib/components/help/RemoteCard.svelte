@@ -2,13 +2,19 @@
 	import { Headset } from '@lucide/svelte';
 	import HelpCard from './HelpCard.svelte';
 	import LevelIcon from '../settings/LevelIcon.svelte';
+	import { meCloud } from '#lib/cloud.svelte.ts';
 	import { m } from '#lib/i18n.ts';
 
 	// Fernsupport (0.6.0): the vendor connects only with a grant of this server, limited in time
 	// and always possible to disconnect. The grant itself is on the tab Fernsupport.
 </script>
 
-<HelpCard icon={Headset} id="help-remote" title={m.ia06_remote()} text={m.ia06_remote_text()}>
+<HelpCard
+	icon={Headset}
+	id="help-remote"
+	title={m.ia06_remote()}
+	text={meCloud() ? m.cloud_remote_text() : m.ia06_remote_text()}
+>
 	<div
 		class="flex flex-wrap items-center gap-3 rounded-[10px] border border-lv-vendor-line bg-lv-vendor-bg p-3.5"
 	>

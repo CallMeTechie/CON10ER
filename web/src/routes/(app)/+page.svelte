@@ -10,7 +10,7 @@
 	import ActivityList from '#lib/components/dashboard/ActivityList.svelte';
 	import AttentionList from '#lib/components/dashboard/AttentionList.svelte';
 	import LoadChart from '#lib/components/dashboard/LoadChart.svelte';
-	import { mayStart, meCloud, workspace } from '#lib/cloud.svelte.ts';
+	import { cloudHeld, mayStart, meCloud, workspace } from '#lib/cloud.svelte.ts';
 	import { errorMessage } from '#lib/api/client.ts';
 	import { useBreadcrumbs } from '#lib/breadcrumbs.svelte.ts';
 	import {
@@ -101,6 +101,7 @@
 				stacks.total === 1 ? m.dash_stacks_one() : m.dash_stacks_other({ count: stacks.total })
 			);
 		}
+		if (cloudHeld()) return m.cloud_stacks_held();
 		const n = attention.length;
 		const tail =
 			n === 0

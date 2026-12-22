@@ -789,7 +789,9 @@
 			tabindex="0"
 			class="flex min-w-0 flex-col gap-3"
 		>
-			<p class="text-sm text-ink-muted">{m.backup_repos_intro()}</p>
+			<p class="text-sm text-ink-muted">
+				{cloudOnly ? m.cloud_repos_intro() : m.backup_repos_intro()}
+			</p>
 			<div class="card relative overflow-x-auto">
 				{#if !repositories}
 					{#if !failure}<div class="p-6"><Spinner label={m.common_loading()} /></div>{/if}

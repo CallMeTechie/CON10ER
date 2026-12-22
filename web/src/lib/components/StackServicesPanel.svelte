@@ -131,7 +131,7 @@
 	<div class="flex flex-col gap-4">
 		{#each stack.servicesDetail as svc (svc.name)}
 			{@const running = svc.containers.filter((c) => c.state === 'running').length}
-			<section class="card overflow-x-auto" aria-labelledby="svc-{svc.name}">
+			<section class="card relative overflow-x-auto" aria-labelledby="svc-{svc.name}">
 				<div
 					class="flex flex-wrap items-center justify-between gap-3 border-b border-line px-4 py-3"
 				>

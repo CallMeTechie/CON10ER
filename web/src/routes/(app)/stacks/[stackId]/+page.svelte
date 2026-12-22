@@ -63,7 +63,7 @@
 	import { canAnywhere, canInEnvironment, type StackGit } from '#lib/git.ts';
 	import CloudNotices from '#lib/components/cloud/CloudNotices.svelte';
 	import ResetStackDialog from '#lib/components/cloud/ResetStackDialog.svelte';
-	import { mayStart, meCloud, workspace } from '#lib/cloud.svelte.ts';
+	import { cloudHeld, mayStart, meCloud, workspace } from '#lib/cloud.svelte.ts';
 	import { CLOUD_ID, isCloud } from '#lib/cloudenv.ts';
 	import { shellData } from '#lib/shell.svelte.ts';
 	import { usePolling } from '#lib/polling.svelte.ts';
@@ -178,14 +178,14 @@
 		}
 	});
 
-	const canWrite = $derived(session.can('stack:write'));
-	const canDeploy = $derived(session.can('stack:deploy'));
+	const canWrite = $derived(session.can('stack:write') && !cloudHeld());
+	const canDeploy = $derived(session.can('stack:deploy') && !cloudHeld());
 	const canReveal = $derived(session.can('stack:secrets.read'));
 	const running = $derived(activeOp?.status === 'running');
 	const busy = $derived(!!stack?.busy || running || acting);
 	const envId = $derived(stack?.environmentId ?? '');
 	const canGitRead = $derived(!!envId && canInEnvironment('git:read', envId));
-	const canGitManage = $derived(!!envId && canInEnvironment('git:manage', envId));
+	const canGitManage = $derived(!!envId && canInEnvironment('git:manage', envId) && !cloudHeld());
 	// Domains per project (M26): reading needs proxy:read on the host, changing proxy:manage.
 	const canDomains = $derived(!!envId && canInEnvironment('proxy:read', envId));
 	const canDomainsManage = $derived(
@@ -531,9 +531,10 @@
 							{m.stk_not_deployed_changes()}
 						</span>
 					{:else}
+						{@const held = cloud && !!cloudHeld() && stack.status !== 'draft'}
 						<StatusChip
-							tone={stackStatusTone(stack.status)}
-							label={stackStatusLabel(stack.status)}
+							tone={held ? 'warn' : stackStatusTone(stack.status)}
+							label={held ? m.cloud_held() : stackStatusLabel(stack.status)}
 						/>
 					{/if}
 					{#if stack.group}
@@ -683,6 +684,11 @@
 			<Notice kind="warning" title={m.detail_refresh_failed()}>{failure}</Notice>
 		{/if}
 
+		{#if cloud && cloudHeld() && stack.status !== 'draft'}
+			<Notice kind="warning" title={m.cloud_held_title()}>
+				{cloudHeld() === 'suspended' ? m.cloud_held_locked() : m.cloud_held_ended()}
+			</Notice>
+		{/if}
 		{#if cloud}<CloudNotices ws={workspace.value} {stackId} />{/if}
 
 		{#if busy && !activeOp}

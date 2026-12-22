@@ -51,7 +51,7 @@
 	{:else if addresses.length === 0}
 		<div class="card p-6 text-sm text-ink-muted">{m.ia06_address_none()}</div>
 	{:else}
-		<div class="card overflow-x-auto">
+		<div class="card relative overflow-x-auto">
 			<table class="data-table min-w-[560px]">
 				<thead>
 					<tr>

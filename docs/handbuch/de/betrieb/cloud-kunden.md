@@ -24,9 +24,10 @@ Schaltest du CON10ER Cloud später wieder aus, bleiben Limits und Sperren besteh
 
 ## Cloud-Hosts {#cloud-hosts}
 
-Die Stacks deiner Kunden laufen auf **Cloud-Hosts**: eigenen Linux-Hosts von dir, die du wie gewohnt über den Agent anbindest und dann in die CON10ER Cloud aufnimmst. Kunden sehen nie, auf welchem Host etwas läuft, und auch keine Auslastung.
+Die Stacks deiner Kunden laufen auf **Cloud-Hosts**: eigenen Linux-Hosts von dir, die du wie gewohnt über den Agent anbindest und dann in die CON10ER Cloud aufnimmst. Du verwaltest sie unter **Einstellungen › Server › Cloud-Hosts**: Dort siehst du je Host Stacks, Kunden und Auslastung und stellst die Obergrenzen ein. Kunden sehen nie, auf welchem Host etwas läuft, und auch keine Auslastung.
 
 - **Vorbereiten:** Die Kunden müssen vom Host getrennt sein (gVisor oder `userns-remap`), und eine Firewall muss den Weg ins interne Netz sperren. CON10ER prüft das bei der Aufnahme, so weit es geht. Die vollständige Anleitung steht in `docs/cloud-hosts.md`.
+- **Aufnehmen:** **Host hinzufügen** und den Host wählen. Die Vorprüfung sagt dir, was noch fehlt; erst wenn sie grün ist, kannst du ihn aufnehmen.
 - **Plätze:** Jeder Host nimmt höchstens so viele Stacks auf, wie du einstellst (Standard 50). Neue Stacks gehen auf den Host mit dem kleinsten Anteil belegter Plätze. Sind alle voll oder offline, lesen Kunden, dass gerade kein Platz frei ist, und du bekommst einen Hinweis.
 - **Keine neuen Stacks:** nimmt einen Host aus der Verteilung. Vorhandene Stacks bleiben dort.
 - **Entfernen:** geht erst, wenn kein Stack und keine offene Löschung mehr auf dem Host liegt.
@@ -76,8 +77,8 @@ Verbinden, erneuern und trennen kann nur ein **Plattform-Administrator in seiner
 | **Testphase** | läuft bis zum angegebenen Datum; meldet sich der Shop 3 Tage danach nicht, bekommst du einen Hinweis im Eingang |
 | **aktiv** | bezahltes Abo |
 | **Zahlung offen** | der Shop hat eine fehlgeschlagene Zahlung gemeldet, der Kunde arbeitet weiter |
-| **gesperrt** | keine Anmeldung, API-Token des Mandanten ohne Wirkung |
-| **gekündigt** | nur lesen bis zum angegebenen Datum, danach Löschung |
+| **gesperrt** | keine Anmeldung, API-Token des Mandanten ohne Wirkung, Cloud-Stacks angehalten |
+| **gekündigt** | Cloud-Stacks angehalten, nur lesen und herunterladen bis zum angegebenen Datum, danach Löschung |
 
 **Öffnen** ist die [Ansicht übernehmen](hb:mandanten/ansicht-uebernehmen) mit Grund und Eintrag im Audit-Log des Kunden.
 
@@ -93,7 +94,7 @@ Beim Löschen eines Mandanten verschwinden seine Anbieter und Verknüpfungen. Di
 
 ## Sperren {#sperren}
 
-**Sperren …** meldet alle Benutzer des Mandanten ab und verhindert neue Anmeldungen. Offene Terminals enden, neue Aufträge an seine Hosts werden abgelehnt. Container laufen weiter. **Entsperren** stellt den Zustand wieder her, der zum Abo passt. Der Shop kann den Zustand mit dem nächsten Abo-Ereignis wieder ändern.
+**Sperren …** meldet alle Benutzer des Mandanten ab und verhindert neue Anmeldungen. Offene Terminals enden, neue Aufträge an seine Hosts werden abgelehnt. Seine Stacks auf den Cloud-Hosts halten an, die Daten bleiben; Stacks auf seinen eigenen Hosts laufen weiter. **Entsperren** stellt den Zustand wieder her, der zum Abo passt. Der Shop kann den Zustand mit dem nächsten Abo-Ereignis wieder ändern.
 
 ## Löschung {#loeschung}
 

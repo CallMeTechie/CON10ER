@@ -25,6 +25,7 @@
 	} from '#lib/apps.ts';
 	import { useBreadcrumbs } from '#lib/breadcrumbs.svelte.ts';
 	import { canInEnvironment } from '#lib/git.ts';
+	import { shellData } from '#lib/shell.svelte.ts';
 	import { m } from '#lib/i18n.ts';
 	import { badgeKind, badgeLabel } from '#lib/runtimes.ts';
 	import { entriesFor } from '#lib/portcheck.ts';
@@ -60,7 +61,9 @@
 	 * CON10ER Cloud asks only for what matters; the full form stays for own hosts
 	 * ("Alle Einstellungen").
 	 */
-	const simple = $derived(!!meCloud() && page.url.searchParams.get('full') !== '1');
+	const simple = $derived(
+		!!meCloud() && (shellData.cloudOnly || page.url.searchParams.get('full') !== '1')
+	);
 
 	useBreadcrumbs(() =>
 		simple

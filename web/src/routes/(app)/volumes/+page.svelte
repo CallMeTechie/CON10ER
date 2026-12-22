@@ -1,4 +1,5 @@
 <script lang="ts">
+	import { shellData } from '#lib/shell.svelte.ts';
 	import { goto } from '$app/navigation';
 	import { page } from '$app/state';
 	import { Eraser, FolderOpen, Trash2 } from '@lucide/svelte';
@@ -168,7 +169,9 @@
 			<div class="p-6"><Spinner label={m.common_loading()} /></div>
 		{:else}
 			<table class="data-table min-w-[820px]">
-				<caption class="sr-only">{m.volumes_table_caption()}</caption>
+				<caption class="sr-only">
+					{shellData.cloudOnly ? m.nav_volumes() : m.volumes_table_caption()}
+				</caption>
 				<thead>
 					<tr>
 						<th scope="col">{m.col_name()}</th>

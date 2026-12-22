@@ -1,4 +1,5 @@
 <script lang="ts">
+	import { shellData } from '#lib/shell.svelte.ts';
 	import { goto } from '$app/navigation';
 	import { page } from '$app/state';
 	import { Download, Eraser, ShieldAlert, Trash2 } from '@lucide/svelte';
@@ -235,7 +236,9 @@
 			<div class="p-6"><Spinner label={m.common_loading()} /></div>
 		{:else}
 			<table class="data-table min-w-[1080px]">
-				<caption class="sr-only">{m.images_table_caption()}</caption>
+				<caption class="sr-only">
+					{shellData.cloudOnly ? m.nav_images() : m.images_table_caption()}
+				</caption>
 				<thead>
 					<tr>
 						<th scope="col">{m.images_col_tags()}</th>

@@ -9,6 +9,7 @@
 	import LiveHelp from '#lib/components/tenants/LiveHelp.svelte';
 	import { api, call, errorMessage } from '#lib/api/client.ts';
 	import { useBreadcrumbs } from '#lib/breadcrumbs.svelte.ts';
+	import { shellData } from '#lib/shell.svelte.ts';
 	import { m } from '#lib/i18n.ts';
 	import { licenseInfo } from '#lib/license.svelte.ts';
 	import {
@@ -213,7 +214,7 @@
 		handbook="monitoring/alarmregeln"
 		handbookLabel={m.mon_rules_help_link()}
 		question={m.mon_rules_ai_q()}
-		answer={m.mon_rules_ai_a()}
+		answer={shellData.cloudOnly ? undefined : m.mon_rules_ai_a()}
 		prompt={m.mon_rules_ai_q()}
 	/>
 </div>

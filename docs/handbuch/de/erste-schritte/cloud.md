@@ -1,6 +1,6 @@
 ---
 title: Erste Schritte in CON10ER Cloud
-summary: Von der Einladung bis zur ersten App – Stacks in der CON10ER Cloud, eigene Server, Adressen, tägliche Sicherung, was dein Plan umfasst und was nach einer Kündigung passiert.
+summary: Von der Einladung bis zur ersten App – Stacks in der CON10ER Cloud, eigene Hosts, Adressen, tägliche Sicherung, was dein Plan umfasst und was nach einer Kündigung passiert.
 order: 50
 related: [erste-schritte/erster-stack, hosts/agent, backups/komplettsicherung]
 open_in: /
@@ -10,7 +10,7 @@ questions: Brauche ich einen eigenen Server?|Warum kann ich keinen weiteren Stac
 updated: 0.11.0
 ---
 
-In **CON10ER Cloud** laufen deine Apps bei uns. Du brauchst keinen eigenen Server: Du legst einen **Stack** an, und wir kümmern uns um Platz, Updates der Plattform und die tägliche Sicherung. Mit Team und Business kannst du zusätzlich [eigene Server](#server) anbinden.
+In **CON10ER Cloud** laufen deine Apps bei uns. Du brauchst keinen eigenen Server: Du legst einen **Stack** an, und wir kümmern uns um Platz, Updates der Plattform und die tägliche Sicherung. Mit Team und Business kannst du zusätzlich [eigene Hosts](#server) verbinden.
 
 ## Anmelden {#anmelden}
 
@@ -20,40 +20,48 @@ Nach der Bestellung bekommst du eine E-Mail mit dem Link **Passwort festlegen** 
 
 Ein **Stack** ist eine App mit allem, was dazugehört, zum Beispiel ein Blog mit seiner Datenbank.
 
-1. Wähle eine App aus dem Katalog oder lege einen Stack mit einer eigenen Compose-Datei an.
-2. Nimm als Ziel **CON10ER Cloud**.
-3. Deploye den Stack.
+1. Klicke auf der Startseite bei einer App auf **Starten**. **Alle Apps ansehen** zeigt den ganzen Katalog.
+2. Prüfe die **Adresse**, zum Beispiel `fotos-acme.con10er.cloud`. Daneben steht, ob sie frei ist; ist sie vergeben, schlägt CON10ER eine andere vor. Mit **Eigene Domain …** nimmst du deine eigene.
+3. Klicke auf **Jetzt starten**. HTTPS und tägliche Sicherung sind schon eingeschaltet.
 
-Deine App ist danach unter einer eigenen Adresse mit `https` erreichbar, zum Beispiel `blog-acme.con10er.cloud`. Eine eigene Domain richtest du am Stack unter **Domain** ein.
+Mehr musst du nicht einstellen. Passwörter erzeugt CON10ER selbst; Name, Zeitzone und Weiteres findest du unter **Weitere Einstellungen**.
+
+Hast du eine eigene Compose-Datei, klicke auf **Compose-Datei einfügen** oder **Aus Git starten**. Manche Apps brauchen Zugriff auf den Host und laufen deshalb nicht in der CON10ER Cloud. CON10ER sagt dir das vor dem Start.
+
+### Deine Stacks {#stackliste}
+
+Unter **Stacks** siehst du Adresse, Status und letzte Sicherung. **Öffnen** führt zur App, das Menü **…** zum Zurücksetzen und Löschen. Darunter stehen dein Plan und die Sicherung.
 
 ### Was in der CON10ER Cloud anders ist {#unterschiede}
 
 - **Adresse statt Port:** Freigegebene Ports (`ports:`) werden zu internen Ports. Von außen erreichst du deine App über ihre Domain.
-- **Volumes statt Ordner:** Benannte Volumes funktionieren wie gewohnt, Ordner des Servers gibt es nicht.
+- **Volumes statt Ordner:** Benannte Volumes funktionieren wie gewohnt, eigene Ordner auf dem Host gibt es nicht.
 - **Fertige Images:** `build` geht nicht. Benutze ein Image aus einer Registry.
-- **Kein Zugriff auf den Server:** `privileged`, Geräte, Host-Netz, der Docker-Socket und ähnliche Angaben sind gesperrt.
+- **Kein Zugriff auf den Host:** `privileged`, Geräte, Host-Netz, der Docker-Socket und ähnliche Angaben sind gesperrt.
 
-Enthält deine Compose-Datei etwas davon, nennt CON10ER vor dem Start alle Stellen auf einmal. Schwachstellen-Scans, eigene Backup-Richtlinien und die Host-Ansicht gibt es nur für eigene Server.
+Enthält deine Compose-Datei etwas davon, nennt CON10ER vor dem Start alle Stellen auf einmal. Schwachstellen-Scans, eigene Backup-Richtlinien und die Host-Ansicht gibt es nur für eigene Hosts.
 
 ## Tägliche Sicherung {#sicherung}
 
 Jede Nacht sichern wir die Volumes jedes Stacks und bewahren die Sicherungen **7 Tage** auf. Dabei hält CON10ER den Stack für einen Moment an, damit die Daten zusammenpassen.
 
-Beim **Zurücksetzen** wählst du eine Sicherung aus. CON10ER sichert zuerst den jetzigen Stand, spielt dann die Daten ein und startet den Stack wieder. Zurückgesetzt werden die Daten in den Volumes, nicht die Compose-Datei; dafür gibt es die Revisionen des Stacks.
+Mit **Stack zurücksetzen …** wählst du einen Stack und eine Sicherung aus. CON10ER sichert zuerst den jetzigen Stand, spielt dann die Daten ein und startet den Stack wieder. Zurückgesetzt werden die Daten in den Volumes, nicht die Compose-Datei; dafür gibt es die Revisionen des Stacks.
 
-Löschst du einen Stack, bleiben seine Sicherungen bis zum Ende der Aufbewahrung gespeichert, du kommst aber nicht mehr selbst heran. Lade vorher eine [Komplettsicherung](hb:backups/komplettsicherung) mit Daten herunter, wenn du sie noch brauchst.
+Löschst du einen Stack, bleiben seine Sicherungen bis zum Ende der Aufbewahrung gespeichert, du kommst aber nicht mehr selbst heran. Lade vorher alles herunter, wenn du es noch brauchst.
 
-## Eigene Server anbinden {#server}
+**Alles herunterladen** erstellt eine [Komplettsicherung](hb:backups/komplettsicherung) mit allen Stacks und ihren Daten.
 
-Mit **Team** und **Business** bindest du beliebig viele eigene Server an. Stacks darauf zählen genauso wie Stacks in der CON10ER Cloud.
+## Eigene Hosts verbinden {#server}
 
-1. Öffne **Hosts › Host hinzufügen** und kopiere den Befehl. Für Podman oder als Compose-Datei wechselst du über dem Befehl.
+Mit **Team** und **Business** verbindest du beliebig viele eigene Hosts, zum Beispiel ein NAS im Büro. Stacks darauf zählen genauso wie Stacks in der CON10ER Cloud.
+
+1. Öffne **Hosts › Host einbinden** und kopiere den Befehl. Für Podman oder als Compose-Datei wechselst du über dem Befehl.
 2. Führe ihn auf einem Linux-Server mit Docker 24 oder neuer aus (x86_64 oder arm64).
-3. Warte einen Moment: Der Server erscheint von selbst, meist nach 10 bis 20 Sekunden.
+3. Warte einen Moment: Der Host erscheint von selbst, meist nach 10 bis 20 Sekunden.
 
 Der Agent baut die Verbindung **ausgehend** über Port 443 auf. Du musst keinen Port öffnen, und eine Firewall muss nur ausgehendes HTTPS erlauben. Das Token im Befehl gilt 24 Stunden und nur einmal; **Neuer Token** erzeugt einen neuen Befehl und macht den alten ungültig. Direkte Verbindungen über Docker-TCP, einen Socket oder die Kubernetes-API gibt es nicht.
 
-Deine eigenen Server sicherst du selbst mit [Backup-Richtlinien](hb:backups/richtlinien).
+Beim Starten einer App wählst du dann, ob sie in der CON10ER Cloud oder auf einem eigenen Host läuft. Deine eigenen Hosts sicherst du selbst mit [Backup-Richtlinien](hb:backups/richtlinien).
 
 ## Team einladen {#team}
 
@@ -64,14 +72,14 @@ Gib die E-Mail-Adresse und eine Rolle an. Die Person bekommt einen Link und legt
 | Plan | Stacks | Benutzer | Dazu |
 |---|---|---|---|
 | **Start** | 3 | 3 | – |
-| **Team** | 10 | 10 | eigene Server, Anmeldung über SSO, Vier-Augen-Freigaben, Alarme mit Eskalation |
+| **Team** | 10 | 10 | eigene Hosts, Anmeldung über SSO, Vier-Augen-Freigaben, Alarme mit Eskalation |
 | **Business** | 30 | unbegrenzt | alles aus Team, Export des Audit-Logs, bevorzugter Support |
 
 - Jeder **Stack** zählt, auch ein angehaltener. Wie viele Container er hat, spielt keine Rolle.
-- Eigene Server zählen nicht, nur die Stacks darauf.
+- Eigene Hosts zählen nicht, nur die Stacks darauf.
 - **Benutzer** sind Menschen; Dienstkonten zählen nicht mit.
 
-Jeder Stack darf normal viel verbrauchen. Nur wenn einer dauerhaft an eine Obergrenze stößt, bekommst du einen Hinweis.
+Jeder Stack darf normal viel verbrauchen. Nur wenn einer dauerhaft an eine Obergrenze stößt, bekommst du einen Hinweis am Stack.
 
 In Team und Business richtest du die [Firmenanmeldung über SSO](hb:zugriff/firmenanmeldung) selbst ein.
 
@@ -79,20 +87,20 @@ Deinen Plan verwaltest du im Shop unter **Plan im Shop verwalten**.
 
 ## Wenn ein Limit erreicht ist {#limit}
 
-Ein Limit schaltet nie etwas ab: Alles Vorhandene läuft weiter. Nur ein weiterer Stack oder ein weiteres Konto wird abgelehnt. CON10ER zeigt dann, was belegt ist und welcher Plan passt; **Im Shop upgraden** öffnet dein Abo. Der neue Plan gilt sofort.
+Ein Limit schaltet nie etwas ab: Alles Vorhandene läuft weiter. Nur ein weiterer Stack oder ein weiteres Konto wird abgelehnt. CON10ER zeigt dann, was belegt ist und welcher Plan passt; **Auf Team wechseln** öffnet dein Abo. Der neue Plan gilt sofort.
 
 Willst du nicht wechseln, lösche einen Stack oder ein Konto, das du nicht mehr brauchst.
 
 ## Zahlung offen und Sperre {#zahlung}
 
-Ist eine Zahlung offen, erscheint oben auf jeder Seite ein Hinweis. Alles funktioniert weiter. Bleibt sie offen, wird der Arbeitsbereich **gesperrt**: Die Anmeldung und API-Token funktionieren nicht mehr. Deine Apps laufen weiter.
+Ist eine Zahlung offen, erscheint oben auf jeder Seite ein Hinweis. Alles funktioniert weiter. Bleibt sie offen, wird der Arbeitsbereich **gesperrt**: Die Anmeldung und API-Token funktionieren nicht mehr. Deine Stacks in der CON10ER Cloud halten an, die Daten bleiben. Stacks auf eigenen Hosts laufen weiter.
 
 ## Nach der Kündigung {#kuendigung}
 
-Nach dem Ende der Laufzeit ist der Arbeitsbereich **30 Tage nur lesbar**. Du kannst dich anmelden, alles ansehen, dein Passwort ändern und eine **Komplettsicherung** anlegen und herunterladen. Änderungen lehnt CON10ER ab. Deine Apps laufen in dieser Zeit weiter.
+Nach dem Ende der Laufzeit ist der Arbeitsbereich **30 Tage nur lesbar**. Du kannst dich anmelden, alles ansehen, dein Passwort ändern und eine **Komplettsicherung** anlegen und herunterladen. Änderungen lehnt CON10ER ab. Deine Stacks in der CON10ER Cloud sind **angehalten** und nicht erreichbar; starten kannst du sie erst wieder, wenn du das Abo fortsetzt. Stacks auf eigenen Hosts laufen weiter. Oben auf jeder Seite stehen der Löschtag und **Alles herunterladen**.
 
-Alle Administratoren bekommen 7 Tage und 1 Tag vor der Löschung eine E-Mail. Am Löschtag entfernt CON10ER den Arbeitsbereich mit allen Daten: deine **Stacks in der CON10ER Cloud mit ihren Volumes und täglichen Sicherungen** und deine Komplettsicherungen, **auch die auf deinen Backup-Zielen**. Lade die Datei deshalb vorher herunter und bewahre sie an einem anderen Ort auf. Die Snapshots deiner Backup-Richtlinien auf deinen eigenen Zielen bleiben, ebenso die Container auf deinen eigenen Servern.
+Alle Administratoren bekommen 7 Tage und 1 Tag vor der Löschung eine E-Mail. Am Löschtag entfernt CON10ER den Arbeitsbereich mit allen Daten: deine **Stacks in der CON10ER Cloud mit ihren Volumes und täglichen Sicherungen** und deine Komplettsicherungen, **auch die auf deinen Backup-Zielen**. Lade die Datei deshalb vorher herunter und bewahre sie an einem anderen Ort auf. Die Snapshots deiner Backup-Richtlinien auf deinen eigenen Zielen bleiben, ebenso die Container auf deinen eigenen Hosts.
 
 ## Zu einer eigenen Installation wechseln {#wechsel}
 
-Mit der [Komplettsicherung](hb:backups/komplettsicherung) ziehst du in beide Richtungen um: Datei herunterladen, in der anderen Installation einspielen und eigene Server neu anbinden. In Richtung CON10ER Cloud wählst du für die Stacks das Ziel **CON10ER Cloud**. Stacks und Benutzer aus der Datei zählen gegen deinen Plan. Was es in der CON10ER Cloud nicht gibt, lässt CON10ER aus und sagt es dir vorher. Daten aus Volumes kommen nur mit, wenn sie in der Datei stecken.
+Mit der [Komplettsicherung](hb:backups/komplettsicherung) ziehst du in beide Richtungen um: Datei herunterladen, in der anderen Installation einspielen und eigene Hosts neu verbinden. In Richtung CON10ER Cloud wählst du für die Stacks das Ziel **CON10ER Cloud**. Stacks und Benutzer aus der Datei zählen gegen deinen Plan. Was es in der CON10ER Cloud nicht gibt, lässt CON10ER aus und sagt es dir vorher. Daten aus Volumes kommen nur mit, wenn sie in der Datei stecken.

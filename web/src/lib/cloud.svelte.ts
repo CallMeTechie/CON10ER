@@ -102,6 +102,15 @@ export function nextPlan(ws: CloudWorkspace, resource: LimitResource): CloudPlan
 		.find((p) => p.limits[resource] < 0 || p.limits[resource] > ws.usage[resource]);
 }
 
+/**
+ * After the subscription ended (read_only) or while the workspace is locked (suspended) the
+ * stacks in the cloud are held and nothing can be started or changed.
+ */
+export function cloudHeld(): 'read_only' | 'suspended' | undefined {
+	const state = meCloud()?.state;
+	return state === 'read_only' || state === 'suspended' ? state : undefined;
+}
+
 /** Whether the person may start stacks in the workspace (the server asks for all of it). */
 export function mayStart(): boolean {
 	return (

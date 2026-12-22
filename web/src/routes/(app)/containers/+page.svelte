@@ -1,4 +1,5 @@
 <script lang="ts">
+	import { cloudHeld } from '#lib/cloud.svelte.ts';
 	import { goto } from '$app/navigation';
 	import { environmentSelection, shellData } from '#lib/shell.svelte.ts';
 	import { page } from '$app/state';
@@ -333,9 +334,11 @@
 		selected = next;
 	}
 
-	const canRemove = $derived(session.can('container:remove'));
+	const canRemove = $derived(session.can('container:remove') && !cloudHeld());
 	const bulkActions = $derived(
-		(['start', 'restart', 'stop'] as const).filter((a) => session.can(actionPermission[a]))
+		(['start', 'restart', 'stop'] as const).filter(
+			(a) => session.can(actionPermission[a]) && !cloudHeld()
+		)
 	);
 	/** Selection only makes sense when the user may run at least one bulk action. */
 	const selectable = $derived(bulkActions.length > 0 || canRemove);
@@ -665,7 +668,7 @@
 			<div class="p-6"><Spinner label={m.common_loading()} /></div>
 		{:else}
 			<table class="data-table {cloudOnly ? 'min-w-[640px]' : 'min-w-[980px]'}">
-				<caption class="sr-only">{m.ctr_list_caption()}</caption>
+				<caption class="sr-only">{cloudOnly ? m.nav_containers() : m.ctr_list_caption()}</caption>
 				<thead>
 					<tr>
 						{#if selectable}

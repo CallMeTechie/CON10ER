@@ -13,6 +13,7 @@
 	} from '#lib/api/client.ts';
 	import { approvalHref, type ApprovalRequest } from '#lib/approvals.svelte.ts';
 	import { modeLabel as gatewayModeLabel } from '#lib/gatecontrol.ts';
+	import { shellData } from '#lib/shell.svelte.ts';
 	import { m } from '#lib/i18n.ts';
 	import { toasts } from '#lib/toast.svelte.ts';
 	import {
@@ -455,16 +456,18 @@
 							autocomplete="off"
 						/>
 					</label>
-					<label class="flex flex-col gap-1.5">
-						<span class="text-xs font-semibold text-ink-muted">{itext('dom_proxy_host')}</span>
-						<span class="host-select">
-							<select disabled aria-describedby="{uid}-hosthint">
-								<option>{gatewayText}</option>
-							</select>
-							<ChevronDown class="size-3 text-ink-muted" aria-hidden="true" />
-						</span>
-						<span id="{uid}-hosthint" class="sr-only">{itext('dom_proxy_host_hint')}</span>
-					</label>
+					{#if !shellData.cloudOnly}
+						<label class="flex flex-col gap-1.5">
+							<span class="text-xs font-semibold text-ink-muted">{itext('dom_proxy_host')}</span>
+							<span class="host-select">
+								<select disabled aria-describedby="{uid}-hosthint">
+									<option>{gatewayText}</option>
+								</select>
+								<ChevronDown class="size-3 text-ink-muted" aria-hidden="true" />
+							</span>
+							<span id="{uid}-hosthint" class="sr-only">{itext('dom_proxy_host_hint')}</span>
+						</label>
+					{/if}
 				</div>
 				<div class="info group/ip">
 					<span class="text-ink-muted">{m.dom_dns()}</span>
@@ -592,7 +595,9 @@
 							{internal.map((s) => s.service).join(', ')} ·
 							{keptInternal.length
 								? m.dom_flow_kept({ names: keptInternal.map((s) => s.service).join(', ') })
-								: m.dom_flow_no_host_ports()}
+								: shellData.cloudOnly
+									? m.cloud_dom_internal()
+									: m.dom_flow_no_host_ports()}
 						</span>
 					</div>
 				{/if}

@@ -1,4 +1,5 @@
 <script lang="ts">
+	import { cloudHeld } from '#lib/cloud.svelte.ts';
 	import { goto } from '$app/navigation';
 	import { page } from '$app/state';
 	import { Lock, TerminalSquare } from '@lucide/svelte';
@@ -194,7 +195,7 @@
 	const primary = $derived(
 		container
 			? (['start', 'restart', 'stop'] as const).filter(
-					(a) => session.can(actionPermission[a]) && actionApplies(a, container!)
+					(a) => !cloudHeld() && session.can(actionPermission[a]) && actionApplies(a, container!)
 				)
 			: []
 	);

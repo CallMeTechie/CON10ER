@@ -260,7 +260,7 @@
 		</p>
 	</div>
 
-	<div class="card overflow-x-auto">
+	<div class="card relative overflow-x-auto">
 		{#if !users}
 			<div class="p-6"><Spinner label={m.common_loading()} /></div>
 		{:else}

@@ -10,6 +10,7 @@
 	import AppIcon from '../apps/AppIcon.svelte';
 	import Menu, { type MenuEntry } from '../Menu.svelte';
 	import { api, call, type StackSummary } from '#lib/api/client.ts';
+	import { cloudHeld } from '#lib/cloud.svelte.ts';
 	import { backupWhen } from '#lib/cloudbackup.ts';
 	import { shortAppName } from '#lib/cloudapps.ts';
 	import { m } from '#lib/i18n.ts';
@@ -35,17 +36,20 @@
 			});
 	});
 
-	const busy = $derived(s.lastOperation?.status === 'running');
+	const held = $derived(!!cloudHeld() && s.status !== 'draft');
+	const busy = $derived(!held && s.lastOperation?.status === 'running');
 	const dot = $derived(
 		busy
 			? 'bg-brand-cyan'
-			: s.status === 'running'
+			: s.status === 'running' && !held
 				? 'bg-dot-ok'
-				: s.status === 'partial'
+				: s.status === 'partial' || held
 					? 'bg-status-warning'
 					: 'bg-dot-neutral'
 	);
-	const open = $derived(s.domain && s.status !== 'draft' ? `https://${s.domain}` : undefined);
+	const open = $derived(
+		s.domain && s.status !== 'draft' && !held ? `https://${s.domain}` : undefined
+	);
 </script>
 
 <tr>
@@ -92,9 +96,11 @@
 			<span class="size-2 shrink-0 rounded-full {dot}" aria-hidden="true"></span>
 			{busy
 				? m.cloud_starting()
-				: s.status === 'running'
-					? m.cloud_running()
-					: stackStatusLabel(s.status)}
+				: held
+					? m.cloud_held()
+					: s.status === 'running'
+						? m.cloud_running()
+						: stackStatusLabel(s.status)}
 		</span>
 	</td>
 	<td class="tabular-nums max-sm:hidden">{s.services.total || '–'}</td>

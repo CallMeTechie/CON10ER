@@ -7,6 +7,7 @@
 	import StatusList from '#lib/components/help/StatusList.svelte';
 	import { useBreadcrumbs } from '#lib/breadcrumbs.svelte.ts';
 	import { canBundle, canRemote } from '#lib/help-support.ts';
+	import { meCloud } from '#lib/cloud.svelte.ts';
 	import { m } from '#lib/i18n.ts';
 
 	useBreadcrumbs(() => []);
@@ -21,7 +22,7 @@
 		<AboutCard />
 	</div>
 	<div class="flex flex-col gap-4">
-		<StatusList />
+		{#if !meCloud()}<StatusList />{/if}
 		<ContactCard />
 		{#if canRemote()}<RemoteCard />{/if}
 	</div>
