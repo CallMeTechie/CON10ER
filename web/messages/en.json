@@ -10820,5 +10820,6 @@
 	"cloud_held_plan": "There is no preview while the stack is stopped.",
 	"cloud_stacks_resuming": "Your subscription is running again. Your stacks are starting.",
 	"cloud_resuming_title": "This stack is starting again",
-	"cloud_resuming_text": "Your subscription is running again. There is nothing to do; it only takes a moment."
+	"cloud_resuming_text": "Your subscription is running again. There is nothing to do; it only takes a moment.",
+	"cloud_backups_subtitle": "Everything from your workspace in one file – to download and take with you."
 }

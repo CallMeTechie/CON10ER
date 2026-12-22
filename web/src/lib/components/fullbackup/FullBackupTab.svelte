@@ -1,4 +1,5 @@
 <script lang="ts">
+	import { meCloud } from '#lib/cloud.svelte.ts';
 	import {
 		Archive,
 		Bell,
@@ -370,17 +371,22 @@
 				{/each}
 			</ul>
 			<div class="flex flex-col gap-1 text-[13px]">
-				<b>{m.fb_not_in_title()}</b>
-				<p class="text-ink-muted">
-					{m.fb_not_in_text()}
-					{#if isPlatformAdmin()}
-						<a href="/settings/server/backup" class="font-semibold text-lv-server hover:underline">
-							{m.fb_server_backup()}
-						</a>.
-					{:else}
-						<span class="font-semibold text-lv-server">{m.fb_server_backup()}</span>.
-					{/if}
-				</p>
+				{#if !meCloud()}
+					<b>{m.fb_not_in_title()}</b>
+					<p class="text-ink-muted">
+						{m.fb_not_in_text()}
+						{#if isPlatformAdmin()}
+							<a
+								href="/settings/server/backup"
+								class="font-semibold text-lv-server hover:underline"
+							>
+								{m.fb_server_backup()}
+							</a>.
+						{:else}
+							<span class="font-semibold text-lv-server">{m.fb_server_backup()}</span>.
+						{/if}
+					</p>
+				{/if}
 				<b class="mt-2">{m.fb_data_title()}</b>
 				<p class="text-ink-muted">{m.fb_data_text()}</p>
 			</div>

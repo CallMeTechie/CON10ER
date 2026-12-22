@@ -436,12 +436,12 @@
 			<p class="card p-4 text-sm text-danger-ink" role="alert">{proposal.error}</p>
 		{/if}
 
-		<div class="grid gap-4 @main-xl:grid-cols-[minmax(0,1fr)_minmax(0,1.35fr)]">
+		<div class="grid grid-cols-1 gap-4 @main-xl:grid-cols-[minmax(0,1fr)_minmax(0,1.35fr)]">
 			<section
 				class="card flex flex-col gap-3 rounded-xl px-[18px] py-4"
 				aria-labelledby="{uid}-dom"
 			>
-				<div class="grid grid-cols-[minmax(0,1fr)_200px] gap-3">
+				<div class="grid gap-3 {shellData.cloudOnly ? '' : 'grid-cols-[minmax(0,1fr)_200px]'}">
 					<label class="flex flex-col gap-1.5">
 						<span id="{uid}-dom" class="text-xs font-semibold text-ink-muted">
 							{m.dom_project_domain()}
@@ -534,7 +534,7 @@
 				aria-labelledby="{uid}-flow"
 			>
 				<h2 id="{uid}-flow" class="text-sm font-bold">{m.dom_flow_title()}</h2>
-				<div class="flex items-center gap-2">
+				<div class="flex items-center gap-2 max-sm:flex-wrap">
 					<div class="node">
 						<b>{m.dom_flow_internet()}</b>
 						<span>
@@ -557,15 +557,17 @@
 						<path d="M0 6h20" stroke="#64748B" stroke-width="2" />
 						<path d="M18 1l7 5-7 5z" fill="#64748B" />
 					</svg>
-					<div class="node node-proxy">
-						<b>{itext('dom_flow_proxy')}</b>
-						<span>{gatewayText}</span>
-					</div>
-					<svg width="26" height="12" viewBox="0 0 26 12" aria-hidden="true" class="flex-none">
-						<path d="M0 6h20" stroke="#64748B" stroke-width="2" />
-						<path d="M18 1l7 5-7 5z" fill="#64748B" />
-					</svg>
-					<div class="flex min-w-0 flex-1 flex-col gap-1.5">
+					{#if !shellData.cloudOnly}
+						<div class="node node-proxy">
+							<b>{itext('dom_flow_proxy')}</b>
+							<span>{gatewayText}</span>
+						</div>
+						<svg width="26" height="12" viewBox="0 0 26 12" aria-hidden="true" class="flex-none">
+							<path d="M0 6h20" stroke="#64748B" stroke-width="2" />
+							<path d="M18 1l7 5-7 5z" fill="#64748B" />
+						</svg>
+					{/if}
+					<div class="flex min-w-24 flex-1 flex-col gap-1.5">
 						{#if httpPublic.length}
 							<div class="node node-svc">
 								<b>HTTP</b>

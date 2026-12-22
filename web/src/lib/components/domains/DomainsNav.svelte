@@ -1,4 +1,5 @@
 <script lang="ts">
+	import { meCloud } from '#lib/cloud.svelte.ts';
 	import { page } from '$app/state';
 	import { m } from '#lib/i18n.ts';
 	import { ingress } from '#lib/ingress.svelte.ts';
@@ -13,7 +14,8 @@
 	const items = $derived([
 		{ href: '/domains', label: m.px_tab_overview },
 		{ href: '/domains/dns', label: m.px_tab_dns },
-		{ href: '/domains/ingress', label: m.edge_tab_ingress },
+		// The entrance belongs to the operator of CON10ER Cloud.
+		...(meCloud() ? [] : [{ href: '/domains/ingress', label: m.edge_tab_ingress }]),
 		...(showGC ? [{ href: '/domains/gatecontrol', label: m.gc_tab }] : []),
 		{ href: '/domains/route-login', label: m.edge_tab_route_login }
 	]);

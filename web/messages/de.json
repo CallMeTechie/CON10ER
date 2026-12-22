@@ -10820,5 +10820,6 @@
 	"cloud_held_plan": "Solange der Stack angehalten ist, gibt es keine Vorschau.",
 	"cloud_stacks_resuming": "Dein Abo läuft wieder. Deine Stacks starten gerade.",
 	"cloud_resuming_title": "Dieser Stack startet gerade wieder",
-	"cloud_resuming_text": "Dein Abo läuft wieder. Du musst nichts tun, es dauert nur einen Moment."
+	"cloud_resuming_text": "Dein Abo läuft wieder. Du musst nichts tun, es dauert nur einen Moment.",
+	"cloud_backups_subtitle": "Alles aus deinem Arbeitsbereich in einer Datei – zum Herunterladen und Mitnehmen."
 }

@@ -493,7 +493,9 @@
 	<div class="flex flex-wrap items-end justify-between gap-4 @main-xl:flex-nowrap">
 		<div class="min-w-0">
 			<h1 class="font-display text-[28px] leading-tight font-bold">{m.nav_backups()}</h1>
-			<p class="mt-1.5 text-sm text-ink-muted">{m.bkp2_subtitle()}</p>
+			<p class="mt-1.5 text-sm text-ink-muted">
+				{cloudOnly ? m.cloud_backups_subtitle() : m.bkp2_subtitle()}
+			</p>
 		</div>
 		<div class="flex flex-none gap-2">
 			{#if canManageRepos}
