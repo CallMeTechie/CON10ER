@@ -158,7 +158,7 @@ func TestCloudWithDocker(t *testing.T) {
 	}
 	var set api.CloudSettings
 	e.admin.do("GET", "/cloud/settings", nil, &set)
-	set.AppDomain, set.BackupRepositoryId, set.MemoryMb, set.Pids = "apps.example.net", repo.Id, 96, 64
+	set.AppDomain, set.BackupRepositoryId, set.MemoryMb, set.Pids, set.MaxContainers = "apps.example.net", repo.Id, 96, 64, 2
 	if code := e.admin.do("PUT", "/cloud/settings", set, nil); code != 200 {
 		t.Fatalf("settings: %d", code)
 	}
@@ -328,10 +328,17 @@ func TestCloudWithDocker(t *testing.T) {
 		t.Errorf("not running after the restore: %v", err)
 	}
 
-	// Measuring: a container that needs its memory.
+	// Measuring: two containers are the limit. The customer reads a hint
+	// without figures, the operator sees them.
 	e.h.cloudMeasure(ctx)
+	var wsp api.CloudWorkspace
+	if code := jana.do("GET", "/cloud/workspace", nil, &wsp); code != 200 || len(wsp.Notices) != 1 || wsp.Notices[0].Kind != "containers" ||
+		strings.ContainsAny(strings.ReplaceAll(wsp.Notices[0].Message, "CON10ER", ""), "0123456789") {
+		t.Errorf("notices: %d %s", code, asJSON(wsp.Notices))
+	}
 	var ov api.CloudHostOverview
-	if code := e.admin.do("GET", "/cloud/hosts", nil, &ov); code != 200 || len(ov.Hosts) != 1 || ov.Hosts[0].Stacks != 1 {
+	if code := e.admin.do("GET", "/cloud/hosts", nil, &ov); code != 200 || len(ov.Hosts) != 1 || ov.Hosts[0].Stacks != 1 ||
+		len(ov.Notices) != 1 {
 		t.Errorf("overview: %d %s", code, asJSON(ov))
 	}
 

@@ -21234,7 +21234,7 @@ components:
         value:
           type: number
           format: double
-          description: Measured (memory and disk in bytes, cpu in cores)
+          description: Measured (memory and disk in MB, cpu in cores)
         limit:
           type: number
           format: double

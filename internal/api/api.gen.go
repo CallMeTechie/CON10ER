@@ -11607,7 +11607,7 @@ type CloudOperatorNotice struct {
 	StackName  string                  `json:"stackName"`
 	TenantName string                  `json:"tenantName"`
 
-	// Value Measured (memory and disk in bytes, cpu in cores)
+	// Value Measured (memory and disk in MB, cpu in cores)
 	Value float64 `json:"value"`
 }
 
