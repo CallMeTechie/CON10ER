@@ -10,6 +10,7 @@ import (
 	"strings"
 	"sync"
 	"testing"
+	"time"
 
 	"github.com/moby/moby/client"
 
@@ -30,6 +31,7 @@ type cloudRestic struct {
 	// during runs while an archive is made; tarFails breaks it in the middle.
 	during   func()
 	tarFails bool
+	size     string // files and bytes of all volumes
 	dumpFail bool
 }
 
@@ -63,6 +65,14 @@ func (e cloudResticExec) Execute(ctx context.Context, cmd restic.Command) (int, 
 	key := ""
 	for _, m := range e.ex.Mounts {
 		key += m.Source + " "
+	}
+	if args[0] == "sh" && args[2] == cloudScan {
+		defer f.mu.Unlock()
+		if f.size == "" {
+			f.size = "3 100"
+		}
+		_, _ = io.WriteString(cmd.Stdout, f.size+"\n")
+		return 0, nil
 	}
 	switch args[0] {
 	case "tar":
@@ -273,7 +283,7 @@ func TestCloudBackupSecretsStay(t *testing.T) {
 			t.Errorf("on the cloud host: %s network %q", all, r.ex.NetworkMode)
 		}
 	}
-	if onHost != 4 {
+	if onHost != 7 {
 		t.Errorf("%d helpers on the host", onHost)
 	}
 	// Each customer has a place and password of their own.
@@ -358,4 +368,172 @@ func TestCloudBackupBroken(t *testing.T) {
 		t.Errorf("busy: %v", err)
 	}
 	s.h.ops.done(*shop.Id)
+}
+
+// Every customer has a turn before anybody has a second one, who waits
+// longest comes first, and what failed is tried again soon.
+func TestCloudBackupTurns(t *testing.T) {
+	s := newStackCloud(t, 20)
+	ctx := store.Unscoped(context.Background())
+	host := s.hosts["env-cloudhost-1"]
+	f, repo := s.backups(t)
+	_, jana := s.order(t, cloudOrder("lena"))
+	_, bob := s.order(t, cloudOrder("bob"))
+	name, ids := map[string]string{}, map[string]string{}
+	now := time.Now()
+	add := func(c *cl, who, stack string, lastDays int) {
+		t.Helper()
+		st, code, _ := s.stack(t, c, stack)
+		if code != 201 {
+			t.Fatalf("stack: %d", code)
+		}
+		sl, id := s.slot(t, st.EnvironmentId), *st.Id
+		host.add(sl.Prefix, stack)
+		if _, err := s.db.AddStackRevision(ctx, store.StackRevision{StackID: id, Compose: cloudCompose, CreatedAt: now}); err != nil {
+			t.Fatal(err)
+		}
+		name[id], ids[who+"/"+stack] = who+"/"+stack, id
+		if err := s.db.AddCloudBackup(ctx, store.CloudBackup{ID: who + stack, StackID: id, TenantID: sl.TenantID, RepositoryID: repo.ID, Status: "ok",
+			CreatedAt: now.AddDate(0, 0, -lastDays)}); err != nil {
+			t.Fatal(err)
+		}
+	}
+	add(jana, "lena", "a", 2)
+	add(jana, "lena", "b", 9)
+	add(jana, "lena", "c", 8)
+	add(bob, "bob", "a", 3)
+	due := time.Now().Add(time.Second)
+	now = due.Add(time.Second)
+	later := func(d time.Duration) { now = now.Add(d); s.clock.set(now) }
+	later(0)
+	order := func() string {
+		t.Helper()
+		tasks, err := s.h.backupTasks(ctx, "env-cloudhost-1", due)
+		if err != nil {
+			t.Fatal(err)
+		}
+		var out []string
+		for _, x := range tasks {
+			out = append(out, name[x.stack.ID])
+		}
+		return strings.Join(out, " ")
+	}
+	if got := order(); got != "lena/b bob/a lena/c lena/a" {
+		t.Errorf("order: %s", got)
+	}
+
+	// Too much data: not read at all, said to both sides, tried three times.
+	f.do(func() { f.size = "3 99000000000000" })
+	archives := func() (n int) {
+		f.do(func() {
+			for _, r := range f.runs {
+				if r.args[0] == "tar" {
+					n++
+				}
+			}
+		})
+		return n
+	}
+	s.h.backupRounds(ctx, &repo, due)
+	if n := archives(); n != 0 {
+		t.Errorf("%d archives of too much data", n)
+	}
+	list, _ := s.db.ListCloudBackups(ctx, ids["bob/a"])
+	if list[0].Status != "failed" || list[0].Message != cloudBackupBig {
+		t.Errorf("record: %+v", list[0])
+	}
+	if s.h.cloud.slots.told["backup_failed"].IsZero() {
+		t.Error("the operator was not told")
+	}
+	for i, after := range []struct {
+		wait time.Duration
+		want bool
+	}{{30 * time.Minute, false}, {31 * time.Minute, true}, {time.Hour + time.Minute, false}, {time.Hour, true}, {5 * time.Hour, false}} {
+		later(after.wait)
+		if got := order() != ""; got != after.want {
+			t.Errorf("step %d: due %v", i, got)
+		}
+		if after.want {
+			s.h.backupRounds(ctx, &repo, due)
+		}
+	}
+
+	// No second round on a host next to the first; the next day all is well.
+	f.do(func() { f.size = "" })
+	due = now.Add(time.Second)
+	later(2 * time.Second)
+	done, ok := s.h.cloud.keep.rounds.try("backup/env-cloudhost-1")
+	if !ok {
+		t.Fatal("the round is not over")
+	}
+	s.h.backupRounds(ctx, &repo, due)
+	if n := archives(); n != 0 {
+		t.Errorf("%d archives in a second round", n)
+	}
+	done()
+	s.h.backupRounds(ctx, &repo, due)
+	if n := archives(); n != 4 || order() != "" {
+		t.Errorf("%d archives, still due: %s", n, order())
+	}
+
+	// A volume that grows without end while it is read ends the archive.
+	w := &capWriter{io.Discard, 10}
+	if _, err := w.Write(make([]byte, 11)); !errors.Is(err, errBackupTooBig) {
+		t.Error(err)
+	}
+}
+
+// Work on one place never waits for another one.
+func TestCloudLocks(t *testing.T) {
+	var k keyLocks
+	a, err := k.lock(t.Context(), "a")
+	if err != nil {
+		t.Fatal(err)
+	}
+	if b, ok := k.try("b"); !ok {
+		t.Error("b waits for a")
+	} else {
+		b()
+	}
+	if _, ok := k.try("a"); ok {
+		t.Error("a twice")
+	}
+	ctx, cancel := context.WithTimeout(t.Context(), 20*time.Millisecond)
+	defer cancel()
+	if _, err := k.lock(ctx, "a"); err == nil {
+		t.Error("a twice")
+	}
+	a()
+	a() // twice is harmless
+	c, ok := k.try("a")
+	if !ok {
+		t.Fatal("a is still locked")
+	}
+	c()
+	if len(k.m) != 0 {
+		t.Errorf("left: %v", k.m)
+	}
+
+	// A customer whose host hangs does not hold up the next one.
+	s := newStackCloud(t, 10)
+	lena, jana := s.order(t, cloudOrder("lena"))
+	_, bob := s.order(t, cloudOrder("bob"))
+	first, _, _ := s.stack(t, jana, "shop")
+	sl := s.slot(t, first.EnvironmentId)
+	busy, err := s.h.cloud.keep.places.lock(t.Context(), placeKey(sl.HostEnvID, sl.Prefix))
+	if err != nil {
+		t.Fatal(err)
+	}
+	defer busy()
+	defer s.h.cloudHoldLimits(t.Context(), lena.TenantId)()
+	code := make(chan int, 1)
+	go func() { _, c, _ := s.stack(t, bob, "shop"); code <- c }()
+	select {
+	case c := <-code:
+		if c != 201 {
+			t.Errorf("stack of the other customer: %d", c)
+		}
+	case <-time.After(10 * time.Second):
+		t.Error("one customer waits for the other")
+	}
 }
