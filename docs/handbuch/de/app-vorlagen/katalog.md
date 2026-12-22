@@ -66,6 +66,22 @@ Der offizielle Katalog ist Teil von CON10ER. Er enthält 40 Apps:
 
 Die Kachel zeigt das Logo der App (sonst ihr Kürzel), ihre Version und wie oft sie in deinem Mandanten installiert ist. Die Logos sind Teil des signierten Katalogs und stammen aus den offiziellen Quellen der Projekte. Apps mit besonderen Anforderungen – UDP-Ports, Port 53, USB-Geräte, Host-Netz – zeigen auf der Installationsseite einen Hinweis; mehr unter [Apps mit besonderen Anforderungen](hb:app-vorlagen/besondere-anforderungen).
 
+## Apps in der CON10ER Cloud {#cloud}
+
+Als Kunde der **CON10ER Cloud** installierst du 27 der 40 Apps direkt dort. Paperless-ngx, Immich und Audiobookshelf legen ihre Dateien dann in Volumes ab, und du lädst Dokumente, Fotos und Hörbücher im Browser hoch.
+
+Diese Apps laufen **nur auf eigenen Hosts**:
+
+| Apps | Warum |
+|---|---|
+| Jellyfin, Navidrome | lesen Filme oder Musik aus einem Ordner auf dem Host |
+| AdGuard Home, Pi-hole, WireGuard, Mosquitto | brauchen einen eigenen Port; in der CON10ER Cloud gibt es nur Webadressen |
+| Dozzle, Woodpecker CI | brauchen den Docker-Socket |
+| Home Assistant, Zigbee2MQTT | brauchen Geräte oder Dateien des Hosts |
+| PostgreSQL, MariaDB, Redis | haben keine Weboberfläche und wären für andere Stacks nicht erreichbar; nimm sie in die Compose-Datei deiner Anwendung auf |
+
+Hast du keine eigenen Hosts, zeigt der Katalog nur, was in der CON10ER Cloud läuft. Eigene Kataloge ordnet CON10ER nach denselben Regeln ein.
+
 ## Signiert {#signiert}
 
 Der offizielle Katalog ist mit einem **ed25519-Schlüssel des CON10ER-Projekts signiert**. Beim Start prüft der Server die Signatur und jede Datei des Katalogs; stimmt etwas nicht, nutzt er den Katalog nicht und zeigt den Fehler unter **Kataloge**. „signiert“ heißt: Die Vorlagen sind genau so, wie das Projekt sie veröffentlicht hat.

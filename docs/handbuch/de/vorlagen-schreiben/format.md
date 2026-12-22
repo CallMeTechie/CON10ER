@@ -74,6 +74,22 @@ Jeder Parameter ist eine Compose-Variable. Sein `name` (Großbuchstaben, Ziffern
 
 `group: resources` stellt einen Parameter unter **Ressourcen**. `from: domain`, `from: url` und `from: stack` füllt CON10ER selbst (Domain, `https://<domain>`, Stack-Name); das Formular zeigt sie nicht.
 
+## Vorlagen für die CON10ER Cloud {#cloud}
+
+In der CON10ER Cloud gibt es keine Ordner des Hosts und keine Host-Ports. Ob eine Vorlage dort läuft, erkennt CON10ER an der Vorlage selbst; ein eigenes Feld brauchst du nicht.
+
+Ist der Default eines `volume`-Parameters ein Ordner, nenne unter `volumes:` der compose.yaml ein Volume mit dem Namen aus `label`. In der CON10ER Cloud nimmt CON10ER dieses Volume, auf eigenen Hosts weiter den Ordner:
+
+```yaml
+# template.yaml
+- {name: INBOX, type: volume, label: inbox, default: /srv/inbox}
+# compose.yaml
+volumes:
+  inbox:
+```
+
+Mach das nur, wenn die Dateien auch über die Weboberfläche der App hineinkommen. Nur auf eigenen Hosts läuft eine Vorlage, die einen Ordner ohne solches Volume, Docker-Socket, Geräte oder Host-Netz, einen UDP-Port oder `domain.tcp` braucht oder keine `domain.routes` hat. Ein `bool`-Parameter, der nur Zugriff auf den Host einschaltet, bleibt in der CON10ER Cloud aus.
+
 ## Logo und Hinweise {#logo}
 
 `icon.svg` nennt eine SVG-Datei im Verzeichnis der App (z. B. `logo.svg`, höchstens 32 KiB). Sie gehört zum Katalog und zur Signatur. CON10ER prüft sie beim Lesen gegen eine Positivliste: nur Formen, Gruppen, Verläufe, Clip-Pfade und Masken mit Geometrie- und Darstellungsattributen; keine Skripte, Event-Attribute, `style`, `class`, Texte, Bilder oder externen Verweise. Ein abgelehntes Logo steht unter den Problemen des Katalogs; die App zeigt dann `text` und `color`. Die Oberfläche zeigt Logos nur als Bild.

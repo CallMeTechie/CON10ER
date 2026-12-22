@@ -66,6 +66,22 @@ The official catalog is part of CON10ER. It contains 40 apps:
 
 The tile shows the logo of the app (otherwise its abbreviation), its version and how often it is installed in your tenant. The logos are part of the signed catalog and come from the official sources of the projects. Apps with special requirements – UDP ports, port 53, USB devices, host network – show a hint on the install page; more under [Apps with special requirements](hb:app-vorlagen/besondere-anforderungen).
 
+## Apps in CON10ER Cloud {#cloud}
+
+As a customer of **CON10ER Cloud** you install 27 of the 40 apps right there. Paperless-ngx, Immich and Audiobookshelf then keep their files in volumes, and you upload documents, photos and audiobooks in the browser.
+
+These apps run **on your own hosts only**:
+
+| Apps | Why |
+|---|---|
+| Jellyfin, Navidrome | read films or music from a folder on the host |
+| AdGuard Home, Pi-hole, WireGuard, Mosquitto | need a port of their own; CON10ER Cloud only has web addresses |
+| Dozzle, Woodpecker CI | need the Docker socket |
+| Home Assistant, Zigbee2MQTT | need devices or files of the host |
+| PostgreSQL, MariaDB, Redis | have no web interface and could not be reached by other stacks; add them to the Compose file of your application |
+
+Without hosts of your own the catalog only shows what runs in CON10ER Cloud. CON10ER sorts catalogs of your own by the same rules.
+
 ## Signed {#signiert}
 
 The official catalog is **signed with an ed25519 key of the CON10ER project**. At start the server checks the signature and every file of the catalog; if something does not match, it does not use the catalog and shows the error under **Catalogs**. “signed” means: the templates are exactly as the project published them.

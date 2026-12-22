@@ -165,6 +165,10 @@ type Parameter struct {
 	Protocol string `yaml:"protocol"`
 
 	pattern *regexp.Regexp
+	// cloudVolume is the named volume a host folder becomes in the CON10ER
+	// Cloud; cloudOff marks a switch that does not exist there.
+	cloudVolume string
+	cloudOff    bool
 }
 
 // Secret reports whether the value goes into the encrypted secrets.
@@ -279,6 +283,8 @@ type Template struct {
 	Compose string `yaml:"-"`
 	// Logo is the checked logo (Icon.SVG), nil without one. Load fills it.
 	Logo []byte `yaml:"-"`
+
+	cloudReason Text
 }
 
 // Param returns a parameter by name.
@@ -335,6 +341,7 @@ func ParseTemplate(templateYAML, composeYAML []byte) (*Template, error) {
 	if err := t.check(); err != nil {
 		return nil, fmt.Errorf("%s: %w", t.ID, err)
 	}
+	t.checkCloud()
 	return &t, nil
 }
 

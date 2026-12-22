@@ -114,6 +114,9 @@ func (p Parameter) Validate(v string) (string, error) {
 		}
 		// compose.yaml declares the named volume of the template; another
 		// name would refer to an undeclared volume.
+		if v == p.cloudVolume {
+			return v, nil // e.g. a stack that moved here from the CON10ER Cloud
+		}
 		if !volumeNameRe.MatchString(v) || (p.Default != "" && v != p.Default) {
 			if IsHostPath(p.Default) {
 				return "", errors.New("absoluter Pfad auf dem Host erwartet")
@@ -146,6 +149,8 @@ type Input struct {
 	Domain string
 	// Stack is the stack name.
 	Stack string
+	// Cloud renders for the CON10ER Cloud: named volumes, no host ports.
+	Cloud bool
 }
 
 // Rendered is a template ready to become a stack.
@@ -219,6 +224,12 @@ func (t *Template) Render(in Input) (Rendered, error) {
 		}
 		if !given && p.From == "" {
 			raw = p.Default
+		}
+		if in.Cloud {
+			var err error
+			if raw, err = p.cloudValue(raw); err != nil {
+				return out, &FieldError{Param: p.Name, Message: err.Error()}
+			}
 		}
 		v, err := p.Validate(raw)
 		if err != nil && p.From == "" {

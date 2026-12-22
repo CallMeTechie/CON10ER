@@ -10,7 +10,6 @@ services:
 # @endif
     volumes:
       - ${UPLOAD_LOCATION}:/data
-      - /etc/localtime:/etc/localtime:ro
     environment:
       TZ: ${TZ}
       DB_HOSTNAME: database

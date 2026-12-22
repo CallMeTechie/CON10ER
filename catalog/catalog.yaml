@@ -1,5 +1,5 @@
 name: Offizieller Katalog
-version: "2026.12.1"
+version: "2026.12.2"
 description:
   de: Vorlagen des CON10ER-Projekts. Die Apps nutzen die offiziellen Images ihrer Hersteller; wo ein Hersteller keins anbietet, das Image, das seine Dokumentation empfiehlt.
   en: Templates of the CON10ER project. The apps use the official images of their makers; where a maker offers none, the image its documentation recommends.
