@@ -298,3 +298,53 @@ func TestCloudImagesBackupsNotices(t *testing.T) {
 		}
 	})
 }
+
+// Migration 79 up, down and up again with rows in it: customers keep their
+// limits, their places go on the way back.
+func TestMigrateCloudStacks(t *testing.T) {
+	eachEmptyDB(t, func(t *testing.T, db *DB) {
+		ctx := Unscoped(context.Background())
+		p, err := db.migrationProvider()
+		if err != nil {
+			t.Fatal(err)
+		}
+		if _, err := p.UpTo(ctx, 79); err != nil {
+			t.Fatal(err)
+		}
+		now := time.Now()
+		if err := db.CreateTenant(ctx, Tenant{ID: "t1", Slug: "acme", Name: "Acme", CreatedAt: now, UpdatedAt: now}); err != nil {
+			t.Fatal(err)
+		}
+		if err := db.CreateEnvironment(ctx, Environment{ID: "host", Name: "fsn1", Kind: EnvironmentAgent, CreatedAt: now}); err != nil {
+			t.Fatal(err)
+		}
+		if err := db.AddCloudHost(ctx, CloudHost{EnvID: "host", MaxStacks: 5, Isolation: CloudIsolationUserns, CreatedAt: now}); err != nil {
+			t.Fatal(err)
+		}
+		for _, q := range []string{
+			`INSERT INTO environments (id, name, kind, tenant_id, created_at) VALUES ('slot', 'CON10ER Cloud', 'cloud', 't1', 1)`,
+			`INSERT INTO cloud_slots (env_id, host_env_id, tenant_id, prefix, created_at) VALUES ('slot', 'host', 't1', 'cabcdefghij-', 1)`,
+		} {
+			if _, err := db.ExecContext(ctx, q); err != nil {
+				t.Fatalf("%s: %v", q, err)
+			}
+		}
+		if _, err := p.DownTo(ctx, 78); err != nil {
+			t.Fatal(err)
+		}
+		var hosts, slots int
+		if err := db.QueryRowContext(ctx, `SELECT (SELECT COUNT(*) FROM environments WHERE id = 'host'), (SELECT COUNT(*) FROM environments WHERE kind = 'cloud')`).
+			Scan(&hosts, &slots); err != nil || hosts != 1 || slots != 0 {
+			t.Fatalf("after down: %v, %d hosts, %d places", err, hosts, slots)
+		}
+		if _, err := db.ExecContext(ctx, `SELECT limit_hosts FROM cloud_tenants`); err != nil {
+			t.Fatal(err)
+		}
+		if _, err := p.UpTo(ctx, 79); err != nil {
+			t.Fatal(err)
+		}
+		if l, err := db.ListCloudHosts(ctx); err != nil || len(l) != 0 {
+			t.Fatalf("up again: %v %+v", err, l)
+		}
+	})
+}
