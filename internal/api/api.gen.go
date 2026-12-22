@@ -11507,6 +11507,12 @@ type CloudCleanup struct {
 	What string `json:"what"`
 }
 
+// CloudDomainGrant defines model for CloudDomainGrant.
+type CloudDomainGrant struct {
+	Domain   string `json:"domain"`
+	TenantId string `json:"tenantId"`
+}
+
 // CloudFeatures defines model for CloudFeatures.
 type CloudFeatures struct {
 	Alerts      bool `json:"alerts"`
@@ -11669,6 +11675,9 @@ type CloudSettings struct {
 
 	// DiskMb Volumes and writable layers per stack, measured only; 0 = none
 	DiskMb int `json:"diskMb"`
+
+	// DomainGrants Domains that a tenant may use, with everything below them, although another tenant has a domain above or below. Without the field a change keeps what is stored
+	DomainGrants *[]CloudDomainGrant `json:"domainGrants,omitempty"`
 
 	// MaxContainers Containers per stack, 0 = none
 	MaxContainers int `json:"maxContainers"`

@@ -138,9 +138,9 @@ func (h *handlers) fbCloudRefuses(ctx context.Context, it *fbItem, env string) s
 		names = append(names, toRoute(store.ProxyRoute{Options: it.file.Str("options")}).Options.Aliases...)
 		err = h.checkRouteOwner(ctx, it.targetTenant, it.target.Str("id"), names)
 	case "dns_zones":
-		err = h.reservedNameOf(ctx, it.targetTenant, it.file.Str("name"))
+		err = h.checkRouteOwner(ctx, it.targetTenant, "", []string{it.file.Str("name")})
 	case "edge_wildcards":
-		err = h.reservedNameOf(ctx, it.targetTenant, it.file.Str("domain"))
+		err = h.checkRouteOwner(ctx, it.targetTenant, "", []string{"*." + it.file.Str("domain")})
 	}
 	if err != nil {
 		return "taken"

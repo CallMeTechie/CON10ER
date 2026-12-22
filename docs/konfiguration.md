@@ -145,7 +145,7 @@ laufen, Obergrenzen je Stack, App-Domain und Backup-Ziel. Wie du einen Host dafÃ
 
 | Einstellung | Standard | Bedeutung |
 |---|---|---|
-| Arbeitsspeicher je Container | 2048 MB | harte Grenze, 0 = keine |
+| Arbeitsspeicher je Container | 3072 MB | harte Grenze, 0 = keine |
 | CPU-Kerne je Container | 2 | harte Grenze, 0 = keine |
 | Prozesse je Container | 512 | harte Grenze, 0 = keine |
 | Container je Stack | 10 | harte Grenze, 0 = keine |

@@ -17749,6 +17749,26 @@
      "minimum": 0,
      "type": "integer"
     },
+    "domainGrants": {
+     "description": "Domains that a tenant may use, with everything below them, although another tenant has a domain above or below. Without the field a change keeps what is stored",
+     "items": {
+      "properties": {
+       "domain": {
+        "type": "string"
+       },
+       "tenantId": {
+        "type": "string"
+       }
+      },
+      "required": [
+       "domain",
+       "tenantId"
+      ],
+      "type": "object"
+     },
+     "maxItems": 500,
+     "type": "array"
+    },
     "maxContainers": {
      "description": "Containers per stack, 0 = none",
      "minimum": 0,

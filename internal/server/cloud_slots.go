@@ -81,6 +81,9 @@ func (h *handlers) cloudHostOnline(hostEnvID string) bool {
 
 // startCloudSlots connects all slots.
 func (h *handlers) startCloudSlots() {
+	if h.opts.Cloud.Enabled && h.opts.Store != nil {
+		h.opts.Store.NamePolicyOf = h.namePolicy
+	}
 	if !h.opts.Cloud.Enabled || h.opts.Store == nil || h.opts.Docker == nil {
 		return
 	}
@@ -293,19 +296,20 @@ const cloudSettingsKey = "cloud.settings"
 
 // cloudConfig is api.CloudSettings as it is stored.
 type cloudConfig struct {
-	MemoryMb           int     `json:"memoryMb"`
-	Cpus               float64 `json:"cpus"`
-	Pids               int     `json:"pids"`
-	MaxContainers      int     `json:"maxContainers"`
-	DiskMb             int     `json:"diskMb"`
-	AppDomain          string  `json:"appDomain"`
-	BackupRepositoryID string  `json:"backupRepositoryId"`
-	BackupTime         string  `json:"backupTime"`
-	BackupKeepDays     int     `json:"backupKeepDays"`
+	MemoryMb           int           `json:"memoryMb"`
+	Cpus               float64       `json:"cpus"`
+	Pids               int           `json:"pids"`
+	MaxContainers      int           `json:"maxContainers"`
+	DiskMb             int           `json:"diskMb"`
+	AppDomain          string        `json:"appDomain"`
+	BackupRepositoryID string        `json:"backupRepositoryId"`
+	BackupTime         string        `json:"backupTime"`
+	BackupKeepDays     int           `json:"backupKeepDays"`
+	DomainGrants       []domainGrant `json:"domainGrants,omitempty"`
 }
 
 func defaultCloudConfig() cloudConfig {
-	return cloudConfig{MemoryMb: 2048, Cpus: 2, Pids: 512, MaxContainers: 10, DiskMb: 20480, BackupTime: "03:10", BackupKeepDays: 7}
+	return cloudConfig{MemoryMb: 3072, Cpus: 2, Pids: 512, MaxContainers: 10, DiskMb: 20480, BackupTime: "03:10", BackupKeepDays: 7}
 }
 
 func (h *handlers) cloudSettings(ctx context.Context) (cloudConfig, error) {

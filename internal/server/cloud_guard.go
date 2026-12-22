@@ -92,26 +92,6 @@ func refuseSlot(e store.Environment) error {
 	return nil
 }
 
-// reservedName refuses DNS zones and certificates of customers for names
-// that belong to the operator.
-func (h *handlers) reservedName(ctx context.Context, name string) error {
-	return h.reservedNameOf(ctx, tenantOfCtx(ctx), name)
-}
-
-func (h *handlers) reservedNameOf(ctx context.Context, tenantID, name string) error {
-	if !h.opts.Cloud.Enabled || !h.guardedTenant(ctx, tenantID) {
-		return nil
-	}
-	set, err := h.cloudSettings(ctx)
-	if err != nil {
-		return err
-	}
-	if d := set.AppDomain; d != "" && (name == d || strings.HasSuffix(name, "."+d) || strings.HasSuffix(d, "."+name)) {
-		return errDomainReserved
-	}
-	return nil
-}
-
 // routableEnvironments are the environments whose routes the caller may see
 // with perm: hosts that can have a gateway and places in CON10ER Cloud.
 func (h *handlers) routableEnvironments(ctx context.Context, p *principal, perm string) ([]store.Environment, error) {

@@ -124,16 +124,19 @@ func (d *DB) GetProxyRoute(ctx context.Context, id string) (ProxyRoute, error) {
 }
 
 // CreateProxyRoute inserts a route; ErrConflict when the hostname and path
-// (HTTP) or the entry port (TCP) are taken on any host.
+// (HTTP), an alias or the entry port (TCP) are taken on any host.
 func (d *DB) CreateProxyRoute(ctx context.Context, r ProxyRoute) error {
 	if r.Options == "" {
 		r.Options = "{}"
 	}
-	_, err := d.ExecContext(ctx, d.q(`INSERT INTO proxy_routes (`+proxyRouteColumns+`)
+	err := d.writeRoute(ctx, r, func(tx *sql.Tx) error {
+		_, err := tx.ExecContext(ctx, d.q(`INSERT INTO proxy_routes (`+proxyRouteColumns+`)
 		VALUES (?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?)`),
-		r.ID, r.EnvironmentID, r.Kind, r.Hostname, r.PathPrefix, r.EntryPort, r.TargetKind, r.TargetProject, r.TargetService,
-		r.TargetPort, r.TLSMode, r.Options, r.RouteLogin, r.StripPrefix, r.Enabled, r.Source, r.Note, r.CreatedBy,
-		micros(r.CreatedAt), micros(r.UpdatedAt), r.LoginMethod, jsonList(r.LoginGroups), r.LoginMFA, r.RateLimit)
+			r.ID, r.EnvironmentID, r.Kind, r.Hostname, r.PathPrefix, r.EntryPort, r.TargetKind, r.TargetProject, r.TargetService,
+			r.TargetPort, r.TLSMode, r.Options, r.RouteLogin, r.StripPrefix, r.Enabled, r.Source, r.Note, r.CreatedBy,
+			micros(r.CreatedAt), micros(r.UpdatedAt), r.LoginMethod, jsonList(r.LoginGroups), r.LoginMFA, r.RateLimit)
+		return err
+	})
 	if isUniqueViolation(err) {
 		return ErrConflict
 	}
@@ -146,20 +149,23 @@ func (d *DB) UpdateProxyRoute(ctx context.Context, r ProxyRoute) error {
 	if r.Options == "" {
 		r.Options = "{}"
 	}
-	res, err := d.ExecContext(ctx, d.q(`UPDATE proxy_routes SET environment_id = ?, kind = ?, hostname = ?, path_prefix = ?, entry_port = ?,
+	err := d.writeRoute(ctx, r, func(tx *sql.Tx) error {
+		res, err := tx.ExecContext(ctx, d.q(`UPDATE proxy_routes SET environment_id = ?, kind = ?, hostname = ?, path_prefix = ?, entry_port = ?,
 		target_kind = ?, target_project = ?, target_service = ?, target_port = ?, tls_mode = ?, options = ?,
 		route_login = ?, strip_prefix = ?, enabled = ?, source = ?, note = ?, updated_at = ?, login_method = ?, login_groups = ?,
 		login_mfa = ?, rate_limit = ?, sync_status = 'pending' WHERE id = ?`),
-		r.EnvironmentID, r.Kind, r.Hostname, r.PathPrefix, r.EntryPort, r.TargetKind, r.TargetProject, r.TargetService, r.TargetPort,
-		r.TLSMode, r.Options, r.RouteLogin, r.StripPrefix, r.Enabled, r.Source, r.Note, micros(r.UpdatedAt), r.LoginMethod,
-		jsonList(r.LoginGroups), r.LoginMFA, r.RateLimit, r.ID)
+			r.EnvironmentID, r.Kind, r.Hostname, r.PathPrefix, r.EntryPort, r.TargetKind, r.TargetProject, r.TargetService, r.TargetPort,
+			r.TLSMode, r.Options, r.RouteLogin, r.StripPrefix, r.Enabled, r.Source, r.Note, micros(r.UpdatedAt), r.LoginMethod,
+			jsonList(r.LoginGroups), r.LoginMFA, r.RateLimit, r.ID)
+		if err != nil {
+			return err
+		}
+		return expectOne(res)
+	})
 	if isUniqueViolation(err) {
 		return ErrConflict
 	}
-	if err != nil {
-		return err
-	}
-	return expectOne(res)
+	return err
 }
 
 // SetProxyRouteSync stores the result of a sync with GateControl.

@@ -21296,6 +21296,22 @@ components:
           type: string
           readOnly: true
           description: Why there is no backup right now
+        domainGrants:
+          type: array
+          maxItems: 500
+          description: >-
+            Domains that a tenant may use, with everything below them, although another tenant has a domain above or below.
+            Without the field a change keeps what is stored
+          items:
+            $ref: "#/components/schemas/CloudDomainGrant"
+    CloudDomainGrant:
+      type: object
+      required: [domain, tenantId]
+      properties:
+        domain:
+          type: string
+        tenantId:
+          type: string
     CloudSso:
       type: object
       required: [available, plan, slug, loginUrl, upgradeUrl, maxProviders, providers]

@@ -488,9 +488,13 @@ func (h *handlers) ListCloudHosts(ctx context.Context, _ api.ListCloudHostsReque
 // ---- settings ----
 
 func (h *handlers) toAPICloudSettings(ctx context.Context, c cloudConfig) api.CloudSettings {
+	grants := []api.CloudDomainGrant{}
+	for _, g := range c.DomainGrants {
+		grants = append(grants, api.CloudDomainGrant{Domain: g.Domain, TenantId: g.TenantID})
+	}
 	return api.CloudSettings{MemoryMb: c.MemoryMb, Cpus: c.Cpus, Pids: c.Pids, MaxContainers: c.MaxContainers, DiskMb: c.DiskMb, AppDomain: c.AppDomain,
 		BackupRepositoryId: c.BackupRepositoryID, BackupTime: c.BackupTime, BackupKeepDays: c.BackupKeepDays,
-		BackupWarning: nonEmpty(h.cloudBackupWarning(ctx, c))}
+		BackupWarning: nonEmpty(h.cloudBackupWarning(ctx, c)), DomainGrants: &grants}
 }
 
 func (h *handlers) GetCloudSettings(ctx context.Context, _ api.GetCloudSettingsRequestObject) (api.GetCloudSettingsResponseObject, error) {
@@ -536,13 +540,23 @@ func (h *handlers) UpdateCloudSettings(ctx context.Context, req api.UpdateCloudS
 	if err != nil {
 		return nil, err
 	}
+	c.DomainGrants = old.DomainGrants
+	if b.DomainGrants != nil {
+		in := make([]domainGrant, 0, len(*b.DomainGrants))
+		for _, g := range *b.DomainGrants {
+			in = append(in, domainGrant{Domain: g.Domain, TenantID: g.TenantId})
+		}
+		if c.DomainGrants, err = h.cleanGrants(ctx, in); err != nil {
+			return nil, invalid("Freigegebene Domains: " + err.Error())
+		}
+	}
 	if c.BackupRepositoryID != "" && c.BackupRepositoryID != old.BackupRepositoryID {
 		r, err := h.opts.Store.GetBackupRepository(store.WithTenant(store.Unscoped(ctx), store.DefaultTenantID), c.BackupRepositoryID)
 		if err != nil {
 			return nil, invalid("Backup-Ziel nicht gefunden")
 		}
 		if r.EnvironmentID != "" || r.Kind == "local" {
-			return nil, invalid("Das Backup-Ziel muss von jedem Host aus erreichbar sein (S3, SFTP oder REST), kein Ordner auf einem Host")
+			return nil, invalid("Das Backup-Ziel muss über das Netz erreichbar sein (S3, SFTP oder REST), kein Ordner auf einem Host")
 		}
 	}
 	if err := h.saveCloudSettings(ctx, c); err != nil {
@@ -550,6 +564,6 @@ func (h *handlers) UpdateCloudSettings(ctx context.Context, req api.UpdateCloudS
 	}
 	h.audit(ctx, auditEntry{Action: "cloud.settings.update", ResourceType: "settings", ResourceName: "CON10ER Cloud", Outcome: outcomeSuccess,
 		Details: map[string]any{"memoryMb": c.MemoryMb, "cpus": c.Cpus, "pids": c.Pids, "maxContainers": c.MaxContainers, "diskMb": c.DiskMb,
-			"appDomain": c.AppDomain, "backupRepositoryId": c.BackupRepositoryID, "backupTime": c.BackupTime, "backupKeepDays": c.BackupKeepDays}})
+			"appDomain": c.AppDomain, "backupRepositoryId": c.BackupRepositoryID, "backupTime": c.BackupTime, "backupKeepDays": c.BackupKeepDays, "domainGrants": c.DomainGrants}})
 	return api.UpdateCloudSettings200JSONResponse(h.toAPICloudSettings(ctx, c)), nil
 }
