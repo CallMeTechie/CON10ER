@@ -9,6 +9,7 @@
 	import type { components } from '../../api/schema';
 	import { m } from '#lib/i18n.ts';
 	import { session } from '#lib/session.svelte.ts';
+	import { shellData } from '#lib/shell.svelte.ts';
 	import { ruleText, ruleTitle, type ApprovalRule, type ApprovalRuleList } from '#lib/tenants.ts';
 	import { toasts } from '#lib/toast.svelte.ts';
 
@@ -24,6 +25,10 @@
 	let busy = $state(false);
 	let addTag = $state('');
 	const canEdit = $derived(session.can('approval:manage'));
+	/** Without own hosts a customer of CON10ER Cloud has no host a terminal could open on. */
+	const rules = $derived(
+		(data?.rules ?? []).filter((r) => r.rule !== 'host_terminal' || !shellData.cloudOnly)
+	);
 
 	async function load() {
 		try {
@@ -108,7 +113,7 @@
 			{#if !data}
 				<Spinner label={m.common_loading()} />
 			{:else}
-				{#each data.rules as r (r.rule)}
+				{#each rules as r (r.rule)}
 					<div
 						class="flex gap-4 rounded-xl px-4 py-3.5 {r.enabled
 							? 'border-2 border-brand-blue'

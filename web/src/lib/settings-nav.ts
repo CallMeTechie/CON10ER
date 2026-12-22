@@ -11,9 +11,16 @@
  * of a borrowed view and of remote support later, see `LEVELS`.
  */
 import { m } from '#lib/i18n.ts';
-import { cloudHosts, cloudOperator, companyLoginAdmin, customers } from '#lib/cloud.svelte.ts';
+import {
+	cloudHosts,
+	cloudOperator,
+	companyLoginAdmin,
+	customers,
+	meCloud
+} from '#lib/cloud.svelte.ts';
 import { canAnywhere } from '#lib/git.ts';
 import { session } from '#lib/session.svelte.ts';
+import { shellData } from '#lib/shell.svelte.ts';
 import { updateHint } from '#lib/sysupdate.svelte.ts';
 import { isPlatformAdmin, meTenant } from '#lib/tenants.ts';
 
@@ -234,9 +241,16 @@ export const settingsGroups: SettingsGroup[] = [
 				// Scanner of the tenant (0.7.2): modules, scanner choice and schedule (0.9.0).
 				href: SETTINGS.tenantScanning,
 				label: m.sm_set_nav_tenant,
-				visible: () => canAnywhere('scan:read')
+				// Stacks in CON10ER Cloud are not scanned (like the entry of the main navigation).
+				visible: () => canAnywhere('scan:read') && !(shellData.environments && shellData.cloudOnly)
 			},
-			{ href: SETTINGS.address, label: m.ia06_s_address, hint: m.ia06_s_address_hint },
+			{
+				href: SETTINGS.address,
+				label: m.ia06_s_address,
+				hint: m.ia06_s_address_hint,
+				// Customers of CON10ER Cloud have no addresses of the server.
+				visible: () => !meCloud()
+			},
 			{
 				href: SETTINGS.tenantAudit,
 				label: m.ia06_s_tenant_audit,

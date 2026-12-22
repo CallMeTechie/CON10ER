@@ -8,6 +8,7 @@
 	import LiveHelp from '#lib/components/tenants/LiveHelp.svelte';
 	import { api, call, errorMessage } from '#lib/api/client.ts';
 	import { useBreadcrumbs } from '#lib/breadcrumbs.svelte.ts';
+	import { meCloud } from '#lib/cloud.svelte.ts';
 	import { m } from '#lib/i18n.ts';
 	import type { StatusPage, UptimeCheck } from '#lib/monitoring.ts';
 	import { usePolling } from '#lib/polling.svelte.ts';
@@ -142,7 +143,7 @@
 	</section>
 	<LiveHelp
 		text={m.mon_sp_help_text()}
-		bullets={[m.mon_sp_help_b1(), m.mon_sp_help_b2()]}
+		bullets={meCloud() ? [m.mon_sp_help_b1()] : [m.mon_sp_help_b1(), m.mon_sp_help_b2()]}
 		handbook="monitoring/statusseiten"
 		handbookLabel={m.mon_sp_help_link()}
 	/>

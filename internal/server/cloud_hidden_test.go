@@ -13,6 +13,7 @@ import (
 	"go.yaml.in/yaml/v3"
 
 	"github.com/callmetechie/con10er/internal/api"
+	"github.com/callmetechie/con10er/internal/edge"
 	"github.com/callmetechie/con10er/internal/store"
 )
 
@@ -357,5 +358,47 @@ func TestCloudDomainTakeover(t *testing.T) {
 	}
 	if !found {
 		t.Errorf("no route to the stack; problems %v", problems)
+	}
+}
+
+// The state of CON10ER Edge tells a customer nothing about the others and
+// the operator, and the own addresses do not claim to be unreachable.
+func TestCloudEdgeStatusOwnOnly(t *testing.T) {
+	s := newStackCloud(t, 10)
+	ctx := store.Unscoped(context.Background())
+	if err := s.db.SetSetting(ctx, settingIngress, IngressEdge); err != nil {
+		t.Fatal(err)
+	}
+	if err := s.db.SetSetting(ctx, settingEdge, `{"acmeEmail":"betrieb@operator.example"}`); err != nil {
+		t.Fatal(err)
+	}
+	ct, jana := s.order(t, cloudOrder("lena"))
+	st, _, _ := s.stack(t, jana, "shop")
+	route := map[string]any{"environmentId": st.EnvironmentId, "kind": "http", "hostname": "shop.lena.example",
+		"target": map[string]any{"kind": "service", "project": "shop", "service": "web", "port": 80}}
+	if code, body := jana.keyed("POST", "/proxy/routes", route, ""); code != 201 {
+		t.Fatalf("route: %d %s", code, body)
+	}
+	if code, body := jana.keyed("GET", "/ingress", nil, ""); code != 200 || strings.Contains(body, "operator.example") {
+		t.Errorf("ingress: %d %s", code, body)
+	}
+	if code, body := s.admin.keyed("GET", "/ingress", nil, ""); code != 200 || !strings.Contains(body, "operator.example") {
+		t.Errorf("ingress of the operator: %d %s", code, body)
+	}
+	var rs []api.ProxyRoute
+	if code := jana.do("GET", "/proxy/routes", nil, &rs); code != 200 || len(rs) != 1 || rs[0].Gateway != nil {
+		t.Errorf("routes: %d %s", code, asJSON(rs))
+	}
+
+	// What the running Edge reports, with an own address of another customer.
+	out := api.EdgeStatus{Running: true, Routes: 7, Certificates: 6, CertificatesValid: 5, ServerAddress: ptr("203.0.113.9"),
+		AcmeDirectory: ptr("https://ca.operator.example/dir"), Listeners: []api.EdgeListener{{Addr: "10.0.0.2:443"},
+			{Addr: "203.0.113.10:443", TenantId: ptr("other"), TenantName: ptr("Firma Bert")}, {Addr: "203.0.113.11:443", TenantId: ptr(ct.TenantId)}}}
+	customerEdgeStatus(&out, ct.TenantId, []store.ProxyRoute{{Hostname: "shop.lena.example", Enabled: true},
+		{Hostname: "shop.lena.example", PathPrefix: "/api", Enabled: true}, {Hostname: "neu.lena.example", Enabled: true}, {Hostname: "aus.lena.example"}},
+		map[string]edge.CertStatus{"shop.lena.example": {Status: edge.CertValid}, "neu.lena.example": {}, "bert.example": {Status: edge.CertValid}})
+	if len(out.Listeners) != 1 || deref(out.Listeners[0].TenantId) != ct.TenantId || out.Routes != 3 || out.Certificates != 2 ||
+		out.CertificatesValid != 1 || out.AcmeDirectory != nil || deref(out.ServerAddress) != "203.0.113.9" {
+		t.Errorf("state for a customer: %s", asJSON(out))
 	}
 }

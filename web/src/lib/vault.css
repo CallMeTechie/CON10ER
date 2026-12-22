@@ -242,6 +242,8 @@
 		font-weight: 600;
 	}
 	.vt-seg {
+		max-width: 100%;
+		overflow-x: auto;
 		display: inline-flex;
 		align-items: center;
 		border: 1px solid #d5dbe6;

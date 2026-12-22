@@ -9,11 +9,17 @@
 	let {
 		open = $bindable(false),
 		name,
-		result
-	}: { open?: boolean; name: string; result?: AppInstallResult } = $props();
+		result,
+		onclose
+	}: {
+		open?: boolean;
+		name: string;
+		result?: AppInstallResult;
+		onclose?: () => void;
+	} = $props();
 </script>
 
-<Modal bind:open title={m.app_done_title({ name })} size="md">
+<Modal bind:open title={m.app_done_title({ name })} size="md" {onclose}>
 	<div class="flex flex-col gap-3 text-sm">
 		{#if result?.approvalId}
 			<Notice kind="info" title={m.app_approval_title()}>
