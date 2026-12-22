@@ -33,7 +33,7 @@ CREATE TABLE cloud_images (
     ref         TEXT NOT NULL,
     image_id    TEXT NOT NULL,
     pulled_at   INTEGER NOT NULL,
-    PRIMARY KEY (slot_env_id, ref)
+    PRIMARY KEY (slot_env_id, ref, image_id)
 );
 
 -- What still has to be removed: objects on a cloud host (kind 'objects',

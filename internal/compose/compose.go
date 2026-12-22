@@ -23,6 +23,10 @@ import (
 	"strconv"
 	"strings"
 	"time"
+
+	"go.yaml.in/yaml/v3"
+
+	"github.com/callmetechie/con10er/internal/cloudview"
 )
 
 // Project is what a command needs.
@@ -35,6 +39,13 @@ type Project struct {
 	// directory of the command (registry logins for pulls); it is removed
 	// with the project directory.
 	DockerConfig []byte
+	// Guard is how far the author of the file is trusted.
+	Guard Guard
+	// Prefix is what the names on a shared host begin with (GuardCloud). The
+	// output of commands shows the names without it.
+	Prefix string
+	// MaxContainers is the limit per stack on a shared host, 0 = none.
+	MaxContainers int
 }
 
 // Runner executes docker-compose.
@@ -48,6 +59,9 @@ type Runner struct {
 	HostDir string
 	// Timeout bounds one command.
 	Timeout time.Duration
+	// Guarded is set on a server with CON10ER Cloud: projects are guarded
+	// unless they say otherwise.
+	Guarded bool
 }
 
 var nameRe = regexp.MustCompile(`^[a-z0-9][a-z0-9_-]{0,62}$`)
@@ -75,9 +89,14 @@ func Find(configured string) (string, error) {
 	return "", errors.New("docker-compose not found (set CON10ER_COMPOSE_BINARY)")
 }
 
-func (r *Runner) prepare(p Project) (dir string, args []string, err error) {
+// prepare writes the files of a project. forHost is for commands that act on
+// the host: on a shared one they get the names with the prefix.
+func (r *Runner) prepare(p Project, forHost bool) (dir string, args []string, err error) {
 	if !ValidName(p.Name) {
 		return "", nil, fmt.Errorf("invalid project name %q", p.Name)
+	}
+	if p, err = r.guarded(p, forHost); err != nil {
+		return "", nil, err
 	}
 	if err := os.MkdirAll(r.WorkDir, 0o700); err != nil {
 		return "", nil, err
@@ -114,6 +133,41 @@ func (r *Runner) prepare(p Project) (dir string, args []string, err error) {
 	return dir, args, nil
 }
 
+// guarded returns the project that docker-compose may see.
+func (r *Runner) guarded(p Project, forHost bool) (Project, error) {
+	p.Guard = r.guardOf(p)
+	if p.Guard == GuardOff {
+		return p, nil
+	}
+	root, err := guard(p)
+	if err != nil {
+		return p, err
+	}
+	if p.Guard == GuardCloud && forHost {
+		if p.Prefix == "" {
+			return p, errors.New("project for a shared host without a prefix")
+		}
+		rewrite(root, p.Prefix)
+		p.Name = p.Prefix + p.Name
+	}
+	raw, err := yaml.Marshal(root)
+	if err != nil {
+		return p, err
+	}
+	p.Compose = string(raw)
+	return p, nil
+}
+
+func (r *Runner) guardOf(p Project) Guard {
+	switch {
+	case p.Guard != GuardUnset:
+		return p.Guard
+	case r.Guarded:
+		return GuardServer
+	}
+	return GuardOff
+}
+
 func (r *Runner) command(ctx context.Context, dockerHost string, p Project, dir string, args []string) *exec.Cmd {
 	cmd := exec.CommandContext(ctx, r.Binary, args...) //nolint:gosec // fixed binary, argument list
 	cmd.Dir = dir
@@ -123,8 +177,20 @@ func (r *Runner) command(ctx context.Context, dockerHost string, p Project, dir 
 		"DOCKER_CONFIG=" + filepath.Join(dir, ".docker"),
 		"COMPOSE_ANSI=never",
 	}
+	if r.guardOf(p) != GuardOff {
+		// Nothing but what is listed here steers docker-compose. The secrets
+		// come first: the last value of a name counts.
+		if dockerHost == "" {
+			dockerHost = "unix:///nonexistent/docker.sock"
+		}
+	}
 	if dockerHost != "" {
 		env = append(env, "DOCKER_HOST="+dockerHost)
+	}
+	fixed := env
+	env = nil
+	if r.guardOf(p) == GuardOff {
+		env, fixed = fixed, nil
 	}
 	names := make([]string, 0, len(p.Secrets))
 	for k := range p.Secrets {
@@ -134,7 +200,7 @@ func (r *Runner) command(ctx context.Context, dockerHost string, p Project, dir 
 	for _, k := range names {
 		env = append(env, k+"="+p.Secrets[k])
 	}
-	cmd.Env = env
+	cmd.Env = append(env, fixed...)
 	cmd.WaitDelay = 5 * time.Second
 	return cmd
 }
@@ -142,7 +208,7 @@ func (r *Runner) command(ctx context.Context, dockerHost string, p Project, dir 
 // Run executes a compose subcommand (e.g. "up", "-d") against dockerHost and
 // streams combined output to out.
 func (r *Runner) Run(ctx context.Context, dockerHost string, p Project, out io.Writer, sub ...string) error {
-	dir, args, err := r.prepare(p)
+	dir, args, err := r.prepare(p, true)
 	if err != nil {
 		return err
 	}
@@ -153,9 +219,11 @@ func (r *Runner) Run(ctx context.Context, dockerHost string, p Project, out io.W
 		defer cancel()
 	}
 	cmd := r.command(ctx, dockerHost, p, dir, append(args, sub...))
-	w := &redactor{w: out, secrets: p.Secrets}
+	strip := cloudview.NewStripper(out, p.Prefix)
+	w := &redactor{w: strip, secrets: p.Secrets}
 	cmd.Stdout, cmd.Stderr = w, w
 	err = cmd.Run()
+	_ = strip.Flush()
 	if ctx.Err() != nil {
 		return fmt.Errorf("compose timed out or was cancelled: %w", ctx.Err())
 	}
@@ -206,7 +274,10 @@ var (
 
 // Validate runs "compose config" and checks the result for risky settings.
 func (r *Runner) Validate(ctx context.Context, p Project) (Validation, error) {
-	dir, args, err := r.prepare(p)
+	dir, args, err := r.prepare(p, false)
+	if ge := (*GuardError)(nil); errors.As(err, &ge) {
+		return Validation{Issues: ge.Issues}, nil
+	}
 	if err != nil {
 		return Validation{}, err
 	}
@@ -244,7 +315,8 @@ func (r *Runner) Validate(ctx context.Context, p Project) (Validation, error) {
 			l = strings.ReplaceAll(l, filepath.Join(dir, "compose.yaml"), "compose.yaml")
 			l = strings.ReplaceAll(l, dir+string(os.PathSeparator), "")
 			is := Issue{Severity: "error", Message: l}
-			if m := lineRe.FindStringSubmatch(l); m != nil {
+			// The guard writes the file anew: its lines are not the author's.
+			if m := lineRe.FindStringSubmatch(l); m != nil && r.guardOf(p) == GuardOff {
 				is.Line, _ = strconv.Atoi(m[1])
 			}
 			v.Issues = append(v.Issues, is)
@@ -262,9 +334,25 @@ func (r *Runner) Validate(ctx context.Context, p Project) (Validation, error) {
 	}
 	sort.Strings(v.Services)
 	for _, name := range v.Services {
+		if r.guardOf(p) == GuardCloud {
+			break // the host is out of reach, see cloudProblems
+		}
 		for _, is := range cfg.Services[name].risks() {
 			is.Service = name
 			is.Line = keyLine(p.Compose, name, is.key)
+			v.Issues = append(v.Issues, is)
+		}
+	}
+	if r.guardOf(p) == GuardCloud {
+		list, err := cloudProblems(stdout.Bytes(), p.MaxContainers)
+		if err != nil {
+			return v, err
+		}
+		for _, is := range list {
+			if is.Service != "" {
+				is.Line = keyLine(p.Compose, is.Service, is.key)
+			}
+			v.Valid = v.Valid && is.Severity != "error"
 			v.Issues = append(v.Issues, is)
 		}
 	}

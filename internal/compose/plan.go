@@ -38,7 +38,7 @@ type ServicePlan struct {
 // Services returns the normalized configuration ("compose config") of each
 // service. Values of secrets are replaced by "***".
 func (r *Runner) Services(ctx context.Context, p Project) (map[string]json.RawMessage, error) {
-	dir, args, err := r.prepare(p)
+	dir, args, err := r.prepare(p, false)
 	if err != nil {
 		return nil, err
 	}

@@ -363,10 +363,11 @@ func (d *DB) CloudImageAllowed(ctx context.Context, slotEnvID, ref string) (bool
 	return n > 0, err
 }
 
-// AddCloudImage records an image a slot pulled.
+// AddCloudImage records an image a slot pulled. Earlier images of the same
+// name stay: containers may still use them.
 func (d *DB) AddCloudImage(ctx context.Context, slotEnvID, ref, imageID string, at time.Time) error {
 	_, err := d.ExecContext(ctx, d.q(`INSERT INTO cloud_images (slot_env_id, ref, image_id, pulled_at) VALUES (?, ?, ?, ?)
-		ON CONFLICT (slot_env_id, ref) DO UPDATE SET image_id = excluded.image_id, pulled_at = excluded.pulled_at`),
+		ON CONFLICT (slot_env_id, ref, image_id) DO UPDATE SET pulled_at = excluded.pulled_at`),
 		slotEnvID, ref, imageID, micros(at))
 	return err
 }

@@ -82,6 +82,18 @@ func (r *Registry) AddRemote(envID string, dial func(ctx context.Context) (net.C
 	return nil
 }
 
+// AddShared registers an environment whose Docker API is reached through dial,
+// while tools such as docker compose use socket (see SocketFor).
+func (r *Registry) AddShared(envID string, dial, socket func(ctx context.Context) (net.Conn, error)) error {
+	if err := r.AddRemote(envID, dial); err != nil {
+		return err
+	}
+	r.mu.Lock()
+	r.dialers[envID] = socket
+	r.mu.Unlock()
+	return nil
+}
+
 // Remove drops the client of an environment.
 func (r *Registry) Remove(envID string) {
 	r.mu.Lock()
