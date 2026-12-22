@@ -352,7 +352,9 @@ func TestShopWhoMay(t *testing.T) {
 // Accounts, roles and stacks that are not the shop's are left alone.
 func TestShopForeign(t *testing.T) {
 	e := newShopTest(t)
-	_, jana := e.order(t, cloudOrder("acme"))
+	team := cloudOrder("acme")
+	team.Plan = "team" // own hosts
+	_, jana := e.order(t, team)
 	envID, _, _ := e.host(t, jana, "h1")
 	foreign := e.addStack(t, "customer", envID)
 	_, l, _ := e.call(t, e.admin, "GET", "", nil)
