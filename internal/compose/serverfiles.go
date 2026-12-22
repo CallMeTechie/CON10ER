@@ -272,12 +272,12 @@ func (c *fileCheck) inside(p string) bool {
 	if !within(c.stackDir, path.Clean(p)) {
 		return false
 	}
-	real, err := filepath.EvalSymlinks(p)
+	target, err := filepath.EvalSymlinks(p)
 	if err != nil {
 		return errors.Is(err, os.ErrNotExist) // compose reports the missing file
 	}
 	dir, err := filepath.EvalSymlinks(c.stackDir)
-	return err == nil && within(dir, real)
+	return err == nil && within(dir, target)
 }
 
 func within(dir, p string) bool {
