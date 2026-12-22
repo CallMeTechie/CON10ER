@@ -1138,7 +1138,7 @@ func (h *handlers) DeleteStack(ctx context.Context, req api.DeleteStackRequestOb
 	if _, err := require(ctx, ""); err != nil {
 		return nil, err
 	}
-	s, e, err := h.loadStack(ctx, auth.PermStackDeploy, req.StackId)
+	s, _, err := h.loadStack(ctx, auth.PermStackDeploy, req.StackId)
 	if err != nil {
 		return nil, err
 	}
@@ -1148,7 +1148,8 @@ func (h *handlers) DeleteStack(ctx context.Context, req api.DeleteStackRequestOb
 		return nil, errStatus(http.StatusConflict, "busy", "Für diesen Stack läuft gerade ein Vorgang")
 	}
 	defer h.ops.done(s.ID)
-	if s, e, err = h.loadStack(ctx, auth.PermStackDeploy, req.StackId); err != nil {
+	s, e, err := h.loadStack(ctx, auth.PermStackDeploy, req.StackId)
+	if err != nil {
 		return nil, err // somebody else was faster
 	}
 	down := req.Params.Down == nil || *req.Params.Down || isSlot(e)
