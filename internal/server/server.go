@@ -422,6 +422,8 @@ type handlers struct {
 	opts Options
 	log  *slog.Logger
 	ops  *opRegistry
+	// entries remembers which addresses answered (stackEntry).
+	entries entryReady
 	// ready gates /readyz until the first round of Edge (edge_networks.go).
 	ready *readiness
 

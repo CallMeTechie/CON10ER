@@ -118,7 +118,7 @@ func TestCloudApps(t *testing.T) {
 	}
 	r, st := install(lena, "immich", "fotos")
 	if rt, n := route(r.StackId); deref(r.Domain) != "fotos-lena.apps.example.net" || n != 1 || rt.TargetService != "immich-server" ||
-		rt.TargetPort != 2283 || rt.RouteLogin || strings.Contains(st.DraftCompose, "localtime") {
+		rt.TargetPort != 2283 || !rt.RouteLogin || strings.Contains(st.DraftCompose, "localtime") {
 		t.Errorf("immich: %v %d %+v", deref(r.Domain), n, rt)
 	}
 	// A new template version keeps the volume.

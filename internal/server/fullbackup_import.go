@@ -701,8 +701,10 @@ func (h *handlers) fbRunApply(ctx context.Context, imp *fbImport, checkpoint boo
 		imp.logf("ok      users  +%d ~%d", len(res.Created[fbCatUsers]), len(res.Replaced[fbCatUsers]))
 		return nil
 	})
+	dataOK := true
 	_ = timed("data", func(st *fbStep) error {
 		n, bytes, err := h.fbRestoreData(ctx, imp, st)
+		dataOK = err == nil
 		st.Detail = map[string]any{"volumes": n, "bytes": bytes}
 		if err != nil {
 			st.Status = "warn"
@@ -712,6 +714,7 @@ func (h *handlers) fbRunApply(ctx context.Context, imp *fbImport, checkpoint boo
 		return nil
 	})
 	_ = timed("stacks", func(st *fbStep) error {
+		h.fbProtectApps(ctx, imp, res, dataOK)
 		started, failed := h.fbStartStacks(ctx, imp, res)
 		st.Detail = map[string]any{"started": started, "failed": failed, "created": res.Created[fbCatStacks], "replaced": res.Replaced[fbCatStacks]}
 		if len(failed) > 0 {

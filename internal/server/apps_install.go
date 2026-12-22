@@ -48,7 +48,10 @@ type appPlan struct {
 // (or the path of the hint); internal services stay internal. Hints for
 // services the rendered compose.yaml does not have (an optional service
 // dropped by an @if block) are left out.
-func templateChoices(t *appcatalog.Template, login *bool, svcs []domains.Service) []savedChoice {
+//
+// setup puts the login before every address, whatever the template or the
+// request say: the first visitor could take the app over.
+func templateChoices(t *appcatalog.Template, login *bool, setup bool, svcs []domains.Service) []savedChoice {
 	present := func(name string) bool {
 		return slices.ContainsFunc(svcs, func(s domains.Service) bool { return s.Name == name })
 	}
@@ -68,6 +71,7 @@ func templateChoices(t *appcatalog.Template, login *bool, svcs []domains.Service
 		if login != nil && loginOf(r) != appcatalog.LoginNone {
 			rl = *login
 		}
+		rl = rl || setup
 		c.RouteLogin = ptr(rl)
 		out = append(out, c)
 	}
@@ -369,9 +373,11 @@ func (h *handlers) planApp(ctx context.Context, sourceID, appID string, b api.Ap
 		}
 	}
 	if len(t.Domain.Routes) > 0 && err == nil {
+		_, setup := appcatalog.SetupNeeded(t.ID, p.rendered.Values)
+		dom.SetupPending = ptr(setup)
 		svcs, perr := domains.ParseServices(p.rendered.Compose, p.rendered.Env)
 		if perr == nil {
-			choices := templateChoices(t, b.RouteLogin, svcs)
+			choices := templateChoices(t, b.RouteLogin, setup, svcs)
 			if p.auto != "" {
 				choices = mainOnly(choices)
 			}
@@ -579,11 +585,22 @@ func (h *handlers) InstallApp(ctx context.Context, req api.InstallAppRequestObje
 		}
 	}
 	params, _ := json.Marshal(p.rendered.Values)
-	if err := h.opts.Store.PutAppInstall(ctx, store.AppInstall{StackID: s.ID, SourceID: p.cat.id, AppID: p.tpl.ID,
+	setup := ""
+	if _, ok := appcatalog.SetupNeeded(p.tpl.ID, p.rendered.Values); ok {
+		setup = store.AppSetupPending
+	}
+	if err := h.opts.Store.PutAppInstall(ctx, store.AppInstall{Setup: setup, SetupAt: now, StackID: s.ID, SourceID: p.cat.id, AppID: p.tpl.ID,
 		TemplateVersion: p.tpl.Version, AppVersion: p.tpl.AppVersion, Params: string(params), ComposeHash: composeHash(p.rendered.Compose),
 		Domain: cmp.Or(p.domain, p.auto), InstalledBy: pr.User.Username, InstalledAt: now, UpdatedBy: pr.User.Username, UpdatedAt: now}); err != nil {
 		rollback()
 		return nil, err
+	}
+	if setup != "" {
+		// A route for a stack of this name may be there already.
+		if err := h.protectApp(ctx, s); err != nil {
+			rollback()
+			return nil, err
+		}
 	}
 	out := api.AppInstallResult{StackId: s.ID, StackName: s.Name, EnvironmentId: p.env.ID, ShownSecrets: []api.AppShownSecret{},
 		Warnings: []string{}}

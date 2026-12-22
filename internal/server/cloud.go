@@ -1052,13 +1052,14 @@ func (h *handlers) deleteCloud(ctx context.Context, c store.CloudTenant, why str
 	}
 	h.kickRoutes("")
 	h.kickCloudCleanups()
-	details := map[string]any{"slug": c.Slug, "externalRef": c.ExternalRef, "from": c.State, "by": why, "hosts": len(envs),
+	// This entry stays for good: it names the customer by ID only.
+	details := map[string]any{"externalRef": c.ExternalRef, "from": c.State, "by": why, "hosts": len(envs),
 		"users": usage.Users, "fullBackups": backups.files, "fullBackupsRemote": backups.remote}
 	if len(backups.failed) > 0 {
 		details["fullBackupsRemoteFailed"] = backups.failed
 	}
 	h.audit(store.WithTenant(ctx, store.DefaultTenantID), auditEntry{Action: "cloud.tenant.delete", ResourceType: "tenant",
-		ResourceID: c.TenantID, ResourceName: c.Name, TenantID: store.DefaultTenantID, Outcome: outcomeSuccess, Details: details})
+		ResourceID: c.TenantID, ResourceName: store.DeletedCloudName(c.TenantID), TenantID: store.DefaultTenantID, Outcome: outcomeSuccess, Details: details})
 	return nil
 }
 

@@ -644,7 +644,14 @@ func (h *handlers) RestoreCloudStackBackup(ctx context.Context, req api.RestoreC
 	}
 	op, _, err := h.startOperation(ctx, s, "restore", nil, func(bctx context.Context, log *liveOp) (*int64, error) {
 		// It has its own limit: half restored would be worse than late.
-		return nil, h.restoreCloudStack(store.Unscoped(context.WithoutCancel(bctx)), log, sl, s, b, r)
+		rctx := store.Unscoped(context.WithoutCancel(bctx))
+		if inst, err := h.opts.Store.GetAppInstall(rctx, s.ID); err == nil && b.CreatedAt.Before(inst.SetupAt) {
+			// The account may be younger than the backup.
+			if err := h.setupAgain(rctx, s); err != nil {
+				return nil, err
+			}
+		}
+		return nil, h.restoreCloudStack(rctx, log, sl, s, b, r)
 	})
 	if err != nil {
 		return nil, err

@@ -439,10 +439,7 @@ func (d *DB) planTenantCleanups(ctx context.Context, tx *sql.Tx, tenantID string
 		}
 		return out, rows.Err()
 	}
-	var name string
-	if err := tx.QueryRowContext(ctx, d.q(`SELECT name FROM tenants WHERE id = ?`), tenantID).Scan(&name); err != nil {
-		return err
-	}
+	name := DeletedCloudName(tenantID)
 	hosts, err := collect(`SELECT host_env_id FROM cloud_slots WHERE tenant_id = ?`)
 	if err != nil {
 		return err

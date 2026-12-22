@@ -147,34 +147,56 @@ type AppInstall struct {
 	InstalledAt     time.Time
 	UpdatedBy       string
 	UpdatedAt       time.Time
+	// Setup says whether the first visitor could take the app over (AppSetup…);
+	// SetupAt is when that last changed.
+	Setup   string
+	SetupAt time.Time
 }
 
+// States of an app whose first setup is open to whoever comes first.
+const (
+	// AppSetupPending keeps every web address of the app behind the route
+	// login until its owner decides.
+	AppSetupPending = "pending"
+	// AppSetupKept: the owner has set up the app and keeps the login.
+	AppSetupKept = "kept"
+	// AppSetupOpen: the owner has set up the app and opened it.
+	AppSetupOpen = "open"
+)
+
 const appInstallColumns = `stack_id, source_id, app_id, template_version, app_version, params, compose_hash, domain,
-	installed_by, installed_at, updated_by, updated_at`
+	installed_by, installed_at, updated_by, updated_at, setup_state, setup_at`
 
 func scanAppInstall(row interface{ Scan(...any) error }) (AppInstall, error) {
 	var (
-		a                  AppInstall
-		installed, updated int64
+		a                         AppInstall
+		installed, updated, setup int64
 	)
 	err := row.Scan(&a.StackID, &a.SourceID, &a.AppID, &a.TemplateVersion, &a.AppVersion, &a.Params, &a.ComposeHash,
-		&a.Domain, &a.InstalledBy, &installed, &a.UpdatedBy, &updated)
+		&a.Domain, &a.InstalledBy, &installed, &a.UpdatedBy, &updated, &a.Setup, &setup)
 	if errors.Is(err, sql.ErrNoRows) {
 		return a, ErrNotFound
 	}
 	a.InstalledAt, a.UpdatedAt = fromMicros(installed), fromMicros(updated)
+	if setup != 0 {
+		a.SetupAt = fromMicros(setup)
+	}
 	return a, err
 }
 
 // PutAppInstall inserts or replaces the record of a stack.
 func (d *DB) PutAppInstall(ctx context.Context, a AppInstall) error {
+	var setupAt int64
+	if !a.SetupAt.IsZero() {
+		setupAt = micros(a.SetupAt)
+	}
 	return d.InTx(ctx, func(tx *sql.Tx) error {
 		if _, err := tx.ExecContext(ctx, d.q(`DELETE FROM app_installs WHERE stack_id = ?`), a.StackID); err != nil {
 			return err
 		}
-		_, err := tx.ExecContext(ctx, d.q(`INSERT INTO app_installs (`+appInstallColumns+`) VALUES (?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?)`),
+		_, err := tx.ExecContext(ctx, d.q(`INSERT INTO app_installs (`+appInstallColumns+`) VALUES (?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?)`),
 			a.StackID, a.SourceID, a.AppID, a.TemplateVersion, a.AppVersion, a.Params, a.ComposeHash, a.Domain, a.InstalledBy,
-			micros(a.InstalledAt), a.UpdatedBy, micros(a.UpdatedAt))
+			micros(a.InstalledAt), a.UpdatedBy, micros(a.UpdatedAt), a.Setup, setupAt)
 		return err
 	})
 }
@@ -211,4 +233,28 @@ func (d *DB) ListAppInstalls(ctx context.Context) ([]AppInstall, error) {
 		out = append(out, a)
 	}
 	return out, rows.Err()
+}
+
+// SetAppSetup changes the setup state of an app and, in the same
+// transaction, the route login of its HTTP routes and of its saved domain
+// decision: the address is never open while the state says otherwise.
+func (d *DB) SetAppSetup(ctx context.Context, stackID, state string, login bool, routeIDs []string, choices *string, at time.Time) error {
+	return d.InTx(ctx, func(tx *sql.Tx) error {
+		res, err := tx.ExecContext(ctx, d.q(`UPDATE app_installs SET setup_state = ?, setup_at = ? WHERE stack_id = ?`), state, micros(at), stackID)
+		if err != nil {
+			return err
+		}
+		if err := mustAffect(res); err != nil {
+			return err
+		}
+		for _, id := range routeIDs {
+			if _, err := tx.ExecContext(ctx, d.q(`UPDATE proxy_routes SET route_login = ?, updated_at = ?, sync_status = 'pending' WHERE id = ?`), login, micros(at), id); err != nil {
+				return err
+			}
+		}
+		if choices != nil {
+			_, err = tx.ExecContext(ctx, d.q(`UPDATE stack_domains SET choices = ? WHERE stack_id = ?`), *choices, stackID)
+		}
+		return err
+	})
 }

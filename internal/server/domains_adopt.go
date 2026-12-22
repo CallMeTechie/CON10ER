@@ -135,7 +135,7 @@ func sameRoute(a, b store.ProxyRoute) bool {
 // checkAdoption makes sure applying the adopted decision rebuilds exactly
 // the routes there are: same IDs, nothing new, nothing removed or changed.
 func (h *handlers) checkAdoption(ctx context.Context, dc *domainContext, ad routeAdoption) ([]domains.Choice, error) {
-	dc.proposal = domains.Propose(dc.services, domains.Options{})
+	dc.proposal = dc.propose("")
 	cs, err := effectiveChoices(dc.proposal, nil, ad.choices)
 	if err != nil {
 		return nil, err
