@@ -856,6 +856,9 @@ func (g *fbGuard) checkZone(ctx context.Context, c *fbCheck) error {
 		v4: &z.TargetIPv4, v6: &z.TargetIPv6, secondaryName: &z.SecondaryName}); err != nil {
 		return err
 	}
+	if err := checkSecondaries(z.TenantID, z.SecondaryIPs); err != nil {
+		return err
+	}
 	c.fix("wildcard_names", fbList(z.WildcardNames))
 	c.fix("target_ipv4", z.TargetIPv4)
 	c.fix("target_ipv6", z.TargetIPv6)

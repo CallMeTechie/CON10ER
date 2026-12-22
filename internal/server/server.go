@@ -284,7 +284,7 @@ func newServer(o Options) (*handlers, http.Handler) {
 
 	o.HostShell = o.HostShell.withDefaults()
 	o.Files = o.Files.withDefaults()
-	h := &handlers{opts: o, log: o.Logger, ops: &opRegistry{}, shells: map[string]int{}, git: newGitState(), files: newFileState(),
+	h := &handlers{opts: o, log: o.Logger, ops: &opRegistry{}, taken: addrLimiter{every: takenEvery, burst: takenBurst}, shells: map[string]int{}, git: newGitState(), files: newFileState(),
 		bg: o.Background, ready: ready}
 	hh = h
 	if h.bg == nil {
@@ -324,7 +324,7 @@ func newServer(o Options) (*handlers, http.Handler) {
 	}
 	cop := http.NewCrossOriginProtection()
 	if o.Hub != nil {
-		r.Post("/agent/v1/enroll", o.Hub.HandleEnroll)
+		r.With(h.requestInfo).Post("/agent/v1/enroll", o.Hub.HandleEnroll)
 		r.Get("/agent/v1/connect", o.Hub.HandleConnect)
 	}
 	// Git webhooks authenticate by signature: no session, CSRF or token.
@@ -350,6 +350,7 @@ func newServer(o Options) (*handlers, http.Handler) {
 		ar.Use(func(next http.Handler) http.Handler { return cop.Handler(next) })
 		ar.Use(limitRequestBodies)
 		ar.Use(h.cloudGuard)
+		ar.Use(h.takenGuard)
 		ar.Get("/environments/{envId}/containers/{containerId}/logs/stream", h.streamLogs)
 		ar.Get("/environments/{envId}/swarm/services/{serviceId}/logs/stream", h.streamServiceLogs)
 		ar.Get("/environments/{envId}/containers/{containerId}/stats/stream", h.streamStats)
@@ -463,7 +464,8 @@ type handlers struct {
 
 	lic *license.Manager // edition and licence (M34)
 
-	prof profileState // rate limits of profile e-mails (0.4.2)
+	taken addrLimiter  // see takenGuard
+	prof  profileState // rate limits of profile e-mails (0.4.2)
 
 	apps  *appState // app templates (M33)
 	ports portState // port check: one probe per host at a time
