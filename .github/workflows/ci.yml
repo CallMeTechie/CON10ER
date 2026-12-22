@@ -126,10 +126,13 @@ jobs:
       - uses: actions/setup-go@v6
         with:
           go-version-file: go.mod
-      - name: Pull test image for Docker integration tests
+      - name: Pull test images for Docker integration tests
+        # nginx is the helper of TestFullBackupWithData, which is skipped without it.
         run: |
-          docker pull mirror.gcr.io/library/busybox:1.37
-          docker tag mirror.gcr.io/library/busybox:1.37 busybox:1.37
+          for image in busybox:1.37 nginx:alpine; do
+            docker pull "mirror.gcr.io/library/$image"
+            docker tag "mirror.gcr.io/library/$image" "$image"
+          done
       - name: Test
         env:
           CON10ER_TEST_DRIVER: postgres
