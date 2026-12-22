@@ -223,6 +223,10 @@ var purgeKeeps = map[string]string{
 // never purged.
 var ErrNotCloudTenant = errors.New("not a cloud tenant")
 
+// DeletedCloudName stands for the name and the short name of a deleted cloud
+// tenant: both usually name a person or a company.
+func DeletedCloudName(tenantID string) string { return "deleted-" + tenantID[:min(8, len(tenantID))] }
+
 // PurgeTenant deletes a CON10ER Cloud tenant with everything it owns and
 // marks its cloud row as deleted, all in one transaction: either the whole
 // tenant goes or nothing. Tenants of another kind, the default tenant and
@@ -261,9 +265,10 @@ func (d *DB) PurgeTenant(ctx context.Context, tenantID string, at time.Time) err
 				return fmt.Errorf("purging %s: %w", s.table, err)
 			}
 		}
-		// The tombstone keeps names and dates, not the person.
-		_, err = tx.ExecContext(ctx, d.q(`UPDATE cloud_tenants SET state = ?, state_since = ?, admin_email = '', updated_at = ?
-			WHERE tenant_id = ?`), CloudDeleted, micros(at), micros(at), tenantID)
+		// The tombstone keeps dates and technical IDs, not the person.
+		gone := DeletedCloudName(tenantID)
+		_, err = tx.ExecContext(ctx, d.q(`UPDATE cloud_tenants SET state = ?, state_since = ?, name = ?, slug = ?, admin_email = '', updated_at = ?
+			WHERE tenant_id = ?`), CloudDeleted, micros(at), gone, gone, micros(at), tenantID)
 		return err
 	})
 }

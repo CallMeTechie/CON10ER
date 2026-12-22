@@ -529,7 +529,9 @@
 			}
 			case 'domains':
 				return n('dnsPending')
-					? m.fb_sd_dns_pending({ n: n('dnsPending') })
+					? meCloud()
+						? m.cloud_fb_sd_dns_pending({ n: n('dnsPending') })
+						: m.fb_sd_dns_pending({ n: n('dnsPending') })
 					: m.fb_sd_domains({
 							n: ((d.created as string[]) ?? []).length + ((d.replaced as string[]) ?? []).length
 						});
@@ -573,7 +575,9 @@
 			case 'new_ip':
 				return m.fb_n_new_ip({ old: s('old'), new: s('new'), n: s('domains') });
 			case 'certificates_reissued':
-				return m.fb_n_certs({ n: s('domains') });
+				return meCloud()
+					? m.cloud_fb_n_certs({ n: s('domains') })
+					: m.fb_n_certs({ n: s('domains') });
 			case 'license_reactivate':
 				return m.fb_n_license();
 			case 'agents_rejoin':

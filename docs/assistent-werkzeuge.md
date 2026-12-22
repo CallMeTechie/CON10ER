@@ -87,6 +87,8 @@ also genau die der API.
 | `listApps` | `GET /apps` | `app_catalog_list` | lesen (automatisch) | – | App-Katalog |
 | `updateStackApp` | `POST /stacks/{stackId}/app/update` | `app_update_apply` | Freigabe | mittel | Neue Vorlagen-Version übernehmen |
 | `getStackApp` | `GET /stacks/{stackId}/app` | `app_stack_get` | lesen (automatisch) | – | Vorlage eines Stacks |
+| `finishStackSetup` | `POST /stacks/{stackId}/entry/setup` | `stack_setup_finish` | Freigabe | hoch | Ersteinrichtung einer App abschließen |
+| `getStackEntry` | `GET /stacks/{stackId}/entry` | `stack_entry_get` | lesen (automatisch) | – | Adresse eines Stacks |
 
 ### assistant
 
@@ -853,4 +855,4 @@ also genau die der API.
 
 ## Summe
 
-610 Operationen: 344 mit Werkzeug, 266 ausgeschlossen. 372 Werkzeuge.
+612 Operationen: 346 mit Werkzeug, 266 ausgeschlossen. 374 Werkzeuge.

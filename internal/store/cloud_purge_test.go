@@ -380,7 +380,8 @@ func TestPurgeTenant(t *testing.T) {
 			t.Error("the module usage no longer counts against the quota of the server")
 		}
 		c, err := db.GetCloudTenant(ctx, a)
-		if err != nil || c.State != CloudDeleted || c.AdminEmail != "" || c.ExternalRef == "" {
+		if err != nil || c.State != CloudDeleted || c.AdminEmail != "" || c.ExternalRef == "" ||
+			c.Name != DeletedCloudName(a) || c.Slug != DeletedCloudName(a) {
 			t.Errorf("tombstone = %+v, %v", c, err)
 		}
 		if err := db.PurgeTenant(ctx, a, time.Now()); !errors.Is(err, ErrNotFound) {

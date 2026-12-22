@@ -126,6 +126,17 @@ WantedBy=multi-user.target docker.service
 Hast du IPv6 für Docker eingeschaltet, brauchst du dieselben Regeln mit `ip6tables` (private Netze: `fc00::/7`,
 `fe80::/10`). Ohne diese Einstellung haben Container kein IPv6.
 
+### IPv6 im Kernel und Zeitserver
+
+Beides ist keine Pflicht, sonst scheitern aber einzelne Apps beim Start:
+
+- **IPv6 im Kernel:** BookStack und Paperless-ngx öffnen auch einen IPv6-Port (`[::]`). Fehlt IPv6 im Kernel ganz, brechen
+  sie ab. Eine IPv6-Adresse nach außen ist nicht nötig. Prüfe den Host mit `test -e /proc/net/if_inet6 && echo ok`. Kommt
+  nichts, entferne `ipv6.disable=1` aus den Startoptionen des Kernels und starte den Host neu.
+- **Zeitserver:** Joplin fragt beim Start `pool.ntp.org`. Die Regeln oben lassen das zu. Sperrt eine Firewall davor
+  ausgehenden Verkehr, erlaube **UDP 123** nach außen. Halte auch die Uhr des Hosts selbst mit `chrony` oder
+  `systemd-timesyncd` genau, Container übernehmen sie.
+
 ### Verbindungen des Docker-Dienstes
 
 Images lädt nicht der Container, sondern der Docker-Dienst. Ein Kunde kann ihn mit einer Image-Adresse wie
@@ -184,6 +195,8 @@ Vor der Aufnahme startet CON10ER kurz einen Test-Container wie den eines Kunden.
 | SSH-Port des Hosts aus Containern erreichbar | Hinweis |
 | Platz für weniger als 256 Netze (Docker ohne `default-address-pools` hat etwa 31) | abgelehnt |
 | Weniger als 20 GB Speicherplatz frei | Hinweis |
+| Container haben kein IPv6 | Hinweis |
+| Container erreichen keinen Zeitserver (`pool.ntp.org`, UDP 123) | Hinweis |
 | Port 25, private Netze, Verbindungen des Docker-Dienstes | nicht prüfbar, bitte selbst prüfen |
 
 Danach verteilt CON10ER neue Stacks auf den Cloud-Host mit dem kleinsten Anteil belegter Plätze. **Plätze** ist die

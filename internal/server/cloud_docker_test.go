@@ -452,6 +452,19 @@ func TestCloudWithDocker(t *testing.T) {
 	}
 
 	// The end: everything goes, the backups too.
+	own := func() (out []string) {
+		target.mu.Lock()
+		defer target.mu.Unlock()
+		for n := range target.files {
+			if strings.HasPrefix(n, "/con10er-cloud-"+ct.TenantId+"/") {
+				out = append(out, n)
+			}
+		}
+		return out
+	}
+	if len(own()) == 0 {
+		t.Error("the customer has no repository of its own")
+	}
 	if code := e.shop.do("DELETE", "/cloud/tenants/"+ct.TenantId, nil, nil); code != 204 {
 		t.Fatalf("delete: %d", code)
 	}
@@ -463,16 +476,7 @@ func TestCloudWithDocker(t *testing.T) {
 	if n, _ := e.db.ListCloudCleanups(ctx); len(n) > 0 {
 		t.Errorf("cleanups: %+v", n)
 	}
-	target.mu.Lock()
-	defer target.mu.Unlock()
-	seen := false
-	for n := range target.files {
-		seen = seen || strings.HasPrefix(n, "/con10er-cloud-"+ct.TenantId+"/")
-		if strings.Contains(n, "/data/") || strings.Contains(n, "/snapshots/") || strings.Contains(n, "/index/") {
-			t.Errorf("backups after the end: %s", n)
-		}
-	}
-	if !seen {
-		t.Error("the customer had no repository of its own")
+	if n := own(); len(n) > 0 {
+		t.Errorf("backups after the end: %v", n)
 	}
 }

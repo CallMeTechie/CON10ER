@@ -390,8 +390,8 @@
 						{/if}
 					</p>
 				{/if}
-				<b class="mt-2">{m.fb_data_title()}</b>
-				<p class="text-ink-muted">{m.fb_data_text()}</p>
+				<b class="mt-2">{meCloud() ? m.cloud_fb_data_title() : m.fb_data_title()}</b>
+				<p class="text-ink-muted">{meCloud() ? m.cloud_fb_data_text() : m.fb_data_text()}</p>
 			</div>
 		</section>
 	</div>

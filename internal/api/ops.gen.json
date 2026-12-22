@@ -6990,6 +6990,38 @@
   ]
  },
  {
+  "id": "finishStackSetup",
+  "method": "POST",
+  "path": "/stacks/{stackId}/entry/setup",
+  "summary": "Say that the app is set up and open its address for everybody or keep the route login (needs `stack:read` and `proxy:manage`), audited",
+  "tags": [
+   "apps"
+  ],
+  "params": [
+   {
+    "name": "stackId",
+    "in": "path",
+    "required": true,
+    "schema": {
+     "type": "string"
+    }
+   }
+  ],
+  "body": {
+   "properties": {
+    "open": {
+     "description": "true opens the address for everybody, false keeps the route login",
+     "type": "boolean"
+    }
+   },
+   "required": [
+    "open"
+   ],
+   "type": "object"
+  },
+  "bodyRequired": true
+ },
+ {
   "id": "forgotPassword",
   "method": "POST",
   "path": "/auth/password/forgot",
@@ -8818,6 +8850,25 @@
      "type": "boolean"
     },
     "description": "Check DNS again instead of using answers from the last minute"
+   }
+  ]
+ },
+ {
+  "id": "getStackEntry",
+  "method": "GET",
+  "path": "/stacks/{stackId}/entry",
+  "summary": "The web address of a stack, whether the app answers there and whether its first setup is still open (needs `stack:read`)",
+  "tags": [
+   "apps"
+  ],
+  "params": [
+   {
+    "name": "stackId",
+    "in": "path",
+    "required": true,
+    "schema": {
+     "type": "string"
+    }
    }
   ]
  },
@@ -17753,7 +17804,7 @@
      "description": "`backupWarning` with its code",
      "properties": {
       "code": {
-       "description": "no_host, no_place, nearly_full (percent), no_wildcard (domain), backup_no_target, backup_target_gone, backup_no_host, backup_failed (count), host_offline, host_disk (percent), host_memory (percent), measure_failed, host_no_place; from the check of a host check_no_agent, check_tenant, check_offline, check_docker, check_runtime, check_swarm, check_userns, check_isolation, check_networks (count, min), check_disk, check_manual, check_skipped (image), check_create (error), check_start (error), check_docker_api, check_metadata, check_ssh",
+       "description": "no_host, no_place, nearly_full (percent), no_wildcard (domain), backup_no_target, backup_target_gone, backup_no_host, backup_failed (count), host_offline, host_disk (percent), host_memory (percent), measure_failed, host_no_place; from the check of a host check_no_agent, check_tenant, check_offline, check_docker, check_runtime, check_swarm, check_userns, check_isolation, check_networks (count, min), check_disk, check_manual, check_skipped (image), check_create (error), check_start (error), check_docker_api, check_metadata, check_ssh, check_ipv6, check_ntp (server)",
        "type": "string"
       },
       "params": {

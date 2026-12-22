@@ -27,7 +27,7 @@ Schaltest du CON10ER Cloud später wieder aus, bleiben Limits und Sperren besteh
 Die Stacks deiner Kunden laufen auf **Cloud-Hosts**: eigenen Linux-Hosts von dir, die du wie gewohnt über den Agent anbindest und dann in die CON10ER Cloud aufnimmst. Du verwaltest sie unter **Einstellungen › Server › Cloud-Hosts**: Dort siehst du je Host Stacks, Kunden und Auslastung und stellst die Obergrenzen ein. Kunden sehen nie, auf welchem Host etwas läuft, und auch keine Auslastung.
 
 - **Vorbereiten:** Die Kunden müssen vom Host getrennt sein (gVisor oder `userns-remap`), und eine Firewall muss den Weg ins interne Netz sperren. CON10ER prüft das bei der Aufnahme, so weit es geht. Die vollständige Anleitung steht in `docs/cloud-hosts.md`.
-- **Aufnehmen:** **Host hinzufügen** und den Host wählen. Die Vorprüfung sagt dir, was noch fehlt; erst wenn sie grün ist, kannst du ihn aufnehmen.
+- **Aufnehmen:** **Host hinzufügen** und den Host wählen. Die Vorprüfung sagt dir, was noch fehlt; erst wenn sie grün ist, kannst du ihn aufnehmen. Hinweise halten dich nicht auf, etwa wenn IPv6 fehlt (BookStack und Paperless-ngx starten dann nicht) oder kein Zeitserver erreichbar ist (Joplin).
 - **Plätze:** Jeder Host nimmt höchstens so viele Stacks auf, wie du einstellst (Standard 50). Neue Stacks gehen auf den Host mit dem kleinsten Anteil belegter Plätze. Sind alle voll oder offline, lesen Kunden, dass gerade kein Platz frei ist, und du bekommst einen Hinweis.
 - **Keine neuen Stacks:** nimmt einen Host aus der Verteilung. Vorhandene Stacks bleiben dort.
 - **Entfernen:** geht erst, wenn kein Stack und keine offene Löschung mehr auf dem Host liegt.
@@ -118,8 +118,9 @@ Entfernt werden außerdem Hosts, Stacks, Benutzer, Tresor, Zeitpläne, Domains u
 
 Es bleiben:
 
-- das **Audit-Log**, weil seine Einträge über Prüfsummen verkettet sind. Es enthält weiterhin Namen, E-Mail- und IP-Adressen von Personen des Kunden.
-- ein Eintrag mit Firmenname, Kurzname, Abo-Nummer, Plan und Daten, damit der Shop den Verlauf nachvollziehen kann,
+- das **Audit-Log**, weil seine Einträge über Prüfsummen verkettet sind. Es enthält weiterhin Namen, E-Mail- und IP-Adressen von Personen des Kunden. Einzelne Einträge zu ändern, würde die Kette brechen.
+- ein Eintrag mit Kennung, Abo-Nummer, Plan und Zeitpunkten, damit der Shop den Verlauf nachvollziehen kann. Firmenname und Kurzname ersetzt CON10ER durch `deleted-` und den Anfang der Kennung,
+- auf dem Backup-Ziel deiner Cloud-Hosts manchmal ein **leerer Ordner**: CON10ER räumt ihn bei S3 und SFTP (mit SSH-Schlüssel) mit weg, auf einem REST-Server bleibt er stehen, bei Backblaze B2 können Reste bleiben,
 - deine eigenen **Server-Sicherungen**, bis ihre Aufbewahrung abläuft. Auch sie enthalten die Daten des Kunden.
 - Snapshots, die der Kunde mit eigenen Backup-Richtlinien auf eigene Ziele geschrieben hat.
 

@@ -6461,6 +6461,53 @@ export interface paths {
 		patch?: never;
 		trace?: never;
 	};
+	'/stacks/{stackId}/entry': {
+		parameters: {
+			query?: never;
+			header?: never;
+			path: {
+				stackId: components['parameters']['StackId'];
+			};
+			cookie?: never;
+		};
+		/**
+		 * The web address of a stack, whether the app answers there and whether its first setup is still open (needs `stack:read`)
+		 * @description `state` is `ready` once the app answers behind its address and the certificate is there. Works for every stack
+		 *     with a web address, also without an app template.
+		 */
+		get: operations['getStackEntry'];
+		put?: never;
+		post?: never;
+		delete?: never;
+		options?: never;
+		head?: never;
+		patch?: never;
+		trace?: never;
+	};
+	'/stacks/{stackId}/entry/setup': {
+		parameters: {
+			query?: never;
+			header?: never;
+			path: {
+				stackId: components['parameters']['StackId'];
+			};
+			cookie?: never;
+		};
+		get?: never;
+		put?: never;
+		/**
+		 * Say that the app is set up and open its address for everybody or keep the route login (needs `stack:read` and `proxy:manage`), audited
+		 * @description Apps whose first visitor could take them over (they ask for the first account or have a well-known default
+		 *     password) start with the route login before every address. While that is pending, the login cannot be switched
+		 *     off elsewhere (409 `app_setup_pending`). 409 `no_setup` when the app has none.
+		 */
+		post: operations['finishStackSetup'];
+		delete?: never;
+		options?: never;
+		head?: never;
+		patch?: never;
+		trace?: never;
+	};
 	'/stacks/{stackId}/app/update': {
 		parameters: {
 			query?: never;
@@ -9700,6 +9747,8 @@ export interface components {
 			 * @description Newest successful daily backup of a stack in CON10ER Cloud
 			 */
 			lastBackupAt?: string;
+			/** @description Name of the app when its owner has yet to create the account: its address stays behind the route login until then (finishStackSetup) */
+			setupApp?: string;
 			hold?: components['schemas']['StackHold'];
 			/** @description Missing for unmanaged Compose projects */
 			id?: string;
@@ -14077,6 +14126,8 @@ export interface components {
 			dns?: components['schemas']['DomainDnsStatus'];
 		};
 		StackDomainProposal: {
+			/** @description The app waits for its first setup; the route login stays on until finishStackSetup */
+			setupPending?: boolean;
 			/**
 			 * @description Entrance that serves the routes (gatecontrol, CON10ER Edge or none yet)
 			 * @enum {string}
@@ -14838,7 +14889,7 @@ export interface components {
 		 *     as in the field next to it (German). Clients show `text` for codes they do not know.
 		 */
 		CloudMessage: {
-			/** @description no_host, no_place, nearly_full (percent), no_wildcard (domain), backup_no_target, backup_target_gone, backup_no_host, backup_failed (count), host_offline, host_disk (percent), host_memory (percent), measure_failed, host_no_place; from the check of a host check_no_agent, check_tenant, check_offline, check_docker, check_runtime, check_swarm, check_userns, check_isolation, check_networks (count, min), check_disk, check_manual, check_skipped (image), check_create (error), check_start (error), check_docker_api, check_metadata, check_ssh */
+			/** @description no_host, no_place, nearly_full (percent), no_wildcard (domain), backup_no_target, backup_target_gone, backup_no_host, backup_failed (count), host_offline, host_disk (percent), host_memory (percent), measure_failed, host_no_place; from the check of a host check_no_agent, check_tenant, check_offline, check_docker, check_runtime, check_swarm, check_userns, check_isolation, check_networks (count, min), check_disk, check_manual, check_skipped (image), check_create (error), check_start (error), check_docker_api, check_metadata, check_ssh, check_ipv6, check_ntp (server) */
 			code: string;
 			text: string;
 			/** @description Values of the text */
@@ -15668,6 +15719,8 @@ export interface components {
 			/** @description The domain of the request or a proposal (<stack>.<zone>) */
 			domain: string;
 			routeLogin?: boolean;
+			/** @description The first visitor could take the app over: its address stays behind the route login until the owner has set it up, whatever `routeLogin` of the request says */
+			setupPending?: boolean;
 			routes: components['schemas']['StackDomainChoice'][];
 			internal: string[];
 			dns?: components['schemas']['DomainDnsStatus'];
@@ -15882,6 +15935,34 @@ export interface components {
 			/** @description Secrets the new version generates */
 			newSecrets: string[];
 			problems?: components['schemas']['AppProblem'][];
+		};
+		StackSetupInput: {
+			/** @description true opens the address for everybody, false keeps the route login */
+			open: boolean;
+		};
+		StackEntry: {
+			/** @description Web address of the app; missing when the stack has none */
+			url?: string;
+			/**
+			 * @description `none`: no web address, `stopped`: nothing runs, `starting`: the app does not answer yet, `certificate`: it answers but the certificate of the address is not there yet, `ready`: it can be opened
+			 * @enum {string}
+			 */
+			state: 'none' | 'stopped' | 'starting' | 'certificate' | 'ready';
+			/** @description The address asks for the sign-in of CON10ER (route login) */
+			protected: boolean;
+			/** @description Name of the app template the stack was installed from */
+			appName?: string;
+			/**
+			 * @description Only for apps whose first visitor could take them over. `pending`: the owner has yet to create the account, the address stays behind the route login; `kept` and `open`: what the owner decided
+			 * @enum {string}
+			 */
+			setup?: 'pending' | 'kept' | 'open';
+			firstLogin?: components['schemas']['StackFirstLogin'];
+		};
+		/** @description Well-known login of a fresh app that has to be changed first (only while the setup is pending) */
+		StackFirstLogin: {
+			user: string;
+			password: string;
 		};
 		StackApp: {
 			stackId: string;
@@ -29184,6 +29265,63 @@ export interface operations {
 				};
 				content: {
 					'application/json': components['schemas']['StackApp'];
+				};
+			};
+		};
+	};
+	getStackEntry: {
+		parameters: {
+			query?: never;
+			header?: never;
+			path: {
+				stackId: components['parameters']['StackId'];
+			};
+			cookie?: never;
+		};
+		requestBody?: never;
+		responses: {
+			/** @description Address and state */
+			200: {
+				headers: {
+					[name: string]: unknown;
+				};
+				content: {
+					'application/json': components['schemas']['StackEntry'];
+				};
+			};
+		};
+	};
+	finishStackSetup: {
+		parameters: {
+			query?: never;
+			header?: never;
+			path: {
+				stackId: components['parameters']['StackId'];
+			};
+			cookie?: never;
+		};
+		requestBody: {
+			content: {
+				'application/json': components['schemas']['StackSetupInput'];
+			};
+		};
+		responses: {
+			/** @description Address and state afterwards */
+			200: {
+				headers: {
+					[name: string]: unknown;
+				};
+				content: {
+					'application/json': components['schemas']['StackEntry'];
+				};
+			};
+			/** @description Nothing to decide */
+			409: {
+				headers: {
+					[name: string]: unknown;
+				};
+				content: {
+					'application/json': components['schemas']['Error'];
 				};
 			};
 		};

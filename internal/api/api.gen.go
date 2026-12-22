@@ -6371,6 +6371,54 @@ func (e StackDomainServiceProposedMode) Valid() bool {
 	}
 }
 
+// Defines values for StackEntrySetup.
+const (
+	StackEntrySetupKept    StackEntrySetup = "kept"
+	StackEntrySetupOpen    StackEntrySetup = "open"
+	StackEntrySetupPending StackEntrySetup = "pending"
+)
+
+// Valid indicates whether the value is a known member of the StackEntrySetup enum.
+func (e StackEntrySetup) Valid() bool {
+	switch e {
+	case StackEntrySetupKept:
+		return true
+	case StackEntrySetupOpen:
+		return true
+	case StackEntrySetupPending:
+		return true
+	default:
+		return false
+	}
+}
+
+// Defines values for StackEntryState.
+const (
+	StackEntryStateCertificate StackEntryState = "certificate"
+	StackEntryStateNone        StackEntryState = "none"
+	StackEntryStateReady       StackEntryState = "ready"
+	StackEntryStateStarting    StackEntryState = "starting"
+	StackEntryStateStopped     StackEntryState = "stopped"
+)
+
+// Valid indicates whether the value is a known member of the StackEntryState enum.
+func (e StackEntryState) Valid() bool {
+	switch e {
+	case StackEntryStateCertificate:
+		return true
+	case StackEntryStateNone:
+		return true
+	case StackEntryStateReady:
+		return true
+	case StackEntryStateStarting:
+		return true
+	case StackEntryStateStopped:
+		return true
+	default:
+		return false
+	}
+}
+
 // Defines values for StackHold.
 const (
 	StackHoldCancelled StackHold = "cancelled"
@@ -10063,6 +10111,9 @@ type AppPreviewDomain struct {
 	RouteLogin *bool               `json:"routeLogin,omitempty"`
 	Routes     []StackDomainChoice `json:"routes"`
 
+	// SetupPending The first visitor could take the app over: its address stays behind the route login until the owner has set it up, whatever `routeLogin` of the request says
+	SetupPending *bool `json:"setupPending,omitempty"`
+
 	// Supported Domains can be set up for this host (GateControl or a gateway is there)
 	Supported bool `json:"supported"`
 
@@ -11769,7 +11820,7 @@ type CloudLimits struct {
 // CloudMessage A note for the operator with a code, so that a client can show it in its own language. `text` is the same text
 // as in the field next to it (German). Clients show `text` for codes they do not know.
 type CloudMessage struct {
-	// Code no_host, no_place, nearly_full (percent), no_wildcard (domain), backup_no_target, backup_target_gone, backup_no_host, backup_failed (count), host_offline, host_disk (percent), host_memory (percent), measure_failed, host_no_place; from the check of a host check_no_agent, check_tenant, check_offline, check_docker, check_runtime, check_swarm, check_userns, check_isolation, check_networks (count, min), check_disk, check_manual, check_skipped (image), check_create (error), check_start (error), check_docker_api, check_metadata, check_ssh
+	// Code no_host, no_place, nearly_full (percent), no_wildcard (domain), backup_no_target, backup_target_gone, backup_no_host, backup_failed (count), host_offline, host_disk (percent), host_memory (percent), measure_failed, host_no_place; from the check of a host check_no_agent, check_tenant, check_offline, check_docker, check_runtime, check_swarm, check_userns, check_isolation, check_networks (count, min), check_disk, check_manual, check_skipped (image), check_create (error), check_start (error), check_docker_api, check_metadata, check_ssh, check_ipv6, check_ntp (server)
 	Code string `json:"code"`
 
 	// Params Values of the text
@@ -18766,6 +18817,9 @@ type StackDetail struct {
 	Services       ContainerCounts `json:"services"`
 	ServicesDetail []StackService  `json:"servicesDetail"`
 
+	// SetupApp Name of the app when its owner has yet to create the account: its address stays behind the route login until then (finishStackSetup)
+	SetupApp *string `json:"setupApp,omitempty"`
+
 	// Status running (all services up), partial, stopped, draft (never deployed), unmanaged
 	Status    StackStatus `json:"status"`
 	UpdatedAt *time.Time  `json:"updatedAt,omitempty"`
@@ -18973,8 +19027,11 @@ type StackDomainProposal struct {
 	Preview         StackDomainPreview          `json:"preview"`
 	RemovedServices []string                    `json:"removedServices"`
 	Services        []StackDomainService        `json:"services"`
-	StackId         string                      `json:"stackId"`
-	StackName       string                      `json:"stackName"`
+
+	// SetupPending The app waits for its first setup; the route login stays on until finishStackSetup
+	SetupPending *bool  `json:"setupPending,omitempty"`
+	StackId      string `json:"stackId"`
+	StackName    string `json:"stackName"`
 
 	// Stale Services were added or removed since the domain was applied (propose again)
 	Stale bool `json:"stale"`
@@ -19088,6 +19145,39 @@ type StackDraft struct {
 
 	// Version Increases on every save; send it back to detect concurrent edits
 	Version int `json:"version"`
+}
+
+// StackEntry defines model for StackEntry.
+type StackEntry struct {
+	// AppName Name of the app template the stack was installed from
+	AppName *string `json:"appName,omitempty"`
+
+	// FirstLogin Well-known login of a fresh app that has to be changed first (only while the setup is pending)
+	FirstLogin *StackFirstLogin `json:"firstLogin,omitempty"`
+
+	// Protected The address asks for the sign-in of CON10ER (route login)
+	Protected bool `json:"protected"`
+
+	// Setup Only for apps whose first visitor could take them over. `pending`: the owner has yet to create the account, the address stays behind the route login; `kept` and `open`: what the owner decided
+	Setup *StackEntrySetup `json:"setup,omitempty"`
+
+	// State `none`: no web address, `stopped`: nothing runs, `starting`: the app does not answer yet, `certificate`: it answers but the certificate of the address is not there yet, `ready`: it can be opened
+	State StackEntryState `json:"state"`
+
+	// Url Web address of the app; missing when the stack has none
+	Url *string `json:"url,omitempty"`
+}
+
+// StackEntrySetup Only for apps whose first visitor could take them over. `pending`: the owner has yet to create the account, the address stays behind the route login; `kept` and `open`: what the owner decided
+type StackEntrySetup string
+
+// StackEntryState `none`: no web address, `stopped`: nothing runs, `starting`: the app does not answer yet, `certificate`: it answers but the certificate of the address is not there yet, `ready`: it can be opened
+type StackEntryState string
+
+// StackFirstLogin Well-known login of a fresh app that has to be changed first (only while the setup is pending)
+type StackFirstLogin struct {
+	Password string `json:"password"`
+	User     string `json:"user"`
 }
 
 // StackGit defines model for StackGit.
@@ -19298,6 +19388,12 @@ type StackService struct {
 	Name       string             `json:"name"`
 }
 
+// StackSetupInput defines model for StackSetupInput.
+type StackSetupInput struct {
+	// Open true opens the address for everybody, false keeps the route login
+	Open bool `json:"open"`
+}
+
 // StackStatus running (all services up), partial, stopped, draft (never deployed), unmanaged
 type StackStatus string
 
@@ -19334,6 +19430,9 @@ type StackSummary struct {
 	// Self Unmanaged Compose project of CON10ER itself (a container carries the label io.con10er.role, e.g. the server started by install.sh); it is updated under Settings › Updates or with install.sh, not adopted
 	Self     *bool           `json:"self,omitempty"`
 	Services ContainerCounts `json:"services"`
+
+	// SetupApp Name of the app when its owner has yet to create the account: its address stays behind the route login until then (finishStackSetup)
+	SetupApp *string `json:"setupApp,omitempty"`
 
 	// Status running (all services up), partial, stopped, draft (never deployed), unmanaged
 	Status    StackStatus `json:"status"`
@@ -23440,6 +23539,9 @@ type ProposeStackDomainsJSONRequestBody = StackDomainInput
 // SaveStackDraftJSONRequestBody defines body for SaveStackDraft for application/json ContentType.
 type SaveStackDraftJSONRequestBody = SaveDraftRequest
 
+// FinishStackSetupJSONRequestBody defines body for FinishStackSetup for application/json ContentType.
+type FinishStackSetupJSONRequestBody = StackSetupInput
+
 // PutStackGitJSONRequestBody defines body for PutStackGit for application/json ContentType.
 type PutStackGitJSONRequestBody = PutStackGitRequest
 
@@ -25089,6 +25191,12 @@ type ServerInterface interface {
 	// SaveStackDraft Save the draft; fails with 409 if someone saved in between
 	// (PUT /stacks/{stackId}/draft)
 	SaveStackDraft(w http.ResponseWriter, r *http.Request, stackId StackId)
+	// GetStackEntry The web address of a stack, whether the app answers there and whether its first setup is still open (needs `stack:read`)
+	// (GET /stacks/{stackId}/entry)
+	GetStackEntry(w http.ResponseWriter, r *http.Request, stackId StackId)
+	// FinishStackSetup Say that the app is set up and open its address for everybody or keep the route login (needs `stack:read` and `proxy:manage`), audited
+	// (POST /stacks/{stackId}/entry/setup)
+	FinishStackSetup(w http.ResponseWriter, r *http.Request, stackId StackId)
 	// DeleteStackGit Disconnect a stack from Git (draft and revisions stay)
 	// (DELETE /stacks/{stackId}/git)
 	DeleteStackGit(w http.ResponseWriter, r *http.Request, stackId StackId)
@@ -28457,6 +28565,18 @@ func (_ Unimplemented) ProposeStackDomains(w http.ResponseWriter, r *http.Reques
 // SaveStackDraft Save the draft; fails with 409 if someone saved in between
 // (PUT /stacks/{stackId}/draft)
 func (_ Unimplemented) SaveStackDraft(w http.ResponseWriter, r *http.Request, stackId StackId) {
+	w.WriteHeader(http.StatusNotImplemented)
+}
+
+// GetStackEntry The web address of a stack, whether the app answers there and whether its first setup is still open (needs `stack:read`)
+// (GET /stacks/{stackId}/entry)
+func (_ Unimplemented) GetStackEntry(w http.ResponseWriter, r *http.Request, stackId StackId) {
+	w.WriteHeader(http.StatusNotImplemented)
+}
+
+// FinishStackSetup Say that the app is set up and open its address for everybody or keep the route login (needs `stack:read` and `proxy:manage`), audited
+// (POST /stacks/{stackId}/entry/setup)
+func (_ Unimplemented) FinishStackSetup(w http.ResponseWriter, r *http.Request, stackId StackId) {
 	w.WriteHeader(http.StatusNotImplemented)
 }
 
@@ -43138,6 +43258,58 @@ func (siw *ServerInterfaceWrapper) SaveStackDraft(w http.ResponseWriter, r *http
 	handler.ServeHTTP(w, r)
 }
 
+// GetStackEntry operation middleware
+func (siw *ServerInterfaceWrapper) GetStackEntry(w http.ResponseWriter, r *http.Request) {
+
+	var err error
+	_ = err
+
+	// ------------- Path parameter "stackId" -------------
+	var stackId StackId
+
+	err = runtime.BindStyledParameterWithOptions("simple", "stackId", chi.URLParam(r, "stackId"), &stackId, runtime.BindStyledParameterOptions{ParamLocation: runtime.ParamLocationPath, Explode: false, Required: true, Type: "string", Format: "", ValueIsUnescaped: r.URL.RawPath == ""})
+	if err != nil {
+		siw.ErrorHandlerFunc(w, r, &InvalidParamFormatError{ParamName: "stackId", Err: err})
+		return
+	}
+
+	handler := http.Handler(http.HandlerFunc(func(w http.ResponseWriter, r *http.Request) {
+		siw.Handler.GetStackEntry(w, r, stackId)
+	}))
+
+	for _, middleware := range siw.HandlerMiddlewares {
+		handler = middleware(handler)
+	}
+
+	handler.ServeHTTP(w, r)
+}
+
+// FinishStackSetup operation middleware
+func (siw *ServerInterfaceWrapper) FinishStackSetup(w http.ResponseWriter, r *http.Request) {
+
+	var err error
+	_ = err
+
+	// ------------- Path parameter "stackId" -------------
+	var stackId StackId
+
+	err = runtime.BindStyledParameterWithOptions("simple", "stackId", chi.URLParam(r, "stackId"), &stackId, runtime.BindStyledParameterOptions{ParamLocation: runtime.ParamLocationPath, Explode: false, Required: true, Type: "string", Format: "", ValueIsUnescaped: r.URL.RawPath == ""})
+	if err != nil {
+		siw.ErrorHandlerFunc(w, r, &InvalidParamFormatError{ParamName: "stackId", Err: err})
+		return
+	}
+
+	handler := http.Handler(http.HandlerFunc(func(w http.ResponseWriter, r *http.Request) {
+		siw.Handler.FinishStackSetup(w, r, stackId)
+	}))
+
+	for _, middleware := range siw.HandlerMiddlewares {
+		handler = middleware(handler)
+	}
+
+	handler.ServeHTTP(w, r)
+}
+
 // DeleteStackGit operation middleware
 func (siw *ServerInterfaceWrapper) DeleteStackGit(w http.ResponseWriter, r *http.Request) {
 
@@ -46909,6 +47081,12 @@ func HandlerWithOptions(si ServerInterface, options ChiServerOptions) http.Handl
 	})
 	r.Group(func(r chi.Router) {
 		r.Get(options.BaseURL+"/stacks/{stackId}/app", wrapper.GetStackApp)
+	})
+	r.Group(func(r chi.Router) {
+		r.Get(options.BaseURL+"/stacks/{stackId}/entry", wrapper.GetStackEntry)
+	})
+	r.Group(func(r chi.Router) {
+		r.Post(options.BaseURL+"/stacks/{stackId}/entry/setup", wrapper.FinishStackSetup)
 	})
 	r.Group(func(r chi.Router) {
 		r.Post(options.BaseURL+"/stacks/{stackId}/app/update", wrapper.UpdateStackApp)
@@ -58628,6 +58806,65 @@ func (response SaveStackDraft200JSONResponse) VisitSaveStackDraftResponse(w http
 	return err
 }
 
+type GetStackEntryRequestObject struct {
+	StackId StackId `json:"stackId"`
+}
+
+type GetStackEntryResponseObject interface {
+	VisitGetStackEntryResponse(w http.ResponseWriter) error
+}
+
+type GetStackEntry200JSONResponse StackEntry
+
+func (response GetStackEntry200JSONResponse) VisitGetStackEntryResponse(w http.ResponseWriter) error {
+
+	var buf bytes.Buffer
+	if err := runtime.JSONMarshalWrite(&buf, response); err != nil {
+		return err
+	}
+	w.Header().Set("Content-Type", "application/json")
+	w.WriteHeader(200)
+	_, err := buf.WriteTo(w)
+	return err
+}
+
+type FinishStackSetupRequestObject struct {
+	StackId StackId `json:"stackId"`
+	Body    *FinishStackSetupJSONRequestBody
+}
+
+type FinishStackSetupResponseObject interface {
+	VisitFinishStackSetupResponse(w http.ResponseWriter) error
+}
+
+type FinishStackSetup200JSONResponse StackEntry
+
+func (response FinishStackSetup200JSONResponse) VisitFinishStackSetupResponse(w http.ResponseWriter) error {
+
+	var buf bytes.Buffer
+	if err := runtime.JSONMarshalWrite(&buf, response); err != nil {
+		return err
+	}
+	w.Header().Set("Content-Type", "application/json")
+	w.WriteHeader(200)
+	_, err := buf.WriteTo(w)
+	return err
+}
+
+type FinishStackSetup409JSONResponse Error
+
+func (response FinishStackSetup409JSONResponse) VisitFinishStackSetupResponse(w http.ResponseWriter) error {
+
+	var buf bytes.Buffer
+	if err := runtime.JSONMarshalWrite(&buf, response); err != nil {
+		return err
+	}
+	w.Header().Set("Content-Type", "application/json")
+	w.WriteHeader(409)
+	_, err := buf.WriteTo(w)
+	return err
+}
+
 type DeleteStackGitRequestObject struct {
 	StackId StackId `json:"stackId"`
 }
@@ -62351,6 +62588,12 @@ type StrictServerInterface interface {
 	// SaveStackDraft Save the draft; fails with 409 if someone saved in between
 	// (PUT /stacks/{stackId}/draft)
 	SaveStackDraft(ctx context.Context, request SaveStackDraftRequestObject) (SaveStackDraftResponseObject, error)
+	// GetStackEntry The web address of a stack, whether the app answers there and whether its first setup is still open (needs `stack:read`)
+	// (GET /stacks/{stackId}/entry)
+	GetStackEntry(ctx context.Context, request GetStackEntryRequestObject) (GetStackEntryResponseObject, error)
+	// FinishStackSetup Say that the app is set up and open its address for everybody or keep the route login (needs `stack:read` and `proxy:manage`), audited
+	// (POST /stacks/{stackId}/entry/setup)
+	FinishStackSetup(ctx context.Context, request FinishStackSetupRequestObject) (FinishStackSetupResponseObject, error)
 	// DeleteStackGit Disconnect a stack from Git (draft and revisions stay)
 	// (DELETE /stacks/{stackId}/git)
 	DeleteStackGit(ctx context.Context, request DeleteStackGitRequestObject) (DeleteStackGitResponseObject, error)
@@ -77175,6 +77418,65 @@ func (sh *strictHandler) SaveStackDraft(w http.ResponseWriter, r *http.Request, 
 		sh.options.ResponseErrorHandlerFunc(w, r, err)
 	} else if validResponse, ok := response.(SaveStackDraftResponseObject); ok {
 		if err := validResponse.VisitSaveStackDraftResponse(w); err != nil {
+			sh.options.ResponseErrorHandlerFunc(w, r, err)
+		}
+	} else if response != nil {
+		sh.options.ResponseErrorHandlerFunc(w, r, fmt.Errorf("unexpected response type: %T", response))
+	}
+}
+
+// GetStackEntry operation middleware
+func (sh *strictHandler) GetStackEntry(w http.ResponseWriter, r *http.Request, stackId StackId) {
+	var request GetStackEntryRequestObject
+
+	request.StackId = stackId
+
+	handler := func(ctx context.Context, w http.ResponseWriter, r *http.Request, request any) (any, error) {
+		return sh.ssi.GetStackEntry(ctx, request.(GetStackEntryRequestObject))
+	}
+	for _, middleware := range sh.middlewares {
+		handler = middleware(handler, "GetStackEntry")
+	}
+
+	response, err := handler(r.Context(), w, r, request)
+
+	if err != nil {
+		sh.options.ResponseErrorHandlerFunc(w, r, err)
+	} else if validResponse, ok := response.(GetStackEntryResponseObject); ok {
+		if err := validResponse.VisitGetStackEntryResponse(w); err != nil {
+			sh.options.ResponseErrorHandlerFunc(w, r, err)
+		}
+	} else if response != nil {
+		sh.options.ResponseErrorHandlerFunc(w, r, fmt.Errorf("unexpected response type: %T", response))
+	}
+}
+
+// FinishStackSetup operation middleware
+func (sh *strictHandler) FinishStackSetup(w http.ResponseWriter, r *http.Request, stackId StackId) {
+	var request FinishStackSetupRequestObject
+
+	request.StackId = stackId
+
+	var body FinishStackSetupJSONRequestBody
+	if err := runtime.BindJSONBody(r, &body); err != nil {
+		sh.options.RequestErrorHandlerFunc(w, r, fmt.Errorf("can't decode JSON body: %w", err))
+		return
+	}
+	request.Body = &body
+
+	handler := func(ctx context.Context, w http.ResponseWriter, r *http.Request, request any) (any, error) {
+		return sh.ssi.FinishStackSetup(ctx, request.(FinishStackSetupRequestObject))
+	}
+	for _, middleware := range sh.middlewares {
+		handler = middleware(handler, "FinishStackSetup")
+	}
+
+	response, err := handler(r.Context(), w, r, request)
+
+	if err != nil {
+		sh.options.ResponseErrorHandlerFunc(w, r, err)
+	} else if validResponse, ok := response.(FinishStackSetupResponseObject); ok {
+		if err := validResponse.VisitFinishStackSetupResponse(w); err != nil {
 			sh.options.ResponseErrorHandlerFunc(w, r, err)
 		}
 	} else if response != nil {

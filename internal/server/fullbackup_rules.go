@@ -119,7 +119,7 @@ func init() {
 		"stack_domains": {check: (*fbGuard).checkStackDomain,
 			cols: "k:stack_id c:domain,choices,keep_ports f:services_hash,applied_at,applied_by,created_at,updated_at"},
 		"app_installs": {check: (*fbGuard).checkAppInstall,
-			cols: "k:stack_id c:params f:source_id,app_id,template_version,app_version,compose_hash,domain,installed_by,installed_at,updated_by,updated_at"},
+			cols: "k:stack_id c:params,setup_state f:source_id,app_id,template_version,app_version,compose_hash,domain,installed_by,installed_at,updated_by,updated_at,setup_at"},
 
 		"schedules": {perm: fbEnvPerm(auth.PermJobManage), check: (*fbGuard).checkSchedule,
 			cols: "k:id,tenant_id c:name,job_type,environment_id,target,cron,timezone,jitter_seconds,next_run_at s:last_run_at,last_job_id " +
@@ -1149,6 +1149,11 @@ func (g *fbGuard) checkStackDomain(_ context.Context, c *fbCheck) error {
 
 func (g *fbGuard) checkAppInstall(_ context.Context, c *fbCheck) error {
 	if p := c.row.Str("params"); p != "" && (len(p) > maxStackFile || !json.Valid([]byte(p))) {
+		return badRequest("Ungültige Angaben der App")
+	}
+	switch c.row.Str("setup_state") {
+	case "", store.AppSetupPending, store.AppSetupKept, store.AppSetupOpen:
+	default:
 		return badRequest("Ungültige Angaben der App")
 	}
 	return nil
