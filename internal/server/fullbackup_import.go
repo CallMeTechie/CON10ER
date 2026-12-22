@@ -75,6 +75,8 @@ type fbImport struct {
 	report fbReport
 	// sourceFileID is the file record the import came from ("" for uploads).
 	sourceFileID string
+	// ownFile: this server wrote the file, unchanged since.
+	ownFile bool
 	// guard holds the rights of the person who started Einspielen (nil for
 	// the restore of a whole server).
 	guard *fbGuard
@@ -224,6 +226,7 @@ func (h *handlers) fbOpenImport(ctx context.Context, p *principal, scope, tenant
 		}
 		s.mu.Unlock()
 	}
+	h.fbCloseOldestLocked(scope)
 	h.fb.sessions[imp.run.ID] = imp
 	h.fb.mu.Unlock()
 	h.fbSaveRun(ctx, imp)
@@ -297,7 +300,14 @@ func (h *handlers) fbUnlock(ctx context.Context, imp *fbImport, secret string, l
 	if err := imp.file.CheckDataKey(key); err != nil {
 		return errStatus(403, "wrong_secret", "Passphrase oder Wiederherstellungscode passt nicht")
 	}
-	content, err := fbReadContent(imp.file, key)
+	limit := fbMaxContentUploaded
+	if local || imp.platform || imp.server || imp.ownFile {
+		limit = fbMaxContent
+	}
+	content, err := fbReadContent(imp.file, key, limit)
+	if errors.Is(err, errFbContent) {
+		return errStatus(413, "content_too_large", "In der Datei steckt zu viel Konfiguration, um sie als Mandant einzuspielen. Bitte den Betreiber darum.")
+	}
 	if err != nil {
 		return errStatus(422, "file_damaged", "Die Datei lässt sich nicht lesen: "+errMessage(err))
 	}
@@ -317,8 +327,9 @@ func (h *handlers) fbUnlock(ctx context.Context, imp *fbImport, secret string, l
 	return nil
 }
 
-// fbReadContent reads the index and every category of a file.
-func fbReadContent(f *fullbackup.File, key []byte) (*fbContent, error) {
+// fbReadContent reads the index and every category of a file, at most limit
+// bytes in all.
+func fbReadContent(f *fullbackup.File, key []byte, limit int64) (*fbContent, error) {
 	c := &fbContent{}
 	for _, p := range f.Header.Parts {
 		base := fbPartBase(p.Name)
@@ -329,6 +340,7 @@ func fbReadContent(f *fullbackup.File, key []byte) (*fbContent, error) {
 		if err != nil {
 			return nil, err
 		}
+		r = limitContent{r, &limit}
 		switch p.Name {
 		case "index":
 			if err := readJSONPart(r, base, p.Schema, &c.Index); err != nil {

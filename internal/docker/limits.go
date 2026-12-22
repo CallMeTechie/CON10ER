@@ -67,7 +67,11 @@ func (l *hostLimits) opts(dial func(ctx context.Context) (net.Conn, error)) []cl
 			if err != nil {
 				return nil, err
 			}
-			return &hostConn{Conn: c, l: l}, nil
+			hc := &hostConn{Conn: c, l: l}
+			if cw, ok := c.(client.CloseWriter); ok {
+				return &halfConn{hc, cw}, nil
+			}
+			return hc, nil
 		}),
 		client.WithHTTPRequestHook(func(r *http.Request) error {
 			// The transport must not unpack: a small answer could become a large one.
@@ -76,7 +80,13 @@ func (l *hostLimits) opts(dial func(ctx context.Context) (net.Conn, error)) []cl
 			var hc *hostConn
 			*r = *r.WithContext(httptrace.WithClientTrace(r.Context(), &httptrace.ClientTrace{
 				GotConn: func(i httptrace.GotConnInfo) {
-					if hc, _ = i.Conn.(*hostConn); hc != nil {
+					switch c := i.Conn.(type) {
+					case *hostConn:
+						hc = c
+					case *halfConn:
+						hc = c.hostConn
+					}
+					if hc != nil {
 						hc.begin(free)
 					}
 				},
@@ -127,6 +137,15 @@ func (c *hostConn) Close() error {
 	c.begin(true)
 	return c.Conn.Close()
 }
+
+// halfConn is a hostConn whose connection can close only its sending side:
+// that ends the input of an attached container.
+type halfConn struct {
+	*hostConn
+	cw client.CloseWriter
+}
+
+func (c *halfConn) CloseWrite() error { return c.cw.CloseWrite() }
 
 // Messages limits the size of each JSON value of a stream like events,
 // statistics or the progress of a pull. A decoder keeps a whole value in
