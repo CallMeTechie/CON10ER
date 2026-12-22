@@ -223,7 +223,7 @@ func (h *handlers) planApp(ctx context.Context, sourceID, appID string, b api.Ap
 	if b.Values != nil {
 		values = *b.Values
 	}
-	p.rendered, err = t.Render(appcatalog.Input{Values: values, Domain: p.domain, Stack: p.stackName})
+	p.rendered, err = t.Render(appcatalog.Input{Values: values, Domain: p.domain, Stack: p.stackName, NoHost: isSlot(env)})
 	var fe *appcatalog.FieldError
 	switch {
 	case errors.As(err, &fe):

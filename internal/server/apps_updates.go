@@ -45,7 +45,7 @@ func (h *handlers) renderUpdate(ctx context.Context, s store.Stack, inst store.A
 	}
 	u.preview = api.StackAppUpdatePreview{ToVersion: t.AppVersion, ToTemplate: t.Version, CurrentCompose: s.DraftCompose, CurrentEnv: s.DraftEnv,
 		Edited: composeHash(s.DraftCompose) != inst.ComposeHash, NewSecrets: []string{}}
-	u.rendered, err = t.Render(appcatalog.Input{Values: values, Keep: keep, Domain: inst.Domain, Stack: s.Name})
+	u.rendered, err = t.Render(appcatalog.Input{Values: values, Keep: keep, Domain: inst.Domain, Stack: s.Name, NoHost: h.slotOf(s.EnvironmentID) != nil})
 	if err != nil {
 		var fe *appcatalog.FieldError
 		msg := err.Error()
