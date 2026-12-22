@@ -64,11 +64,10 @@ func (r *Registry) AddLocal(envID, host string) error {
 // dial (an agent tunnel or a TLS connection). dial is called per connection,
 // so a reconnecting agent is picked up without re-registering.
 func (r *Registry) AddRemote(envID string, dial func(ctx context.Context) (net.Conn, error)) error {
-	c, err := client.New(
+	c, err := client.New(append([]client.Opt{
 		client.WithHost("tcp://agent.con10er.invalid:2375"),
-		client.WithDialContext(func(ctx context.Context, _, _ string) (net.Conn, error) { return dial(ctx) }),
-		client.WithUserAgent("con10er/"+version.Version),
-	)
+		client.WithUserAgent("con10er/" + version.Version),
+	}, (&hostLimits{}).opts(dial)...)...)
 	if err != nil {
 		return err
 	}

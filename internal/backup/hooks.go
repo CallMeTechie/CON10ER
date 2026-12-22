@@ -8,9 +8,9 @@ import (
 	"strings"
 	"time"
 
-	"github.com/moby/moby/api/pkg/stdcopy"
 	"github.com/moby/moby/client"
 
+	"github.com/callmetechie/con10er/internal/docker"
 	"github.com/callmetechie/con10er/internal/restic"
 )
 
@@ -214,7 +214,7 @@ func (d DockerOps) Exec(ctx context.Context, name string, cmd []string) (int, st
 	stop := context.AfterFunc(ctx, att.Close)
 	defer stop()
 	out := &tail{limit: maxHookOutput}
-	if _, err := stdcopy.StdCopy(out, out, att.Reader); err != nil && ctx.Err() == nil && !errors.Is(err, io.EOF) {
+	if _, err := docker.StdCopy(out, out, att.Reader); err != nil && ctx.Err() == nil && !errors.Is(err, io.EOF) {
 		return -1, out.String(), err
 	}
 	if ctx.Err() != nil {

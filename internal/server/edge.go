@@ -10,6 +10,7 @@ import (
 	"encoding/json"
 	"errors"
 	"fmt"
+	"io"
 	"net"
 	"net/http"
 	"net/netip"
@@ -1199,7 +1200,7 @@ func (h *handlers) edgePortCheck(ctx context.Context, ip netip.Addr) (bool, stri
 	var body struct {
 		ID string `json:"id"`
 	}
-	_ = json.NewDecoder(res.Body).Decode(&body)
+	_ = json.NewDecoder(io.LimitReader(res.Body, 4<<10)).Decode(&body)
 	_ = res.Body.Close()
 	if body.ID != h.edge.probeID {
 		return false, "Port " + strconv.Itoa(hp) + " antwortet, aber nicht CON10ER Edge"

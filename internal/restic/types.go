@@ -221,7 +221,9 @@ func parseBackupLine(line []byte, sum *BackupSummary, gotSummary *bool, onStatus
 			return fmt.Errorf("parse backup error: %w", err)
 		}
 		be := BackupError{Message: raw.message(), During: raw.During, Item: raw.Item}
-		sum.Errors = append(sum.Errors, be)
+		if len(sum.Errors) < 1000 {
+			sum.Errors = append(sum.Errors, be)
+		}
 		if onError != nil {
 			onError(be)
 		}
