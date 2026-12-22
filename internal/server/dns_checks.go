@@ -444,7 +444,7 @@ func (h *handlers) checkFinal(ctx context.Context, z store.DNSZone) dnsCheckResu
 	}
 	if r, ok := first("AAAA"); ok {
 		s := pick(3)
-		if len(z.SecondaryIPs) > 0 {
+		if len(z.SecondaryIPs) > 0 && checkSecondaries(z.TenantID, z.SecondaryIPs[:1]) == nil {
 			s = dnscheck.Server{Label: strings.Split(or(z.SecondaryName, "ns2"), ".")[0], Addr: net.JoinHostPort(z.SecondaryIPs[0], "53")}
 		}
 		ask("aaaa", s, dnsserver.Absolute(r.Name, z.Name), "AAAA", []string{r.Value})
@@ -523,6 +523,11 @@ func (h *handlers) checkTransfer(ctx context.Context, z store.DNSZone) dnsCheckR
 	}
 	for _, ip := range z.SecondaryIPs {
 		it := checkItem{ID: "serial", Server: ip, Name: z.Name, Type: "SOA", Method: "self", State: "error"}
+		if err := checkSecondaries(z.TenantID, []string{ip}); err != nil {
+			it.Detail, res.OK = "keine öffentliche Adresse", false
+			res.Items = append(res.Items, it)
+			continue
+		}
 		serial, rtt, err := h.dns.check.Probe(ctx, net.JoinHostPort(ip, "53"), z.Name, "udp")
 		it.Ms = int(rtt.Milliseconds())
 		switch {
