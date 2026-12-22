@@ -228,6 +228,14 @@ also genau die der API.
 | `updateCloudTenant` | `PATCH /cloud/tenants/{tenantId}` | – | ausgeschlossen | – | Plan, Limits und Sperre eines Kunden ändert nur der Shop oder ein Mensch beim Betreiber |
 | `listCloudTenants` | `GET /cloud/tenants` | – | ausgeschlossen | – | Cloud-Kunden verwaltet der Shop über sein Dienstkonto oder der Betreiber im Browser |
 | `createCloudTenant` | `POST /cloud/tenants` | – | ausgeschlossen | – | Cloud-Mandanten legt nur der Shop nach einer Bestellung an |
+| `listCloudSsoMappings` | `GET /cloud/workspace/sso/{providerId}/group-mappings` | – | ausgeschlossen | – | Gruppen-Zuordnungen der Firmenanmeldung: nur Menschen |
+| `replaceCloudSsoMappings` | `PUT /cloud/workspace/sso/{providerId}/group-mappings` | – | ausgeschlossen | – | Gruppen-Zuordnungen vergeben Rollen bei der Anmeldung: nur Menschen |
+| `testCloudSsoProvider` | `POST /cloud/workspace/sso/{providerId}/test` | – | ausgeschlossen | – | Verbindungstest der Firmenanmeldung gehört zur Einrichtung: nur Menschen |
+| `deleteCloudSsoProvider` | `DELETE /cloud/workspace/sso/{providerId}` | – | ausgeschlossen | – | Firmenanmeldung steuert die Anmeldung: nur Menschen |
+| `getCloudSsoProvider` | `GET /cloud/workspace/sso/{providerId}` | – | ausgeschlossen | – | Firmenanmeldung des Cloud-Mandanten steuert die Anmeldung: nur Menschen |
+| `updateCloudSsoProvider` | `PUT /cloud/workspace/sso/{providerId}` | – | ausgeschlossen | – | Firmenanmeldung steuert die Anmeldung und enthält Secrets: nur Menschen |
+| `getCloudSso` | `GET /cloud/workspace/sso` | – | ausgeschlossen | – | Firmenanmeldung des Cloud-Mandanten steuert die Anmeldung: nur Menschen |
+| `createCloudSsoProvider` | `POST /cloud/workspace/sso` | – | ausgeschlossen | – | Firmenanmeldung steuert die Anmeldung und enthält Secrets: nur Menschen |
 | `getCloudWorkspace` | `GET /cloud/workspace` | – | ausgeschlossen | – | Plan und Nutzung zeigt die Oberfläche; Limits meldet jede abgelehnte Änderung selbst |
 
 ### containers
@@ -834,4 +842,4 @@ also genau die der API.
 
 ## Summe
 
-591 Operationen: 344 mit Werkzeug, 247 ausgeschlossen. 372 Werkzeuge.
+599 Operationen: 344 mit Werkzeug, 255 ausgeschlossen. 372 Werkzeuge.

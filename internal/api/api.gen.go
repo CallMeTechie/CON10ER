@@ -10573,6 +10573,10 @@ type AuthSource string
 type AuthStatus struct {
 	Authenticated bool `json:"authenticated"`
 
+	// CompanyLogin CON10ER Cloud is on: the sign-in page offers signing in with the company account of a
+	// tenant (`GET /sso/{slug}`).
+	CompanyLogin *bool `json:"companyLogin,omitempty"`
+
 	// PasswordReset "Passwort vergessen" is available: the system e-mail is set up (see
 	// `/settings/system-email`). Only local accounts with a confirmed address can use it.
 	PasswordReset *bool `json:"passwordReset,omitempty"`
@@ -11353,6 +11357,26 @@ type CloudShopStack struct {
 	SecretUsed bool   `json:"secretUsed"`
 	Suggested  bool   `json:"suggested"`
 	TenantName string `json:"tenantName"`
+}
+
+// CloudSso defines model for CloudSso.
+type CloudSso struct {
+	// Available The plan includes SSO; otherwise providers are shown but cannot be used or changed (only deleted)
+	Available bool `json:"available"`
+
+	// LoginUrl Direct sign-in link of the tenant; it uses the first active provider
+	LoginUrl     string `json:"loginUrl"`
+	MaxProviders int    `json:"maxProviders"`
+
+	// Plan start 3 hosts / 3 people; team 10 / 10 with SSO, four-eyes, alerts; business 30 / unlimited with audit export and priority support
+	Plan      CloudPlan          `json:"plan"`
+	Providers []IdentityProvider `json:"providers"`
+
+	// Slug Short name of the tenant, entered on the sign-in page
+	Slug string `json:"slug"`
+
+	// UpgradeUrl Where the tenant changes its plan (the shop)
+	UpgradeUrl string `json:"upgradeUrl"`
 }
 
 // CloudTenant defines model for CloudTenant.
@@ -14446,9 +14470,12 @@ type IdentityProvider struct {
 	Ldap            *LdapConfig          `json:"ldap,omitempty"`
 
 	// LicenseLocked The edition has no `sso`; the provider is shown but cannot be changed or used for sign-in
-	LicenseLocked *bool       `json:"licenseLocked,omitempty"`
-	Name          string      `json:"name"`
-	Oidc          *OidcConfig `json:"oidc,omitempty"`
+	LicenseLocked *bool `json:"licenseLocked,omitempty"`
+
+	// LoginUrl Direct sign-in link of this provider (only providers of a cloud tenant)
+	LoginUrl *string     `json:"loginUrl,omitempty"`
+	Name     string      `json:"name"`
+	Oidc     *OidcConfig `json:"oidc,omitempty"`
 
 	// SecretSet Client secret (OIDC) or bind password (LDAP) is stored
 	SecretSet bool      `json:"secretSet"`
@@ -22334,6 +22361,15 @@ type CreateCloudTenantJSONRequestBody = CloudTenantCreate
 // UpdateCloudTenantJSONRequestBody defines body for UpdateCloudTenant for application/json ContentType.
 type UpdateCloudTenantJSONRequestBody = CloudTenantUpdate
 
+// CreateCloudSsoProviderJSONRequestBody defines body for CreateCloudSsoProvider for application/json ContentType.
+type CreateCloudSsoProviderJSONRequestBody = IdentityProviderRequest
+
+// UpdateCloudSsoProviderJSONRequestBody defines body for UpdateCloudSsoProvider for application/json ContentType.
+type UpdateCloudSsoProviderJSONRequestBody = IdentityProviderRequest
+
+// ReplaceCloudSsoMappingsJSONRequestBody defines body for ReplaceCloudSsoMappings for application/json ContentType.
+type ReplaceCloudSsoMappingsJSONRequestBody = ReplaceGroupMappingsRequest
+
 // LookupDNSJSONRequestBody defines body for LookupDNS for application/json ContentType.
 type LookupDNSJSONRequestBody = DnsLookupRequest
 
@@ -23269,6 +23305,30 @@ type ServerInterface interface {
 	// GetCloudWorkspace Plan, limits, usage and state of the active cloud tenant (any signed-in person of the tenant)
 	// (GET /cloud/workspace)
 	GetCloudWorkspace(w http.ResponseWriter, r *http.Request)
+	// GetCloudSso Sign-in with the company account of the active cloud tenant (needs `user:manage` and `role:manage`)
+	// (GET /cloud/workspace/sso)
+	GetCloudSso(w http.ResponseWriter, r *http.Request)
+	// CreateCloudSsoProvider Create an OpenID Connect provider for the active cloud tenant (needs `user:manage` and `role:manage`)
+	// (POST /cloud/workspace/sso)
+	CreateCloudSsoProvider(w http.ResponseWriter, r *http.Request)
+	// DeleteCloudSsoProvider Delete a provider of the active cloud tenant with its account links and group mappings
+	// (DELETE /cloud/workspace/sso/{providerId})
+	DeleteCloudSsoProvider(w http.ResponseWriter, r *http.Request, providerId ProviderId)
+	// GetCloudSsoProvider One provider of the active cloud tenant
+	// (GET /cloud/workspace/sso/{providerId})
+	GetCloudSsoProvider(w http.ResponseWriter, r *http.Request, providerId ProviderId)
+	// UpdateCloudSsoProvider Change a provider of the active cloud tenant; an empty or missing secret keeps the stored one
+	// (PUT /cloud/workspace/sso/{providerId})
+	UpdateCloudSsoProvider(w http.ResponseWriter, r *http.Request, providerId ProviderId)
+	// ListCloudSsoMappings Group mappings of a provider of the active cloud tenant
+	// (GET /cloud/workspace/sso/{providerId}/group-mappings)
+	ListCloudSsoMappings(w http.ResponseWriter, r *http.Request, providerId ProviderId)
+	// ReplaceCloudSsoMappings Replace all group mappings of a provider of the active cloud tenant
+	// (PUT /cloud/workspace/sso/{providerId}/group-mappings)
+	ReplaceCloudSsoMappings(w http.ResponseWriter, r *http.Request, providerId ProviderId)
+	// TestCloudSsoProvider Check a provider of the active cloud tenant: discovery, endpoints and signing keys (also when disabled)
+	// (POST /cloud/workspace/sso/{providerId}/test)
+	TestCloudSsoProvider(w http.ResponseWriter, r *http.Request, providerId ProviderId)
 	// PreviewCron Check a cron expression and show its description and next runs
 	// (GET /cron-preview)
 	PreviewCron(w http.ResponseWriter, r *http.Request, params PreviewCronParams)
@@ -25476,6 +25536,54 @@ func (_ Unimplemented) ResendCloudInvitation(w http.ResponseWriter, r *http.Requ
 // GetCloudWorkspace Plan, limits, usage and state of the active cloud tenant (any signed-in person of the tenant)
 // (GET /cloud/workspace)
 func (_ Unimplemented) GetCloudWorkspace(w http.ResponseWriter, r *http.Request) {
+	w.WriteHeader(http.StatusNotImplemented)
+}
+
+// GetCloudSso Sign-in with the company account of the active cloud tenant (needs `user:manage` and `role:manage`)
+// (GET /cloud/workspace/sso)
+func (_ Unimplemented) GetCloudSso(w http.ResponseWriter, r *http.Request) {
+	w.WriteHeader(http.StatusNotImplemented)
+}
+
+// CreateCloudSsoProvider Create an OpenID Connect provider for the active cloud tenant (needs `user:manage` and `role:manage`)
+// (POST /cloud/workspace/sso)
+func (_ Unimplemented) CreateCloudSsoProvider(w http.ResponseWriter, r *http.Request) {
+	w.WriteHeader(http.StatusNotImplemented)
+}
+
+// DeleteCloudSsoProvider Delete a provider of the active cloud tenant with its account links and group mappings
+// (DELETE /cloud/workspace/sso/{providerId})
+func (_ Unimplemented) DeleteCloudSsoProvider(w http.ResponseWriter, r *http.Request, providerId ProviderId) {
+	w.WriteHeader(http.StatusNotImplemented)
+}
+
+// GetCloudSsoProvider One provider of the active cloud tenant
+// (GET /cloud/workspace/sso/{providerId})
+func (_ Unimplemented) GetCloudSsoProvider(w http.ResponseWriter, r *http.Request, providerId ProviderId) {
+	w.WriteHeader(http.StatusNotImplemented)
+}
+
+// UpdateCloudSsoProvider Change a provider of the active cloud tenant; an empty or missing secret keeps the stored one
+// (PUT /cloud/workspace/sso/{providerId})
+func (_ Unimplemented) UpdateCloudSsoProvider(w http.ResponseWriter, r *http.Request, providerId ProviderId) {
+	w.WriteHeader(http.StatusNotImplemented)
+}
+
+// ListCloudSsoMappings Group mappings of a provider of the active cloud tenant
+// (GET /cloud/workspace/sso/{providerId}/group-mappings)
+func (_ Unimplemented) ListCloudSsoMappings(w http.ResponseWriter, r *http.Request, providerId ProviderId) {
+	w.WriteHeader(http.StatusNotImplemented)
+}
+
+// ReplaceCloudSsoMappings Replace all group mappings of a provider of the active cloud tenant
+// (PUT /cloud/workspace/sso/{providerId}/group-mappings)
+func (_ Unimplemented) ReplaceCloudSsoMappings(w http.ResponseWriter, r *http.Request, providerId ProviderId) {
+	w.WriteHeader(http.StatusNotImplemented)
+}
+
+// TestCloudSsoProvider Check a provider of the active cloud tenant: discovery, endpoints and signing keys (also when disabled)
+// (POST /cloud/workspace/sso/{providerId}/test)
+func (_ Unimplemented) TestCloudSsoProvider(w http.ResponseWriter, r *http.Request, providerId ProviderId) {
 	w.WriteHeader(http.StatusNotImplemented)
 }
 
@@ -31520,6 +31628,190 @@ func (siw *ServerInterfaceWrapper) GetCloudWorkspace(w http.ResponseWriter, r *h
 
 	handler := http.Handler(http.HandlerFunc(func(w http.ResponseWriter, r *http.Request) {
 		siw.Handler.GetCloudWorkspace(w, r)
+	}))
+
+	for _, middleware := range siw.HandlerMiddlewares {
+		handler = middleware(handler)
+	}
+
+	handler.ServeHTTP(w, r)
+}
+
+// GetCloudSso operation middleware
+func (siw *ServerInterfaceWrapper) GetCloudSso(w http.ResponseWriter, r *http.Request) {
+
+	handler := http.Handler(http.HandlerFunc(func(w http.ResponseWriter, r *http.Request) {
+		siw.Handler.GetCloudSso(w, r)
+	}))
+
+	for _, middleware := range siw.HandlerMiddlewares {
+		handler = middleware(handler)
+	}
+
+	handler.ServeHTTP(w, r)
+}
+
+// CreateCloudSsoProvider operation middleware
+func (siw *ServerInterfaceWrapper) CreateCloudSsoProvider(w http.ResponseWriter, r *http.Request) {
+
+	handler := http.Handler(http.HandlerFunc(func(w http.ResponseWriter, r *http.Request) {
+		siw.Handler.CreateCloudSsoProvider(w, r)
+	}))
+
+	for _, middleware := range siw.HandlerMiddlewares {
+		handler = middleware(handler)
+	}
+
+	handler.ServeHTTP(w, r)
+}
+
+// DeleteCloudSsoProvider operation middleware
+func (siw *ServerInterfaceWrapper) DeleteCloudSsoProvider(w http.ResponseWriter, r *http.Request) {
+
+	var err error
+	_ = err
+
+	// ------------- Path parameter "providerId" -------------
+	var providerId ProviderId
+
+	err = runtime.BindStyledParameterWithOptions("simple", "providerId", chi.URLParam(r, "providerId"), &providerId, runtime.BindStyledParameterOptions{ParamLocation: runtime.ParamLocationPath, Explode: false, Required: true, Type: "string", Format: "", ValueIsUnescaped: r.URL.RawPath == ""})
+	if err != nil {
+		siw.ErrorHandlerFunc(w, r, &InvalidParamFormatError{ParamName: "providerId", Err: err})
+		return
+	}
+
+	handler := http.Handler(http.HandlerFunc(func(w http.ResponseWriter, r *http.Request) {
+		siw.Handler.DeleteCloudSsoProvider(w, r, providerId)
+	}))
+
+	for _, middleware := range siw.HandlerMiddlewares {
+		handler = middleware(handler)
+	}
+
+	handler.ServeHTTP(w, r)
+}
+
+// GetCloudSsoProvider operation middleware
+func (siw *ServerInterfaceWrapper) GetCloudSsoProvider(w http.ResponseWriter, r *http.Request) {
+
+	var err error
+	_ = err
+
+	// ------------- Path parameter "providerId" -------------
+	var providerId ProviderId
+
+	err = runtime.BindStyledParameterWithOptions("simple", "providerId", chi.URLParam(r, "providerId"), &providerId, runtime.BindStyledParameterOptions{ParamLocation: runtime.ParamLocationPath, Explode: false, Required: true, Type: "string", Format: "", ValueIsUnescaped: r.URL.RawPath == ""})
+	if err != nil {
+		siw.ErrorHandlerFunc(w, r, &InvalidParamFormatError{ParamName: "providerId", Err: err})
+		return
+	}
+
+	handler := http.Handler(http.HandlerFunc(func(w http.ResponseWriter, r *http.Request) {
+		siw.Handler.GetCloudSsoProvider(w, r, providerId)
+	}))
+
+	for _, middleware := range siw.HandlerMiddlewares {
+		handler = middleware(handler)
+	}
+
+	handler.ServeHTTP(w, r)
+}
+
+// UpdateCloudSsoProvider operation middleware
+func (siw *ServerInterfaceWrapper) UpdateCloudSsoProvider(w http.ResponseWriter, r *http.Request) {
+
+	var err error
+	_ = err
+
+	// ------------- Path parameter "providerId" -------------
+	var providerId ProviderId
+
+	err = runtime.BindStyledParameterWithOptions("simple", "providerId", chi.URLParam(r, "providerId"), &providerId, runtime.BindStyledParameterOptions{ParamLocation: runtime.ParamLocationPath, Explode: false, Required: true, Type: "string", Format: "", ValueIsUnescaped: r.URL.RawPath == ""})
+	if err != nil {
+		siw.ErrorHandlerFunc(w, r, &InvalidParamFormatError{ParamName: "providerId", Err: err})
+		return
+	}
+
+	handler := http.Handler(http.HandlerFunc(func(w http.ResponseWriter, r *http.Request) {
+		siw.Handler.UpdateCloudSsoProvider(w, r, providerId)
+	}))
+
+	for _, middleware := range siw.HandlerMiddlewares {
+		handler = middleware(handler)
+	}
+
+	handler.ServeHTTP(w, r)
+}
+
+// ListCloudSsoMappings operation middleware
+func (siw *ServerInterfaceWrapper) ListCloudSsoMappings(w http.ResponseWriter, r *http.Request) {
+
+	var err error
+	_ = err
+
+	// ------------- Path parameter "providerId" -------------
+	var providerId ProviderId
+
+	err = runtime.BindStyledParameterWithOptions("simple", "providerId", chi.URLParam(r, "providerId"), &providerId, runtime.BindStyledParameterOptions{ParamLocation: runtime.ParamLocationPath, Explode: false, Required: true, Type: "string", Format: "", ValueIsUnescaped: r.URL.RawPath == ""})
+	if err != nil {
+		siw.ErrorHandlerFunc(w, r, &InvalidParamFormatError{ParamName: "providerId", Err: err})
+		return
+	}
+
+	handler := http.Handler(http.HandlerFunc(func(w http.ResponseWriter, r *http.Request) {
+		siw.Handler.ListCloudSsoMappings(w, r, providerId)
+	}))
+
+	for _, middleware := range siw.HandlerMiddlewares {
+		handler = middleware(handler)
+	}
+
+	handler.ServeHTTP(w, r)
+}
+
+// ReplaceCloudSsoMappings operation middleware
+func (siw *ServerInterfaceWrapper) ReplaceCloudSsoMappings(w http.ResponseWriter, r *http.Request) {
+
+	var err error
+	_ = err
+
+	// ------------- Path parameter "providerId" -------------
+	var providerId ProviderId
+
+	err = runtime.BindStyledParameterWithOptions("simple", "providerId", chi.URLParam(r, "providerId"), &providerId, runtime.BindStyledParameterOptions{ParamLocation: runtime.ParamLocationPath, Explode: false, Required: true, Type: "string", Format: "", ValueIsUnescaped: r.URL.RawPath == ""})
+	if err != nil {
+		siw.ErrorHandlerFunc(w, r, &InvalidParamFormatError{ParamName: "providerId", Err: err})
+		return
+	}
+
+	handler := http.Handler(http.HandlerFunc(func(w http.ResponseWriter, r *http.Request) {
+		siw.Handler.ReplaceCloudSsoMappings(w, r, providerId)
+	}))
+
+	for _, middleware := range siw.HandlerMiddlewares {
+		handler = middleware(handler)
+	}
+
+	handler.ServeHTTP(w, r)
+}
+
+// TestCloudSsoProvider operation middleware
+func (siw *ServerInterfaceWrapper) TestCloudSsoProvider(w http.ResponseWriter, r *http.Request) {
+
+	var err error
+	_ = err
+
+	// ------------- Path parameter "providerId" -------------
+	var providerId ProviderId
+
+	err = runtime.BindStyledParameterWithOptions("simple", "providerId", chi.URLParam(r, "providerId"), &providerId, runtime.BindStyledParameterOptions{ParamLocation: runtime.ParamLocationPath, Explode: false, Required: true, Type: "string", Format: "", ValueIsUnescaped: r.URL.RawPath == ""})
+	if err != nil {
+		siw.ErrorHandlerFunc(w, r, &InvalidParamFormatError{ParamName: "providerId", Err: err})
+		return
+	}
+
+	handler := http.Handler(http.HandlerFunc(func(w http.ResponseWriter, r *http.Request) {
+		siw.Handler.TestCloudSsoProvider(w, r, providerId)
 	}))
 
 	for _, middleware := range siw.HandlerMiddlewares {
@@ -45420,6 +45712,30 @@ func HandlerWithOptions(si ServerInterface, options ChiServerOptions) http.Handl
 		r.Get(options.BaseURL+"/cloud/workspace", wrapper.GetCloudWorkspace)
 	})
 	r.Group(func(r chi.Router) {
+		r.Get(options.BaseURL+"/cloud/workspace/sso", wrapper.GetCloudSso)
+	})
+	r.Group(func(r chi.Router) {
+		r.Post(options.BaseURL+"/cloud/workspace/sso", wrapper.CreateCloudSsoProvider)
+	})
+	r.Group(func(r chi.Router) {
+		r.Delete(options.BaseURL+"/cloud/workspace/sso/{providerId}", wrapper.DeleteCloudSsoProvider)
+	})
+	r.Group(func(r chi.Router) {
+		r.Get(options.BaseURL+"/cloud/workspace/sso/{providerId}", wrapper.GetCloudSsoProvider)
+	})
+	r.Group(func(r chi.Router) {
+		r.Put(options.BaseURL+"/cloud/workspace/sso/{providerId}", wrapper.UpdateCloudSsoProvider)
+	})
+	r.Group(func(r chi.Router) {
+		r.Post(options.BaseURL+"/cloud/workspace/sso/{providerId}/test", wrapper.TestCloudSsoProvider)
+	})
+	r.Group(func(r chi.Router) {
+		r.Get(options.BaseURL+"/cloud/workspace/sso/{providerId}/group-mappings", wrapper.ListCloudSsoMappings)
+	})
+	r.Group(func(r chi.Router) {
+		r.Put(options.BaseURL+"/cloud/workspace/sso/{providerId}/group-mappings", wrapper.ReplaceCloudSsoMappings)
+	})
+	r.Group(func(r chi.Router) {
 		r.Get(options.BaseURL+"/cloud/shop-link", wrapper.GetCloudShopLink)
 	})
 	r.Group(func(r chi.Router) {
@@ -49160,6 +49476,177 @@ type GetCloudWorkspaceResponseObject interface {
 type GetCloudWorkspace200JSONResponse CloudWorkspace
 
 func (response GetCloudWorkspace200JSONResponse) VisitGetCloudWorkspaceResponse(w http.ResponseWriter) error {
+
+	var buf bytes.Buffer
+	if err := runtime.JSONMarshalWrite(&buf, response); err != nil {
+		return err
+	}
+	w.Header().Set("Content-Type", "application/json")
+	w.WriteHeader(200)
+	_, err := buf.WriteTo(w)
+	return err
+}
+
+type GetCloudSsoRequestObject struct {
+}
+
+type GetCloudSsoResponseObject interface {
+	VisitGetCloudSsoResponse(w http.ResponseWriter) error
+}
+
+type GetCloudSso200JSONResponse CloudSso
+
+func (response GetCloudSso200JSONResponse) VisitGetCloudSsoResponse(w http.ResponseWriter) error {
+
+	var buf bytes.Buffer
+	if err := runtime.JSONMarshalWrite(&buf, response); err != nil {
+		return err
+	}
+	w.Header().Set("Content-Type", "application/json")
+	w.WriteHeader(200)
+	_, err := buf.WriteTo(w)
+	return err
+}
+
+type CreateCloudSsoProviderRequestObject struct {
+	Body *CreateCloudSsoProviderJSONRequestBody
+}
+
+type CreateCloudSsoProviderResponseObject interface {
+	VisitCreateCloudSsoProviderResponse(w http.ResponseWriter) error
+}
+
+type CreateCloudSsoProvider201JSONResponse IdentityProvider
+
+func (response CreateCloudSsoProvider201JSONResponse) VisitCreateCloudSsoProviderResponse(w http.ResponseWriter) error {
+
+	var buf bytes.Buffer
+	if err := runtime.JSONMarshalWrite(&buf, response); err != nil {
+		return err
+	}
+	w.Header().Set("Content-Type", "application/json")
+	w.WriteHeader(201)
+	_, err := buf.WriteTo(w)
+	return err
+}
+
+type DeleteCloudSsoProviderRequestObject struct {
+	ProviderId ProviderId `json:"providerId"`
+}
+
+type DeleteCloudSsoProviderResponseObject interface {
+	VisitDeleteCloudSsoProviderResponse(w http.ResponseWriter) error
+}
+
+type DeleteCloudSsoProvider204Response struct {
+}
+
+func (response DeleteCloudSsoProvider204Response) VisitDeleteCloudSsoProviderResponse(w http.ResponseWriter) error {
+	w.WriteHeader(204)
+	return nil
+}
+
+type GetCloudSsoProviderRequestObject struct {
+	ProviderId ProviderId `json:"providerId"`
+}
+
+type GetCloudSsoProviderResponseObject interface {
+	VisitGetCloudSsoProviderResponse(w http.ResponseWriter) error
+}
+
+type GetCloudSsoProvider200JSONResponse IdentityProvider
+
+func (response GetCloudSsoProvider200JSONResponse) VisitGetCloudSsoProviderResponse(w http.ResponseWriter) error {
+
+	var buf bytes.Buffer
+	if err := runtime.JSONMarshalWrite(&buf, response); err != nil {
+		return err
+	}
+	w.Header().Set("Content-Type", "application/json")
+	w.WriteHeader(200)
+	_, err := buf.WriteTo(w)
+	return err
+}
+
+type UpdateCloudSsoProviderRequestObject struct {
+	ProviderId ProviderId `json:"providerId"`
+	Body       *UpdateCloudSsoProviderJSONRequestBody
+}
+
+type UpdateCloudSsoProviderResponseObject interface {
+	VisitUpdateCloudSsoProviderResponse(w http.ResponseWriter) error
+}
+
+type UpdateCloudSsoProvider200JSONResponse IdentityProvider
+
+func (response UpdateCloudSsoProvider200JSONResponse) VisitUpdateCloudSsoProviderResponse(w http.ResponseWriter) error {
+
+	var buf bytes.Buffer
+	if err := runtime.JSONMarshalWrite(&buf, response); err != nil {
+		return err
+	}
+	w.Header().Set("Content-Type", "application/json")
+	w.WriteHeader(200)
+	_, err := buf.WriteTo(w)
+	return err
+}
+
+type ListCloudSsoMappingsRequestObject struct {
+	ProviderId ProviderId `json:"providerId"`
+}
+
+type ListCloudSsoMappingsResponseObject interface {
+	VisitListCloudSsoMappingsResponse(w http.ResponseWriter) error
+}
+
+type ListCloudSsoMappings200JSONResponse []GroupMapping
+
+func (response ListCloudSsoMappings200JSONResponse) VisitListCloudSsoMappingsResponse(w http.ResponseWriter) error {
+
+	var buf bytes.Buffer
+	if err := runtime.JSONMarshalWrite(&buf, response); err != nil {
+		return err
+	}
+	w.Header().Set("Content-Type", "application/json")
+	w.WriteHeader(200)
+	_, err := buf.WriteTo(w)
+	return err
+}
+
+type ReplaceCloudSsoMappingsRequestObject struct {
+	ProviderId ProviderId `json:"providerId"`
+	Body       *ReplaceCloudSsoMappingsJSONRequestBody
+}
+
+type ReplaceCloudSsoMappingsResponseObject interface {
+	VisitReplaceCloudSsoMappingsResponse(w http.ResponseWriter) error
+}
+
+type ReplaceCloudSsoMappings200JSONResponse []GroupMapping
+
+func (response ReplaceCloudSsoMappings200JSONResponse) VisitReplaceCloudSsoMappingsResponse(w http.ResponseWriter) error {
+
+	var buf bytes.Buffer
+	if err := runtime.JSONMarshalWrite(&buf, response); err != nil {
+		return err
+	}
+	w.Header().Set("Content-Type", "application/json")
+	w.WriteHeader(200)
+	_, err := buf.WriteTo(w)
+	return err
+}
+
+type TestCloudSsoProviderRequestObject struct {
+	ProviderId ProviderId `json:"providerId"`
+}
+
+type TestCloudSsoProviderResponseObject interface {
+	VisitTestCloudSsoProviderResponse(w http.ResponseWriter) error
+}
+
+type TestCloudSsoProvider200JSONResponse IdentityProviderTestResult
+
+func (response TestCloudSsoProvider200JSONResponse) VisitTestCloudSsoProviderResponse(w http.ResponseWriter) error {
 
 	var buf bytes.Buffer
 	if err := runtime.JSONMarshalWrite(&buf, response); err != nil {
@@ -59464,6 +59951,30 @@ type StrictServerInterface interface {
 	// GetCloudWorkspace Plan, limits, usage and state of the active cloud tenant (any signed-in person of the tenant)
 	// (GET /cloud/workspace)
 	GetCloudWorkspace(ctx context.Context, request GetCloudWorkspaceRequestObject) (GetCloudWorkspaceResponseObject, error)
+	// GetCloudSso Sign-in with the company account of the active cloud tenant (needs `user:manage` and `role:manage`)
+	// (GET /cloud/workspace/sso)
+	GetCloudSso(ctx context.Context, request GetCloudSsoRequestObject) (GetCloudSsoResponseObject, error)
+	// CreateCloudSsoProvider Create an OpenID Connect provider for the active cloud tenant (needs `user:manage` and `role:manage`)
+	// (POST /cloud/workspace/sso)
+	CreateCloudSsoProvider(ctx context.Context, request CreateCloudSsoProviderRequestObject) (CreateCloudSsoProviderResponseObject, error)
+	// DeleteCloudSsoProvider Delete a provider of the active cloud tenant with its account links and group mappings
+	// (DELETE /cloud/workspace/sso/{providerId})
+	DeleteCloudSsoProvider(ctx context.Context, request DeleteCloudSsoProviderRequestObject) (DeleteCloudSsoProviderResponseObject, error)
+	// GetCloudSsoProvider One provider of the active cloud tenant
+	// (GET /cloud/workspace/sso/{providerId})
+	GetCloudSsoProvider(ctx context.Context, request GetCloudSsoProviderRequestObject) (GetCloudSsoProviderResponseObject, error)
+	// UpdateCloudSsoProvider Change a provider of the active cloud tenant; an empty or missing secret keeps the stored one
+	// (PUT /cloud/workspace/sso/{providerId})
+	UpdateCloudSsoProvider(ctx context.Context, request UpdateCloudSsoProviderRequestObject) (UpdateCloudSsoProviderResponseObject, error)
+	// ListCloudSsoMappings Group mappings of a provider of the active cloud tenant
+	// (GET /cloud/workspace/sso/{providerId}/group-mappings)
+	ListCloudSsoMappings(ctx context.Context, request ListCloudSsoMappingsRequestObject) (ListCloudSsoMappingsResponseObject, error)
+	// ReplaceCloudSsoMappings Replace all group mappings of a provider of the active cloud tenant
+	// (PUT /cloud/workspace/sso/{providerId}/group-mappings)
+	ReplaceCloudSsoMappings(ctx context.Context, request ReplaceCloudSsoMappingsRequestObject) (ReplaceCloudSsoMappingsResponseObject, error)
+	// TestCloudSsoProvider Check a provider of the active cloud tenant: discovery, endpoints and signing keys (also when disabled)
+	// (POST /cloud/workspace/sso/{providerId}/test)
+	TestCloudSsoProvider(ctx context.Context, request TestCloudSsoProviderRequestObject) (TestCloudSsoProviderResponseObject, error)
 	// PreviewCron Check a cron expression and show its description and next runs
 	// (GET /cron-preview)
 	PreviewCron(ctx context.Context, request PreviewCronRequestObject) (PreviewCronResponseObject, error)
@@ -64911,6 +65422,231 @@ func (sh *strictHandler) GetCloudWorkspace(w http.ResponseWriter, r *http.Reques
 		sh.options.ResponseErrorHandlerFunc(w, r, err)
 	} else if validResponse, ok := response.(GetCloudWorkspaceResponseObject); ok {
 		if err := validResponse.VisitGetCloudWorkspaceResponse(w); err != nil {
+			sh.options.ResponseErrorHandlerFunc(w, r, err)
+		}
+	} else if response != nil {
+		sh.options.ResponseErrorHandlerFunc(w, r, fmt.Errorf("unexpected response type: %T", response))
+	}
+}
+
+// GetCloudSso operation middleware
+func (sh *strictHandler) GetCloudSso(w http.ResponseWriter, r *http.Request) {
+	var request GetCloudSsoRequestObject
+
+	handler := func(ctx context.Context, w http.ResponseWriter, r *http.Request, request any) (any, error) {
+		return sh.ssi.GetCloudSso(ctx, request.(GetCloudSsoRequestObject))
+	}
+	for _, middleware := range sh.middlewares {
+		handler = middleware(handler, "GetCloudSso")
+	}
+
+	response, err := handler(r.Context(), w, r, request)
+
+	if err != nil {
+		sh.options.ResponseErrorHandlerFunc(w, r, err)
+	} else if validResponse, ok := response.(GetCloudSsoResponseObject); ok {
+		if err := validResponse.VisitGetCloudSsoResponse(w); err != nil {
+			sh.options.ResponseErrorHandlerFunc(w, r, err)
+		}
+	} else if response != nil {
+		sh.options.ResponseErrorHandlerFunc(w, r, fmt.Errorf("unexpected response type: %T", response))
+	}
+}
+
+// CreateCloudSsoProvider operation middleware
+func (sh *strictHandler) CreateCloudSsoProvider(w http.ResponseWriter, r *http.Request) {
+	var request CreateCloudSsoProviderRequestObject
+
+	var body CreateCloudSsoProviderJSONRequestBody
+	if err := runtime.BindJSONBody(r, &body); err != nil {
+		sh.options.RequestErrorHandlerFunc(w, r, fmt.Errorf("can't decode JSON body: %w", err))
+		return
+	}
+	request.Body = &body
+
+	handler := func(ctx context.Context, w http.ResponseWriter, r *http.Request, request any) (any, error) {
+		return sh.ssi.CreateCloudSsoProvider(ctx, request.(CreateCloudSsoProviderRequestObject))
+	}
+	for _, middleware := range sh.middlewares {
+		handler = middleware(handler, "CreateCloudSsoProvider")
+	}
+
+	response, err := handler(r.Context(), w, r, request)
+
+	if err != nil {
+		sh.options.ResponseErrorHandlerFunc(w, r, err)
+	} else if validResponse, ok := response.(CreateCloudSsoProviderResponseObject); ok {
+		if err := validResponse.VisitCreateCloudSsoProviderResponse(w); err != nil {
+			sh.options.ResponseErrorHandlerFunc(w, r, err)
+		}
+	} else if response != nil {
+		sh.options.ResponseErrorHandlerFunc(w, r, fmt.Errorf("unexpected response type: %T", response))
+	}
+}
+
+// DeleteCloudSsoProvider operation middleware
+func (sh *strictHandler) DeleteCloudSsoProvider(w http.ResponseWriter, r *http.Request, providerId ProviderId) {
+	var request DeleteCloudSsoProviderRequestObject
+
+	request.ProviderId = providerId
+
+	handler := func(ctx context.Context, w http.ResponseWriter, r *http.Request, request any) (any, error) {
+		return sh.ssi.DeleteCloudSsoProvider(ctx, request.(DeleteCloudSsoProviderRequestObject))
+	}
+	for _, middleware := range sh.middlewares {
+		handler = middleware(handler, "DeleteCloudSsoProvider")
+	}
+
+	response, err := handler(r.Context(), w, r, request)
+
+	if err != nil {
+		sh.options.ResponseErrorHandlerFunc(w, r, err)
+	} else if validResponse, ok := response.(DeleteCloudSsoProviderResponseObject); ok {
+		if err := validResponse.VisitDeleteCloudSsoProviderResponse(w); err != nil {
+			sh.options.ResponseErrorHandlerFunc(w, r, err)
+		}
+	} else if response != nil {
+		sh.options.ResponseErrorHandlerFunc(w, r, fmt.Errorf("unexpected response type: %T", response))
+	}
+}
+
+// GetCloudSsoProvider operation middleware
+func (sh *strictHandler) GetCloudSsoProvider(w http.ResponseWriter, r *http.Request, providerId ProviderId) {
+	var request GetCloudSsoProviderRequestObject
+
+	request.ProviderId = providerId
+
+	handler := func(ctx context.Context, w http.ResponseWriter, r *http.Request, request any) (any, error) {
+		return sh.ssi.GetCloudSsoProvider(ctx, request.(GetCloudSsoProviderRequestObject))
+	}
+	for _, middleware := range sh.middlewares {
+		handler = middleware(handler, "GetCloudSsoProvider")
+	}
+
+	response, err := handler(r.Context(), w, r, request)
+
+	if err != nil {
+		sh.options.ResponseErrorHandlerFunc(w, r, err)
+	} else if validResponse, ok := response.(GetCloudSsoProviderResponseObject); ok {
+		if err := validResponse.VisitGetCloudSsoProviderResponse(w); err != nil {
+			sh.options.ResponseErrorHandlerFunc(w, r, err)
+		}
+	} else if response != nil {
+		sh.options.ResponseErrorHandlerFunc(w, r, fmt.Errorf("unexpected response type: %T", response))
+	}
+}
+
+// UpdateCloudSsoProvider operation middleware
+func (sh *strictHandler) UpdateCloudSsoProvider(w http.ResponseWriter, r *http.Request, providerId ProviderId) {
+	var request UpdateCloudSsoProviderRequestObject
+
+	request.ProviderId = providerId
+
+	var body UpdateCloudSsoProviderJSONRequestBody
+	if err := runtime.BindJSONBody(r, &body); err != nil {
+		sh.options.RequestErrorHandlerFunc(w, r, fmt.Errorf("can't decode JSON body: %w", err))
+		return
+	}
+	request.Body = &body
+
+	handler := func(ctx context.Context, w http.ResponseWriter, r *http.Request, request any) (any, error) {
+		return sh.ssi.UpdateCloudSsoProvider(ctx, request.(UpdateCloudSsoProviderRequestObject))
+	}
+	for _, middleware := range sh.middlewares {
+		handler = middleware(handler, "UpdateCloudSsoProvider")
+	}
+
+	response, err := handler(r.Context(), w, r, request)
+
+	if err != nil {
+		sh.options.ResponseErrorHandlerFunc(w, r, err)
+	} else if validResponse, ok := response.(UpdateCloudSsoProviderResponseObject); ok {
+		if err := validResponse.VisitUpdateCloudSsoProviderResponse(w); err != nil {
+			sh.options.ResponseErrorHandlerFunc(w, r, err)
+		}
+	} else if response != nil {
+		sh.options.ResponseErrorHandlerFunc(w, r, fmt.Errorf("unexpected response type: %T", response))
+	}
+}
+
+// ListCloudSsoMappings operation middleware
+func (sh *strictHandler) ListCloudSsoMappings(w http.ResponseWriter, r *http.Request, providerId ProviderId) {
+	var request ListCloudSsoMappingsRequestObject
+
+	request.ProviderId = providerId
+
+	handler := func(ctx context.Context, w http.ResponseWriter, r *http.Request, request any) (any, error) {
+		return sh.ssi.ListCloudSsoMappings(ctx, request.(ListCloudSsoMappingsRequestObject))
+	}
+	for _, middleware := range sh.middlewares {
+		handler = middleware(handler, "ListCloudSsoMappings")
+	}
+
+	response, err := handler(r.Context(), w, r, request)
+
+	if err != nil {
+		sh.options.ResponseErrorHandlerFunc(w, r, err)
+	} else if validResponse, ok := response.(ListCloudSsoMappingsResponseObject); ok {
+		if err := validResponse.VisitListCloudSsoMappingsResponse(w); err != nil {
+			sh.options.ResponseErrorHandlerFunc(w, r, err)
+		}
+	} else if response != nil {
+		sh.options.ResponseErrorHandlerFunc(w, r, fmt.Errorf("unexpected response type: %T", response))
+	}
+}
+
+// ReplaceCloudSsoMappings operation middleware
+func (sh *strictHandler) ReplaceCloudSsoMappings(w http.ResponseWriter, r *http.Request, providerId ProviderId) {
+	var request ReplaceCloudSsoMappingsRequestObject
+
+	request.ProviderId = providerId
+
+	var body ReplaceCloudSsoMappingsJSONRequestBody
+	if err := runtime.BindJSONBody(r, &body); err != nil {
+		sh.options.RequestErrorHandlerFunc(w, r, fmt.Errorf("can't decode JSON body: %w", err))
+		return
+	}
+	request.Body = &body
+
+	handler := func(ctx context.Context, w http.ResponseWriter, r *http.Request, request any) (any, error) {
+		return sh.ssi.ReplaceCloudSsoMappings(ctx, request.(ReplaceCloudSsoMappingsRequestObject))
+	}
+	for _, middleware := range sh.middlewares {
+		handler = middleware(handler, "ReplaceCloudSsoMappings")
+	}
+
+	response, err := handler(r.Context(), w, r, request)
+
+	if err != nil {
+		sh.options.ResponseErrorHandlerFunc(w, r, err)
+	} else if validResponse, ok := response.(ReplaceCloudSsoMappingsResponseObject); ok {
+		if err := validResponse.VisitReplaceCloudSsoMappingsResponse(w); err != nil {
+			sh.options.ResponseErrorHandlerFunc(w, r, err)
+		}
+	} else if response != nil {
+		sh.options.ResponseErrorHandlerFunc(w, r, fmt.Errorf("unexpected response type: %T", response))
+	}
+}
+
+// TestCloudSsoProvider operation middleware
+func (sh *strictHandler) TestCloudSsoProvider(w http.ResponseWriter, r *http.Request, providerId ProviderId) {
+	var request TestCloudSsoProviderRequestObject
+
+	request.ProviderId = providerId
+
+	handler := func(ctx context.Context, w http.ResponseWriter, r *http.Request, request any) (any, error) {
+		return sh.ssi.TestCloudSsoProvider(ctx, request.(TestCloudSsoProviderRequestObject))
+	}
+	for _, middleware := range sh.middlewares {
+		handler = middleware(handler, "TestCloudSsoProvider")
+	}
+
+	response, err := handler(r.Context(), w, r, request)
+
+	if err != nil {
+		sh.options.ResponseErrorHandlerFunc(w, r, err)
+	} else if validResponse, ok := response.(TestCloudSsoProviderResponseObject); ok {
+		if err := validResponse.VisitTestCloudSsoProviderResponse(w); err != nil {
 			sh.options.ResponseErrorHandlerFunc(w, r, err)
 		}
 	} else if response != nil {

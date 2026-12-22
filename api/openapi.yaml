@@ -56,6 +56,13 @@ info:
     `not_linked` (no linked account and no JIT provisioning), `username_taken`, `group_denied`,
     `account_disabled`, `account_locked` or `rate_limited`.
 
+    With CON10ER Cloud on, `GET /sso/{slug}?next=/path` starts the sign-in with the company account
+    of a cloud tenant (its own provider, see `/cloud/workspace/sso`). Every failure before the
+    redirect to the provider – unknown short name, no provider, plan without SSO, suspended tenant,
+    provider unreachable – answers the same redirect to `/login?error=sso_unavailable`. Further codes
+    of these sign-ins: `email_missing`, `email_taken` (the address belongs to an existing account;
+    accounts are never linked by address), `tenant_read_only` and `platform_account`.
+
     The KI-Assistent speaks MCP (Model Context Protocol, Streamable HTTP, protocol versions
     2025-03-26, 2025-06-18 and 2025-11-25) outside this description at `POST /mcp`: JSON-RPC 2.0
     with `initialize`, `ping`, `tools/list`, `tools/call` and notifications; answers are plain
@@ -7049,6 +7056,136 @@ paths:
             application/json:
               schema:
                 $ref: "#/components/schemas/CloudWorkspace"
+  /cloud/workspace/sso:
+    get:
+      operationId: getCloudSso
+      tags: [cloud]
+      summary: Sign-in with the company account of the active cloud tenant (needs `user:manage` and `role:manage`)
+      description: |
+        The tenant's own OpenID Connect providers, whether the plan includes them and the links for
+        signing in. 404 `not_cloud` when the active tenant is no cloud tenant. Providers of the
+        whole server (`/identity-providers`) are not listed here and the other way round.
+      responses:
+        "200":
+          description: Providers and links
+          content:
+            application/json:
+              schema:
+                $ref: "#/components/schemas/CloudSso"
+    post:
+      operationId: createCloudSsoProvider
+      tags: [cloud]
+      summary: Create an OpenID Connect provider for the active cloud tenant (needs `user:manage` and `role:manage`)
+      description: |
+        Only `kind: oidc` with an `https` issuer; `allowInsecureHttp` is refused. The server only
+        connects to public addresses, whatever `CON10ER_IDP_ALLOW_PRIVATE` says. 403 `plan_feature`
+        when the plan has no SSO. Roles must not grant permissions the caller does not hold in the
+        tenant. New accounts belong to this tenant and count towards its plan.
+      requestBody:
+        required: true
+        content:
+          application/json:
+            schema:
+              $ref: "#/components/schemas/IdentityProviderRequest"
+      responses:
+        "201":
+          description: Created
+          content:
+            application/json:
+              schema:
+                $ref: "#/components/schemas/IdentityProvider"
+  /cloud/workspace/sso/{providerId}:
+    parameters:
+      - $ref: "#/components/parameters/ProviderId"
+    get:
+      operationId: getCloudSsoProvider
+      tags: [cloud]
+      summary: One provider of the active cloud tenant
+      responses:
+        "200":
+          description: Provider
+          content:
+            application/json:
+              schema:
+                $ref: "#/components/schemas/IdentityProvider"
+    put:
+      operationId: updateCloudSsoProvider
+      tags: [cloud]
+      summary: Change a provider of the active cloud tenant; an empty or missing secret keeps the stored one
+      description: |
+        The default role and the roles of the group mappings are checked against the rights of the
+        caller on every change, not only when they change themselves.
+      requestBody:
+        required: true
+        content:
+          application/json:
+            schema:
+              $ref: "#/components/schemas/IdentityProviderRequest"
+      responses:
+        "200":
+          description: Updated
+          content:
+            application/json:
+              schema:
+                $ref: "#/components/schemas/IdentityProvider"
+    delete:
+      operationId: deleteCloudSsoProvider
+      tags: [cloud]
+      summary: Delete a provider of the active cloud tenant with its account links and group mappings
+      description: Accounts created through the provider stay (without password they cannot sign in).
+      responses:
+        "204":
+          description: Deleted
+  /cloud/workspace/sso/{providerId}/test:
+    post:
+      operationId: testCloudSsoProvider
+      tags: [cloud]
+      summary: "Check a provider of the active cloud tenant: discovery, endpoints and signing keys (also when disabled)"
+      parameters:
+        - $ref: "#/components/parameters/ProviderId"
+      responses:
+        "200":
+          description: Outcome; `error` says what went wrong without details of the answer
+          content:
+            application/json:
+              schema:
+                $ref: "#/components/schemas/IdentityProviderTestResult"
+  /cloud/workspace/sso/{providerId}/group-mappings:
+    parameters:
+      - $ref: "#/components/parameters/ProviderId"
+    get:
+      operationId: listCloudSsoMappings
+      tags: [cloud]
+      summary: Group mappings of a provider of the active cloud tenant
+      responses:
+        "200":
+          description: Mappings in evaluation order
+          content:
+            application/json:
+              schema:
+                type: array
+                items:
+                  $ref: "#/components/schemas/GroupMapping"
+    put:
+      operationId: replaceCloudSsoMappings
+      tags: [cloud]
+      summary: Replace all group mappings of a provider of the active cloud tenant
+      description: Roles, environments and groups must belong to the tenant; roles must not grant permissions the caller does not hold.
+      requestBody:
+        required: true
+        content:
+          application/json:
+            schema:
+              $ref: "#/components/schemas/ReplaceGroupMappingsRequest"
+      responses:
+        "200":
+          description: Stored mappings
+          content:
+            application/json:
+              schema:
+                type: array
+                items:
+                  $ref: "#/components/schemas/GroupMapping"
   /cloud/shop-link:
     get:
       operationId: getCloudShopLink
@@ -11290,6 +11427,11 @@ components:
           description: |
             "Passwort vergessen" is available: the system e-mail is set up (see
             `/settings/system-email`). Only local accounts with a confirmed address can use it.
+        companyLogin:
+          type: boolean
+          description: |
+            CON10ER Cloud is on: the sign-in page offers signing in with the company account of a
+            tenant (`GET /sso/{slug}`).
     SetupRequest:
       type: object
       required: [setupToken, password]
@@ -15503,6 +15645,9 @@ components:
         callbackUrl:
           type: string
           description: Redirect URL to register at an OIDC provider
+        loginUrl:
+          type: string
+          description: Direct sign-in link of this provider (only providers of a cloud tenant)
         createdAt:
           type: string
           format: date-time
@@ -20647,6 +20792,30 @@ components:
           description: Every plan with its limits and features, for comparisons
           items:
             $ref: "#/components/schemas/CloudPlanInfo"
+    CloudSso:
+      type: object
+      required: [available, plan, slug, loginUrl, upgradeUrl, maxProviders, providers]
+      properties:
+        available:
+          type: boolean
+          description: The plan includes SSO; otherwise providers are shown but cannot be used or changed (only deleted)
+        plan:
+          $ref: "#/components/schemas/CloudPlan"
+        slug:
+          type: string
+          description: Short name of the tenant, entered on the sign-in page
+        loginUrl:
+          type: string
+          description: Direct sign-in link of the tenant; it uses the first active provider
+        upgradeUrl:
+          type: string
+          description: Where the tenant changes its plan (the shop)
+        maxProviders:
+          type: integer
+        providers:
+          type: array
+          items:
+            $ref: "#/components/schemas/IdentityProvider"
     MeCloud:
       type: object
       required: [plan, state]

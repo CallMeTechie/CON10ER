@@ -148,6 +148,9 @@ type Options struct {
 	IDPPolicy netguard.Policy
 	// IDPHTTPClient replaces the OIDC HTTP client and IDPPolicy (tests).
 	IDPHTTPClient *http.Client
+	// TenantIDPClient replaces the restricted HTTP client for the sign-in
+	// providers of cloud tenants (tests).
+	TenantIDPClient *http.Client
 	// IDPLDAPDialer replaces the LDAP connection factory and IDPPolicy (tests).
 	IDPLDAPDialer ldapauth.Dialer
 
@@ -301,6 +304,7 @@ func newServer(o Options) (*handlers, http.Handler) {
 	h.startVault()
 	h.oidcCache = &oidc.Cache{}
 	h.idpClient = (&netguard.Dialer{Policy: o.IDPPolicy, Timeout: 10 * time.Second}).Client(idpTimeout)
+	h.tenantIDP = newTenantIDPClient(&netguard.Dialer{Timeout: 10 * time.Second})
 	h.startJobSystem()
 	h.startHostLoadSampler()
 	h.startMonitoring()
@@ -375,6 +379,10 @@ func newServer(o Options) (*handlers, http.Handler) {
 	r.Handle("/handbook-assets/*", handbookAssets())
 	// Sign-in through CON10ER for routes of CON10ER Edge (M30).
 	r.With(h.requestInfo).Get("/edge/sso", h.edgeSSO)
+	if o.Cloud.Enabled {
+		// Sign-in with the company account of a cloud tenant.
+		r.With(h.requestInfo).Get("/sso/{slug}", h.cloudSSOStart)
+	}
 	r.Handle("/*", spaHandler(o.WebUI))
 	h.startEdge(r)
 	h.root = r
@@ -441,6 +449,8 @@ type handlers struct {
 	tools      []toolDef
 	oidcCache  *oidc.Cache  // discovered OIDC providers by ID
 	idpClient  *http.Client // outbound client for identity providers
+	// tenantIDP is the client for providers of cloud tenants: public https addresses only.
+	tenantIDP *http.Client
 
 	upd *updateState // self-update (M19)
 

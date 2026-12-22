@@ -12,8 +12,10 @@ import (
 	"crypto/rand"
 	"crypto/subtle"
 	"encoding/base64"
+	"encoding/json"
 	"errors"
 	"fmt"
+	"io"
 	"log/slog"
 	"net/http"
 	"net/url"
@@ -236,6 +238,39 @@ func checkEndpoints(p *gooidc.Provider, allowHTTP bool) error {
 		if err != nil || u.Host == "" || !schemeOK {
 			return fmt.Errorf("oidc: discovery: %s is not an allowed URL", name)
 		}
+	}
+	return nil
+}
+
+// CheckKeys fetches the signing keys once and reports whether there are any.
+// Discovery alone does not read them.
+func (p *Provider) CheckKeys(ctx context.Context) error {
+	var meta struct {
+		JWKS string `json:"jwks_uri"`
+	}
+	if err := p.provider.Claims(&meta); err != nil {
+		return fmt.Errorf("oidc: signing keys: %w", err)
+	}
+	req, err := http.NewRequestWithContext(ctx, http.MethodGet, meta.JWKS, nil)
+	if err != nil {
+		return fmt.Errorf("oidc: signing keys: %w", err)
+	}
+	res, err := p.client.Do(req)
+	if err != nil {
+		return fmt.Errorf("oidc: signing keys: %w", err)
+	}
+	defer func() { _ = res.Body.Close() }()
+	if res.StatusCode != http.StatusOK {
+		return fmt.Errorf("oidc: signing keys: status %d", res.StatusCode)
+	}
+	var set struct {
+		Keys []json.RawMessage `json:"keys"`
+	}
+	if err := json.NewDecoder(io.LimitReader(res.Body, 1<<20)).Decode(&set); err != nil {
+		return fmt.Errorf("oidc: signing keys: %w", err)
+	}
+	if len(set.Keys) == 0 {
+		return errors.New("oidc: signing keys: none published")
 	}
 	return nil
 }

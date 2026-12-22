@@ -143,6 +143,8 @@ var fbServerTables = []struct{ name, where string }{
 	{"settings", ""},
 	{"identity_providers", ""},
 	{"group_mappings", ""},
+	// Links to the providers, so people of OIDC and LDAP keep their account.
+	{"user_identities", ""},
 	{"scan_policies", ""},
 	{"scan_exceptions", ""},
 	{"scan_module_offers", ""},
@@ -245,7 +247,7 @@ func (h *handlers) fbRestoreServerTables(ctx context.Context, srv *fbServerConte
 	ctx = store.Unscoped(ctx)
 	return h.opts.Store.InTx(ctx, func(tx *sql.Tx) error {
 		for _, t := range fbServerTables {
-			late := t.name == "role_bindings" || t.name == "group_mappings"
+			late := t.name == "role_bindings" || t.name == "group_mappings" || t.name == "user_identities"
 			if (phase == "early") == late {
 				continue
 			}
@@ -334,6 +336,28 @@ func (h *handlers) fbRestoreServerTables(ctx context.Context, srv *fbServerConte
 						continue
 					}
 					if _, err := h.opts.Store.InsertRow(ctx, tx, "role_bindings", r); err != nil && !errors.Is(err, store.ErrConflict) {
+						return err
+					}
+				}
+				continue
+			case "user_identities":
+				for _, r := range rows {
+					// Accounts or providers left out of the restore keep no link.
+					user, err := h.opts.Store.SelectRows(ctx, tx, "users", "id = ?", r.Str("user_id"))
+					if err != nil {
+						return err
+					}
+					idp, err := h.opts.Store.SelectRows(ctx, tx, "identity_providers", "id = ?", r.Str("provider_id"))
+					if err != nil {
+						return err
+					}
+					if len(user) == 0 || len(idp) == 0 {
+						continue
+					}
+					if t := idp[0].Str("tenant_id"); t != "" && t != user[0].Str("tenant_id") {
+						continue
+					}
+					if _, err := h.opts.Store.InsertRow(ctx, tx, "user_identities", r); err != nil && !errors.Is(err, store.ErrConflict) {
 						return err
 					}
 				}

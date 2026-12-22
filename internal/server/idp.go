@@ -130,7 +130,12 @@ func (h *handlers) oidcProvider(ctx context.Context, p store.IdentityProvider) (
 	}
 	dctx, cancel := context.WithTimeout(ctx, idpTimeout)
 	defer cancel()
-	return h.oidcCache.Get(dctx, p.ID, toOIDCConfig(c, secret, h.callbackURL(ctx, p.ID)), h.idpHTTPClient())
+	client := h.idpHTTPClient()
+	if p.TenantID != "" {
+		// The customer chose the address: never into the operator's network.
+		client = h.tenantIDPClient()
+	}
+	return h.oidcCache.Get(dctx, p.ID, toOIDCConfig(c, secret, h.callbackURL(ctx, p.ID)), client)
 }
 
 // ldapAuthenticator builds an authenticator whose TCP connections are
@@ -173,7 +178,9 @@ func (h *handlers) toAPIIDP(ctx context.Context, p store.IdentityProvider) api.I
 		JitProvisioning: p.JITProvisioning, DefaultRole: nonEmpty(p.DefaultRole), SortOrder: p.SortOrder,
 		SecretSet: slices.Contains(p.SecretFields, idpSecretField), CreatedAt: p.CreatedAt, CreatedBy: p.CreatedBy,
 		UpdatedAt: p.UpdatedAt, UpdatedBy: nonEmpty(p.UpdatedBy)}
-	if !h.licenseLimits().Has(license.SSO) {
+	if p.TenantID != "" {
+		out.LoginUrl = ptr(h.publicURL(ctx) + "/api/v1/auth/oidc/" + url.PathEscape(p.ID) + "/start")
+	} else if !h.licenseLimits().Has(license.SSO) {
 		out.LicenseLocked = ptr(true)
 	}
 	switch p.Kind {
@@ -256,12 +263,19 @@ func (h *handlers) applyIDPRequest(ctx context.Context, pr *principal, p *store.
 	}
 	if b.DefaultRole != nil {
 		role := strings.TrimSpace(*b.DefaultRole)
-		if role != "" && role != p.DefaultRole {
+		// In a tenant the role is checked every time: whoever saves the
+		// provider answers for it.
+		if role != "" && (role != p.DefaultRole || p.TenantID != "") {
 			if err := h.checkGrantableRole(ctx, pr, role); err != nil {
 				return err
 			}
 		}
 		p.DefaultRole = role
+	}
+	if p.TenantID != "" && b.DefaultRole == nil && p.DefaultRole != "" {
+		if err := h.checkGrantableRole(ctx, pr, p.DefaultRole); err != nil {
+			return err
+		}
 	}
 	if p.JITProvisioning && p.DefaultRole == "" {
 		return errInvalidConfig("Für die automatische Anlage von Konten ist eine Standardrolle nötig")
@@ -286,7 +300,15 @@ func (h *handlers) applyIDPRequest(ctx context.Context, pr *principal, p *store.
 		if err := toOIDCConfig(c, secret, h.callbackURL(ctx, p.ID)).Validate(); err != nil {
 			return errInvalidConfig(strings.TrimPrefix(err.Error(), "oidc: invalid configuration: "))
 		}
+		if p.TenantID != "" {
+			if err := checkTenantIssuer(c); err != nil {
+				return err
+			}
+		}
 		raw, _ := json.Marshal(c)
+		if p.TenantID != "" && len(raw) > tenantIDPMaxConfig {
+			return errInvalidConfig("Die Einstellungen sind zu lang")
+		}
 		p.Config = string(raw)
 	case store.IDPKindLDAP:
 		if b.Ldap == nil || b.Oidc != nil {
@@ -523,12 +545,21 @@ func (h *handlers) ReplaceGroupMappings(ctx context.Context, req api.ReplaceGrou
 	if err != nil {
 		return nil, idpNotFound(err)
 	}
-	if len(req.Body.Mappings) > 200 {
+	out, err := h.replaceMappings(ctx, pr, p, *req.Body)
+	if err != nil {
+		return nil, err
+	}
+	return api.ReplaceGroupMappings200JSONResponse(out), nil
+}
+
+// replaceMappings checks and stores the group mappings of a provider.
+func (h *handlers) replaceMappings(ctx context.Context, pr *principal, p store.IdentityProvider, body api.ReplaceGroupMappingsRequest) (api.ListGroupMappings200JSONResponse, error) {
+	if len(body.Mappings) > 200 {
 		return nil, badRequest("Höchstens 200 Zuordnungen")
 	}
 	now := time.Now().UTC()
-	list := make([]store.GroupMapping, 0, len(req.Body.Mappings))
-	for i, in := range req.Body.Mappings {
+	list := make([]store.GroupMapping, 0, len(body.Mappings))
+	for i, in := range body.Mappings {
 		m := store.GroupMapping{ID: uuid.NewString(), ProviderID: p.ID, ExternalGroup: strings.TrimSpace(in.ExternalGroup),
 			IgnoreCase: deref(in.IgnoreCase), Role: strings.TrimSpace(deref(in.Role)), EnvironmentID: strings.TrimSpace(deref(in.EnvironmentId)),
 			LocalGroup: strings.TrimSpace(deref(in.LocalGroupId)), CreatedAt: now.Add(time.Duration(i) * time.Microsecond)}
@@ -540,7 +571,7 @@ func (h *handlers) ReplaceGroupMappings(ctx context.Context, req api.ReplaceGrou
 		if err := gm.Validate(); err != nil {
 			return nil, errInvalidConfig(fmt.Sprintf("Zuordnung %d: %s", i+1, strings.TrimPrefix(err.Error(), "groupsync: invalid mapping: ")))
 		}
-		if err := h.checkMappingGrant(ctx, pr, m); err != nil {
+		if err := h.checkMappingGrant(ctx, pr, p, m); err != nil {
 			return nil, err
 		}
 		if m.LocalGroup != "" {
@@ -563,15 +594,11 @@ func (h *handlers) ReplaceGroupMappings(ctx context.Context, req api.ReplaceGrou
 	}
 	h.audit(ctx, auditEntry{Action: "idp.mappings.update", ResourceType: "identity_provider", ResourceID: p.ID, ResourceName: p.Name,
 		Outcome: outcomeSuccess, Details: map[string]any{"mappings": details}})
-	out, err := h.toAPIMappings(ctx, list)
-	if err != nil {
-		return nil, err
-	}
-	return api.ReplaceGroupMappings200JSONResponse(out), nil
+	return h.toAPIMappings(ctx, list)
 }
 
 // checkMappingGrant applies the rules of role bindings to a mapping's role.
-func (h *handlers) checkMappingGrant(ctx context.Context, pr *principal, m store.GroupMapping) error {
+func (h *handlers) checkMappingGrant(ctx context.Context, pr *principal, p store.IdentityProvider, m store.GroupMapping) error {
 	if m.Role == "" {
 		return nil
 	}
@@ -592,7 +619,9 @@ func (h *handlers) checkMappingGrant(ctx context.Context, pr *principal, m store
 		return err
 	}
 	for _, perm := range role.Permissions {
-		if auth.PermissionScope(perm) == auth.ScopeEnvironment && !pr.Grants.HasEnv(perm, m.EnvironmentID) {
+		scope := auth.PermissionScope(perm)
+		// Providers of a tenant: host:shell only by those who hold it themselves.
+		if (scope == auth.ScopeEnvironment || (scope == auth.ScopeEnvironmentOnly && p.TenantID != "")) && !pr.Grants.HasEnv(perm, m.EnvironmentID) {
 			return errEscalation
 		}
 	}
@@ -664,7 +693,7 @@ func (h *handlers) ListLoginProviders(ctx context.Context, _ api.ListLoginProvid
 // User identities.
 
 func (h *handlers) idpIndex(ctx context.Context) (map[string]store.IdentityProvider, error) {
-	list, err := h.opts.Store.ListIdentityProviders(ctx)
+	list, err := h.opts.Store.ListAllIdentityProviders(ctx)
 	if err != nil {
 		return nil, err
 	}
@@ -715,14 +744,29 @@ func (h *handlers) LinkUserIdentity(ctx context.Context, req api.LinkUserIdentit
 	if err != nil {
 		return nil, err
 	}
-	if !pr.Grants.Has(auth.PermSettingsManage) {
+	// Providers of the server need settings:manage; those of a cloud tenant
+	// belong to its administrators.
+	tenantIDP := false
+	var p store.IdentityProvider
+	if c, ok := h.activeCloud(ctx); ok && h.opts.Cloud.Enabled {
+		if p, err = h.opts.Store.GetTenantIdentityProvider(ctx, c.TenantID, req.Body.ProviderId); err == nil {
+			tenantIDP = true
+		} else if !isStoreNotFound(err) {
+			return nil, err
+		}
+	}
+	if (tenantIDP && !pr.Grants.Has(auth.PermRoleManage)) || (!tenantIDP && !pr.Grants.Has(auth.PermSettingsManage)) {
 		return nil, errForbidden
 	}
 	u, err := h.personUser(ctx, req.UserId)
 	if err != nil {
 		return nil, err
 	}
-	p, err := h.opts.Store.GetIdentityProvider(ctx, req.Body.ProviderId)
+	if tenantIDP {
+		err = h.checkTenantLink(ctx, pr, p, u, strings.TrimSpace(req.Body.ExternalId))
+	} else {
+		p, err = h.opts.Store.GetIdentityProvider(ctx, req.Body.ProviderId)
+	}
 	if err != nil {
 		if isStoreNotFound(err) {
 			return nil, badRequest("Anmeldeanbieter nicht gefunden")
