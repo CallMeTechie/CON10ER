@@ -12,12 +12,12 @@
 		"build": "vite build",
 		"preview": "vite preview",
 		"prepare": "svelte-kit sync && npm run i18n || echo ''",
-		"check": "node scripts/check-messages.js && node scripts/test-audit-phrases.ts && node scripts/test-stackvars.ts && node scripts/test-ingress-texts.ts && node scripts/test-legacy-links.ts && node scripts/test-token-templates.ts && node scripts/test-autofill.ts && node scripts/test-users.ts && node scripts/test-chat-markdown.ts && node --disable-warning=ExperimentalWarning scripts/test-dialog-open.ts && npm run i18n && svelte-kit sync && svelte-check --tsconfig ./tsconfig.json --fail-on-warnings",
+		"check": "node scripts/check-messages.js && node scripts/test-audit-phrases.ts && node scripts/test-stackvars.ts && node scripts/test-ingress-texts.ts && node scripts/test-legacy-links.ts && node scripts/test-token-templates.ts && node scripts/test-autofill.ts && node scripts/test-users.ts && node scripts/test-chat-markdown.ts && node --disable-warning=ExperimentalWarning scripts/test-dialog-open.ts && node --disable-warning=ExperimentalWarning scripts/test-cloud-start.ts && npm run i18n && svelte-kit sync && svelte-check --tsconfig ./tsconfig.json --fail-on-warnings",
 		"format": "prettier --write .",
 		"lint": "prettier --check .",
 		"generate:api": "openapi-typescript ../api/openapi.yaml -o src/lib/api/schema.d.ts && prettier --write src/lib/api/schema.d.ts",
 		"i18n:check": "node scripts/check-messages.js",
-		"test": "node scripts/test-audit-phrases.ts && node scripts/test-stackvars.ts && node scripts/test-ingress-texts.ts && node scripts/test-legacy-links.ts && node scripts/test-token-templates.ts && node scripts/test-autofill.ts && node scripts/test-users.ts && node scripts/test-chat-markdown.ts && node --disable-warning=ExperimentalWarning scripts/test-dialog-open.ts",
+		"test": "node scripts/test-audit-phrases.ts && node scripts/test-stackvars.ts && node scripts/test-ingress-texts.ts && node scripts/test-legacy-links.ts && node scripts/test-token-templates.ts && node scripts/test-autofill.ts && node scripts/test-users.ts && node scripts/test-chat-markdown.ts && node --disable-warning=ExperimentalWarning scripts/test-dialog-open.ts && node --disable-warning=ExperimentalWarning scripts/test-cloud-start.ts",
 		"i18n": "paraglide-js compile --project ./project.inlang --outdir ./src/lib/paraglide --strategy localStorage preferredLanguage baseLocale --silent"
 	},
 	"dependencies": {

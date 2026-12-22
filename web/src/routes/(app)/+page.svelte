@@ -12,6 +12,7 @@
 	import LoadChart from '#lib/components/dashboard/LoadChart.svelte';
 	import { shellData } from '#lib/shell.svelte.ts';
 	import { cloudHeld, mayStart, meCloud, workspace } from '#lib/cloud.svelte.ts';
+	import { startPage } from '#lib/cloudstart.svelte.ts';
 	import { errorMessage } from '#lib/api/client.ts';
 	import { useBreadcrumbs } from '#lib/breadcrumbs.svelte.ts';
 	import {
@@ -47,7 +48,11 @@
 	});
 	let wsAsked = $state(false);
 	const ws = $derived(cloudTenant ? workspace.value : undefined);
-	const showStart = $derived(!!ws && starting && ws.usage.stacks === 0);
+	const onStart = startPage(
+		() => (ws && starting ? (session.me?.tenant?.activeId ?? '') : ''),
+		() => ws?.usage.stacks === 0
+	);
+	const showStart = $derived(onStart());
 	useBreadcrumbs(() => [{ label: showStart ? m.cloud_welcome_crumb() : m.nav_dashboard() }]);
 
 	let data = $state<DashboardData | undefined>();
