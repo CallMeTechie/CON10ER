@@ -868,6 +868,7 @@ var excludedOperations = map[string]string{ //nolint:gosec // reasons, not crede
 	"removeCloudHost":         "Die Hosts von CON10ER Cloud verwaltet nur ein Mensch beim Betreiber",
 	"getCloudSettings":        "Obergrenzen, App-Domain und Backup-Ziel legt nur ein Mensch beim Betreiber fest",
 	"updateCloudSettings":     "Obergrenzen, App-Domain und Backup-Ziel legt nur ein Mensch beim Betreiber fest",
+	"getCloudAppDomain":       "App-Domain und ihr Wildcard-Zertifikat richtet nur ein Mensch beim Betreiber ein",
 	"listCloudStackBackups":   "Gehört zum Zurücksetzen eines Stacks, das nur ein Mensch auslöst",
 	"restoreCloudStackBackup": "Überschreibt Daten eines Stacks; das löst nur ein Mensch aus",
 	"getCloudShopLink":        "Den Zugang des Shops verwaltet nur ein Mensch in seiner Anmeldesitzung",

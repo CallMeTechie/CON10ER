@@ -1,13 +1,13 @@
 ---
 title: Wildcard certificates
-summary: One certificate for *.example.com and example.com via DNS-01 for CON10ER Edge – zone in CON10ER DNS, your own DNS server via RFC 2136 or a CNAME delegation at the provider, with live check and troubleshooting.
+summary: One certificate for *.example.com and example.com via DNS-01 for CON10ER Edge – via the API of your provider, zone in CON10ER DNS, your own DNS server via RFC 2136 or a CNAME delegation at the provider, with live check and troubleshooting.
 order: 43
 related: [domains/edge, dns/dns-server, dns/wildcard, domains/eingang]
 open_in: /domains/dns/wildcard
 open_in_label: Domains › DNS & certificates › Wildcard
-keywords: [wildcard, wildcard certificate, dns-01, acme, lets encrypt, _acme-challenge, cname, delegation, rfc 2136, nsupdate, tsig, bind, knot, powerdns, inwx, pro, licence]
-updated: 0.4.0
-questions: How do I get a wildcard certificate? | What do I enter at the provider for the CNAME delegation? | How do I set up RFC 2136 with TSIG? | Why does my wildcard certificate stay "waiting"?
+keywords: [wildcard, wildcard certificate, dns-01, api, ovh, acme, lets encrypt, _acme-challenge, cname, delegation, rfc 2136, nsupdate, tsig, bind, knot, powerdns, inwx, pro, licence]
+updated: 0.11.0
+questions: How do I get a wildcard certificate? | How does it work via the API of OVH, Hetzner or Cloudflare? | What do I enter at the provider for the CNAME delegation? | How do I set up RFC 2136 with TSIG? | Why does my wildcard certificate stay "waiting"?
 ---
 
 A wildcard certificate is valid for every name directly below a domain: `*.example.com` covers `shop.example.com` and `cloud.example.com`, and CON10ER adds `example.com` itself. It saves issuances at Let’s Encrypt and does not reveal host names in the public certificate logs. Routes of CON10ER Edge below the domain use the wildcard certificate automatically and need no certificate of their own. Names two levels deeper (`a.b.example.com`) are not covered; they keep getting their own certificate.
@@ -20,9 +20,22 @@ Open **Domains › DNS & certificates** and click **Set up wildcard** on the rig
 
 | Way | When | What you do |
 |---|---|---|
+| **At the provider via API** | The zone lives at Cloudflare, Hetzner, INWX, IONOS, OVH or deSEC. | Store an API access once. CON10ER sets the TXT record itself and removes it again. |
 | **Zone in CON10ER DNS** | The domain lies in a zone CON10ER is the DNS server for (e.g. `apps.example.com`). | Nothing. CON10ER sets the TXT record directly in its own zone. |
 | **Your DNS server: RFC 2136** | The zone lives on your DNS server (BIND, Knot, PowerDNS …). | Create a TSIG key that may only change `_acme-challenge` and enter it in CON10ER. |
-| **Zone at the provider: CNAME delegation** | The zone lives at a provider such as INWX, Hetzner or Cloudflare, and CON10ER has a zone of its own. | Enter one CNAME at the provider. CON10ER needs no API token of the provider. |
+| **Zone at the provider: CNAME delegation** | The zone lives at a provider CON10ER has no API connection for (e.g. Strato), or you do not want to give CON10ER an access, and CON10ER has a zone of its own. | Enter one CNAME at the provider. CON10ER needs no API token of the provider. |
+
+## At the provider via API {#anbieter-api}
+
+1. Choose the domain, e.g. `example.com`, and the way **At the provider via API**.
+2. Check the **zone at the provider**. For `shop.example.com` it is usually `example.com`. CON10ER recognises the provider by the name servers.
+3. Enter the API access and click **Check and save access**. [API token](hb:dns/wildcard#token) says where to get it; for OVH there is a ready-made link, see [OVH](hb:dns/wildcard#ovh). If you have already set up the zone with an access, CON10ER uses that one.
+4. The **live check** sets a test record, waits until all name servers of the zone show it and removes it again. If something is missing, you see exactly what: the access, the zone in the account or a right. “Pending” only means that the provider needs a moment.
+5. Click **Get certificate now** or **Automatically later**.
+
+CON10ER only writes TXT records at `_acme-challenge.<domain>`. Other TXT records at this name, for example of a second server, stay untouched. CON10ER asks Let’s Encrypt only when all reachable name servers of the zone show the record; otherwise it gives up after 3 minutes and tries again later.
+
+The access belongs to the zone and also serves the [wildcard records](hb:dns/wildcard) (A and AAAA). CON10ER stores it encrypted and never shows it again. If you change the provider of the zone, CON10ER deletes the old access.
 
 ## Zone in CON10ER DNS {#con10er-dns}
 
@@ -87,12 +100,16 @@ GateControl gets certificates per host name via HTTP-01. Wildcard certificates v
 
 ## With the assistant {#assistent}
 
-The assistant reads with `wildcard_list` and checks with `wildcard_check`. `wildcard_create` is a critical step that needs approval; for the CNAME delegation it then plans a step for you (“Enter the CNAME at INWX …”) and continues once the CNAME is visible. You enter a TSIG secret yourself in a form; the assistant never sees it.
+You store the API access of the provider yourself; the assistant never sees it. The assistant reads with `wildcard_list` and checks with `wildcard_check`. `wildcard_create` is a critical step that needs approval; for the CNAME delegation it then plans a step for you (“Enter the CNAME at INWX …”) and continues once the CNAME is visible. You enter a TSIG secret yourself in a form; the assistant never sees it.
 
 ## Troubleshooting {#probleme}
 
 | Message | Cause and fix |
 |---|---|
+| “Access valid” with an error | Key wrong, expired or deleted. Create a new access and enter it with **Change access**. |
+| “Zone … in the account” with an error | The access belongs to another account, or the zone has another name at the provider. |
+| “Rights for the zone” with an error | The access lacks the right named there. For OVH, create new keys with the link in CON10ER. |
+| “No CNAME in the way” with an error | There is still a CNAME of an earlier delegation at `_acme-challenge`. Delete it at the provider. |
 | “the CNAME … is not visible yet” | The record is missing or old answers are still cached (TTL). Check the record, wait a few minutes. |
 | “the CNAME … points to … instead of …” | Typo in the target or an old record. Take the target over again with **Copy**. |
 | “the DNS server rejects the TSIG key” / NOTAUTH | Key name, algorithm or secret do not match the server. |
