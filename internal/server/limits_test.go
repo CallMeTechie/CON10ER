@@ -16,7 +16,6 @@ import (
 	"net/http"
 	"net/http/httptest"
 	"net/netip"
-	"path/filepath"
 	"slices"
 	"strconv"
 	"testing"
@@ -25,7 +24,6 @@ import (
 	"github.com/callmetechie/con10er/internal/agent"
 	"github.com/callmetechie/con10er/internal/api"
 	"github.com/callmetechie/con10er/internal/auth"
-	"github.com/callmetechie/con10er/internal/config"
 	"github.com/callmetechie/con10er/internal/docker"
 	"github.com/callmetechie/con10er/internal/extscan"
 	"github.com/callmetechie/con10er/internal/pki"
@@ -35,11 +33,7 @@ import (
 func testHub(t *testing.T) (*Hub, *store.DB) {
 	t.Helper()
 	ctx, log := context.Background(), slog.New(slog.NewTextHandler(io.Discard, nil))
-	db, err := store.Open(ctx, config.DriverSQLite, filepath.Join(t.TempDir(), "c.db"))
-	if err != nil {
-		t.Fatal(err)
-	}
-	t.Cleanup(func() { _ = db.Close() })
+	db, _ := openTestDB(t)
 	if _, err := db.Migrate(ctx, log); err != nil {
 		t.Fatal(err)
 	}

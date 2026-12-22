@@ -188,7 +188,7 @@ func TestCloudStackRoles(t *testing.T) {
 	}
 	one, id := person("hans", auth.RoleViewer)
 	// As after a sign-in with SSO: no role of its own, only bindings.
-	if _, err := s.db.ExecContext(context.Background(), `UPDATE users SET role = '' WHERE id = ?`, id); err != nil {
+	if _, err := s.db.ExecContext(context.Background(), sqlFor(s.db, `UPDATE users SET role = '' WHERE id = ?`), id); err != nil {
 		t.Fatal(err)
 	}
 	if code, body := jana.keyed("POST", "/role-bindings", api.CreateRoleBindingRequest{SubjectType: api.SubjectTypeUser, SubjectId: id,

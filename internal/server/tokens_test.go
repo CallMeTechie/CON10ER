@@ -73,7 +73,7 @@ func TestAPITokens(t *testing.T) {
 	if code := et.do("GET", "/auth/me", nil, nil); code != 200 {
 		t.Fatalf("before expiry: %d", code)
 	}
-	if _, err := e.db.ExecContext(context.Background(), `UPDATE api_tokens SET expires_at = ? WHERE id = ?`,
+	if _, err := e.db.ExecContext(context.Background(), sqlFor(e.db, `UPDATE api_tokens SET expires_at = ? WHERE id = ?`),
 		time.Now().Add(-time.Second).UnixMicro(), exp.Token.Id); err != nil {
 		t.Fatal(err)
 	}

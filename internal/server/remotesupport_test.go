@@ -491,7 +491,7 @@ func TestRemoteSupportExpiry(t *testing.T) {
 	}
 	ctx := context.Background()
 	past := time.Now().Add(-time.Second).UnixMicro()
-	if _, err := f.e.db.ExecContext(ctx, `UPDATE support_grants SET expires_at = ? WHERE id = ?`, past, g.Id); err != nil {
+	if _, err := f.e.db.ExecContext(ctx, sqlFor(f.e.db, `UPDATE support_grants SET expires_at = ? WHERE id = ?`), past, g.Id); err != nil {
 		t.Fatal(err)
 	}
 	// The vendor's next request already finds the grant over.

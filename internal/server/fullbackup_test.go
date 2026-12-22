@@ -230,7 +230,7 @@ func TestFullBackupExportImportUndo(t *testing.T) {
 		Compose: "services:\n  app:\n    image: busybox:1.37\n"}, &other); code != 201 {
 		t.Fatalf("other stack: %d", code)
 	}
-	if _, err := e.db.ExecContext(ctx, `UPDATE proxy_routes SET target_project = 'gitea-neu' WHERE id = ?`, fx.routeID); err != nil {
+	if _, err := e.db.ExecContext(ctx, sqlFor(e.db, `UPDATE proxy_routes SET target_project = 'gitea-neu' WHERE id = ?`), fx.routeID); err != nil {
 		t.Fatal(err)
 	}
 	var users []api.User
@@ -611,6 +611,9 @@ func TestFullBackupServerRestore(t *testing.T) {
 			t.Fatal(err)
 		}
 	}
+	if _, err := e.db.ExecContext(ctx, `UPDATE scan_policies SET rescan_hours = 72 WHERE id = 'default'`); err != nil {
+		t.Fatal(err)
+	}
 	if code := admin.do("PUT", "/full-backups/key?scope=server", api.FullBackupKeySetupRequest{Passphrase: fbPass}, nil); code != 200 {
 		t.Fatalf("server key: %d", code)
 	}
@@ -706,6 +709,10 @@ func TestFullBackupServerRestore(t *testing.T) {
 		if l, err := e2.db.GetIdentityByExternal(ctx, idp.ID, "x|1"); err != nil || l.UserID != "ext-"+id {
 			t.Errorf("link of tenant %q after restore: %+v %v", id, l, err)
 		}
+	}
+	// It exists on every server; the one of the file wins.
+	if rows, err := e2.db.SelectRows(ctx, nil, "scan_policies", "id = 'default'"); err != nil || len(rows) != 1 || rows[0]["rescan_hours"] != int64(72) {
+		t.Errorf("default scan policy after restore: %+v %v", rows, err)
 	}
 	if _, err := e2.db.GetTenant(ctx, "t-kanzlei"); err != nil {
 		t.Fatalf("tenant missing: %v", err)

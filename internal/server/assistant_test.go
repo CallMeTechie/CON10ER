@@ -491,7 +491,7 @@ func TestApprovalRules(t *testing.T) {
 
 	// Expiry.
 	g := restart(op, "Abgelaufen")
-	if _, err := e.db.ExecContext(context.Background(), `UPDATE approval_requests SET expires_at = ? WHERE id = ?`,
+	if _, err := e.db.ExecContext(context.Background(), sqlFor(e.db, `UPDATE approval_requests SET expires_at = ? WHERE id = ?`),
 		time.Now().Add(-time.Second).UnixMicro(), g.Id); err != nil {
 		t.Fatal(err)
 	}

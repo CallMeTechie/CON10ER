@@ -125,12 +125,12 @@ func foreignThings(t *testing.T, s *stackCloud, slug, tenantID, user, slotEnv, s
 		}
 		// What must be there and has no default is empty.
 		for {
-			_, err := db.ExecContext(ctx, "INSERT INTO "+table+" ("+strings.Join(names, ", ")+") VALUES ("+strings.Join(marks, ", ")+")", args...)
+			_, err := db.ExecContext(ctx, sqlFor(db, "INSERT INTO "+table+" ("+strings.Join(names, ", ")+") VALUES ("+strings.Join(marks, ", ")+")"), args...)
 			if err == nil {
 				return id
 			}
-			_, col, ok := strings.Cut(err.Error(), "NOT NULL constraint failed: "+table+".")
-			i := slices.IndexFunc(cols, func(c store.Column) bool { return ok && strings.HasPrefix(col, c.Name+" ") })
+			col := notNullColumn(err, table)
+			i := slices.IndexFunc(cols, func(c store.Column) bool { return c.Name == col })
 			if i < 0 || slices.Contains(names, cols[i].Name) {
 				t.Fatalf("%s: %v", table, err)
 			}

@@ -148,7 +148,7 @@ func TestCloudStorage(t *testing.T) {
 	// Images of a customer who is gone go too.
 	host.do(func() { delete(host.containers, b.Prefix+"shop-web-1"); delete(host.usesImage, b.Prefix+"shop-web-1") })
 	pull(b, "sha256:new", 48*time.Hour)
-	if _, err := s.db.Exec(`DELETE FROM cloud_images WHERE slot_env_id = ?`, a.EnvID); err != nil {
+	if _, err := s.db.Exec(sqlFor(s.db, `DELETE FROM cloud_images WHERE slot_env_id = ?`), a.EnvID); err != nil {
 		t.Fatal(err)
 	}
 	s.h.cloudMeasure(ctx)

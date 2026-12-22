@@ -22,7 +22,6 @@ import (
 
 	"github.com/callmetechie/con10er/internal/api"
 	"github.com/callmetechie/con10er/internal/auth"
-	"github.com/callmetechie/con10er/internal/config"
 	"github.com/callmetechie/con10er/internal/docker"
 	"github.com/callmetechie/con10er/internal/hoststats"
 	"github.com/callmetechie/con10er/internal/license"
@@ -50,11 +49,7 @@ func newEnvWith(t *testing.T, mod func(*Options)) *env {
 	t.Helper()
 	ctx := context.Background()
 	log := slog.New(slog.NewTextHandler(io.Discard, nil))
-	db, err := store.Open(ctx, config.DriverSQLite, filepath.Join(t.TempDir(), "c.db"))
-	if err != nil {
-		t.Fatal(err)
-	}
-	t.Cleanup(func() { _ = db.Close() })
+	db, dsn := openTestDB(t)
 	if _, err := db.Migrate(ctx, log); err != nil {
 		t.Fatal(err)
 	}
@@ -80,7 +75,7 @@ func newEnvWith(t *testing.T, mod func(*Options)) *env {
 		t.Fatal(err)
 	}
 	hub := NewHub(db, ca, reg, log)
-	o := Options{Logger: log, DB: db, DBDriver: "sqlite", Store: db, Auth: svc, Docker: reg, CookieSecure: "auto", StartedAt: time.Now(),
+	o := Options{Logger: log, DB: db, DBDriver: db.Driver, DBDSN: dsn, Store: db, Auth: svc, Docker: reg, CookieSecure: "auto", StartedAt: time.Now(),
 		Hub: hub, Compose: testCompose(t), Secrets: box, SocketDir: t.TempDir(), TerminalRecordingDir: filepath.Join(t.TempDir(), "rec"), LocalStats: hoststats.NewSampler("/proc", t.TempDir())}
 	o.JobPollInterval, o.ScheduleTick = 200*time.Millisecond, time.Second
 	// Tests run unrestricted unless they test the licence (license_test.go).

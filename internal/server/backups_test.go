@@ -246,6 +246,11 @@ func (f *fakeRestic) helper(ex *backup.ContainerExecutor, cmd restic.Command) (i
 		_, _ = io.WriteString(cmd.Stderr, "Can't ls: \"/backups/con10er\" not found\n")
 	case "df":
 		_, _ = io.WriteString(cmd.Stdout, "Filesystem 1024-blocks Used Available Capacity Mounted on\n/dev/sda1 1000 400 600 40% /srv\n")
+	case "sh":
+		if !strings.Contains(args[len(args)-1], "pg_dump --format=custom") || !strings.HasPrefix(envValue(cmd.Env, "CON10ER_DB_DSN"), "postgres://") {
+			return 127, nil
+		}
+		_, _ = io.WriteString(cmd.Stdout, "PGDMP\x01\x10 the dump")
 	default:
 		return 127, nil
 	}

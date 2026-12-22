@@ -2,6 +2,7 @@ package store
 
 import (
 	"context"
+	"database/sql"
 	"encoding/json"
 	"errors"
 	"testing"
@@ -61,7 +62,21 @@ func TestRowsRoundTrip(t *testing.T) {
 		if _, err := db.InsertRow(ctx, nil, "vault_entries", back); !errors.Is(err, ErrConflict) {
 			t.Fatalf("duplicate: %v", err)
 		}
-		if n, err := db.DeleteRows(ctx, nil, "vault_entries", "tenant_id = ?", "t1"); err != nil || n != 2 {
+		// Left out on purpose, it does not end the transaction.
+		if err := db.InTx(ctx, func(tx *sql.Tx) error {
+			if ok, err := db.InsertRowIfNew(ctx, tx, "vault_entries", back); ok || err != nil {
+				t.Errorf("row that is there: %v %v", ok, err)
+			}
+			back["id"], back["name"] = "v3", "smtp-pass-neu"
+			ok, err := db.InsertRowIfNew(ctx, tx, "vault_entries", back)
+			if !ok {
+				t.Errorf("new row: %v %v", ok, err)
+			}
+			return err
+		}); err != nil {
+			t.Fatal(err)
+		}
+		if n, err := db.DeleteRows(ctx, nil, "vault_entries", "tenant_id = ?", "t1"); err != nil || n != 3 {
 			t.Fatalf("delete: %d %v", n, err)
 		}
 		cols, err := db.Columns(ctx, "alert_rules")

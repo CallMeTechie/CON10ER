@@ -129,7 +129,7 @@ func TestAssistantHousekeeping(t *testing.T) {
 	ctx := t.Context()
 	now := time.Now().UTC()
 	// Expires in 3 days: one reminder.
-	if _, err := e.db.ExecContext(ctx, `UPDATE api_tokens SET expires_at = ?`, now.Add(72*time.Hour).UnixMicro()); err != nil {
+	if _, err := e.db.ExecContext(ctx, sqlFor(e.db, `UPDATE api_tokens SET expires_at = ?`), now.Add(72*time.Hour).UnixMicro()); err != nil {
 		t.Fatal(err)
 	}
 	e.h.assistantHousekeeping(ctx, now)
@@ -141,7 +141,7 @@ func TestAssistantHousekeeping(t *testing.T) {
 	admin.do("POST", "/service-accounts", api.CreateServiceAccountRequest{Name: "manual", Role: auth.RoleAssistant}, nil)
 	// 30 days after the token expired the automatic account goes away.
 	later := now.Add(72*time.Hour + 31*24*time.Hour)
-	if _, err := e.db.ExecContext(ctx, `UPDATE assistant_accounts SET created_at = ?`, now.Add(-60*24*time.Hour).UnixMicro()); err != nil {
+	if _, err := e.db.ExecContext(ctx, sqlFor(e.db, `UPDATE assistant_accounts SET created_at = ?`), now.Add(-60*24*time.Hour).UnixMicro()); err != nil {
 		t.Fatal(err)
 	}
 	e.h.assistantHousekeeping(ctx, later)
