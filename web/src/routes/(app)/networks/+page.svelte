@@ -2,6 +2,7 @@
 	import { goto } from '$app/navigation';
 	import { page } from '$app/state';
 	import { Eraser, Trash2 } from '@lucide/svelte';
+	import EnvOffline from '#lib/components/EnvOffline.svelte';
 	import HostPicker from '#lib/components/HostPicker.svelte';
 	import Notice from '#lib/components/Notice.svelte';
 	import PageHeader from '#lib/components/PageHeader.svelte';
@@ -18,7 +19,13 @@
 		type StackSummary
 	} from '#lib/api/client.ts';
 	import { useBreadcrumbs } from '#lib/breadcrumbs.svelte.ts';
-	import { envStatusReason, selectedEnvId } from '#lib/environments.ts';
+	import {
+		CLOUD_ID,
+		fromEnvironments,
+		shownEnvironment,
+		type OnEnvironment
+	} from '#lib/cloudenv.ts';
+	import { selectedEnvId } from '#lib/environments.ts';
 	import { usePolling } from '#lib/polling.svelte.ts';
 	import { session } from '#lib/session.svelte.ts';
 	import { stackHref } from '#lib/stacks.ts';
@@ -28,16 +35,19 @@
 	useBreadcrumbs(() => [{ label: m.nav_networks() }]);
 
 	let environments = $state<Environment[] | undefined>();
-	let networks = $state<NetworkSummary[] | undefined>();
+	let networks = $state<OnEnvironment<NetworkSummary>[] | undefined>();
 	let stacks = $state<StackSummary[]>([]);
 	let failure = $state('');
 	let query = $state('');
 	let pruneOpen = $state(false);
 	let removeOpen = $state(false);
-	let removeTarget = $state<NetworkSummary | undefined>();
+	let removeTarget = $state<OnEnvironment<NetworkSummary> | undefined>();
 
 	const envId = $derived(selectedEnvId(environments, page.url.searchParams.get('env')));
-	const env = $derived(environments?.find((e) => e.id === envId));
+	const env = $derived(shownEnvironment(environments ?? [], envId));
+	/** Every place in CON10ER Cloud, or the one host. */
+	const get = <T extends object>(f: (id: string) => Promise<T[]>) =>
+		fromEnvironments(environments, envId, f);
 	const canManage = $derived(session.can('network:manage'));
 	const online = $derived(env?.status === 'online');
 
@@ -50,11 +60,13 @@
 				return;
 			}
 			const [list, st] = await Promise.all([
-				call(api.GET('/environments/{envId}/networks', { params: { path: { envId } } })),
+				get((envId) =>
+					call(api.GET('/environments/{envId}/networks', { params: { path: { envId } } }))
+				),
 				session.can('stack:read')
-					? call(api.GET('/environments/{envId}/stacks', { params: { path: { envId } } })).catch(
-							() => []
-						)
+					? get((envId) =>
+							call(api.GET('/environments/{envId}/stacks', { params: { path: { envId } } }))
+						).catch(() => [])
 					: Promise.resolve([])
 			]);
 			networks = list;
@@ -95,7 +107,7 @@
 		if (!target) return;
 		await call(
 			api.DELETE('/environments/{envId}/networks/{networkId}', {
-				params: { path: { envId, networkId: target.id } }
+				params: { path: { envId: target.environmentId, networkId: target.id } }
 			})
 		);
 		toasts.success(m.network_removed({ name: target.name }));
@@ -113,7 +125,7 @@
 			: undefined}
 	>
 		{#snippet actions()}
-			{#if canManage}
+			{#if canManage && envId !== CLOUD_ID}
 				<button
 					type="button"
 					class="btn btn-secondary"
@@ -136,12 +148,7 @@
 	</div>
 
 	{#if env && env.status !== 'online'}
-		<Notice kind="warning" title={m.containers_host_not_online({ name: env.name })}>
-			{envStatusReason(env)}
-			<a href="/hosts" class="ml-1 font-semibold text-brand-blue underline">
-				{m.containers_to_hosts()}
-			</a>
-		</Notice>
+		<EnvOffline {env} />
 	{/if}
 
 	{#if failure}
@@ -167,7 +174,7 @@
 					</tr>
 				</thead>
 				<tbody>
-					{#each visible as n (n.id)}
+					{#each visible as n (n.environmentId + n.id)}
 						<tr>
 							<td class="max-w-72">
 								<div class="flex flex-wrap items-center gap-2">

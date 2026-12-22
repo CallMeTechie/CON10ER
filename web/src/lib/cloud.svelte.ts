@@ -1,7 +1,8 @@
 /**
  * CON10ER Cloud (0.11.0): tenants with a subscription from the shop. The server decides
- * everything (limits, features, state); the interface shows the plan of the active tenant, the
- * first steps, what a reached limit means and, for the operator, the page Cloud-Kunden.
+ * everything (limits, features, state); the interface shows the plan of the active tenant, what
+ * a reached limit means and, for the operator, the pages Cloud-Kunden and Cloud-Hosts. Only the
+ * number of stacks counts; customers never hear of the operator's hosts.
  */
 import { api, ApiFailure, call } from '#lib/api/client.ts';
 import type { components } from '#lib/api/schema.d.ts';
@@ -16,6 +17,13 @@ export type CloudPlan = S['CloudPlan'];
 export type CloudPlanInfo = S['CloudPlanInfo'];
 export type CloudState = S['CloudTenantState'];
 export type CloudShopLink = S['CloudShopLink'];
+export type CloudStackNotice = S['CloudStackNotice'];
+export type CloudStackBackup = S['CloudStackBackup'];
+export type CloudHostOverview = S['CloudHostOverview'];
+export type CloudHostCheck = S['CloudHostCheck'];
+export type CloudOperatorNotice = S['CloudOperatorNotice'];
+export type CloudHost = S['CloudHost'];
+export type CloudSettings = S['CloudSettings'];
 export type LimitResource = 'stacks' | 'users';
 
 export const CLOUD_PLANS: CloudPlan[] = ['start', 'team', 'business'];
@@ -81,7 +89,7 @@ export function usageText(used: number, limit: number): string {
 	return limit < 0 ? m.cloud_used_unlimited({ used }) : m.cloud_used_of({ used, limit });
 }
 
-/** Whether another host or person does not fit the plan. */
+/** Whether another stack or person does not fit the plan. */
 export function limitReached(ws: CloudWorkspace | undefined, resource: LimitResource): boolean {
 	return !!ws && ws.limits[resource] >= 0 && ws.usage[resource] >= ws.limits[resource];
 }
@@ -92,6 +100,39 @@ export function nextPlan(ws: CloudWorkspace, resource: LimitResource): CloudPlan
 	return ws.plans
 		.slice(at + 1)
 		.find((p) => p.limits[resource] < 0 || p.limits[resource] > ws.usage[resource]);
+}
+
+/** Whether the person may start stacks in the workspace (the server asks for all of it). */
+export function mayStart(): boolean {
+	return (
+		['trial', 'active', 'past_due'].includes(meCloud()?.state ?? '') &&
+		session.can('stack:write') &&
+		session.can('stack:deploy')
+	);
+}
+
+/** "3 Stacks · 3 Benutzer · eigene Hosts" */
+export function planLine(p: Pick<CloudPlanInfo, 'limits' | 'features'>): string {
+	const n = (v: number) => (v < 0 ? m.cloud_unlimited() : String(v));
+	const parts: string[] = [
+		m.cloud_lim_plan_line({ stacks: n(p.limits.stacks), users: n(p.limits.users) })
+	];
+	if (p.features.ownHosts) parts.push(m.cloud_lim_own_hosts());
+	return parts.join(' · ');
+}
+
+/** What a stack at its upper limit means for the customer, without figures. */
+export function noticeText(n: CloudStackNotice): string {
+	switch (n.kind) {
+		case 'memory':
+			return m.cloud_notice_memory({ name: n.stackName });
+		case 'cpu':
+			return m.cloud_notice_cpu({ name: n.stackName });
+		case 'disk':
+			return m.cloud_notice_disk({ name: n.stackName });
+		case 'containers':
+			return m.cloud_notice_containers({ name: n.stackName });
+	}
 }
 
 /** Plan, limits and usage of the active cloud tenant, shared by the pages that show them. */
@@ -111,13 +152,16 @@ class WorkspaceStore {
 }
 export const workspace = new WorkspaceStore();
 
-/** The dialog "Alle … deines Plans sind belegt" (mounted once in the app layout). */
+/** The dialog "Du nutzt schon alle … Stacks" (mounted once in the app layout). */
 class PlanLimitStore {
 	open = $state(false);
 	resource = $state<LimitResource>('stacks');
+	/** What the person wanted to start, e.g. "Paperless". */
+	what = $state('');
 
-	show(resource: LimitResource) {
+	show(resource: LimitResource, what = '') {
 		this.resource = resource;
+		this.what = what;
 		void workspace
 			.refresh()
 			.catch(() => undefined)
@@ -125,9 +169,9 @@ class PlanLimitStore {
 	}
 
 	/** Shows the dialog when `err` is a reached plan limit; false for everything else. */
-	handle(err: unknown): boolean {
+	handle(err: unknown, what = ''): boolean {
 		if (!(err instanceof ApiFailure) || err.code !== 'plan_limit' || !meCloud()) return false;
-		this.show(err.detail?.resource === 'users' ? 'users' : 'stacks');
+		this.show(err.detail?.resource === 'users' ? 'users' : 'stacks', what);
 		return true;
 	}
 }
@@ -153,20 +197,18 @@ class CustomersStore {
 }
 export const customers = new CustomersStore();
 
-/** Whether the person hid the first steps of this tenant (kept in this browser). */
-const stepsKey = () => `con10er.cloud.steps.${session.me?.tenant?.activeId ?? ''}`;
-export function stepsHidden(): boolean {
-	try {
-		return localStorage.getItem(stepsKey()) === 'hidden';
-	} catch {
-		return false;
+/** Number of cloud hosts next to the entry in the settings; set by the page, too. */
+class CloudHostsStore {
+	count = $state<number | undefined>();
+	#loading = false;
+
+	ensure() {
+		if (this.count != null || this.#loading || !cloudOperator()) return;
+		this.#loading = true;
+		call(api.GET('/cloud/hosts'))
+			.then((l) => (this.count = l.hosts.length))
+			.catch(() => undefined)
+			.finally(() => (this.#loading = false));
 	}
 }
-export function setStepsHidden(hidden: boolean): void {
-	try {
-		if (hidden) localStorage.setItem(stepsKey(), 'hidden');
-		else localStorage.removeItem(stepsKey());
-	} catch {
-		// Without storage the list shows again next time.
-	}
-}
+export const cloudHosts = new CloudHostsStore();

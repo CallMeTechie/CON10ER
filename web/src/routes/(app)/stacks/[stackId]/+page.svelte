@@ -7,6 +7,7 @@
 		Layers,
 		Play,
 		PowerOff,
+		RotateCcw,
 		RotateCw,
 		Square,
 		Trash2
@@ -60,6 +61,11 @@
 		type VarPlace
 	} from '#lib/stackvars.ts';
 	import { canAnywhere, canInEnvironment, type StackGit } from '#lib/git.ts';
+	import CloudNotices from '#lib/components/cloud/CloudNotices.svelte';
+	import ResetStackDialog from '#lib/components/cloud/ResetStackDialog.svelte';
+	import { mayStart, meCloud, workspace } from '#lib/cloud.svelte.ts';
+	import { CLOUD_ID, isCloud } from '#lib/cloudenv.ts';
+	import { shellData } from '#lib/shell.svelte.ts';
 	import { usePolling } from '#lib/polling.svelte.ts';
 	import { session } from '#lib/session.svelte.ts';
 	import { operationKindLabel, stackStatusLabel, stackStatusTone } from '#lib/stacks.ts';
@@ -88,8 +94,10 @@
 	let git = $state<StackGit | null | undefined>();
 	let gitFailure = $state('');
 
+	/** In CON10ER Cloud: no host to show, reset from the daily backup, no scans. */
+	const cloud = $derived(isCloud(environment));
 	const listHref = $derived(
-		stack ? `/stacks?env=${encodeURIComponent(stack.environmentId)}` : '/stacks'
+		stack && !cloud ? `/stacks?env=${encodeURIComponent(stack.environmentId)}` : '/stacks'
 	);
 
 	useBreadcrumbs(() => [
@@ -108,6 +116,7 @@
 				activeOp = s.lastOperation;
 			}
 			await loadGit(s);
+			if (meCloud()) void workspace.refresh().catch(() => undefined);
 			if (!environment || environment.id !== s.environmentId) {
 				environment = (await call(api.GET('/environments')).catch(() => [])).find(
 					(e) => e.id === s.environmentId
@@ -255,7 +264,7 @@
 			alert: missingAlert(missingSecrets.length)
 		},
 		// Configuration check and secret scan of the stack (scanner modules, 0.9.0).
-		...(checkModules.length || tab === 'check'
+		...(!cloud && (checkModules.length || tab === 'check')
 			? [{ id: 'check', label: m.sm_tab_check(), count: checkCount }]
 			: []),
 		{ id: 'graph', label: m.stk_tab_graph() },
@@ -360,6 +369,7 @@
 	let downVolumes = $state(false);
 	let deleteOpen = $state(false);
 	let deployOpen = $state(false);
+	let resetOpen = $state(false);
 	let discardOpen = $state(false);
 
 	const menuItems = $derived.by(() => {
@@ -393,6 +403,13 @@
 			}
 		});
 		list.push('separator');
+		if (cloud && workspace.value?.backupEnabled && mayStart())
+			list.push({
+				label: m.cloud_reset_open(),
+				icon: RotateCcw,
+				disabled: busy,
+				onselect: () => (resetOpen = true)
+			});
 		list.push({
 			label: m.stack_delete_ellipsis(),
 			icon: Trash2,
@@ -522,7 +539,7 @@
 					{#if stack.group}
 						<a
 							href="/stacks?{new URLSearchParams({
-								env: stack.environmentId,
+								env: cloud ? CLOUD_ID : stack.environmentId,
 								group: stack.group.id
 							})}"
 							class="inline-flex items-center gap-1.5 rounded-full border border-line bg-card px-2.5 py-1 text-xs font-semibold text-ink-muted hover:border-select-line hover:text-brand-blue"
@@ -534,13 +551,17 @@
 				</div>
 				{#if tab === 'domains'}
 					<div class="text-[13px] text-ink-muted">
-						{stack.activeRevision != null
-							? m.dom_stack_meta({
-									host: environment?.name ?? stack.environmentId,
-									rev: stack.activeRevision,
-									count: stack.servicesDetail.length || stack.services.total
-								})
-							: `${m.stack_host()} ${environment?.name ?? stack.environmentId} · ${m.stk_meta_never_deployed()}`}
+						{cloud && stack.activeRevision != null
+							? m.stk_meta_revision({ rev: stack.activeRevision })
+							: cloud
+								? m.stk_meta_never_deployed()
+								: stack.activeRevision != null
+									? m.dom_stack_meta({
+											host: environment?.name ?? stack.environmentId,
+											rev: stack.activeRevision,
+											count: stack.servicesDetail.length || stack.services.total
+										})
+									: `${m.stack_host()} ${environment?.name ?? stack.environmentId} · ${m.stk_meta_never_deployed()}`}
 					</div>
 				{:else}
 					{#if assistantNote}
@@ -553,7 +574,11 @@
 						</span>
 					{/if}
 					<div class="flex flex-wrap gap-x-[18px] gap-y-1 text-[13px] text-ink-muted">
-						<span>{m.stack_host()} {environment?.name ?? stack.environmentId}</span>
+						{#if environment && !cloud}
+							<span>{m.stack_host()} {environment.name}</span>
+						{:else if environment && !shellData.cloudOnly}
+							<span>{environment.name}</span>
+						{/if}
 						<span>
 							{#if stack.activeRevision != null}
 								{m.stk_meta_revision({ rev: stack.activeRevision })}
@@ -657,6 +682,8 @@
 		{#if failure}
 			<Notice kind="warning" title={m.detail_refresh_failed()}>{failure}</Notice>
 		{/if}
+
+		{#if cloud}<CloudNotices ws={workspace.value} {stackId} />{/if}
 
 		{#if busy && !activeOp}
 			<Notice kind="info">{m.stack_busy()}</Notice>
@@ -800,7 +827,7 @@
 					}}
 				/>
 			</div>
-		{:else if tab === 'check' && stack}
+		{:else if tab === 'check' && stack && !cloud}
 			{@const ids = tabIds('st', 'check')}
 			<div id={ids.panel} role="tabpanel" aria-labelledby={ids.tab} tabindex="-1">
 				<StackCheckPanel
@@ -924,11 +951,24 @@
 		</label>
 	</ConfirmDialog>
 
+	{#if cloud}
+		<ResetStackDialog
+			bind:open={resetOpen}
+			stacks={[{ id: stackId, name: stack.name }]}
+			{stackId}
+			onstarted={(op) => {
+				started(op);
+				historyKey++;
+			}}
+		/>
+	{/if}
+
 	<DeleteStackDialog
 		bind:open={deleteOpen}
 		{stackId}
 		name={stack.name}
 		{deployed}
+		{cloud}
 		ondeleted={() => {
 			leaveConfirmed = true;
 			void goto(listHref);

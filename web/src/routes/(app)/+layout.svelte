@@ -4,6 +4,7 @@
 	import TenantBadge from '#lib/components/tenants/TenantBadge.svelte';
 	import { meCloud, planShort } from '#lib/cloud.svelte.ts';
 	import { meTenant } from '#lib/tenants.ts';
+	import { shownId } from '#lib/cloudenv.ts';
 	import { goto } from '$app/navigation';
 	import { page } from '$app/state';
 	import HelpPanel from '#lib/components/HelpPanel.svelte';
@@ -63,7 +64,8 @@
 
 	// A host picked on a list page becomes the sidebar's choice as well.
 	$effect(() => {
-		const env = page.url.searchParams.get('env');
+		const param = page.url.searchParams.get('env');
+		const env = param && shownId(shellData.environments, param);
 		if (env && isEnvPage(page.url.pathname) && env !== environmentSelection.id) {
 			environmentSelection.set(env);
 		}

@@ -2,7 +2,10 @@
 	import { goto } from '$app/navigation';
 	import { page } from '$app/state';
 	import AppIcon from '#lib/components/apps/AppIcon.svelte';
-	import CopyButton from '#lib/components/CopyButton.svelte';
+	import AppResultDialog from '#lib/components/apps/AppResultDialog.svelte';
+	import CloudAppPage from '#lib/components/cloud/CloudAppPage.svelte';
+	import { meCloud, planLimit } from '#lib/cloud.svelte.ts';
+	import { isCloud } from '#lib/cloudenv.ts';
 	import Modal from '#lib/components/Modal.svelte';
 	import Notice from '#lib/components/Notice.svelte';
 	import PortCheckList from '#lib/components/PortCheckList.svelte';
@@ -53,8 +56,17 @@
 	let result = $state<AppInstallResult | undefined>();
 	let resultOpen = $state(false);
 	const id = $props.id();
+	/**
+	 * CON10ER Cloud asks only for what matters; the full form stays for own hosts
+	 * ("Alle Einstellungen").
+	 */
+	const simple = $derived(!!meCloud() && page.url.searchParams.get('full') !== '1');
 
-	useBreadcrumbs(() => [{ label: m.app_nav(), href: '/apps' }, { label: app?.name ?? appId }]);
+	useBreadcrumbs(() =>
+		simple
+			? [{ label: m.nav_stacks(), href: '/stacks' }, { label: m.cloud_new() }]
+			: [{ label: m.app_nav(), href: '/apps' }, { label: app?.name ?? appId }]
+	);
 
 	async function load() {
 		try {
@@ -69,11 +81,12 @@
 			const envs = await call(api.GET('/environments')).catch(() => [] as Environment[]);
 			hosts = envs.filter(
 				(e) =>
+					!isCloud(e) &&
 					(e.runtime ?? 'docker') !== 'swarm' &&
 					e.runtime !== 'kubernetes' &&
 					canInEnvironment('stack:write', e.id)
 			);
-			const chosen = environmentSelection.id;
+			const chosen = page.url.searchParams.get('env') || environmentSelection.id;
 			hostId = hosts.find((h) => h.id === chosen)?.id ?? hosts[0]?.id ?? '';
 			failure = '';
 		} catch (err) {
@@ -112,7 +125,7 @@
 	let timer: ReturnType<typeof setTimeout> | undefined;
 	let seq = 0;
 	async function runPreview() {
-		if (!app || !hostId) return;
+		if (!app || !hostId || simple) return;
 		const n = ++seq;
 		previewing = true;
 		try {
@@ -169,7 +182,8 @@
 			if (res.shownSecrets.length || res.approvalId) resultOpen = true;
 			else await goto(`/stacks/${res.stackId}`);
 		} catch (err) {
-			toasts.error(m.app_install_failed({ name: app?.name ?? appId }), errorMessage(err));
+			if (!planLimit.handle(err, app?.name))
+				toasts.error(m.app_install_failed({ name: app?.name ?? appId }), errorMessage(err));
 			void runPreview();
 		} finally {
 			installing = false;
@@ -243,7 +257,13 @@
 </script>
 
 <svelte:head>
-	<title>{app ? m.app_install_title({ name: app.name }) : m.app_nav()} · CON10ER</title>
+	<title
+		>{app
+			? simple
+				? m.cloud_start_app({ name: app.name })
+				: m.app_install_title({ name: app.name })
+			: m.app_nav()} · CON10ER</title
+	>
 </svelte:head>
 
 {#if !app}
@@ -254,6 +274,8 @@
 	{:else}
 		<div class="card p-6"><Spinner label={m.common_loading()} /></div>
 	{/if}
+{:else if simple}
+	<CloudAppPage {app} />
 {:else}
 	<div class="flex flex-col gap-5">
 		<div class="flex items-center gap-3.5">
@@ -699,31 +721,5 @@
 				''}</pre>
 	</Modal>
 
-	<Modal bind:open={resultOpen} title={m.app_done_title({ name: app.name })} size="md">
-		<div class="flex flex-col gap-3 text-sm">
-			{#if result?.approvalId}
-				<Notice kind="info" title={m.app_approval_title()}>
-					{m.app_approval_text()}
-					<a href="/approvals/{result.approvalId}" class="font-semibold">{m.app_approval_link()}</a>
-				</Notice>
-			{/if}
-			{#if result?.shownSecrets.length}
-				<Notice kind="warning" title={m.app_once_title()}>{m.app_once_text()}</Notice>
-				{#each result.shownSecrets as s (s.name)}
-					<div
-						class="flex items-center justify-between gap-2 rounded-lg border border-line px-3 py-2"
-					>
-						<span class="flex min-w-0 flex-col">
-							<span class="font-mono text-xs text-ink-muted">{s.name}</span>
-							<span class="truncate font-mono text-[13px]">{s.value}</span>
-						</span>
-						<CopyButton text={s.value} label={m.app_copy({ name: s.name })} />
-					</div>
-				{/each}
-			{/if}
-		</div>
-		{#snippet footer()}
-			<a href="/stacks/{result?.stackId}" class="btn btn-primary">{m.app_open_stack()}</a>
-		{/snippet}
-	</Modal>
+	<AppResultDialog bind:open={resultOpen} name={app.name} {result} />
 {/if}

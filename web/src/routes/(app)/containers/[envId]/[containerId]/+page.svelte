@@ -21,7 +21,8 @@
 		call,
 		errorMessage,
 		type ContainerAction,
-		type ContainerDetail
+		type ContainerDetail,
+		type Environment
 	} from '#lib/api/client.ts';
 	import { useBreadcrumbs } from '#lib/breadcrumbs.svelte.ts';
 	import { ContainerStatsStream } from '#lib/container-stats.svelte.ts';
@@ -34,6 +35,8 @@
 		stateLabel,
 		stateTone
 	} from '#lib/containers.ts';
+	import { offers } from '#lib/cloudenv.ts';
+	import { shellData } from '#lib/shell.svelte.ts';
 	import { formatUptime } from '#lib/hoststats.svelte.ts';
 	import { usePolling } from '#lib/polling.svelte.ts';
 	import { session } from '#lib/session.svelte.ts';
@@ -50,7 +53,11 @@
 	let busy = $state(false);
 	let recreating = $state(false);
 	let removeOpen = $state(false);
-	let hostName = $state('');
+	let host = $state<Environment | undefined>();
+	const hostName = $derived(host?.name ?? '');
+	/** Usage figures belong to a host; CON10ER Cloud has none to show. */
+	const withStats = $derived(!host || offers(host, 'host_stats'));
+	let hostAsked = $state(false);
 
 	/** The managed stack the container's Compose project belongs to. */
 	let stackId = $state<string | undefined>();
@@ -69,8 +76,9 @@
 	$effect(() => {
 		const id = envId;
 		call(api.GET('/environments/{envId}', { params: { path: { envId: id } } }))
-			.then((e) => (hostName = e.name))
-			.catch(() => (hostName = ''));
+			.then((e) => (host = e))
+			.catch(() => (host = undefined))
+			.finally(() => (hostAsked = true));
 	});
 
 	/** "Explain errors" in the log pane needs a configured assistant the user may use. */
@@ -111,7 +119,7 @@
 	const running = $derived(container?.state === 'running');
 	$effect(() => {
 		const id = liveId;
-		if (!id) return;
+		if (!id || !hostAsked || !withStats) return;
 		stats.reset();
 		return stats.connect(envId, id, pageVisible && running);
 	});
@@ -134,15 +142,19 @@
 			disabled: !canFiles,
 			note: canFiles ? undefined : m.tab_no_permission()
 		},
-		{
-			id: 'history',
-			label: m.mon_tab_history(),
-			disabled: !canHistory,
-			note: canHistory ? undefined : m.tab_no_permission()
-		},
+		...(withStats
+			? [
+					{
+						id: 'history',
+						label: m.mon_tab_history(),
+						disabled: !canHistory,
+						note: canHistory ? undefined : m.tab_no_permission()
+					}
+				]
+			: []),
 		{ id: 'env', label: m.ctr_tab_env() },
 		{ id: 'network', label: m.ctr_tab_network() },
-		{ id: 'stats', label: m.tab_stats() },
+		...(withStats ? [{ id: 'stats', label: m.tab_stats() }] : []),
 		{ id: 'inspect', label: m.ctr_tab_inspect() }
 	]);
 
@@ -159,6 +171,10 @@
 			? initialTab
 			: 'overview'
 	);
+
+	$effect(() => {
+		if (!withStats && (tab === 'stats' || tab === 'history')) tab = 'overview';
+	});
 
 	function onTab(id: string) {
 		const url = new URL(page.url.href);
@@ -336,7 +352,7 @@
 							{/if}
 						</span>
 					{/if}
-					{#if hostName}<span>{m.stack_host()} {hostName}</span>{/if}
+					{#if hostName && !shellData.cloudOnly}<span>{m.stack_host()} {hostName}</span>{/if}
 					<span>
 						{uptime ? m.ctr_up_since({ uptime }) : container.status}
 						· {container.restartCount === 1
@@ -387,7 +403,7 @@
 
 		<Tabs items={tabs} bind:value={tab} prefix="ct" label={m.detail_sections()} onchange={onTab} />
 
-		{#if tab !== 'stats' && tab !== 'history'}
+		{#if withStats && tab !== 'stats' && tab !== 'history'}
 			<div class="grid grid-cols-2 gap-3 @main-lg:grid-cols-4">
 				{@render kpi(m.stats_cpu(), last ? pct(last.cpu) : '–')}
 				{@render kpi(

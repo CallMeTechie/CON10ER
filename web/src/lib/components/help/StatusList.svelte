@@ -5,6 +5,7 @@
 	import Spinner from '../Spinner.svelte';
 	import { api, call, errorMessage } from '#lib/api/client.ts';
 	import type { components } from '../../api/schema';
+	import { ownHosts } from '#lib/cloudenv.ts';
 	import { uptimeText } from '#lib/help-support.ts';
 	import { session } from '#lib/session.svelte.ts';
 	import { shellData } from '#lib/shell.svelte.ts';
@@ -41,7 +42,9 @@
 		void load();
 	});
 
-	const hosts = $derived(shellData.environments);
+	const hosts = $derived(
+		shellData.cloudOnly ? undefined : shellData.environments && ownHosts(shellData.environments)
+	);
 	const rows = $derived.by((): Row[] => {
 		const s = status;
 		if (!s) return [];

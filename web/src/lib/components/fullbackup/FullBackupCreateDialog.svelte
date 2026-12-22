@@ -24,6 +24,7 @@
 		tenantId,
 		tenantName,
 		tenantKey = false,
+		everything = false,
 		oncreated
 	}: {
 		open?: boolean;
@@ -36,6 +37,8 @@
 		tenantName?: string;
 		/** Whether that tenant has a backup key. */
 		tenantKey?: boolean;
+		/** "Alles herunterladen" of CON10ER Cloud: with the data, as a download. */
+		everything?: boolean;
 		oncreated?: () => void;
 	} = $props();
 
@@ -69,9 +72,9 @@
 			failure = '';
 			passphrase = repeat = hint = '';
 			encryption = keyOK ? 'key' : 'passphrase';
-			withData = partial;
+			withData = partial || everything;
 			repositoryId = overview?.schedule?.repositoryId ?? targets[0]?.id ?? '';
-			destination = repositoryId ? 'both' : 'download';
+			destination = repositoryId && !everything ? 'both' : 'download';
 			void loadEstimate();
 		}
 		if (!open) wasOpen = false;

@@ -16,6 +16,7 @@
 	} from '#lib/nav.ts';
 	import { kubeNav, selectedKubernetesEnv } from '#lib/kubernetes-nav.svelte.ts';
 	import { session } from '#lib/session.svelte.ts';
+	import { shellData } from '#lib/shell.svelte.ts';
 	import { updateHint } from '#lib/sysupdate.svelte.ts';
 	import { usePolling } from '#lib/polling.svelte.ts';
 	import { m } from '#lib/i18n.ts';
@@ -72,7 +73,7 @@
 	{#if isPlatformAdmin() || session.view || meTenant()?.providerId || (meTenant()?.activeId ?? DEFAULT_TENANT) !== DEFAULT_TENANT}
 		<TenantSwitcher {onnavigate} />
 	{/if}
-	{#if session.can('environment:read')}
+	{#if session.can('environment:read') && !shellData.cloudOnly}
 		<EnvSwitcher {onnavigate} />
 	{/if}
 	<nav

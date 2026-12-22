@@ -1,6 +1,7 @@
 import { m } from '#lib/i18n.ts';
 import type { Environment } from '#lib/api/client.ts';
 import type { Tone } from '#lib/containers.ts';
+import { shownEnvironments, shownId } from '#lib/cloudenv.ts';
 import { environmentSelection } from '#lib/shell.svelte.ts';
 
 export function envStatusTone(e: Pick<Environment, 'status'>): Tone {
@@ -35,6 +36,8 @@ export function envKindLabel(e: Pick<Environment, 'kind'>): string {
 			return m.rt_kind_tcp();
 		case 'kubernetes':
 			return m.k8s_kind();
+		case 'cloud':
+			return m.cloud_brand();
 		default:
 			return m.env_kind_agent();
 	}
@@ -73,6 +76,8 @@ export function envStatusReason(env: { statusCode?: string; statusMessage?: stri
 			return m.env_reason_not_connected();
 		case 'docker_unreachable':
 			return m.env_reason_docker_unreachable();
+		case 'cloud_unreachable':
+			return m.cloud_err_offline();
 	}
 	return env.statusMessage ?? '';
 }
@@ -85,8 +90,11 @@ export function selectedEnvId(
 	environments: Environment[] | undefined,
 	param: string | null
 ): string {
-	if (param) return param;
-	const chosen = environments?.find((e) => e.id === environmentSelection.id);
+	// A single place in CON10ER Cloud (e.g. from an older link) means the one entry.
+	if (param) return shownId(environments, param);
+	const wanted = shownId(environments, environmentSelection.id);
+	environments = environments && shownEnvironments(environments);
+	const chosen = environments?.find((e) => e.id === wanted);
 	return (
 		(chosen ?? environments?.find((e) => e.status === 'online') ?? environments?.[0])?.id ?? ''
 	);

@@ -213,7 +213,39 @@ function fallbackMessage(status: number): string {
 
 /** Text for any thrown value, for toasts and inline error messages. */
 export function errorMessage(err: unknown): string {
-	if (err instanceof ApiFailure) return err.message;
+	if (err instanceof ApiFailure) return cloudErrorText(err) ?? err.message;
 	if (err instanceof Error && err.message) return err.message;
 	return m.error_unknown();
+}
+
+/** Short texts for what only CON10ER Cloud answers; undefined for every other error. */
+function cloudErrorText(err: ApiFailure): string | undefined {
+	switch (err.code) {
+		case 'plan_limit':
+			return err.detail?.resource === 'users'
+				? m.cloud_err_plan_users()
+				: m.cloud_err_plan_stacks();
+		case 'plan_feature':
+			return m.cloud_err_plan_feature();
+		case 'cloud_full':
+			return m.cloud_err_full();
+		case 'environment_unavailable':
+			return err.message.includes('CON10ER Cloud') ? m.cloud_err_offline() : undefined;
+		case 'cloud_not_supported':
+			return m.cloud_err_not_supported();
+		case 'domain_reserved':
+			return m.cloud_err_domain_reserved();
+		case 'not_cloud':
+			return m.cloud_err_not_cloud();
+		case 'backup_gone':
+			return m.cloud_err_backup_gone();
+		case 'backup_empty':
+			return m.cloud_err_backup_empty();
+		case 'cloud_host_unfit':
+		case 'cloud_host_in_use':
+		case 'cloud_compose':
+			// These messages name the points to change.
+			return undefined;
+	}
+	return undefined;
 }

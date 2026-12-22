@@ -17,7 +17,8 @@
 		small = false,
 		onchecked
 	}: {
-		envId: string;
+		/** The host, or every place in CON10ER Cloud. */
+		envId: string | string[];
 		stackId?: string;
 		disabled?: boolean;
 		small?: boolean;
@@ -25,8 +26,10 @@
 	} = $props();
 
 	let running = $state(false);
+	const envIds = $derived([envId].flat().filter(Boolean));
 	const allowed = $derived(
-		!!envId && session.canEnv('job:manage', envId) && session.canEnv('image:read', envId)
+		envIds.length > 0 &&
+			envIds.every((id) => session.canEnv('job:manage', id) && session.canEnv('image:read', id))
 	);
 
 	// Stop polling when the component goes away.
@@ -36,16 +39,21 @@
 	async function check() {
 		running = true;
 		try {
-			const job = await call(
-				api.POST('/environments/{envId}/image-updates/check', {
-					params: { path: { envId } },
-					body: stackId ? { stackId } : {}
+			const results = await Promise.all(
+				envIds.map(async (id) => {
+					const job = await call(
+						api.POST('/environments/{envId}/image-updates/check', {
+							params: { path: { envId: id } },
+							body: stackId ? { stackId } : {}
+						})
+					);
+					return waitForJob(job.id, { signal: controller.signal });
 				})
 			);
-			const done = await waitForJob(job.id, { signal: controller.signal });
 			if (controller.signal.aborted) return;
-			if (done.status === 'succeeded') toasts.success(m.imgupd_check_done());
-			else toasts.error(m.imgupd_check_failed(), done.error);
+			const failed = results.find((r) => r.status !== 'succeeded');
+			if (failed) toasts.error(m.imgupd_check_failed(), failed.error);
+			else toasts.success(m.imgupd_check_done());
 			onchecked();
 		} catch (err) {
 			if (!controller.signal.aborted) toasts.error(m.imgupd_check_failed(), errorMessage(err));

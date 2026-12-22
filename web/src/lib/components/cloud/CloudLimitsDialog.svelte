@@ -19,7 +19,7 @@
 		onsaved: () => void;
 	} = $props();
 
-	let hosts = $state('');
+	let stacks = $state('');
 	let users = $state('');
 	let reason = $state('');
 	let busy = $state(false);
@@ -34,7 +34,7 @@
 	onOpen(
 		() => open,
 		() => {
-			hosts = text(tenant.limits.stacks);
+			stacks = text(tenant.limits.stacks);
 			users = text(tenant.limits.users);
 			reason = '';
 			failure = '';
@@ -50,7 +50,7 @@
 			await call(
 				api.PATCH('/cloud/tenants/{tenantId}', {
 					params: { path: { tenantId: tenant.tenantId } },
-					body: { limits: { stacks: num(hosts), users: num(users) }, reason: reason.trim() }
+					body: { limits: { stacks: num(stacks), users: num(users) }, reason: reason.trim() }
 				})
 			);
 			toasts.success(m.cloud_op_lim_saved({ name: tenant.name }));
@@ -69,7 +69,7 @@
 	title={m.cloud_op_lim_title({ name: tenant.name })}
 	description={m.cloud_op_lim_text({
 		plan: planName(tenant.plan),
-		hosts: amount(tenant.planLimits.stacks),
+		stacks: amount(tenant.planLimits.stacks),
 		users: amount(tenant.planLimits.users)
 	})}
 	size="md"
@@ -78,12 +78,12 @@
 		{#if failure}<Notice kind="error">{failure}</Notice>{/if}
 		<div class="grid gap-4 sm:grid-cols-2">
 			<Field
-				label={m.cloud_hosts()}
+				label={m.nav_stacks()}
 				type="number"
 				min="0"
 				inputmode="numeric"
 				hint={m.cloud_op_lim_hint()}
-				bind:value={hosts}
+				bind:value={stacks}
 			/>
 			<Field
 				label={m.cloud_users()}
@@ -107,7 +107,7 @@
 			type="button"
 			class="btn btn-ghost mr-auto"
 			onclick={() => {
-				hosts = text(tenant.planLimits.stacks);
+				stacks = text(tenant.planLimits.stacks);
 				users = text(tenant.planLimits.users);
 			}}
 		>

@@ -20,6 +20,15 @@ export const DEFAULT_COMPOSE = `services:
       - "127.0.0.1:8080:80"
 `;
 
+/** The same for CON10ER Cloud: ports stay inside, visitors come over the address. */
+export const CLOUD_COMPOSE = `services:
+  app:
+    image: nginx:1.27-alpine
+    restart: unless-stopped
+    expose:
+      - "80"
+`;
+
 export function stackStatusTone(s: StackStatus): Tone {
 	switch (s) {
 		case 'running':
