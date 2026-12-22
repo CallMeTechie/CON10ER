@@ -13,8 +13,13 @@ Alle nennenswerten Änderungen an CON10ER stehen in dieser Datei. Das Format fol
 - **Einstellungen › Server › Cloud-Kunden:** Übersicht, Filter, Ansicht übernehmen, Limits mit Grund überschreiben, sperren und entsperren, Einladung erneut senden.
 - **Shop verbinden:** ein Klick eines Plattform-Administrators (Anmeldesitzung und frische Bestätigung) legt das Dienstkonto `shop` nur mit `cloud:manage` an und schreibt das Token direkt in das Secret `CON10ER_CLOUD_TOKEN` des Shop-Stacks. „Token erneuern“ ohne Ausfall: Das alte Token gilt bis zum ersten Aufruf mit dem neuen, höchstens 24 Stunden. Kein Werkzeug für Assistent oder MCP.
 - **Erste Schritte** für Administratoren neuer Cloud-Mandanten: Agent-Befehl für Docker, Podman und Compose, Team einladen, erste App, Plan mit Nutzung; Hinweis mit Planvergleich, wenn ein Limit erreicht ist.
+- **Firmenanmeldung (SSO) je Cloud-Mandant:** Administratoren mit Plan Team oder Business richten unter Einstellungen › Mandant › Firmenanmeldung (SSO) eigene OIDC-Anbieter ein (Anleitung, Redirect-URL zum Kopieren, Verbindungstest, Gruppenzuordnung auf Rollen und Umgebungen des eigenen Mandanten). Anmeldung über den direkten Link `/sso/<kurzname>` oder „Mit Firmenkonto anmelden“ auf der Anmeldeseite; Anbieter von Mandanten erscheinen dort nie. Neue Konten entstehen nur im Mandanten und zählen zum Plan. Bestehende Konten werden nie über die E-Mail-Adresse verbunden. Diese Anbieter erreicht der Server nur über `https` an öffentlichen Adressen. Serverweite Anbieter und selbst betriebene Installationen verhalten sich wie bisher. API `/cloud/workspace/sso`, Migration 00078 (`identity_providers.tenant_id`, Name je Bereich eindeutig).
 - **Audit-Log als CSV exportieren** (`GET /audit/export`, höchstens 50 000 Einträge des aktiven Mandanten); in CON10ER Cloud Teil des Plans Business.
 - **API:** `/cloud/tenants`, `/cloud/slug-available`, `/cloud/email-available`, `/cloud/workspace`, `/cloud/shop-link`, Kopfzeile `Idempotency-Key`; Fehler `plan_limit` und `plan_feature` nennen Plan, Limit und Nutzung. Berechtigung `cloud:manage` (nur Plattform), Audit-Aktionen `cloud.tenant.*`, `cloud.shop.*`, `audit.export`, Migration 00077 (`tenants.kind`, `cloud_tenants`, `cloud_idempotency`). Handbuch: „Erste Schritte in CON10ER Cloud“ und „Cloud-Kunden und Shop-Anbindung“.
+
+### Behoben
+
+- Die Server-Komplettsicherung enthält jetzt auch die Verknüpfungen von Konten mit Anmeldeanbietern (OIDC/LDAP). Bisher fehlten sie, und betroffene Personen mussten nach dem Einspielen neu verknüpft werden.
 
 ## [0.10.0] – 2026-12-21
 

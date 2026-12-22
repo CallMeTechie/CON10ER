@@ -67,6 +67,12 @@ Verbinden, erneuern und trennen kann nur ein **Plattform-Administrator in seiner
 
 **Limits ändern …** überschreibt Hosts und Benutzer des Plans, z. B. aus Kulanz. Der Grund steht im Audit-Log. Eigene Limits bleiben auch bei einem Planwechsel; **Auf Plan zurücksetzen** hebt sie auf. Funktionen wie SSO oder Vier-Augen-Freigaben folgen immer dem Plan.
 
+## Firmenanmeldung der Kunden {#sso}
+
+Administratoren mit Plan Team oder Business richten ihren OIDC-Anbieter selbst ein, siehe [Firmenanmeldung](hb:zugriff/firmenanmeldung). Dein Server ruft die Adressen dieser Anbieter ab, aber nur über `https` und nur unter öffentlichen Adressen; `CON10ER_IDP_ALLOW_PRIVATE` und `CON10ER_IDP_ALLOW_HOSTS` gelten für sie nicht. Unter **Einstellungen › Server › Anmeldung (SSO)** siehst du nur deine eigenen, serverweiten Anbieter; diese erscheinen wie bisher auf der Anmeldeseite.
+
+Beim Löschen eines Mandanten verschwinden seine Anbieter und Verknüpfungen. Die Server-Komplettsicherung enthält sie, die Komplettsicherung eines Mandanten nicht: Nach einem Umzug richtet der Kunde den Anbieter neu ein.
+
 ## Sperren {#sperren}
 
 **Sperren …** meldet alle Benutzer des Mandanten ab und verhindert neue Anmeldungen. Offene Terminals enden, neue Aufträge an seine Hosts werden abgelehnt. Container laufen weiter. **Entsperren** stellt den Zustand wieder her, der zum Abo passt. Der Shop kann den Zustand mit dem nächsten Abo-Ereignis wieder ändern.

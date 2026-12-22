@@ -3204,7 +3204,9 @@ export interface paths {
 		put?: never;
 		/**
 		 * Link an external account to a user (needs `user:manage` and `settings:manage`)
-		 * @description Lets an existing account sign in through a provider without JIT provisioning.
+		 * @description For a provider of the active cloud tenant (`/cloud/workspace/sso`) `role:manage` takes the
+		 *     place of `settings:manage`; only people of the tenant can be linked.
+		 *     Lets an existing account sign in through a provider without JIT provisioning.
 		 *     `externalId` is `<issuer>|<subject>` for OIDC and the DN for LDAP. Accounts are never
 		 *     linked automatically by username or e-mail address.
 		 */
@@ -5564,6 +5566,103 @@ export interface paths {
 		 */
 		get: operations['getCloudWorkspace'];
 		put?: never;
+		post?: never;
+		delete?: never;
+		options?: never;
+		head?: never;
+		patch?: never;
+		trace?: never;
+	};
+	'/cloud/workspace/sso': {
+		parameters: {
+			query?: never;
+			header?: never;
+			path?: never;
+			cookie?: never;
+		};
+		/**
+		 * Sign-in with the company account of the active cloud tenant (needs `user:manage` and `role:manage`)
+		 * @description The tenant's own OpenID Connect providers, whether the plan includes them and the links for
+		 *     signing in. 404 `not_cloud` when the active tenant is no cloud tenant. Providers of the
+		 *     whole server (`/identity-providers`) are not listed here and the other way round.
+		 */
+		get: operations['getCloudSso'];
+		put?: never;
+		/**
+		 * Create an OpenID Connect provider for the active cloud tenant (needs `user:manage` and `role:manage`)
+		 * @description Only `kind: oidc` with an `https` issuer; `allowInsecureHttp` is refused. The server only
+		 *     connects to public addresses, whatever `CON10ER_IDP_ALLOW_PRIVATE` says. 403 `plan_feature`
+		 *     when the plan has no SSO. Roles must not grant permissions the caller does not hold in the
+		 *     tenant. New accounts belong to this tenant and count towards its plan.
+		 */
+		post: operations['createCloudSsoProvider'];
+		delete?: never;
+		options?: never;
+		head?: never;
+		patch?: never;
+		trace?: never;
+	};
+	'/cloud/workspace/sso/{providerId}': {
+		parameters: {
+			query?: never;
+			header?: never;
+			path: {
+				providerId: components['parameters']['ProviderId'];
+			};
+			cookie?: never;
+		};
+		/** One provider of the active cloud tenant */
+		get: operations['getCloudSsoProvider'];
+		/**
+		 * Change a provider of the active cloud tenant; an empty or missing secret keeps the stored one
+		 * @description The default role and the roles of the group mappings are checked against the rights of the
+		 *     caller on every change, not only when they change themselves.
+		 */
+		put: operations['updateCloudSsoProvider'];
+		post?: never;
+		/**
+		 * Delete a provider of the active cloud tenant with its account links and group mappings
+		 * @description Accounts created through the provider stay (without password they cannot sign in).
+		 */
+		delete: operations['deleteCloudSsoProvider'];
+		options?: never;
+		head?: never;
+		patch?: never;
+		trace?: never;
+	};
+	'/cloud/workspace/sso/{providerId}/test': {
+		parameters: {
+			query?: never;
+			header?: never;
+			path?: never;
+			cookie?: never;
+		};
+		get?: never;
+		put?: never;
+		/** Check a provider of the active cloud tenant: discovery, endpoints and signing keys (also when disabled) */
+		post: operations['testCloudSsoProvider'];
+		delete?: never;
+		options?: never;
+		head?: never;
+		patch?: never;
+		trace?: never;
+	};
+	'/cloud/workspace/sso/{providerId}/group-mappings': {
+		parameters: {
+			query?: never;
+			header?: never;
+			path: {
+				providerId: components['parameters']['ProviderId'];
+			};
+			cookie?: never;
+		};
+		/** Group mappings of a provider of the active cloud tenant */
+		get: operations['listCloudSsoMappings'];
+		/**
+		 * Replace all group mappings of a provider of the active cloud tenant
+		 * @description Roles, environments and groups must belong to the tenant; roles must not grant permissions the caller does not hold.
+		 */
+		put: operations['replaceCloudSsoMappings'];
 		post?: never;
 		delete?: never;
 		options?: never;
@@ -8911,6 +9010,11 @@ export interface components {
 			 *     `/settings/system-email`). Only local accounts with a confirmed address can use it.
 			 */
 			passwordReset?: boolean;
+			/**
+			 * @description CON10ER Cloud is on: the sign-in page offers signing in with the company account of a
+			 *     tenant (`GET /sso/{slug}`).
+			 */
+			companyLogin?: boolean;
 		};
 		SetupRequest: {
 			setupToken: string;
@@ -11462,6 +11566,8 @@ export interface components {
 			secretSet: boolean;
 			/** @description Redirect URL to register at an OIDC provider */
 			callbackUrl?: string;
+			/** @description Direct sign-in link of this provider (only providers of a cloud tenant) */
+			loginUrl?: string;
 			/** Format: date-time */
 			createdAt: string;
 			createdBy: string;
@@ -11494,6 +11600,11 @@ export interface components {
 		IdentityProviderTestResult: {
 			ok: boolean;
 			message?: string;
+			/**
+			 * @description What went wrong, for translations (only providers of a cloud tenant)
+			 * @enum {string}
+			 */
+			problem?: 'unreachable' | 'certificate' | 'issuer' | 'too_large' | 'invalid';
 			error?: string;
 			identity?: components['schemas']['ExternalIdentity'];
 			/** @description Role bindings the group mappings would grant */
@@ -14346,6 +14457,19 @@ export interface components {
 			upgradeUrl: string;
 			/** @description Every plan with its limits and features, for comparisons */
 			plans: components['schemas']['CloudPlanInfo'][];
+		};
+		CloudSso: {
+			/** @description The plan includes SSO; otherwise providers are shown but cannot be used or changed (only deleted) */
+			available: boolean;
+			plan: components['schemas']['CloudPlan'];
+			/** @description Short name of the tenant, entered on the sign-in page */
+			slug: string;
+			/** @description Direct sign-in link of the tenant; it uses the first active provider */
+			loginUrl: string;
+			/** @description Where the tenant changes its plan (the shop) */
+			upgradeUrl: string;
+			maxProviders: number;
+			providers: components['schemas']['IdentityProvider'][];
 		};
 		/** @description The active tenant is a CON10ER Cloud tenant */
 		MeCloud: {
@@ -27272,6 +27396,188 @@ export interface operations {
 				};
 				content: {
 					'application/json': components['schemas']['CloudWorkspace'];
+				};
+			};
+		};
+	};
+	getCloudSso: {
+		parameters: {
+			query?: never;
+			header?: never;
+			path?: never;
+			cookie?: never;
+		};
+		requestBody?: never;
+		responses: {
+			/** @description Providers and links */
+			200: {
+				headers: {
+					[name: string]: unknown;
+				};
+				content: {
+					'application/json': components['schemas']['CloudSso'];
+				};
+			};
+		};
+	};
+	createCloudSsoProvider: {
+		parameters: {
+			query?: never;
+			header?: never;
+			path?: never;
+			cookie?: never;
+		};
+		requestBody: {
+			content: {
+				'application/json': components['schemas']['IdentityProviderRequest'];
+			};
+		};
+		responses: {
+			/** @description Created */
+			201: {
+				headers: {
+					[name: string]: unknown;
+				};
+				content: {
+					'application/json': components['schemas']['IdentityProvider'];
+				};
+			};
+		};
+	};
+	getCloudSsoProvider: {
+		parameters: {
+			query?: never;
+			header?: never;
+			path: {
+				providerId: components['parameters']['ProviderId'];
+			};
+			cookie?: never;
+		};
+		requestBody?: never;
+		responses: {
+			/** @description Provider */
+			200: {
+				headers: {
+					[name: string]: unknown;
+				};
+				content: {
+					'application/json': components['schemas']['IdentityProvider'];
+				};
+			};
+		};
+	};
+	updateCloudSsoProvider: {
+		parameters: {
+			query?: never;
+			header?: never;
+			path: {
+				providerId: components['parameters']['ProviderId'];
+			};
+			cookie?: never;
+		};
+		requestBody: {
+			content: {
+				'application/json': components['schemas']['IdentityProviderRequest'];
+			};
+		};
+		responses: {
+			/** @description Updated */
+			200: {
+				headers: {
+					[name: string]: unknown;
+				};
+				content: {
+					'application/json': components['schemas']['IdentityProvider'];
+				};
+			};
+		};
+	};
+	deleteCloudSsoProvider: {
+		parameters: {
+			query?: never;
+			header?: never;
+			path: {
+				providerId: components['parameters']['ProviderId'];
+			};
+			cookie?: never;
+		};
+		requestBody?: never;
+		responses: {
+			/** @description Deleted */
+			204: {
+				headers: {
+					[name: string]: unknown;
+				};
+				content?: never;
+			};
+		};
+	};
+	testCloudSsoProvider: {
+		parameters: {
+			query?: never;
+			header?: never;
+			path: {
+				providerId: components['parameters']['ProviderId'];
+			};
+			cookie?: never;
+		};
+		requestBody?: never;
+		responses: {
+			/** @description Outcome; `error` says what went wrong without details of the answer */
+			200: {
+				headers: {
+					[name: string]: unknown;
+				};
+				content: {
+					'application/json': components['schemas']['IdentityProviderTestResult'];
+				};
+			};
+		};
+	};
+	listCloudSsoMappings: {
+		parameters: {
+			query?: never;
+			header?: never;
+			path: {
+				providerId: components['parameters']['ProviderId'];
+			};
+			cookie?: never;
+		};
+		requestBody?: never;
+		responses: {
+			/** @description Mappings in evaluation order */
+			200: {
+				headers: {
+					[name: string]: unknown;
+				};
+				content: {
+					'application/json': components['schemas']['GroupMapping'][];
+				};
+			};
+		};
+	};
+	replaceCloudSsoMappings: {
+		parameters: {
+			query?: never;
+			header?: never;
+			path: {
+				providerId: components['parameters']['ProviderId'];
+			};
+			cookie?: never;
+		};
+		requestBody: {
+			content: {
+				'application/json': components['schemas']['ReplaceGroupMappingsRequest'];
+			};
+		};
+		responses: {
+			/** @description Stored mappings */
+			200: {
+				headers: {
+					[name: string]: unknown;
+				};
+				content: {
+					'application/json': components['schemas']['GroupMapping'][];
 				};
 			};
 		};

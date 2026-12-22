@@ -35,10 +35,13 @@ type IdentityProvider struct {
 	CreatedAt   time.Time
 	UpdatedBy   string
 	UpdatedAt   time.Time
+	// TenantID is the CON10ER Cloud tenant the provider belongs to: it only
+	// signs in people of that tenant. "" is a provider of the whole server.
+	TenantID string
 }
 
 const idpColumns = `id, name, kind, enabled, config, secrets, secret_fields, jit_provisioning, default_role, sort_order,
-	created_by, created_at, updated_by, updated_at`
+	created_by, created_at, updated_by, updated_at, tenant_id`
 
 func scanIDP(row interface{ Scan(...any) error }) (IdentityProvider, error) {
 	var (
@@ -48,7 +51,7 @@ func scanIDP(row interface{ Scan(...any) error }) (IdentityProvider, error) {
 		created, updated int64
 	)
 	err := row.Scan(&p.ID, &p.Name, &p.Kind, &p.Enabled, &p.Config, &p.Secrets, &fields, &p.JITProvisioning, &role, &p.SortOrder,
-		&p.CreatedBy, &created, &p.UpdatedBy, &updated)
+		&p.CreatedBy, &created, &p.UpdatedBy, &updated, &p.TenantID)
 	if errors.Is(err, sql.ErrNoRows) {
 		return p, ErrNotFound
 	}
@@ -61,26 +64,62 @@ func scanIDP(row interface{ Scan(...any) error }) (IdentityProvider, error) {
 	return p, nil
 }
 
-// CreateIdentityProvider inserts a provider; a duplicate name yields ErrConflict.
+// CreateIdentityProvider inserts a provider; a name taken in the same area
+// (server or tenant) yields ErrConflict.
 func (d *DB) CreateIdentityProvider(ctx context.Context, p IdentityProvider) error {
 	_, err := d.ExecContext(ctx, d.q(`INSERT INTO identity_providers (`+idpColumns+`)
-		VALUES (?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?)`),
+		VALUES (?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?)`),
 		p.ID, p.Name, p.Kind, p.Enabled, p.Config, p.Secrets, jsonList(p.SecretFields), p.JITProvisioning, nullString(p.DefaultRole),
-		p.SortOrder, p.CreatedBy, micros(p.CreatedAt), p.UpdatedBy, micros(p.UpdatedAt))
+		p.SortOrder, p.CreatedBy, micros(p.CreatedAt), p.UpdatedBy, micros(p.UpdatedAt), p.TenantID)
 	if isUniqueViolation(err) {
 		return ErrConflict
 	}
 	return err
 }
 
-// GetIdentityProvider returns one provider.
+// GetIdentityProvider returns a provider of the whole server. Providers of
+// tenants do not exist for it (GetTenantIdentityProvider).
 func (d *DB) GetIdentityProvider(ctx context.Context, id string) (IdentityProvider, error) {
+	return d.GetTenantIdentityProvider(ctx, "", id)
+}
+
+// GetTenantIdentityProvider returns a provider of the tenant ("" for the
+// providers of the whole server); one of another area yields ErrNotFound.
+func (d *DB) GetTenantIdentityProvider(ctx context.Context, tenantID, id string) (IdentityProvider, error) {
+	return scanIDP(d.QueryRowContext(ctx, d.q(`SELECT `+idpColumns+` FROM identity_providers WHERE id = ? AND tenant_id = ?`), id, tenantID))
+}
+
+// GetAnyIdentityProvider returns a provider of the server or of any tenant.
+// It serves the sign-in, which then checks the tenant itself.
+func (d *DB) GetAnyIdentityProvider(ctx context.Context, id string) (IdentityProvider, error) {
 	return scanIDP(d.QueryRowContext(ctx, d.q(`SELECT `+idpColumns+` FROM identity_providers WHERE id = ?`), id))
 }
 
-// ListIdentityProviders returns all providers ordered by sort order and name.
+// ListIdentityProviders returns the providers of the whole server ordered
+// by sort order and name; those of tenants are left out.
 func (d *DB) ListIdentityProviders(ctx context.Context) ([]IdentityProvider, error) {
-	rows, err := d.QueryContext(ctx, `SELECT `+idpColumns+` FROM identity_providers ORDER BY sort_order, lower(name)`)
+	return d.ListTenantIdentityProviders(ctx, "")
+}
+
+// ListTenantIdentityProviders returns the providers of a tenant ("" for
+// those of the whole server, ordered by sort order and name). Those of a
+// tenant are ordered by sort order and age: the first one gets the sign-in
+// link of the tenant, and a new provider must not take it over by its name.
+func (d *DB) ListTenantIdentityProviders(ctx context.Context, tenantID string) ([]IdentityProvider, error) {
+	order := `lower(name)`
+	if tenantID != "" {
+		order = `created_at`
+	}
+	return d.queryIDPs(ctx, ` WHERE tenant_id = ? ORDER BY sort_order, `+order+`, id`, tenantID)
+}
+
+// ListAllIdentityProviders returns the providers of the server and of every tenant.
+func (d *DB) ListAllIdentityProviders(ctx context.Context) ([]IdentityProvider, error) {
+	return d.queryIDPs(ctx, ` ORDER BY sort_order, lower(name), id`)
+}
+
+func (d *DB) queryIDPs(ctx context.Context, tail string, args ...any) ([]IdentityProvider, error) {
+	rows, err := d.QueryContext(ctx, d.q(`SELECT `+idpColumns+` FROM identity_providers`+tail), args...)
 	if err != nil {
 		return nil, err
 	}
@@ -96,12 +135,13 @@ func (d *DB) ListIdentityProviders(ctx context.Context) ([]IdentityProvider, err
 	return out, rows.Err()
 }
 
-// UpdateIdentityProvider writes the mutable fields of p (kind is fixed).
+// UpdateIdentityProvider writes the mutable fields of p (kind and tenant are fixed).
 func (d *DB) UpdateIdentityProvider(ctx context.Context, p IdentityProvider) error {
 	res, err := d.ExecContext(ctx, d.q(`UPDATE identity_providers SET name = ?, enabled = ?, config = ?, secrets = ?,
-		secret_fields = ?, jit_provisioning = ?, default_role = ?, sort_order = ?, updated_by = ?, updated_at = ? WHERE id = ?`),
+		secret_fields = ?, jit_provisioning = ?, default_role = ?, sort_order = ?, updated_by = ?, updated_at = ?
+		WHERE id = ? AND tenant_id = ?`),
 		p.Name, p.Enabled, p.Config, p.Secrets, jsonList(p.SecretFields), p.JITProvisioning, nullString(p.DefaultRole), p.SortOrder,
-		p.UpdatedBy, micros(p.UpdatedAt), p.ID)
+		p.UpdatedBy, micros(p.UpdatedAt), p.ID, p.TenantID)
 	if isUniqueViolation(err) {
 		return ErrConflict
 	}

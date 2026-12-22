@@ -184,6 +184,9 @@ func (h *handlers) syncGroups(ctx context.Context, p store.IdentityProvider, u s
 // refreshes the link and applies the group mappings. Accounts are linked by
 // provider and external ID only, never by username or e-mail address.
 func (h *handlers) resolveExternalUser(ctx context.Context, p store.IdentityProvider, ext *externalIdentity) (store.User, error) {
+	if p.TenantID != "" {
+		return h.resolveTenantUser(ctx, p, ext)
+	}
 	now := time.Now().UTC()
 	link, err := h.opts.Store.GetIdentityByExternal(ctx, p.ID, ext.externalID)
 	var u store.User
@@ -283,8 +286,18 @@ func (h *handlers) cloudSSOAllowed(ctx context.Context, u store.User) error {
 
 // externalLoginFailed audits a failed external sign-in.
 func (h *handlers) externalLoginFailed(ctx context.Context, p store.IdentityProvider, name, reason string) {
-	h.audit(ctx, auditEntry{Action: "auth.login", ResourceType: "user", ResourceName: truncate(name, 64), Outcome: outcomeFailure,
-		Details: map[string]any{"method": p.Kind, "providerId": p.ID, "provider": p.Name, "reason": reason}})
+	h.externalRefused(ctx, p, name, "", reason)
+}
+
+// externalRefused is externalLoginFailed for a person the provider knows.
+// Administrators of a tenant need the external ID to link the account.
+func (h *handlers) externalRefused(ctx context.Context, p store.IdentityProvider, name, externalID, reason string) {
+	d := map[string]any{"method": p.Kind, "providerId": p.ID, "provider": p.Name, "reason": reason}
+	if p.TenantID != "" && externalID != "" {
+		d["externalId"] = truncate(externalID, 1024)
+	}
+	h.audit(ctx, auditEntry{Action: "auth.login", ResourceType: "user", ResourceName: truncate(name, 64), TenantID: p.TenantID,
+		Outcome: outcomeFailure, Details: d})
 }
 
 // externalSignedIn audits a successful external sign-in and sets the
@@ -401,6 +414,8 @@ type oidcStateData struct {
 	Verifier   string `json:"v"`
 	Binding    string `json:"b"` // hash of the OIDCCookie value
 	Next       string `json:"x"`
+	// TenantID is the tenant of the provider ("" for one of the server).
+	TenantID string `json:"t,omitempty"`
 }
 
 // safeNext accepts only local absolute paths as redirect target.
@@ -429,36 +444,66 @@ func (h *handlers) setOIDCCookie(ri *reqInfo, value string, maxAge int) {
 }
 
 func (h *handlers) oidcStart(w http.ResponseWriter, r *http.Request) {
-	ctx := r.Context()
-	ri := reqFrom(ctx)
-	ri.w = w
-	p, err := h.opts.Store.GetIdentityProvider(ctx, chi.URLParam(r, "providerId"))
-	if err != nil || !p.Enabled || p.Kind != store.IDPKindOIDC {
-		if err != nil && !isStoreNotFound(err) {
+	p, ctx, err := h.loginProvider(r.Context(), chi.URLParam(r, "providerId"))
+	if err != nil {
+		if !isStoreNotFound(err) {
 			h.log.ErrorContext(ctx, "load identity provider", "error", err)
 		}
 		loginRedirect(w, r, "idp_unavailable")
 		return
 	}
+	if p.TenantID != "" && !h.opts.Auth.AllowLogin("sso:"+reqFrom(ctx).meta.IP) {
+		loginRedirect(w, r, "rate_limited")
+		return
+	}
+	h.startOIDC(w, r.WithContext(ctx), p, "idp_unavailable")
+}
+
+// loginProvider returns an enabled OIDC provider for a sign-in and the
+// context to work in: for the provider of a tenant exactly that tenant.
+// Providers of tenants that may not use them count as not found.
+func (h *handlers) loginProvider(ctx context.Context, id string) (store.IdentityProvider, context.Context, error) {
+	p, err := h.opts.Store.GetAnyIdentityProvider(ctx, id)
+	if err != nil {
+		return p, ctx, err
+	}
+	if !p.Enabled || p.Kind != store.IDPKindOIDC {
+		return p, ctx, store.ErrNotFound
+	}
+	if p.TenantID == "" {
+		return p, ctx, nil
+	}
+	if !h.tenantSSOReady(ctx, p.TenantID) {
+		return p, ctx, store.ErrNotFound
+	}
+	return p, store.WithTenant(ctx, p.TenantID), nil
+}
+
+// startOIDC sends the browser to the provider; unavailable is the code for
+// the login page when the provider cannot be reached.
+func (h *handlers) startOIDC(w http.ResponseWriter, r *http.Request, p store.IdentityProvider, unavailable string) {
+	ctx := r.Context()
+	ri := reqFrom(ctx)
+	ri.w = w
 	prov, err := h.oidcProvider(ctx, p)
 	if err != nil {
 		h.log.WarnContext(ctx, "oidc discovery failed", "provider", p.Name, "error", err)
 		h.externalLoginFailed(ctx, p, "", "discovery failed")
-		loginRedirect(w, r, "idp_unavailable")
+		loginRedirect(w, r, unavailable)
 		return
 	}
 	st, err := oidc.NewState()
 	if err != nil {
-		loginRedirect(w, r, "idp_failed")
+		loginRedirect(w, r, startFailed(unavailable))
 		return
 	}
 	bind := randomCookieValue()
-	data, _ := json.Marshal(oidcStateData{ProviderID: p.ID, Nonce: st.Nonce, Verifier: st.Verifier, Binding: auth.HashToken(bind),
+	data, _ := json.Marshal(oidcStateData{ProviderID: p.ID, TenantID: p.TenantID, Nonce: st.Nonce, Verifier: st.Verifier, Binding: auth.HashToken(bind),
 		Next: safeNext(r.URL.Query().Get("next"))})
 	if err := h.opts.Store.PutChallenge(ctx, store.Challenge{ID: auth.HashToken(st.State), Kind: challengeOIDC,
 		Data: string(data), ExpiresAt: time.Now().UTC().Add(oidcStateTTL)}); err != nil {
 		h.log.ErrorContext(ctx, "store oidc state", "error", err)
-		loginRedirect(w, r, "idp_failed")
+		loginRedirect(w, r, startFailed(unavailable))
 		return
 	}
 	h.setOIDCCookie(ri, bind, int(oidcStateTTL/time.Second))
@@ -492,8 +537,8 @@ func (h *handlers) oidcCallback(w http.ResponseWriter, r *http.Request) {
 		loginRedirect(w, r, "state_invalid")
 		return
 	}
-	p, err := h.opts.Store.GetIdentityProvider(ctx, providerID)
-	if err != nil || !p.Enabled || p.Kind != store.IDPKindOIDC {
+	p, ctx, err := h.loginProvider(ctx, providerID)
+	if err != nil || p.TenantID != data.TenantID {
 		loginRedirect(w, r, "idp_unavailable")
 		return
 	}
@@ -523,7 +568,11 @@ func (h *handlers) oidcCallback(w http.ResponseWriter, r *http.Request) {
 			return
 		}
 		h.log.WarnContext(ctx, "oidc code exchange failed", "provider", p.Name, "error", err)
-		h.externalLoginFailed(ctx, p, "", "exchange failed")
+		reason := "exchange failed"
+		if p.TenantID != "" {
+			reason = tenantExchangeProblem(err)
+		}
+		h.externalLoginFailed(ctx, p, "", reason)
 		loginRedirect(w, r, "idp_failed")
 		return
 	}
@@ -531,7 +580,7 @@ func (h *handlers) oidcCallback(w http.ResponseWriter, r *http.Request) {
 	if err != nil {
 		var lf *loginFailure
 		if errors.As(err, &lf) {
-			h.externalLoginFailed(ctx, p, id.Username, lf.code)
+			h.externalRefused(ctx, p, id.Username, id.Issuer+"|"+id.Subject, lf.code)
 			loginRedirect(w, r, lf.code)
 			return
 		}

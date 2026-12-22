@@ -200,6 +200,7 @@ func (d *DB) DeleteTenant(ctx context.Context, id string) error {
 			return ErrTenantNotEmpty
 		}
 		for _, q := range []string{
+			`DELETE FROM identity_providers WHERE tenant_id = ?`,
 			`DELETE FROM role_bindings WHERE tenant_id = ?`,
 			`DELETE FROM user_groups WHERE tenant_id = ?`,
 			`DELETE FROM vault_entries WHERE tenant_id = ?`,

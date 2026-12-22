@@ -9,8 +9,6 @@
 	import RoleSelect from './RoleSelect.svelte';
 	import Toggle from './Toggle.svelte';
 	import {
-		api,
-		call,
 		errorMessage,
 		type IdentityProvider,
 		type IdentityProviderKind,
@@ -18,17 +16,20 @@
 		type LdapConfig,
 		type OidcConfig
 	} from '#lib/api/client.ts';
-	import { ACTIVE_DIRECTORY_PRESET, idpKindLabel } from '#lib/idp.ts';
+	import { ACTIVE_DIRECTORY_PRESET, idpKindLabel, serverIdps, tenantIdps } from '#lib/idp.ts';
 	import { m } from '#lib/i18n.ts';
 
 	let {
 		open = $bindable(false),
 		provider,
+		tenant = false,
 		onsaved
 	}: {
 		open?: boolean;
 		/** Provider to edit; undefined creates a new one. */
 		provider?: IdentityProvider;
+		/** A provider of the active cloud tenant: only OIDC, only https. */
+		tenant?: boolean;
 		onsaved: (p: IdentityProvider) => void;
 	} = $props();
 
@@ -86,7 +87,7 @@
 		name = p?.name ?? '';
 		kind = p?.kind ?? 'oidc';
 		enabled = p?.enabled ?? true;
-		jit = p?.jitProvisioning ?? false;
+		jit = p?.jitProvisioning ?? tenant;
 		defaultRole = p?.defaultRole || 'viewer';
 		sortOrder = String(p?.sortOrder ?? 0);
 		secret = '';
@@ -149,7 +150,8 @@
 		if (!name.trim()) e.name = m.notify_required();
 		if (!/^-?\d+$/.test(sortOrder.trim())) e.sortOrder = m.idp_invalid_number();
 		if (kind === 'oidc') {
-			if (!/^https?:\/\/\S+$/i.test(issuer.trim())) e.issuer = m.notify_invalid_url();
+			if (tenant && !/^https:\/\/\S+$/i.test(issuer.trim())) e.issuer = m.csso_https();
+			else if (!/^https?:\/\/\S+$/i.test(issuer.trim())) e.issuer = m.notify_invalid_url();
 			if (!clientId.trim()) e.clientId = m.notify_required();
 		} else {
 			if (!/^ldaps?:\/\/\S+$/i.test(url.trim())) e.url = m.idp_invalid_ldap_url();
@@ -186,7 +188,7 @@
 				nameClaim: opt(nameClaim),
 				groupsClaim: opt(groupsClaim),
 				allowedGroups: lines(allowedGroups),
-				allowInsecureHttp
+				allowInsecureHttp: tenant ? undefined : allowInsecureHttp
 			};
 		} else {
 			req.ldap = {
@@ -217,14 +219,8 @@
 		busy = true;
 		failure = '';
 		try {
-			const saved = provider
-				? await call(
-						api.PUT('/identity-providers/{providerId}', {
-							params: { path: { providerId: provider.id } },
-							body: body()
-						})
-					)
-				: await call(api.POST('/identity-providers', { body: body() }));
+			const idps = tenant ? tenantIdps : serverIdps;
+			const saved = provider ? await idps.update(provider.id, body()) : await idps.create(body());
 			onsaved(saved);
 			open = false;
 		} catch (err) {
@@ -250,7 +246,7 @@
 	<form id="{uid}-form" class="flex flex-col gap-5" onsubmit={save} novalidate>
 		{#if failure}<Notice kind="error">{failure}</Notice>{/if}
 
-		{#if !provider}
+		{#if !provider && !tenant}
 			<fieldset class="flex flex-col gap-1.5">
 				<legend class="mb-1.5 text-sm font-medium">{m.idp_field_kind()}</legend>
 				<div class="flex flex-wrap gap-4 text-sm">
@@ -268,7 +264,7 @@
 			<Field
 				label={m.idp_field_name()}
 				bind:value={name}
-				hint={m.idp_field_name_hint()}
+				hint={tenant ? m.csso_dialog_name_hint() : m.idp_field_name_hint()}
 				error={errors.name}
 				maxlength={100}
 				required
@@ -277,6 +273,7 @@
 				label={m.idp_field_sort()}
 				bind:value={sortOrder}
 				inputmode="numeric"
+				hint={tenant ? m.csso_sort_hint() : undefined}
 				error={errors.sortOrder}
 			/>
 		</div>
@@ -324,12 +321,14 @@
 				<p class="text-xs text-ink-faint">{m.idp_field_callback_later()}</p>
 			{/if}
 			<div class="grid gap-4 sm:grid-cols-2">
-				<Field
-					label={m.idp_field_username_claim()}
-					bind:value={usernameClaim}
-					placeholder="preferred_username"
-					spellcheck={false}
-				/>
+				{#if !tenant}
+					<Field
+						label={m.idp_field_username_claim()}
+						bind:value={usernameClaim}
+						placeholder="preferred_username"
+						spellcheck={false}
+					/>
+				{/if}
 				<Field
 					label={m.idp_field_email_claim()}
 					bind:value={emailClaim}
@@ -361,12 +360,14 @@
 					spellcheck={false}></textarea>
 				<p class="text-xs text-ink-faint">{m.idp_field_allowed_groups_hint()}</p>
 			</div>
-			{@render check(
-				m.idp_field_insecure_http(),
-				allowInsecureHttp,
-				(v) => (allowInsecureHttp = v),
-				m.idp_field_insecure_http_hint()
-			)}
+			{#if !tenant}
+				{@render check(
+					m.idp_field_insecure_http(),
+					allowInsecureHttp,
+					(v) => (allowInsecureHttp = v),
+					m.idp_field_insecure_http_hint()
+				)}
+			{/if}
 		{:else}
 			<div class="flex flex-wrap items-center justify-between gap-2">
 				<h3 class="text-sm font-semibold">{m.idp_section_ldap()}</h3>
@@ -508,7 +509,12 @@
 		</div>
 
 		<h3 class="text-sm font-semibold">{m.idp_section_accounts()}</h3>
-		{@render check(m.idp_field_jit(), jit, (v) => (jit = v), m.idp_field_jit_hint())}
+		{@render check(
+			m.idp_field_jit(),
+			jit,
+			(v) => (jit = v),
+			tenant ? m.csso_jit_hint() : m.idp_field_jit_hint()
+		)}
 		{#if jit}
 			<RoleSelect bind:value={defaultRole} label={m.idp_field_default_role()} />
 		{/if}

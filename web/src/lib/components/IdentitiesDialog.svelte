@@ -13,6 +13,7 @@
 		type UserIdentity
 	} from '#lib/api/client.ts';
 	import { idpKindLabel } from '#lib/idp.ts';
+	import { companyLoginAdmin } from '#lib/cloud.svelte.ts';
 	import { session } from '#lib/session.svelte.ts';
 	import { toasts } from '#lib/toast.svelte.ts';
 	import { formatDateTime, formatRelative, m } from '#lib/i18n.ts';
@@ -29,7 +30,9 @@
 	} = $props();
 
 	const id = $props.id();
-	const canLink = $derived(session.can('settings:manage'));
+	/** Providers of the server need settings:manage; administrators of a cloud tenant link its own. */
+	const server = $derived(session.can('settings:manage'));
+	const canLink = $derived(server || companyLoginAdmin());
 
 	let identities = $state<UserIdentity[] | undefined>();
 	let providers = $state<IdentityProvider[]>([]);
@@ -60,9 +63,15 @@
 			externalId = '';
 			void load(u);
 			if (canLink) {
-				call(api.GET('/identity-providers'))
-					.then((list) => (providers = list))
-					.catch(() => (providers = []));
+				providers = [];
+				if (server)
+					call(api.GET('/identity-providers'))
+						.then((list) => (providers = [...providers, ...list]))
+						.catch(() => undefined);
+				if (companyLoginAdmin())
+					call(api.GET('/cloud/workspace/sso'))
+						.then((sso) => (providers = [...providers, ...sso.providers]))
+						.catch(() => undefined);
 			}
 		}
 	);
@@ -193,7 +202,9 @@
 					<Link2 class="size-4" aria-hidden="true" />{m.idp_identity_link()}
 				</button>
 			</form>
-			<p class="text-xs text-ink-faint">{m.idp_identity_external_hint()}</p>
+			<p class="text-xs text-ink-faint">
+				{server ? m.idp_identity_external_hint() : m.csso_link_hint()}
+			</p>
 		{/if}
 	</div>
 	{#snippet footer()}

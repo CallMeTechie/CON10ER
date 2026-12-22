@@ -598,6 +598,19 @@ func TestFullBackupServerRestore(t *testing.T) {
 		UpdatedAt: now}); err != nil {
 		t.Fatal(err)
 	}
+	// Sign-in providers of the server and of a tenant with their links.
+	for _, id := range []string{"", "t-kanzlei"} {
+		idp := store.IdentityProvider{ID: "idp-" + id, TenantID: id, Name: "Firma", Kind: "oidc", Enabled: true, Config: `{"issuer":"https://idp.example.com","clientId":"c"}`,
+			CreatedAt: now, UpdatedAt: now, SecretFields: []string{idpSecretField}}
+		idp.Secrets = e.h.opts.Secrets.Seal([]byte(`{"secret":"client-secret"}`), idpAAD(idp.ID))
+		if err := e.db.CreateIdentityProvider(ctx, idp); err != nil {
+			t.Fatal(err)
+		}
+		u := store.User{ID: "ext-" + id, Username: "ext" + id, DisplayName: "x", Role: "viewer", AuthSource: store.AuthSourceExternal, TenantID: id, CreatedAt: now, UpdatedAt: now}
+		if err := e.db.CreateExternalUser(ctx, u, store.UserIdentity{ID: "link-" + id, UserID: u.ID, ProviderID: idp.ID, ExternalID: "x|1", CreatedAt: now}); err != nil {
+			t.Fatal(err)
+		}
+	}
 	if code := admin.do("PUT", "/full-backups/key?scope=server", api.FullBackupKeySetupRequest{Passphrase: fbPass}, nil); code != 200 {
 		t.Fatalf("server key: %d", code)
 	}
@@ -681,6 +694,18 @@ func TestFullBackupServerRestore(t *testing.T) {
 	e2.client().do("GET", "/auth/status", nil, &st)
 	if st.SetupRequired {
 		t.Fatal("setup still required")
+	}
+	for _, id := range []string{"", "t-kanzlei"} {
+		idp, err := e2.db.GetTenantIdentityProvider(ctx, id, "idp-"+id)
+		if err != nil {
+			t.Fatalf("provider of tenant %q after restore: %v", id, err)
+		}
+		if sec, err := e2.h.idpSecret(idp); err != nil || sec != "client-secret" {
+			t.Errorf("secret of tenant %q after restore: %q %v", id, sec, err)
+		}
+		if l, err := e2.db.GetIdentityByExternal(ctx, idp.ID, "x|1"); err != nil || l.UserID != "ext-"+id {
+			t.Errorf("link of tenant %q after restore: %+v %v", id, l, err)
+		}
 	}
 	if _, err := e2.db.GetTenant(ctx, "t-kanzlei"); err != nil {
 		t.Fatalf("tenant missing: %v", err)

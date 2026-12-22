@@ -2221,6 +2221,176 @@
   "bodyRequired": true
  },
  {
+  "id": "createCloudSsoProvider",
+  "method": "POST",
+  "path": "/cloud/workspace/sso",
+  "summary": "Create an OpenID Connect provider for the active cloud tenant (needs `user:manage` and `role:manage`)",
+  "tags": [
+   "cloud"
+  ],
+  "body": {
+   "properties": {
+    "clearSecret": {
+     "description": "Remove the stored secret",
+     "type": "boolean"
+    },
+    "defaultRole": {
+     "description": "Required with jitProvisioning",
+     "type": "string"
+    },
+    "enabled": {
+     "default": true,
+     "type": "boolean"
+    },
+    "jitProvisioning": {
+     "type": "boolean"
+    },
+    "kind": {
+     "enum": [
+      "oidc",
+      "ldap"
+     ],
+     "type": "string"
+    },
+    "ldap": {
+     "properties": {
+      "allowPlaintext": {
+       "description": "Allow ldap:// without StartTLS (passwords in clear text; lab setups only)",
+       "type": "boolean"
+      },
+      "bindDn": {
+       "description": "Service account; empty searches anonymously",
+       "type": "string"
+      },
+      "emailAttribute": {
+       "type": "string"
+      },
+      "groupBaseDn": {
+       "description": "Enables the group search (unless useMemberOf)",
+       "type": "string"
+      },
+      "groupFilter": {
+       "description": "May contain {dn} and {username}. Default: (\u0026(objectClass=groupOfNames)(member={dn}))",
+       "type": "string"
+      },
+      "groupNameAttribute": {
+       "type": "string"
+      },
+      "insecureSkipVerify": {
+       "description": "Do not verify the server certificate (discouraged)",
+       "type": "boolean"
+      },
+      "nameAttribute": {
+       "type": "string"
+      },
+      "rootCas": {
+       "description": "PEM bundle trusted instead of the system certificates",
+       "type": "string"
+      },
+      "startTls": {
+       "type": "boolean"
+      },
+      "timeoutSeconds": {
+       "maximum": 120,
+       "minimum": 1,
+       "type": "integer"
+      },
+      "url": {
+       "type": "string"
+      },
+      "useMemberOf": {
+       "description": "Read groups from the memberOf attribute of the user (Active Directory)",
+       "type": "boolean"
+      },
+      "userBaseDn": {
+       "type": "string"
+      },
+      "userFilter": {
+       "description": "Must contain {username}. Default: (\u0026(objectClass=person)(uid={username}))",
+       "type": "string"
+      },
+      "usernameAttribute": {
+       "type": "string"
+      }
+     },
+     "required": [
+      "url",
+      "userBaseDn"
+     ],
+     "type": "object"
+    },
+    "name": {
+     "maxLength": 64,
+     "minLength": 1,
+     "type": "string"
+    },
+    "oidc": {
+     "properties": {
+      "allowInsecureHttp": {
+       "description": "Allow a plain http issuer (development only)",
+       "type": "boolean"
+      },
+      "allowedGroups": {
+       "description": "Only members of one of these groups may sign in (empty allows everyone)",
+       "items": {
+        "type": "string"
+       },
+       "type": "array"
+      },
+      "clientId": {
+       "type": "string"
+      },
+      "emailClaim": {
+       "description": "Default: email",
+       "type": "string"
+      },
+      "groupsClaim": {
+       "description": "Default: groups; \"-\" reads no groups",
+       "type": "string"
+      },
+      "issuer": {
+       "description": "Issuer URL; discovery reads `\u003cissuer\u003e/.well-known/openid-configuration`",
+       "type": "string"
+      },
+      "nameClaim": {
+       "description": "Default: name",
+       "type": "string"
+      },
+      "scopes": {
+       "description": "Default: openid, profile, email (\"openid\" is always added)",
+       "items": {
+        "type": "string"
+       },
+       "type": "array"
+      },
+      "usernameClaim": {
+       "description": "Default: preferred_username; dotted paths address nested claims",
+       "type": "string"
+      }
+     },
+     "required": [
+      "issuer",
+      "clientId"
+     ],
+     "type": "object"
+    },
+    "secret": {
+     "description": "Client secret (OIDC) or bind password (LDAP); write-only, empty keeps the stored value",
+     "type": "string"
+    },
+    "sortOrder": {
+     "type": "integer"
+    }
+   },
+   "required": [
+    "name",
+    "kind"
+   ],
+   "type": "object"
+  },
+  "bodyRequired": true
+ },
+ {
   "id": "createCloudTenant",
   "method": "POST",
   "path": "/cloud/tenants",
@@ -5210,6 +5380,25 @@
   ]
  },
  {
+  "id": "deleteCloudSsoProvider",
+  "method": "DELETE",
+  "path": "/cloud/workspace/sso/{providerId}",
+  "summary": "Delete a provider of the active cloud tenant with its account links and group mappings",
+  "tags": [
+   "cloud"
+  ],
+  "params": [
+   {
+    "name": "providerId",
+    "in": "path",
+    "required": true,
+    "schema": {
+     "type": "string"
+    }
+   }
+  ]
+ },
+ {
   "id": "deleteCloudTenant",
   "method": "DELETE",
   "path": "/cloud/tenants/{tenantId}",
@@ -7107,6 +7296,34 @@
   "summary": "Connection of the shop to the cloud API (platform administrators with a sign-in session)",
   "tags": [
    "cloud"
+  ]
+ },
+ {
+  "id": "getCloudSso",
+  "method": "GET",
+  "path": "/cloud/workspace/sso",
+  "summary": "Sign-in with the company account of the active cloud tenant (needs `user:manage` and `role:manage`)",
+  "tags": [
+   "cloud"
+  ]
+ },
+ {
+  "id": "getCloudSsoProvider",
+  "method": "GET",
+  "path": "/cloud/workspace/sso/{providerId}",
+  "summary": "One provider of the active cloud tenant",
+  "tags": [
+   "cloud"
+  ],
+  "params": [
+   {
+    "name": "providerId",
+    "in": "path",
+    "required": true,
+    "schema": {
+     "type": "string"
+    }
+   }
   ]
  },
  {
@@ -9724,6 +9941,25 @@
      "maximum": 1000,
      "minimum": 1,
      "type": "integer"
+    }
+   }
+  ]
+ },
+ {
+  "id": "listCloudSsoMappings",
+  "method": "GET",
+  "path": "/cloud/workspace/sso/{providerId}/group-mappings",
+  "summary": "Group mappings of a provider of the active cloud tenant",
+  "tags": [
+   "cloud"
+  ],
+  "params": [
+   {
+    "name": "providerId",
+    "in": "path",
+    "required": true,
+    "schema": {
+     "type": "string"
     }
    }
   ]
@@ -13448,6 +13684,63 @@
   ]
  },
  {
+  "id": "replaceCloudSsoMappings",
+  "method": "PUT",
+  "path": "/cloud/workspace/sso/{providerId}/group-mappings",
+  "summary": "Replace all group mappings of a provider of the active cloud tenant",
+  "tags": [
+   "cloud"
+  ],
+  "params": [
+   {
+    "name": "providerId",
+    "in": "path",
+    "required": true,
+    "schema": {
+     "type": "string"
+    }
+   }
+  ],
+  "body": {
+   "properties": {
+    "mappings": {
+     "items": {
+      "properties": {
+       "environmentId": {
+        "type": "string"
+       },
+       "externalGroup": {
+        "maxLength": 256,
+        "minLength": 1,
+        "type": "string"
+       },
+       "ignoreCase": {
+        "type": "boolean"
+       },
+       "localGroupId": {
+        "type": "string"
+       },
+       "role": {
+        "type": "string"
+       }
+      },
+      "required": [
+       "externalGroup"
+      ],
+      "type": "object"
+     },
+     "maxItems": 200,
+     "type": "array"
+    }
+   },
+   "required": [
+    "mappings"
+   ],
+   "type": "object"
+  },
+  "bodyRequired": true
+ },
+ {
   "id": "replaceGroupMappings",
   "method": "PUT",
   "path": "/identity-providers/{providerId}/group-mappings",
@@ -15882,6 +16175,25 @@
   "bodyRequired": true
  },
  {
+  "id": "testCloudSsoProvider",
+  "method": "POST",
+  "path": "/cloud/workspace/sso/{providerId}/test",
+  "summary": "Check a provider of the active cloud tenant: discovery, endpoints and signing keys (also when disabled)",
+  "tags": [
+   "cloud"
+  ],
+  "params": [
+   {
+    "name": "providerId",
+    "in": "path",
+    "required": true,
+    "schema": {
+     "type": "string"
+    }
+   }
+  ]
+ },
+ {
   "id": "testEnvironmentConnection",
   "method": "POST",
   "path": "/environment-connection-tests",
@@ -17198,6 +17510,186 @@
     "name",
     "kind",
     "config"
+   ],
+   "type": "object"
+  },
+  "bodyRequired": true
+ },
+ {
+  "id": "updateCloudSsoProvider",
+  "method": "PUT",
+  "path": "/cloud/workspace/sso/{providerId}",
+  "summary": "Change a provider of the active cloud tenant; an empty or missing secret keeps the stored one",
+  "tags": [
+   "cloud"
+  ],
+  "params": [
+   {
+    "name": "providerId",
+    "in": "path",
+    "required": true,
+    "schema": {
+     "type": "string"
+    }
+   }
+  ],
+  "body": {
+   "properties": {
+    "clearSecret": {
+     "description": "Remove the stored secret",
+     "type": "boolean"
+    },
+    "defaultRole": {
+     "description": "Required with jitProvisioning",
+     "type": "string"
+    },
+    "enabled": {
+     "default": true,
+     "type": "boolean"
+    },
+    "jitProvisioning": {
+     "type": "boolean"
+    },
+    "kind": {
+     "enum": [
+      "oidc",
+      "ldap"
+     ],
+     "type": "string"
+    },
+    "ldap": {
+     "properties": {
+      "allowPlaintext": {
+       "description": "Allow ldap:// without StartTLS (passwords in clear text; lab setups only)",
+       "type": "boolean"
+      },
+      "bindDn": {
+       "description": "Service account; empty searches anonymously",
+       "type": "string"
+      },
+      "emailAttribute": {
+       "type": "string"
+      },
+      "groupBaseDn": {
+       "description": "Enables the group search (unless useMemberOf)",
+       "type": "string"
+      },
+      "groupFilter": {
+       "description": "May contain {dn} and {username}. Default: (\u0026(objectClass=groupOfNames)(member={dn}))",
+       "type": "string"
+      },
+      "groupNameAttribute": {
+       "type": "string"
+      },
+      "insecureSkipVerify": {
+       "description": "Do not verify the server certificate (discouraged)",
+       "type": "boolean"
+      },
+      "nameAttribute": {
+       "type": "string"
+      },
+      "rootCas": {
+       "description": "PEM bundle trusted instead of the system certificates",
+       "type": "string"
+      },
+      "startTls": {
+       "type": "boolean"
+      },
+      "timeoutSeconds": {
+       "maximum": 120,
+       "minimum": 1,
+       "type": "integer"
+      },
+      "url": {
+       "type": "string"
+      },
+      "useMemberOf": {
+       "description": "Read groups from the memberOf attribute of the user (Active Directory)",
+       "type": "boolean"
+      },
+      "userBaseDn": {
+       "type": "string"
+      },
+      "userFilter": {
+       "description": "Must contain {username}. Default: (\u0026(objectClass=person)(uid={username}))",
+       "type": "string"
+      },
+      "usernameAttribute": {
+       "type": "string"
+      }
+     },
+     "required": [
+      "url",
+      "userBaseDn"
+     ],
+     "type": "object"
+    },
+    "name": {
+     "maxLength": 64,
+     "minLength": 1,
+     "type": "string"
+    },
+    "oidc": {
+     "properties": {
+      "allowInsecureHttp": {
+       "description": "Allow a plain http issuer (development only)",
+       "type": "boolean"
+      },
+      "allowedGroups": {
+       "description": "Only members of one of these groups may sign in (empty allows everyone)",
+       "items": {
+        "type": "string"
+       },
+       "type": "array"
+      },
+      "clientId": {
+       "type": "string"
+      },
+      "emailClaim": {
+       "description": "Default: email",
+       "type": "string"
+      },
+      "groupsClaim": {
+       "description": "Default: groups; \"-\" reads no groups",
+       "type": "string"
+      },
+      "issuer": {
+       "description": "Issuer URL; discovery reads `\u003cissuer\u003e/.well-known/openid-configuration`",
+       "type": "string"
+      },
+      "nameClaim": {
+       "description": "Default: name",
+       "type": "string"
+      },
+      "scopes": {
+       "description": "Default: openid, profile, email (\"openid\" is always added)",
+       "items": {
+        "type": "string"
+       },
+       "type": "array"
+      },
+      "usernameClaim": {
+       "description": "Default: preferred_username; dotted paths address nested claims",
+       "type": "string"
+      }
+     },
+     "required": [
+      "issuer",
+      "clientId"
+     ],
+     "type": "object"
+    },
+    "secret": {
+     "description": "Client secret (OIDC) or bind password (LDAP); write-only, empty keeps the stored value",
+     "type": "string"
+    },
+    "sortOrder": {
+     "type": "integer"
+    }
+   },
+   "required": [
+    "name",
+    "kind"
    ],
    "type": "object"
   },

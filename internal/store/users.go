@@ -234,7 +234,8 @@ func (d *DB) SetUserCanApprove(ctx context.Context, id string, on bool, at time.
 }
 
 // SetUserTenant moves a user to another home tenant. Bindings of the user
-// in the old tenant are removed, global bindings stay.
+// in the old tenant and links to its sign-in providers are removed, global
+// bindings stay.
 func (d *DB) SetUserTenant(ctx context.Context, id, tenantID string, at time.Time) error {
 	return d.InTx(ctx, func(tx *sql.Tx) error {
 		res, err := tx.ExecContext(ctx, d.q(`UPDATE users SET tenant_id = ?, updated_at = ? WHERE id = ?`), tenantID, micros(at), id)
@@ -246,6 +247,11 @@ func (d *DB) SetUserTenant(ctx context.Context, id, tenantID string, at time.Tim
 		}
 		if _, err := tx.ExecContext(ctx, d.q(`DELETE FROM user_group_members WHERE user_id = ?
 			AND group_id IN (SELECT id FROM user_groups WHERE tenant_id <> ?)`), id, tenantID); err != nil {
+			return err
+		}
+		// The sign-in provider of the old tenant no longer signs this person in.
+		if _, err := tx.ExecContext(ctx, d.q(`DELETE FROM user_identities WHERE user_id = ?
+			AND provider_id IN (SELECT id FROM identity_providers WHERE tenant_id <> '' AND tenant_id <> ?)`), id, tenantID); err != nil {
 			return err
 		}
 		_, err = tx.ExecContext(ctx, d.q(`DELETE FROM role_bindings WHERE subject_type = ? AND subject_id = ? AND tenant_id <> '' AND tenant_id <> ?`),

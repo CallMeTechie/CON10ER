@@ -142,6 +142,7 @@ const PAGE_PERMS: [string, string[]][] = [
 	['/schedules', ['job:read', 'job:manage']],
 	['/jobs', ['job:read', 'job:manage']],
 	['/settings/tenant/users', ['user:manage', 'role:manage']],
+	['/settings/tenant/sso', ['user:manage', 'role:manage']],
 	['/settings/tenant/notifications', ['notification:read', 'notification:manage']],
 	['/settings/tenant/tresor', ['vault:read', 'vault:manage']],
 	['/settings/tenant/audit', ['audit:read']],

@@ -278,7 +278,7 @@ func (s *Service) newAccount(ctx context.Context, a NewAccount) (store.User, err
 			return store.User{}, ErrInvalidUsername
 		}
 	case a.Email != "":
-		name, err := s.usernameFor(ctx, a.Email)
+		name, err := s.UsernameFor(ctx, a.Email)
 		if err != nil {
 			return store.User{}, err
 		}
@@ -317,10 +317,10 @@ func (s *Service) newAccount(ctx context.Context, a NewAccount) (store.User, err
 	}, nil
 }
 
-// usernameFor returns the internal username of a new account with the
+// UsernameFor returns the internal username of a new account with the
 // address email: the address itself when it fits and is free, otherwise a
 // generated name. It is never shown as login name.
-func (s *Service) usernameFor(ctx context.Context, email string) (string, error) {
+func (s *Service) UsernameFor(ctx context.Context, email string) (string, error) {
 	name := strings.ToLower(email)
 	if ValidUsername(name) {
 		taken, err := s.db.UsernameTaken(ctx, name)

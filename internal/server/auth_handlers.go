@@ -187,7 +187,7 @@ func (h *handlers) GetAuthStatus(ctx context.Context, _ api.GetAuthStatusRequest
 	}
 	_, signedIn := principalFrom(ctx)
 	return api.GetAuthStatus200JSONResponse{SetupRequired: required, Authenticated: signedIn,
-		PasswordReset: ptr(!required && h.mailAvailable(ctx))}, nil
+		PasswordReset: ptr(!required && h.mailAvailable(ctx)), CompanyLogin: ptr(!required && h.opts.Cloud.Enabled)}, nil
 }
 
 func (h *handlers) Setup(ctx context.Context, req api.SetupRequestObject) (api.SetupResponseObject, error) {
