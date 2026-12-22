@@ -38,6 +38,7 @@
 		type VaultUsageLine,
 		VENDOR_VAULT_KINDS
 	} from '#lib/vault.ts';
+	import { meCloud } from '#lib/cloud.svelte.ts';
 	import { formatDateTime, formatRelative, getLocale, m } from '#lib/i18n.ts';
 	import '#lib/vault.css';
 
@@ -598,7 +599,7 @@
 					<b class="flex items-center gap-2 text-white">
 						<EyeOff class="size-4 text-brand-cyan" aria-hidden="true" />{m.v050_nobody_title()}
 					</b>
-					{m.v050_nobody_text()}
+					{meCloud() ? m.cloud_v050_nobody_text() : m.v050_nobody_text()}
 				</section>
 			</aside>
 		</div>

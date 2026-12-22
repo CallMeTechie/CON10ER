@@ -26,6 +26,7 @@
 		type VaultOverview,
 		VENDOR_VAULT_KINDS
 	} from '#lib/vault.ts';
+	import { meCloud } from '#lib/cloud.svelte.ts';
 	import { m } from '#lib/i18n.ts';
 	import '#lib/vault.css';
 
@@ -344,7 +345,7 @@
 		<section class="card flex flex-col gap-3.5 p-5">
 			<h2 class="font-display text-base font-bold">{m.v050_how_title()}</h2>
 			<div class="grid grid-cols-1 gap-4 md:grid-cols-3">
-				{#each [[m.v050_how1_title(), m.v050_how1_text()], [m.v050_how2_title(), m.v050_how2_text()], [m.v050_how3_title(), m.v050_how3_text()]] as [title, text], i (i)}
+				{#each [[m.v050_how1_title(), m.v050_how1_text()], [m.v050_how2_title(), m.v050_how2_text()], [m.v050_how3_title(), meCloud() ? m.cloud_v050_how3_text() : m.v050_how3_text()]] as [title, text], i (i)}
 					<div class="flex items-start gap-3">
 						<span class="vt-kt size-[30px] bg-[#eaf1fc] text-[13px] font-bold text-brand-blue">
 							{i + 1}

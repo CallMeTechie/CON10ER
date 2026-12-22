@@ -38,7 +38,9 @@ const MESSAGES: Record<string, (p: Params) => string> = {
 	check_start: (p) => m.cloud_c_start({ error: p.error ?? '' }),
 	check_docker_api: () => m.cloud_c_docker_api(),
 	check_metadata: () => m.cloud_c_metadata(),
-	check_ssh: () => m.cloud_c_ssh()
+	check_ssh: () => m.cloud_c_ssh(),
+	check_ipv6: () => m.cloud_c_ipv6(),
+	check_ntp: (p) => m.cloud_c_ntp({ server: p.server ?? '' })
 };
 
 /** Text of a warning; `text` is what an older server sends alone. */

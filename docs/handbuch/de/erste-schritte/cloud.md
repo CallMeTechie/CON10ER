@@ -24,11 +24,28 @@ Ein **Stack** ist eine App mit allem, was dazugehört, zum Beispiel ein Blog mit
 2. Prüfe die **Adresse**, zum Beispiel `fotos-acme.con10er.cloud`. Daneben steht, ob sie frei ist; ist sie vergeben, schlägt CON10ER eine andere vor. Mit **Eigene Domain …** nimmst du deine eigene.
 3. Klicke auf **Jetzt starten**. HTTPS und tägliche Sicherung sind schon eingeschaltet.
 
+4. Danach siehst du die **Übersicht** deines Stacks. Solange die App startet, steht dort **Startet noch …**. Sobald sie über ihre Adresse antwortet, erscheint der Knopf **App öffnen**. Die Compose-Datei öffnest du nur, wenn du willst: mit **Datei bearbeiten**.
+
 Mehr musst du nicht einstellen. Passwörter erzeugt CON10ER selbst; Name, Zeitzone und Weiteres findest du unter **Weitere Einstellungen**.
 
 Hast du eine eigene Compose-Datei, klicke auf **Compose-Datei einfügen** oder **Aus Git starten**. Manche Apps brauchen Zugriff auf den Host und laufen deshalb nicht in der CON10ER Cloud. CON10ER sagt dir das vor dem Start.
 
 Eine **eigene Domain** kann CON10ER ablehnen, weil ein anderer Arbeitsbereich eine Domain darüber oder darunter benutzt. Melde dich dann beim Support: Wir geben sie dir frei, wenn sie dir gehört.
+
+### Konto in der App einrichten {#ersteinrichtung}
+
+Manche Apps fragen beim ersten Öffnen nach einem neuen Hauptkonto, zum Beispiel Gitea, WordPress, Uptime Kuma, Immich, n8n und Audiobookshelf. Andere starten mit einem Passwort, das jeder nachlesen kann, zum Beispiel BookStack, Joplin und Mealie. Wer die Adresse zuerst findet, könnte die App übernehmen. Deshalb liegt ihre Adresse **von Anfang an hinter der CON10ER-Anmeldung**.
+
+1. Klicke auf der Startseite oder in der Übersicht des Stacks auf **App öffnen** und melde dich mit deinem CON10ER-Konto an.
+2. Lege in der App dein Konto an oder ändere das Passwort. CON10ER zeigt dir den bekannten Zugang, wenn es einen gibt.
+3. Entscheide dann in CON10ER:
+   - **Einrichtung fertig, für alle öffnen**: Jeder erreicht die Adresse, und es gilt nur noch die Anmeldung der App. Apps auf dem Handy und andere Besucher kommen erst jetzt durch.
+   - **Geschützt lassen**: Vor der App bleibt die CON10ER-Anmeldung. Öffnen kannst du die Adresse auch später noch.
+
+Der Schutz bleibt bei einem Neustart, bei einer anderen Domain und nach einer Sperre. Löschst du die Daten eines Stacks oder setzt ihn auf eine Sicherung zurück, die älter als deine Einrichtung ist, schützt CON10ER die Adresse wieder. Öffnen darf nur, wer Domains ändern darf; es steht im Audit-Log.
+
+> [!HINWEIS]
+> CON10ER erkennt nur Apps aus dem Katalog. Startest du eine App mit einer eigenen Compose-Datei oder aus Git, schalte die Anmeldung unter **Domains › Routen-Login** selbst ein, bevor du sie einrichtest.
 
 ### Apps ohne eigene Anmeldung {#anmeldung-davor}
 
@@ -117,7 +134,7 @@ Der Arbeitsbereich ist dann **30 Tage nur lesbar**. Du kannst dich anmelden, all
 
 Willst du bleiben, klicke in dieser Zeit im Kundenbereich des Shops auf **Wieder aktivieren**. Läuft dein Abo wieder, starten die Stacks, die CON10ER angehalten hat, nach kurzer Zeit von selbst. Was du vorher selbst gestoppt hattest, bleibt gestoppt.
 
-Alle Administratoren bekommen 7 Tage und 1 Tag vor der Löschung eine E-Mail. Am Löschtag entfernt CON10ER den Arbeitsbereich mit allen Daten: deine **Stacks in der CON10ER Cloud mit ihren Volumes und täglichen Sicherungen** und deine Komplettsicherungen, **auch die auf deinen Backup-Zielen**. Lade die Datei deshalb vorher herunter und bewahre sie an einem anderen Ort auf. Die Snapshots deiner Backup-Richtlinien auf deinen eigenen Zielen bleiben, ebenso die Container auf deinen eigenen Hosts.
+Alle Administratoren bekommen 7 Tage und 1 Tag vor der Löschung eine E-Mail. Am Löschtag entfernt CON10ER den Arbeitsbereich mit allen Daten: deine **Stacks in der CON10ER Cloud mit ihren Volumes und täglichen Sicherungen** und deine Komplettsicherungen, **auch die auf deinen Backup-Zielen**. Lade die Datei deshalb vorher herunter und bewahre sie an einem anderen Ort auf. Im Nur-lesen-Zustand kannst du unter **Backups** auch prüfen, ob sie lesbar ist. Die Snapshots deiner Backup-Richtlinien auf deinen eigenen Zielen bleiben, ebenso die Container auf deinen eigenen Hosts.
 
 ## Zu einer eigenen Installation wechseln {#wechsel}
 

@@ -35,7 +35,10 @@
 	};
 </script>
 
-<nav aria-label={m.sm_tabs_label()} class="-mt-1 flex items-stretch gap-0.5 border-b border-line">
+<nav
+	aria-label={m.sm_tabs_label()}
+	class="-mt-1 flex items-stretch gap-0.5 overflow-x-auto border-b border-line"
+>
 	<a
 		href={vulnTabHref('overview')}
 		aria-current={active === 'overview' ? 'page' : undefined}

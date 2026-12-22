@@ -82,7 +82,7 @@ func TestCloudMessagesTranslated(t *testing.T) {
 	if err != nil {
 		t.Fatal(err)
 	}
-	sent := regexp.MustCompile(`(?:cloudMessage\(|tellOperators\(\w+, )"([a-z_]+)`)
+	sent := regexp.MustCompile(`(?:cloudMessage\(|tellOperators\(\w+, )"([a-z0-9_]+)`)
 	n := 0
 	for _, f := range files {
 		if !strings.HasSuffix(f.Name(), ".go") || strings.HasSuffix(f.Name(), "_test.go") {

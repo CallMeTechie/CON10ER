@@ -262,6 +262,8 @@
 	   (overlay scrollbars only appear while scrolling). Covers move with the content
 	   ("local"), the shadows stay at the edges ("scroll"). */
 	.overflow-x-auto:has(> table) {
+		/* Keeps sr-only parts of the table inside; otherwise they widen the whole page on a phone. */
+		position: relative;
 		background:
 			linear-gradient(to right, var(--color-card) 30%, rgb(255 255 255 / 0)) left / 2.5rem 100%
 				no-repeat local,

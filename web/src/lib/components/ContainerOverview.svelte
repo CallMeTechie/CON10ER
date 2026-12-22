@@ -41,7 +41,7 @@
 	</div>
 {/snippet}
 
-<div class="grid gap-5 {section === 'env' ? '' : '@main-xl:grid-cols-2'}">
+<div class="grid grid-cols-[minmax(0,1fr)] gap-5 {section === 'env' ? '' : '@main-xl:grid-cols-2'}">
 	{#if section === 'overview'}
 		<section class="card p-6" aria-labelledby="ov-general">
 			<h2 id="ov-general" class="font-display text-base font-semibold">{m.ov_general()}</h2>

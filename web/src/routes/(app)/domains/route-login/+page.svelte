@@ -11,6 +11,7 @@
 	import type { components } from '#lib/api/schema.d.ts';
 	import { useBreadcrumbs } from '#lib/breadcrumbs.svelte.ts';
 	import { canAnywhere } from '#lib/git.ts';
+	import { meCloud } from '#lib/cloud.svelte.ts';
 	import { formatDateTime, getLocale, m } from '#lib/i18n.ts';
 	import { ingress, type RouteUser } from '#lib/ingress.svelte.ts';
 	import { usePolling } from '#lib/polling.svelte.ts';
@@ -594,7 +595,7 @@
 
 		<LiveHelp
 			text={m.rl_help_text()}
-			bullets={[m.rl_help_b1(), m.rl_help_b2()]}
+			bullets={meCloud() ? [m.rl_help_b1()] : [m.rl_help_b1(), m.rl_help_b2()]}
 			handbook="domains/routen-login"
 			handbookLabel={m.rl_help_link()}
 			question={m.rl_ai_q()}

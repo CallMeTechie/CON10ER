@@ -567,7 +567,8 @@
 									<select
 										id="{id}-login"
 										class="input"
-										value={routeLogin ? 'on' : 'off'}
+										value={routeLogin || preview?.domain?.setupPending ? 'on' : 'off'}
+										disabled={preview?.domain?.setupPending}
 										onchange={(e) => (routeLogin = e.currentTarget.value === 'on')}
 									>
 										<option value="on">{m.app_dom_login_on()}</option>
@@ -575,6 +576,9 @@
 									</select>
 								</div>
 							</div>
+							{#if preview?.domain?.setupPending}
+								<p class="text-xs leading-[1.6]">{m.appsetup_form_text({ name: app.name })}</p>
+							{/if}
 							{#if problemFor('domain')}
 								<p class="text-xs font-medium text-danger-ink">{problemFor('domain')}</p>
 							{/if}

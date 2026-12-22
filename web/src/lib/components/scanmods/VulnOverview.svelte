@@ -96,8 +96,10 @@
 </script>
 
 <div class="flex flex-col gap-4">
-	<div class="grid grid-cols-[250px_repeat(5,minmax(0,1fr))] items-stretch gap-3">
-		<section class="card flex flex-col gap-1.5 px-4 py-3.5">
+	<div
+		class="grid grid-cols-2 items-stretch gap-3 @main-lg:grid-cols-3 @main-xl:grid-cols-[250px_repeat(5,minmax(0,1fr))]"
+	>
+		<section class="card col-span-2 flex flex-col @main-lg:col-span-1 gap-1.5 px-4 py-3.5">
 			<span
 				class="flex items-center gap-2 text-[12.5px] font-semibold whitespace-nowrap text-ink-muted"
 			>
@@ -177,7 +179,7 @@
 		{/each}
 	</div>
 
-	<div class="flex min-h-0 items-stretch gap-4">
+	<div class="flex flex-col min-h-0 items-stretch gap-4 @main-lg:flex-row">
 		<section class="card flex min-w-0 flex-1 flex-col overflow-hidden">
 			<div class="flex items-center justify-between gap-3 px-4 py-3">
 				<div class="flex flex-col gap-0.5">
@@ -245,7 +247,7 @@
 			</table>
 		</section>
 
-		<section class="card flex w-[340px] shrink-0 flex-col overflow-hidden">
+		<section class="card flex shrink-0 @main-lg:w-[340px] flex-col overflow-hidden">
 			<div class="flex flex-col gap-0.5 px-4 py-3">
 				<h2 class="text-base font-bold">{m.sm_scanners_title({ tenant: status.tenantName })}</h2>
 				<span class="text-xs text-ink-muted">

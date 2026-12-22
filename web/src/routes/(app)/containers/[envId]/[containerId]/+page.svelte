@@ -441,7 +441,9 @@
 				role="tabpanel"
 				aria-labelledby={ids.tab}
 				tabindex="-1"
-				class="grid gap-4 {canLogs && canExec ? '@main-xl:grid-cols-2' : ''}"
+				class="grid grid-cols-[minmax(0,1fr)] gap-4 {canLogs && canExec
+					? '@main-xl:grid-cols-2'
+					: ''}"
 			>
 				{#if canLogs}
 					<LogViewer

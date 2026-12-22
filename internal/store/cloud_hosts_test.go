@@ -329,7 +329,7 @@ func TestCloudImagesBackupsNotices(t *testing.T) {
 			t.Fatalf("cleanups = %+v, %v", l, err)
 		}
 		for _, c := range l {
-			if c.TenantID != "ta" || c.Label != "Kunde ta" ||
+			if c.TenantID != "ta" || c.Label != DeletedCloudName("ta") ||
 				(c.Kind == CloudCleanupObjects && (c.HostEnvID != "h1" || c.Prefix != a.Prefix)) ||
 				(c.Kind == CloudCleanupBackups && c.RepositoryID != "r1") {
 				t.Errorf("cleanup = %+v", c)

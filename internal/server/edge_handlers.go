@@ -84,7 +84,36 @@ func (h *handlers) edgeStatus(ctx context.Context, p *principal) api.EdgeStatus 
 			out.ServerAddress = nonEmpty(v6)
 		}
 	}
+	if c, ok := h.activeCloud(ctx); ok {
+		rows, _ := h.opts.Store.ListProxyRoutes(ctx, "")
+		customerEdgeStatus(&out, c.TenantID, rows, h.edgeCertStates())
+	}
 	return out
+}
+
+// customerEdgeStatus leaves in the state of Edge what a customer of CON10ER
+// Cloud may know: nothing of the other customers and of the operator, the
+// numbers count only the customer's own addresses.
+func customerEdgeStatus(out *api.EdgeStatus, tenantID string, own []store.ProxyRoute, certs map[string]edge.CertStatus) {
+	out.Listeners = slices.DeleteFunc(out.Listeners, func(l api.EdgeListener) bool { return deref(l.TenantId) != tenantID })
+	out.AcmeDirectory = nil
+	out.Routes, out.Certificates, out.CertificatesValid = 0, 0, 0
+	seen := map[string]bool{}
+	for _, r := range own {
+		if !r.Enabled {
+			continue
+		}
+		out.Routes++
+		c, ok := certs[r.Hostname]
+		if !ok || seen[r.Hostname] {
+			continue
+		}
+		seen[r.Hostname] = true
+		out.Certificates++
+		if c.Status == edge.CertValid {
+			out.CertificatesValid++
+		}
+	}
 }
 
 // ingressHosts says per host how the entrance reaches it.
@@ -141,6 +170,9 @@ func (h *handlers) ingressResponse(ctx context.Context, p *principal) (api.Ingre
 			Waf: ptr(ps.Defaults.WAF)}}
 	if !p.Grants.PlatformAdmin() {
 		out.Edge.ManagementNames = nil
+	}
+	if _, ok := h.activeCloud(ctx); ok {
+		out.Edge.AcmeEmail = "" // the operator's
 	}
 	// An example of the way of a request: the first enabled route to a
 	// service the caller may see.

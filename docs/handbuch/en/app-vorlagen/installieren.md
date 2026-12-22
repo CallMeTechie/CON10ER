@@ -35,7 +35,7 @@ In **CON10ER Cloud** there are only volumes. The form asks neither for folders n
 
 ## Domain {#domain}
 
-The template says which service is public on which port and which services stay internal. CON10ER proposes `<stack>.<zone>` when your tenant has a DNS zone and shows the DNS state. The template proposes the **route login**: apps with their own login and apps for phones (Nextcloud, Vaultwarden, Immich) run without. CON10ER sets up the domain during the installation, exactly as under [Domains per project](hb:domains/projekt). Without a domain the field stays empty.
+The template says which service is public on which port and which services stay internal. CON10ER proposes `<stack>.<zone>` when your tenant has a DNS zone and shows the DNS state. The template proposes the **route login**: apps with their own login and apps for phones (Nextcloud, Vaultwarden) run without. Apps that show their setup to everybody at first, or start with a well-known password (Gitea, WordPress, Immich, BookStack and others), are **always behind the CON10ER sign-in** at first when they have a public domain. Set up your account, then choose **Setup done, open for everyone** or **Keep protected** on the page of the stack. This does not protect a published host port. CON10ER sets up the domain during the installation, exactly as under [Domains per project](hb:domains/projekt). Without a domain the field stays empty.
 
 ## Backup {#backup}
 

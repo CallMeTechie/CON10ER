@@ -123,7 +123,9 @@ func (h *handlers) toAPIRoute(r store.ProxyRoute, env store.Environment, certs [
 		out.IpAllow = []string{}
 	}
 	gw := gatewayRefFor(refs, env)
-	out.Gateway = &gw
+	if env.Kind != store.EnvironmentCloud {
+		out.Gateway = &gw // CON10ER Cloud has none, its addresses are always on CON10ER Edge
+	}
 	if r.Kind == routes.KindTCP {
 		out.EntryPort = ptr(r.EntryPort)
 	}
@@ -272,6 +274,9 @@ func (h *handlers) routeFromInput(ctx context.Context, in api.ProxyRouteInput, e
 	}
 	if r.Kind != routes.KindHTTP {
 		r.LoginMethod, r.LoginGroups, r.LoginMFA = "", nil, false
+	}
+	if err := h.guardSetup(ctx, r, in.RouteLogin); err != nil {
+		return err
 	}
 	for _, g := range r.LoginGroups {
 		// Only groups of the host's tenant may open its routes.

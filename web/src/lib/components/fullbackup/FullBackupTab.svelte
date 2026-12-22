@@ -29,6 +29,7 @@
 		type FullBackupOverview
 	} from '#lib/fullbackup.ts';
 	import { isPlatformAdmin } from '#lib/tenants.ts';
+	import { shellData } from '#lib/shell.svelte.ts';
 	import { toasts } from '#lib/toast.svelte.ts';
 	import { m } from '#lib/i18n.ts';
 
@@ -389,8 +390,8 @@
 						{/if}
 					</p>
 				{/if}
-				<b class="mt-2">{m.fb_data_title()}</b>
-				<p class="text-ink-muted">{m.fb_data_text()}</p>
+				<b class="mt-2">{meCloud() ? m.cloud_fb_data_title() : m.fb_data_title()}</b>
+				<p class="text-ink-muted">{meCloud() ? m.cloud_fb_data_text() : m.fb_data_text()}</p>
 			</div>
 		</section>
 	</div>
@@ -398,7 +399,13 @@
 	<FullBackupHistory scope="tenant" />
 {/if}
 
-<FullBackupCreateDialog bind:open={createOpen} {overview} oncreated={load} />
+<!-- Without own hosts there is no target the data could stay in: a file without it saves nothing. -->
+<FullBackupCreateDialog
+	bind:open={createOpen}
+	{overview}
+	everything={shellData.cloudOnly}
+	oncreated={load}
+/>
 
 <style>
 	.fb-kpi {

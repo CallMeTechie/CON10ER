@@ -87,6 +87,24 @@ func (h *handlers) withLoginInfo(ctx context.Context, a api.User, u store.User) 
 // sendInvite mails u a link to set the first password; the link also
 // confirms the address.
 func (h *handlers) sendInvite(ctx context.Context, u store.User) error {
+	from := ""
+	if p, ok := principalFrom(ctx); ok {
+		from = p.User.DisplayName
+	}
+	return h.sendInviteMail(ctx, u, func(link string) mailContent {
+		return inviteMail(mailLang(u.Locale), u.DisplayName, u.Email, from, link)
+	})
+}
+
+// sendCloudInvite is sendInvite for the first person of a workspace in
+// CON10ER Cloud: nobody invited them, they ordered it.
+func (h *handlers) sendCloudInvite(ctx context.Context, u store.User) error {
+	return h.sendInviteMail(ctx, u, func(link string) mailContent {
+		return cloudInviteMail(mailLang(u.Locale), u.DisplayName, u.Email, link)
+	})
+}
+
+func (h *handlers) sendInviteMail(ctx context.Context, u store.User, content func(link string) mailContent) error {
 	if u.Email == "" {
 		return badRequest("Eine Einladung braucht eine E-Mail-Adresse")
 	}
@@ -99,12 +117,7 @@ func (h *handlers) sendInvite(ctx context.Context, u store.User) error {
 		Purpose: store.EmailTokenInvite, TokenHash: hash, Email: u.Email, CreatedAt: now, ExpiresAt: now.Add(inviteTTL)}); err != nil {
 		return err
 	}
-	from := ""
-	if p, ok := principalFrom(ctx); ok {
-		from = p.User.DisplayName
-	}
-	h.mailLater(ctx, u.Email, inviteMail(mailLang(u.Locale), u.DisplayName, u.Email, from,
-		h.link(ctx, "/reset-password?invite=1&token="+raw)))
+	h.mailLater(ctx, u.Email, content(h.link(ctx, "/reset-password?invite=1&token="+raw)))
 	return nil
 }
 

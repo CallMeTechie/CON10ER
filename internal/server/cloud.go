@@ -107,7 +107,8 @@ var (
 	errTenantDeleted = errStatus(http.StatusConflict, "tenant_deleted", "Der Cloud-Mandant ist gelöscht")
 	errReadOnly      = errStatus(http.StatusForbidden, "tenant_read_only",
 		"Dein Cloud-Abo ist gekündigt: der Arbeitsbereich ist nur noch lesbar. Anmelden, ansehen und die Komplettsicherung herunterladen geht bis zur Löschung.")
-	errSuspended = errStatus(http.StatusForbidden, "tenant_suspended", "Dieser Mandant ist gesperrt. Wende dich an den Betreiber.")
+	errSuspended = errStatus(http.StatusForbidden, "tenant_suspended",
+		"Dieser Arbeitsbereich ist gesperrt, meist wegen einer offenen Zahlung. Bezahle sie im Kundenbereich des Shops, dann läuft er wieder. Sonst hilft dir der Support.")
 )
 
 // cloudSlugRE is the form of a short name; cloudReserved are names nobody gets.
@@ -438,7 +439,7 @@ func cloudAlwaysAllowed(path string) bool {
 
 // cloudReadOnlyAllowed are the changes a read-only tenant may still make:
 // its own account (password, second factor, sessions, sign-out) and a
-// Komplettsicherung to download.
+// Komplettsicherung to download and check.
 func cloudReadOnlyAllowed(method, path string) bool {
 	path = cloudPath(path)
 	switch {
@@ -448,6 +449,9 @@ func cloudReadOnlyAllowed(method, path string) bool {
 		return true
 	case strings.HasPrefix(path, "/full-backups/key"):
 		return true
+	case method == http.MethodPost && strings.HasPrefix(path, "/full-backups/files/"):
+		// Whether the file is good; it reads, the test restore as well.
+		return strings.HasSuffix(path, "/check") || strings.HasSuffix(path, "/test-restore")
 	}
 	return false
 }
@@ -787,7 +791,7 @@ func (h *handlers) createCloud(ctx context.Context, p *principal, b api.CloudTen
 		Outcome: outcomeSuccess, Details: map[string]any{"slug": slug, "plan": c.Plan, "state": c.State, "externalRef": ref,
 			"admin": email, "limits": map[string]int{"stacks": c.LimitStacks, "users": c.LimitUsers}}})
 	if u, err = h.opts.Store.GetUser(uctx, u.ID); err == nil {
-		if err := h.sendInvite(ctx, u); err != nil {
+		if err := h.sendCloudInvite(ctx, u); err != nil {
 			h.log.WarnContext(ctx, "cloud invitation failed", "tenant", t.ID, "error", err)
 		} else {
 			h.audit(ctx, auditEntry{Action: "cloud.tenant.invite", ResourceType: "tenant", ResourceID: t.ID, ResourceName: t.Name,
@@ -1051,13 +1055,14 @@ func (h *handlers) deleteCloud(ctx context.Context, c store.CloudTenant, why str
 	}
 	h.kickRoutes("")
 	h.kickCloudCleanups()
-	details := map[string]any{"slug": c.Slug, "externalRef": c.ExternalRef, "from": c.State, "by": why, "hosts": len(envs),
+	// This entry stays for good: it names the customer by ID only.
+	details := map[string]any{"externalRef": c.ExternalRef, "from": c.State, "by": why, "hosts": len(envs),
 		"users": usage.Users, "fullBackups": backups.files, "fullBackupsRemote": backups.remote}
 	if len(backups.failed) > 0 {
 		details["fullBackupsRemoteFailed"] = backups.failed
 	}
 	h.audit(store.WithTenant(ctx, store.DefaultTenantID), auditEntry{Action: "cloud.tenant.delete", ResourceType: "tenant",
-		ResourceID: c.TenantID, ResourceName: c.Name, TenantID: store.DefaultTenantID, Outcome: outcomeSuccess, Details: details})
+		ResourceID: c.TenantID, ResourceName: store.DeletedCloudName(c.TenantID), TenantID: store.DefaultTenantID, Outcome: outcomeSuccess, Details: details})
 	return nil
 }
 
@@ -1145,7 +1150,7 @@ func (h *handlers) ResendCloudInvitation(ctx context.Context, req api.ResendClou
 		if u.PasswordHash != "" {
 			return 0, nil, errStatus(http.StatusConflict, "invite_accepted", "Der Admin hat die Einladung schon angenommen")
 		}
-		if err := h.sendInvite(ctx, u); err != nil {
+		if err := h.sendCloudInvite(ctx, u); err != nil {
 			return 0, nil, err
 		}
 		h.audit(ctx, auditEntry{Action: "cloud.tenant.invite", ResourceType: "tenant", ResourceID: c.TenantID, ResourceName: c.Name,

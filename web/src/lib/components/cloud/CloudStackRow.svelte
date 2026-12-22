@@ -102,6 +102,14 @@
 						? m.cloud_running()
 						: stackStatusLabel(s.status)}
 		</span>
+		{#if s.setupApp && !held}
+			<a
+				href={s.id ? stackHref(s.id) : undefined}
+				class="block text-xs font-semibold text-warning-ink hover:underline"
+			>
+				{m.appsetup_row()}
+			</a>
+		{/if}
 	</td>
 	<td class="tabular-nums max-sm:hidden">{s.services.total || '–'}</td>
 	<td class="whitespace-nowrap text-ink-muted max-sm:hidden">
