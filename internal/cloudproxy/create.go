@@ -39,6 +39,7 @@ var allowedUlimits = map[string]bool{"core": true, "data": true, "fsize": true, 
 const (
 	maxCPUShares = 1024
 	maxOpenFiles = 1 << 20
+	maxStopTime  = 120 // seconds
 	// minHealthInterval keeps health checks from loading the daemon.
 	minHealthInterval = time.Second
 )
@@ -169,7 +170,7 @@ func (c *call) config(in container.Config) (*container.Config, error) {
 		ExposedPorts: in.ExposedPorts, Tty: in.Tty, OpenStdin: in.OpenStdin, StdinOnce: in.StdinOnce,
 		Env: in.Env, Cmd: in.Cmd, Entrypoint: in.Entrypoint, Shell: in.Shell, WorkingDir: in.WorkingDir,
 		Image: in.Image, Volumes: in.Volumes, NetworkDisabled: in.NetworkDisabled,
-		StopSignal: in.StopSignal, StopTimeout: in.StopTimeout, Healthcheck: in.Healthcheck, Labels: map[string]string{},
+		StopSignal: in.StopSignal, StopTimeout: shortStop(in.StopTimeout), Healthcheck: in.Healthcheck, Labels: map[string]string{},
 	}
 	rest.Hostname, rest.Domainname, rest.User, rest.ExposedPorts = "", "", "", nil
 	rest.AttachStdin, rest.AttachStdout, rest.AttachStderr = false, false, false
@@ -178,6 +179,9 @@ func (c *call) config(in container.Config) (*container.Config, error) {
 	rest.Volumes, rest.StopSignal, rest.StopTimeout, rest.Healthcheck, rest.Labels = nil, "", nil, nil, nil
 	if f := setField(rest); f != "" {
 		return nil, forbidden("Angabe %s ist nicht erlaubt", f)
+	}
+	if !validStopSignal(in.StopSignal) {
+		return nil, forbidden("stop_signal %q ist nicht möglich", in.StopSignal)
 	}
 	for target := range in.Volumes { // anonymous volumes
 		if !validTarget(target) {
@@ -203,6 +207,21 @@ func (c *call) config(in container.Config) (*container.Config, error) {
 	}
 	return &out, nil
 }
+
+// shortStop limits how long a container may take to stop; Docker takes
+// negative numbers as forever.
+func shortStop(t *int) *int {
+	if t != nil && (*t < 0 || *t > maxStopTime) {
+		return new(maxStopTime)
+	}
+	return t
+}
+
+// stopSignals ask a process to end. One that means something else, such as
+// SIGCONT, would leave it running until the time is up.
+var stopSignals = regexp.MustCompile(`^((SIG)?(TERM|INT|QUIT|KILL|HUP|USR1|USR2|WINCH|ABRT|PWR|RTMIN(\+([0-9]|1[0-5]))?)|[1-369]|1[0245]|28|30|3[4-9]|4[0-9])$`)
+
+func validStopSignal(s string) bool { return s == "" || stopSignals.MatchString(strings.ToUpper(s)) }
 
 func slowDown(d time.Duration) time.Duration {
 	if d > 0 && d < minHealthInterval {

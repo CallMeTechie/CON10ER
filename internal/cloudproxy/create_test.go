@@ -183,6 +183,52 @@ func TestCreateForwarded(t *testing.T) {
 	}
 }
 
+// A customer cannot have containers that take forever to stop.
+func TestStopTimes(t *testing.T) {
+	b := newBench(t)
+	for in, want := range map[string]string{"-1": "120", "2147483647": "120", "121": "120", "0": "0", "45": "45", "null": "<nil>"} {
+		if status, msg := b.call("POST", createURL, with("StopTimeout", in)); status != http.StatusCreated {
+			t.Fatalf("%s: %d %s", in, status, msg)
+		}
+		ch := b.docker.changes()
+		var out obj
+		_ = json.Unmarshal([]byte(ch[len(ch)-1].body), &out)
+		if got := fmt.Sprint(out["StopTimeout"]); got != want {
+			t.Errorf("StopTimeout %s becomes %s, want %s", in, got, want)
+		}
+	}
+	for sig, want := range map[string]int{"SIGCONT": 403, "18": 403, "SIGSTOP": 403, "SIGCHLD": 403, "x": 403, "SIGTERM": 201, "int": 201, "QUIT": 201, "9": 201, "SIGRTMIN+3": 201, "": 201} {
+		if status, _ := b.call("POST", createURL, with("StopSignal", `"`+sig+`"`)); status != want {
+			t.Errorf("StopSignal %q: %d, want %d", sig, status, want)
+		}
+	}
+	// The same for a single stop, and for containers from before.
+	stop := func(query, want string) {
+		t.Helper()
+		if status, msg := b.call("POST", "/containers/"+ctB+"/"+query, ""); status >= 400 {
+			t.Fatalf("%s: %d %s", query, status, msg)
+		}
+		ch := b.docker.changes()
+		if got := ch[len(ch)-1].query; got != want {
+			t.Errorf("%s: %q, want %q", query, got, want)
+		}
+	}
+	stop("stop", "")
+	stop("stop?t=-1", "t=120")
+	stop("restart?t=99999", "t=120")
+	stop("stop?t=7", "t=7")
+	long := -1
+	b.docker.find(ctB).stopTime = &long
+	stop("stop", "t=120")
+	stop("restart", "t=120")
+	stop("stop?t=7", "t=7")
+	for _, q := range []string{"stop?t=x", "stop?signal=SIGCONT", "restart?signal=18"} {
+		if status, _ := b.call("POST", "/containers/"+ctB+"/"+q, ""); status != http.StatusForbidden {
+			t.Errorf("%s: %d", q, status)
+		}
+	}
+}
+
 func TestSystem(t *testing.T) {
 	helper := func(host string) string {
 		return `{"Image":"restic/restic","Labels":{"io.con10er.helper":"backup"},"HostConfig":{"LogConfig":{"Type":"none"},"CapDrop":["ALL"],"CapAdd":["DAC_READ_SEARCH"]` + host + `}}`

@@ -175,6 +175,30 @@ func TestCloudHold(t *testing.T) {
 }
 
 // A restore that ends during a hold leaves the start to the end of the hold.
+// A container that does not end by itself is killed.
+func TestCloudHoldStubborn(t *testing.T) {
+	s := newStackCloud(t, 10)
+	host := s.hosts["env-cloudhost-1"]
+	lena, jana := s.order(t, cloudOrder("lena"))
+	st, _, _ := s.stack(t, jana, "shop")
+	pre := s.slot(t, st.EnvironmentId).Prefix
+	host.add(pre, "shop")
+	host.add(pre, "blog")
+	host.do(func() { host.stubborn = map[string]bool{pre + "shop-web-1": true} })
+	s.patch(t, lena.TenantId, map[string]any{"state": "suspended"})
+	s.holds()
+	for _, n := range []string{"shop-web-1", "blog-web-1"} {
+		if got := host.is(pre + n); got != "exited no" {
+			t.Errorf("%s: %s", n, got)
+		}
+	}
+	host.do(func() {
+		if !slices.Equal(host.stopWait, []string{"30", "30"}) {
+			t.Errorf("waits %v", host.stopWait)
+		}
+	})
+}
+
 func TestCloudHoldAfterWork(t *testing.T) {
 	s := newStackCloud(t, 10)
 	ctx := store.Unscoped(context.Background())

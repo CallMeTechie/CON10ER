@@ -17,6 +17,7 @@ import (
 	"testing"
 	"time"
 
+	"github.com/moby/moby/api/types/container"
 	"github.com/moby/moby/client"
 
 	"github.com/callmetechie/con10er/internal/agent"
@@ -179,7 +180,7 @@ func TestCloudWithDocker(t *testing.T) {
 	ct, jana := e.order(t, cloudOrder("lena"))
 	const secret = "correct horse battery"
 	text := "services:\n  web:\n    image: " + whoami + "\n    restart: unless-stopped\n    ports: [\"8080:80\"]\n  db:\n    image: " + alpine +
-		"\n    restart: always\n    container_name: datenbank\n    command: [\"sh\", \"-c\", \"trap 'exit 0' TERM; while :; do sleep 0.2; done\"]\n    environment:\n      PW: ${DB_PW}\n    volumes: [\"data:/data\"]\nvolumes:\n  data: {}\n"
+		"\n    restart: always\n    container_name: datenbank\n    command: [\"sh\", \"-c\", \"trap '' TERM; while :; do sleep 0.2; done\"]\n    stop_grace_period: 1000h\n    environment:\n      PW: ${DB_PW}\n    volumes: [\"data:/data\"]\nvolumes:\n  data: {}\n"
 	var st api.StackDetail
 	if code := jana.do("POST", "/environments/cloud/stacks", api.CreateStackRequest{Name: "shop", Compose: text}, &st); code != 201 {
 		t.Fatalf("stack: %d", code)
@@ -249,6 +250,10 @@ func TestCloudWithDocker(t *testing.T) {
 	insp, err := raw.ContainerInspect(ctx, sl.Prefix+"datenbank", client.ContainerInspectOptions{})
 	if err != nil {
 		t.Fatal(err)
+	}
+	// It ignores SIGTERM and wants to be waited for almost forever.
+	if st := insp.Container.Config.StopTimeout; st == nil || *st != 120 {
+		t.Errorf("stop timeout: %v", st)
 	}
 	if hc := insp.Container.HostConfig; hc.Memory != 96<<20 || hc.PidsLimit == nil || *hc.PidsLimit != 64 || hc.NanoCPUs != int64(set.Cpus*1e9) {
 		t.Errorf("limits: %d %v %d", hc.Memory, hc.PidsLimit, hc.NanoCPUs)
@@ -389,7 +394,28 @@ func TestCloudWithDocker(t *testing.T) {
 		e.h.cloudHoldRound(ctx, &wg)
 		wg.Wait()
 	}
+	// One from before the filter knew the limit, without any.
+	forever, cfgOld := -1, *insp.Container.Config
+	cfgOld.StopTimeout = &forever
+	old, err := raw.ContainerCreate(ctx, client.ContainerCreateOptions{Name: sl.Prefix + "alt", Config: &cfgOld,
+		HostConfig: &container.HostConfig{RestartPolicy: container.RestartPolicy{Name: container.RestartPolicyAlways}}})
+	if err != nil {
+		t.Fatal(err)
+	}
+	if _, err := raw.ContainerStart(ctx, old.ID, client.ContainerStartOptions{}); err != nil {
+		t.Fatal(err)
+	}
+	since := time.Now()
 	hold("read_only")
+	if took := time.Since(since); took > 90*time.Second {
+		t.Errorf("stopping took %s", took)
+	}
+	if st := state("alt"); st != "exited no" {
+		t.Errorf("a container that never ends: %q", st)
+	}
+	if _, err := raw.ContainerRemove(ctx, old.ID, client.ContainerRemoveOptions{Force: true}); err != nil {
+		t.Error(err)
+	}
 	rctx, cancel := context.WithTimeout(ctx, 5*time.Second)
 	defer cancel()
 	for {
