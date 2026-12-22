@@ -537,6 +537,9 @@ func (h *handlers) GetHostStats(ctx context.Context, req api.GetHostStatsRequest
 	if err != nil {
 		return nil, envNotFound(err)
 	}
+	if isSlot(e) {
+		return nil, errNotInCloud("Die Auslastung eines Hosts")
+	}
 	var st hoststats.Stats
 	switch {
 	case onThisMachine(e) && h.opts.LocalStats != nil:

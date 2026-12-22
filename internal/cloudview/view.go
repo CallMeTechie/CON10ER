@@ -114,7 +114,7 @@ func (v *View) ServeHTTP(w http.ResponseWriter, r *http.Request) {
 		v.inspect(w, b)
 		return
 	}
-	a := &answer{ResponseWriter: w, prefix: v.prefix}
+	a := &answer{ResponseWriter: w, prefix: v.prefix, pull: v.Public && strings.HasSuffix(r.URL.Path, "/images/create"), public: v.Public}
 	v.next.ServeHTTP(a, out)
 	a.finish()
 }
@@ -142,6 +142,9 @@ var limitFields = []string{"Memory", "MemorySwap", "MemoryReservation", "NanoCpu
 
 func (v *View) inspect(w http.ResponseWriter, b *buffered) {
 	raw := bytes.ReplaceAll(b.body.Bytes(), []byte(v.prefix), nil)
+	if b.status >= http.StatusBadRequest {
+		raw = Scrub(raw)
+	}
 	if b.status == http.StatusOK {
 		dec := json.NewDecoder(bytes.NewReader(raw))
 		dec.UseNumber()
@@ -169,6 +172,9 @@ type answer struct {
 	prefix  string
 	started bool
 	strip   *Stripper
+	// Messages of Docker (errors, the progress of a pull) are scrubbed.
+	public, pull bool
+	scrub        *Scrubber
 }
 
 func (a *answer) WriteHeader(status int) {
@@ -177,7 +183,12 @@ func (a *answer) WriteHeader(status int) {
 		ct, _, _ := mime.ParseMediaType(a.Header().Get("Content-Type"))
 		if ct == "application/json" || ct == "application/x-ndjson" || ct == "application/json-seq" {
 			a.Header().Del("Content-Length")
-			a.strip = NewStripper(a.ResponseWriter, a.prefix)
+			var next io.Writer = a.ResponseWriter
+			if a.pull || a.public && status >= http.StatusBadRequest {
+				a.scrub = NewScrubber(next)
+				next = a.scrub
+			}
+			a.strip = NewStripper(next, a.prefix)
 		}
 	}
 	a.ResponseWriter.WriteHeader(status)
@@ -196,6 +207,9 @@ func (a *answer) Write(b []byte) (int, error) {
 func (a *answer) finish() {
 	if a.strip != nil {
 		_ = a.strip.Flush()
+	}
+	if a.scrub != nil {
+		_ = a.scrub.Flush()
 	}
 }
 

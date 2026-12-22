@@ -182,6 +182,11 @@ func (h *handlers) pullHelperImage(ctx context.Context, envID string, c *client.
 	entry := auditEntry{Action: "file.helper.pull", ResourceType: "image", ResourceName: img, EnvironmentID: envID}
 	fail := func(msg string) error {
 		entry.Outcome, entry.Details = outcomeFailure, map[string]any{"error": msg}
+		if h.slotOf(envID) != nil {
+			// The host is ours: the operator reads it in the log.
+			h.log.ErrorContext(ctx, "pulling the helper image", "env", envID, "error", msg)
+			return errCloudOffline
+		}
 		h.audit(ctx, entry)
 		return errStatus(http.StatusServiceUnavailable, "helper_image_missing",
 			fmt.Sprintf("Das Hilfs-Image %s für Volumes fehlt auf dem Host und konnte nicht geladen werden: %s", img, msg))
@@ -202,7 +207,9 @@ func (h *handlers) pullHelperImage(ctx context.Context, envID string, c *client.
 		}
 	}
 	entry.Outcome = outcomeSuccess
-	h.audit(ctx, entry)
+	if h.slotOf(envID) == nil {
+		h.audit(ctx, entry)
+	}
 	return nil
 }
 

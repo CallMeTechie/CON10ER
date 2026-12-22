@@ -237,11 +237,16 @@ func (r *Runner) Run(ctx context.Context, dockerHost string, p Project, out io.W
 		defer cancel()
 	}
 	cmd := r.command(ctx, dockerHost, p, dir, append(args, sub...))
+	scrub := cloudview.NewScrubber(out)
+	if p.Prefix != "" {
+		out = scrub // nor does the output tell about the host
+	}
 	strip := cloudview.NewStripper(out, p.Prefix)
 	w := &redactor{w: strip, secrets: p.Secrets}
 	cmd.Stdout, cmd.Stderr = w, w
 	err = cmd.Run()
 	_ = strip.Flush()
+	_ = scrub.Flush()
 	if ctx.Err() != nil {
 		return fmt.Errorf("compose timed out or was cancelled: %w", ctx.Err())
 	}
