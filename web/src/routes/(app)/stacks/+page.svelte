@@ -304,8 +304,11 @@
 		}
 		return items;
 	}
+	/** Out of reach nothing is known about the stacks; "none yet" would be wrong and frighten. */
+	const cloudAway = $derived(cloud && !!env && env.status !== 'online');
 	const cloudLine = $derived.by(() => {
 		const list = stacks ?? [];
+		if (cloudAway) return '';
 		if (!list.length) return m.cloud_stacks_none();
 		if (list.some((s) => s.hold === 'resuming')) return m.cloud_stacks_resuming();
 		if (list.some((s) => s.hold)) return m.cloud_stacks_held();
@@ -406,7 +409,7 @@
 		<Notice kind="error" title={m.stacks_load_failed()}>{failure}</Notice>
 	{/if}
 
-	<div class="card relative overflow-x-auto">
+	<div class="card relative overflow-x-auto" class:hidden={cloudAway}>
 		{#if !stacks}
 			<div class="p-6"><Spinner label={m.common_loading()} /></div>
 		{:else}
