@@ -36,6 +36,7 @@ Alle nennenswerten Änderungen an CON10ER stehen in dieser Datei. Das Format fol
 
 ### Behoben
 
+- **Stacks mit einem Container, der nur etwas vorbereitet und endet** (z. B. Vikunja, Docker Registry), stehen als „läuft“ statt dauerhaft als „teilweise“.
 - **Handy:** Assistent, Tresor, Sitzungen, API-Tokens und Sicherheit sind nicht mehr breiter als der Bildschirm.
 - **Fernsupport trennen:** Konnte die Datenbank das Ende einer Freigabe nicht speichern, meldete CON10ER trotzdem Erfolg, und der Server verband sich nach kurzer Zeit wieder mit dem Relay. Jetzt trennt CON10ER den Support immer sofort, sperrt die Freigabe auch über einen Neustart, sagt dir den Fehler (`remote_end_failed`) und versucht es selbst weiter. Das gilt auch beim Ablauf und beim Ausschalten des Fernsupports.
 - Der Dateimanager legte hochgeladene Dateien auf Docker-Hosts mit `userns-remap` mit falschem Besitzer an, und Container konnten sie nicht ändern.

@@ -8,6 +8,7 @@ import (
 	"testing"
 	"time"
 
+	"github.com/moby/moby/api/types/container"
 	"github.com/moby/moby/client"
 
 	"github.com/callmetechie/con10er/internal/api"
@@ -275,5 +276,31 @@ func TestResources(t *testing.T) {
 	}
 	if code := admin.do("POST", "/environments/"+e.envID+"/images/pull", api.PullImageRequest{Image: "-bad ref"}, nil); code != 400 {
 		t.Fatalf("bad ref: %d", code)
+	}
+}
+
+// A container that prepares something and ends (Vikunja, Docker Registry) does
+// not make its stack "partial"; one that failed or was stopped does.
+func TestStackStatusFinishedJob(t *testing.T) {
+	c := func(svc string, state container.ContainerState, status, needs string) container.Summary {
+		return container.Summary{ID: svc, State: state, Status: status, Labels: map[string]string{docker.ComposeProjectLabel: "todo",
+			composeServiceLabel: svc, composeDependsLabel: needs}}
+	}
+	web := c("web", container.StateRunning, "Up 4 minutes", "init:service_completed_successfully:false,db:service_healthy:false")
+	db := c("db", container.StateRunning, "Up 4 minutes (healthy)", "")
+	for _, x := range []struct {
+		name string
+		cs   []container.Summary
+		want api.StackStatus
+	}{
+		{"finished", []container.Summary{web, db, c("init", container.StateExited, "Exited (0) 4 minutes ago", "")}, api.StackStatusRunning},
+		{"failed", []container.Summary{web, db, c("init", container.StateExited, "Exited (1) 4 minutes ago", "")}, api.StackStatusPartial},
+		{"stopped service", []container.Summary{web, c("db", container.StateExited, "Exited (0) 4 minutes ago", "")}, api.StackStatusPartial},
+		{"all stopped", []container.Summary{c("web", container.StateExited, "Exited (0) 1 minute ago", "init:service_completed_successfully:false"),
+			c("init", container.StateExited, "Exited (0) 4 minutes ago", "")}, api.StackStatusStopped},
+	} {
+		if got := stackStatus(true, true, stackCounts(x.cs)); got != x.want {
+			t.Errorf("%s: %s, want %s", x.name, got, x.want)
+		}
 	}
 }
