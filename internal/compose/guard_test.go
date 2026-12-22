@@ -4,6 +4,7 @@ import (
 	"bytes"
 	"context"
 	"errors"
+	"fmt"
 	"os"
 	"path/filepath"
 	"strings"
@@ -86,6 +87,13 @@ func TestGuardServer(t *testing.T) {
 		"yaml style .env":       {Project{Compose: okFile, Env: "COMPOSE_FILE: /etc/x"}, "COMPOSE_FILE"},
 		"carriage return .env":  {Project{Compose: okFile, Env: "A=1\rDOCKER_HOST=unix:///x"}, "DOCKER_HOST"},
 		"after quotes in .env":  {Project{Compose: okFile, Env: "A='x\ny' COMPOSE_FILE=/x"}, "COMPOSE_FILE"},
+		"no-break space .env":   {Project{Compose: okFile, Env: "COMPOSE_FILE\u00a0=/x"}, "COMPOSE_FILE"},
+		"vertical tab .env":     {Project{Compose: okFile, Env: "COMPOSE_FILE\v=/x"}, "COMPOSE_FILE"},
+		"form feed .env":        {Project{Compose: okFile, Env: "COMPOSE_FILE\f = /x"}, "COMPOSE_FILE"},
+		"cr before = in .env":   {Project{Compose: okFile, Env: "COMPOSE_FILE\r=/x"}, "COMPOSE_FILE"},
+		"next line .env":        {Project{Compose: okFile, Env: "COMPOSE_FILE\u0085=/x"}, "COMPOSE_FILE"},
+		"line break .env":       {Project{Compose: okFile, Env: "COMPOSE_FILE\n=/x"}, "COMPOSE_FILE"},
+		"space around .env":     {Project{Compose: okFile, Env: "\u202fexport\u00a0COMPOSE_FILE \u2003=/x"}, "COMPOSE_FILE"},
 		"byte order mark .env":  {Project{Compose: okFile, Env: "\ufeffCOMPOSE_FILE=/x"}, "COMPOSE_FILE"},
 		"DOCKER_HOST secret":    {Project{Compose: okFile, Secrets: map[string]string{"DOCKER_HOST": "unix:///var/run/docker.sock"}}, "DOCKER_HOST"},
 		"COMPOSE_FILE secret":   {Project{Compose: okFile, Secrets: map[string]string{"COMPOSE_FILE": "/x"}}, "COMPOSE_FILE"},
@@ -309,6 +317,39 @@ func FuzzGuard(f *testing.F) {
 }
 
 type yamlNode = yaml.Node
+
+// Whatever character is before the =: when Compose takes the variable, the
+// guard has found it.
+func TestGuardEnvLikeCompose(t *testing.T) {
+	bin, err := Find("")
+	if err != nil {
+		t.Skip(err)
+	}
+	file := okFile + "  hidden:\n    image: nginx\n    profiles: [x]\n"
+	var chars []rune
+	for c := rune(1); c <= 0x20; c++ {
+		chars = append(chars, c)
+	}
+	chars = append(chars, 0x7f, 0x85, 0xa0, 0x1680, 0x2000, 0x2007, 0x200b, 0x2028, 0x2029, 0x202f, 0x205f, 0x3000, 0xfeff)
+	taken := 0
+	for _, c := range chars {
+		for _, format := range []string{"COMPOSE_PROFILES%s=x", "%sCOMPOSE_PROFILES=x", "A=1%sCOMPOSE_PROFILES=x", "export%sCOMPOSE_PROFILES%[1]s=x"} {
+			env := fmt.Sprintf(format, string(c))
+			r := &Runner{Binary: bin, WorkDir: t.TempDir(), Timeout: time.Minute}
+			svcs, err := r.Services(context.Background(), Project{Name: "shop", Compose: file, Env: env})
+			if err != nil || len(svcs) != 2 {
+				continue // refused or not taken
+			}
+			taken++
+			if len(guardEnv(strings.ReplaceAll(env, "PROFILES", "BAKE"))) == 0 {
+				t.Errorf("compose reads %q, the guard does not", env)
+			}
+		}
+	}
+	if taken < 8 {
+		t.Errorf("compose took the variable only %d times: the test no longer tests anything", taken)
+	}
+}
 
 // Everything that is wrong is told at once, although compose is not asked.
 func TestGuardTellsEverything(t *testing.T) {
