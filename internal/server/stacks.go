@@ -299,7 +299,7 @@ func (h *handlers) ListStacks(ctx context.Context, req api.ListStacksRequestObje
 	if err != nil {
 		return nil, envNotFound(err)
 	}
-	backups, holds := h.lastCloudBackups(ctx, e), h.stackHolds(ctx, e.ID)
+	backups, holds, setups := h.lastCloudBackups(ctx, e), h.stackHolds(ctx, e.ID), h.setupApps(ctx)
 	stacks, err := h.opts.Store.ListStacks(ctx, req.EnvId)
 	if err != nil {
 		return nil, err
@@ -329,6 +329,9 @@ func (h *handlers) ListStacks(ctx context.Context, req api.ListStacksRequestObje
 		}
 		if why, ok := holds[s.Name]; ok {
 			sum.Hold = &why
+		}
+		if sum.Domain != nil {
+			sum.SetupApp = nonEmpty(setups[s.ID])
 		}
 		out = append(out, sum)
 		delete(byProject, s.Name)
@@ -1091,6 +1094,12 @@ func (h *handlers) StackAction(ctx context.Context, req api.StackActionRequestOb
 		}
 	}
 	op, _, err := h.startOperation(ctx, s, string(req.Action), s.ActiveRevision, func(bctx context.Context, log *liveOp) (*int64, error) {
+		if volumes && req.Action == api.StackActionDown {
+			// With its data gone the app starts with its first setup again.
+			if err := h.setupAgain(context.WithoutCancel(ctx), s); err != nil {
+				return nil, err
+			}
+		}
 		_, _ = fmt.Fprintf(log, "$ docker compose %s\n", strings.Join(args, " "))
 		return nil, h.opts.Compose.Run(bctx, host, proj, log, args...)
 	})

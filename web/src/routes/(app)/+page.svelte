@@ -2,6 +2,7 @@
 	import { goto } from '$app/navigation';
 	import CloudNotices from '#lib/components/cloud/CloudNotices.svelte';
 	import CloudStart from '#lib/components/cloud/CloudStart.svelte';
+	import SetupNotices from '#lib/components/cloud/SetupNotices.svelte';
 	import PlanCard from '#lib/components/cloud/PlanCard.svelte';
 	import { backupWhen } from '#lib/cloudbackup.ts';
 	import CreateStackDialog from '#lib/components/CreateStackDialog.svelte';
@@ -237,6 +238,7 @@
 		{#if failure}
 			<Notice kind="error" title={m.dash_failed()}>{failure}</Notice>
 		{/if}
+		{#if cloudTenant && session.can('stack:read')}<SetupNotices />{/if}
 
 		<CloudNotices {ws} />
 

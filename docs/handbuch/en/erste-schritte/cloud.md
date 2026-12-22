@@ -24,11 +24,28 @@ A **stack** is an app with everything it needs, for example a blog with its data
 2. Check the **address**, for example `fotos-acme.con10er.cloud`. Next to it you see whether it is free; if it is taken, CON10ER suggests another one. With **Own domain …** you use your own.
 3. Click **Start now**. HTTPS and the daily backup are already on.
 
+4. After that you see the **overview** of your stack. While the app is starting, it says **Still starting …**. As soon as the app answers at its address, the button **Open app** appears. You open the Compose file only if you want to: with **Edit file**.
+
 There is nothing else to set. CON10ER creates passwords itself; name, time zone and more are under **More settings**.
 
 If you have a Compose file of your own, click **Paste a Compose file** or **Start from Git**. Some apps need access to the host and therefore do not run in CON10ER Cloud. CON10ER tells you before the start.
 
 CON10ER may refuse a **domain of your own** because another workspace uses a domain above or below it. Contact support then: we allow it for you if it is yours.
+
+### Setting up your account in the app {#ersteinrichtung}
+
+Some apps ask for a new main account when they are opened for the first time, for example Gitea, WordPress, Uptime Kuma, Immich, n8n and Audiobookshelf. Others start with a password that anybody can look up, for example BookStack, Joplin and Mealie. Whoever finds the address first could take over the app. That is why their address is **behind the CON10ER sign-in from the start**.
+
+1. Click **Open app** on the start page or in the overview of the stack and sign in with your CON10ER account.
+2. Create your account in the app or change the password. CON10ER shows you the known login if there is one.
+3. Then decide in CON10ER:
+   - **Setup done, open for everyone**: everybody reaches the address, and only the sign-in of the app applies. Apps on your phone and other visitors get through only now.
+   - **Keep protected**: the CON10ER sign-in stays in front of the app. You can still open the address later.
+
+The protection stays after a restart, with another domain and after a suspension. If you delete the data of a stack or reset it to a backup older than your setup, CON10ER protects the address again. Only users who may change domains can open it; the audit log records it.
+
+> [!NOTE]
+> CON10ER recognises only apps from the catalog. If you start an app with your own Compose file or from Git, switch the sign-in on yourself under **Domains › Route login** before you set it up.
 
 ### Apps without a sign-in of their own {#anmeldung-davor}
 
@@ -117,7 +134,7 @@ The workspace is then **read-only for 30 days**. You can sign in, look at everyt
 
 If you want to stay, choose **Reactivate** in the customer area of the shop during this time. When your subscription runs again, the stacks that CON10ER stopped start by themselves after a short while. What you had stopped yourself before stays stopped.
 
-All administrators get an e-mail 7 days and 1 day before the deletion. On that day CON10ER removes the workspace with all data: your **stacks in CON10ER Cloud with their volumes and daily backups** and your full backups, **including those on your backup targets**. So download the file before and keep it somewhere else. The snapshots of your backup policies on your own targets stay, and so do the containers on your own hosts.
+All administrators get an e-mail 7 days and 1 day before the deletion. On that day CON10ER removes the workspace with all data: your **stacks in CON10ER Cloud with their volumes and daily backups** and your full backups, **including those on your backup targets**. So download the file before and keep it somewhere else. While the workspace is read-only, you can also check under **Backups** whether the file can be read. The snapshots of your backup policies on your own targets stay, and so do the containers on your own hosts.
 
 ## Moving to your own installation {#wechsel}
 

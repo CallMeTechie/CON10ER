@@ -255,6 +255,13 @@ func apiToolCatalog() []toolDef {
 			withDesc("Aus welcher Vorlage ein Stack stammt und, falls es eine neue Version gibt, die Änderungen an compose.yaml und .env.")),
 		changeTool("app_update_apply", "updateStackApp", auth.PermStackWrite, "Neue Vorlagen-Version übernehmen",
 			"Stack {stackId} auf die neue Version seiner Vorlage bringen (neue Revision)", withRisk(medium)),
+		readTool("stack_entry_get", "getStackEntry", auth.PermStackRead, "Adresse eines Stacks",
+			withDesc("Unter welcher Adresse die App eines Stacks zu öffnen ist, ob sie schon antwortet (state) und ob ihre Ersteinrichtung noch "+
+				"aussteht (setup pending: Die Adresse liegt so lange hinter der CON10ER-Anmeldung).")),
+		changeTool("stack_setup_finish", "finishStackSetup", auth.PermProxyManage, "Ersteinrichtung einer App abschließen",
+			"Ersteinrichtung der App von Stack {stackId} abschließen (für alle öffnen: {open})", withRisk(high),
+			withDesc("Erst aufrufen, wenn der Mensch bestätigt hat, dass er sein Konto in der App angelegt oder das Standardpasswort geändert hat. "+
+				"open=true nimmt die CON10ER-Anmeldung vor der Adresse weg, open=false lässt sie dort.")),
 		readTool("app_catalog_source_list", "listAppCatalogSources", "", "App-Kataloge",
 			withDesc("Der offizielle Katalog und die Kataloge des Mandanten aus Git mit Signatur-Status.")),
 		changeTool("app_catalog_source_create", "createAppCatalogSource", auth.PermGitManage, "App-Katalog aus Git hinzufügen",

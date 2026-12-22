@@ -536,8 +536,8 @@ func (h *handlers) forgetSnapshots(ctx context.Context, tenantID, repoID string,
 }
 
 // dropCloudBackups removes the repository of a deleted customer: first all
-// data in it, then the password. What restic leaves (its settings) opens
-// nothing any more.
+// data in it, then what restic leaves (its settings), then the password. The
+// settings open nothing any more, so a target that keeps them stops nothing.
 func (h *handlers) dropCloudBackups(ctx context.Context, c store.CloudCleanup) error {
 	err := func() error {
 		r, err := h.opts.Store.GetBackupRepository(store.WithTenant(ctx, store.DefaultTenantID), c.RepositoryID)
@@ -565,7 +565,13 @@ func (h *handlers) dropCloudBackups(ctx context.Context, c store.CloudCleanup) e
 				return err
 			}
 			// Also what an interrupted backup left.
-			return rr.runner.Prune(ctx, rr.repo)
+			if err := rr.runner.Prune(ctx, rr.repo); err != nil {
+				return err
+			}
+			if err := h.dropRepoRest(ctx, rr, c.TenantID); err != nil {
+				h.log.InfoContext(ctx, "cloud backup: the empty repository of a deleted customer stays", "tenant", c.TenantID, "error", rr.redact(err))
+			}
+			return nil
 		}))
 	}()
 	if err != nil && !isStoreNotFound(err) {
@@ -644,7 +650,14 @@ func (h *handlers) RestoreCloudStackBackup(ctx context.Context, req api.RestoreC
 	}
 	op, _, err := h.startOperation(ctx, s, "restore", nil, func(bctx context.Context, log *liveOp) (*int64, error) {
 		// It has its own limit: half restored would be worse than late.
-		return nil, h.restoreCloudStack(store.Unscoped(context.WithoutCancel(bctx)), log, sl, s, b, r)
+		rctx := store.Unscoped(context.WithoutCancel(bctx))
+		if inst, err := h.opts.Store.GetAppInstall(rctx, s.ID); err == nil && b.CreatedAt.Before(inst.SetupAt) {
+			// The account may be younger than the backup.
+			if err := h.setupAgain(rctx, s); err != nil {
+				return nil, err
+			}
+		}
+		return nil, h.restoreCloudStack(rctx, log, sl, s, b, r)
 	})
 	if err != nil {
 		return nil, err

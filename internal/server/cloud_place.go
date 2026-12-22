@@ -353,7 +353,7 @@ func (h *handlers) autoAddress(ctx context.Context, s store.Stack, e store.Envir
 	if err != nil || dc.saved != nil || len(dc.project) > 0 || dc.parseErr != "" {
 		return "", err
 	}
-	dc.proposal = domains.Propose(dc.services, domains.Options{})
+	dc.proposal = dc.propose("")
 	// Whoever installed an app gets the login that its template asks for.
 	login := false
 	inst, err := h.opts.Store.GetAppInstall(ctx, s.ID)
@@ -361,7 +361,7 @@ func (h *handlers) autoAddress(ctx context.Context, s store.Stack, e store.Envir
 	case err == nil:
 		login = true // without the template: rather once too often
 		if _, t, err := h.findApp(store.WithTenant(ctx, e.TenantID), inst.SourceID, inst.AppID); err == nil && len(t.Domain.Routes) > 0 {
-			if dc.proposal, err = effectiveChoices(dc.proposal, nil, mainOnly(templateChoices(t, nil, dc.services))); err != nil {
+			if dc.proposal, err = effectiveChoices(dc.proposal, nil, mainOnly(templateChoices(t, nil, inst.Setup == store.AppSetupPending || inst.Setup == store.AppSetupKept, dc.services))); err != nil {
 				return "", err
 			}
 			login = slices.ContainsFunc(dc.proposal, func(x domains.Choice) bool { return x.Mode == domains.ModeMain && x.RouteLogin })

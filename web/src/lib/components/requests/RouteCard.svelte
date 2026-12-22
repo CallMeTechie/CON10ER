@@ -1,5 +1,6 @@
 <script lang="ts">
 	import LevelIcon from '../settings/LevelIcon.svelte';
+	import { meCloud } from '#lib/cloud.svelte.ts';
 	import { m } from '#lib/i18n.ts';
 	import { LEVELS, SETTINGS } from '#lib/settings-nav.ts';
 	import { levelColour, type SupportRoute } from '#lib/supportrequests.ts';
@@ -20,7 +21,7 @@
 			case 'tenant':
 				return m.sr06_admins_of({ tenant: l.name });
 			case 'server':
-				return m.sr06_operator();
+				return meCloud() ? m.cloud_sr06_operator() : m.sr06_operator();
 			default:
 				return l.name;
 		}
@@ -30,7 +31,7 @@
 			case 'provider':
 				return m.sr06_your_provider();
 			case 'server':
-				return m.sr06_operator_sub();
+				return meCloud() ? m.cloud_sr06_operator_sub() : m.sr06_operator_sub();
 			case 'vendor':
 				return below?.level === 'server' || !below
 					? m.sr06_vendor_sub_operator()

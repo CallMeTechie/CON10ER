@@ -7,6 +7,7 @@
 	import Notice from '../Notice.svelte';
 	import ViewAsDialog from '../viewas/ViewAsDialog.svelte';
 	import { api, call, errorMessage } from '#lib/api/client.ts';
+	import { meCloud } from '#lib/cloud.svelte.ts';
 	import { m } from '#lib/i18n.ts';
 	import { LEVELS } from '#lib/settings-nav.ts';
 	import {
@@ -61,11 +62,15 @@
 		if (s.level === 'vendor') return r.escalation || r.level === 'vendor' ? 'CON10ER' : 'CON10ER?';
 		if (s.passed || s.level === 'user') return s.people[0] ?? s.name;
 		if (s.level === 'tenant') return m.sr06_admins_of({ tenant: s.name });
-		if (s.level === 'server') return m.sr06_operator();
+		if (s.level === 'server') return meCloud() ? m.cloud_sr06_operator() : m.sr06_operator();
 		return s.name;
 	}
 	function targetName(s: SupportPathStep): string {
-		return s.level === 'server' ? m.sr06_operator() : s.name;
+		return s.level === 'server'
+			? meCloud()
+				? m.cloud_sr06_operator()
+				: m.sr06_operator()
+			: s.name;
 	}
 
 	function open(c: Compose) {

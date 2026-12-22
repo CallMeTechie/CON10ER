@@ -8054,6 +8054,53 @@ paths:
             application/json:
               schema:
                 $ref: "#/components/schemas/StackApp"
+  /stacks/{stackId}/entry:
+    parameters:
+      - $ref: "#/components/parameters/StackId"
+    get:
+      operationId: getStackEntry
+      tags: [apps]
+      summary: The web address of a stack, whether the app answers there and whether its first setup is still open (needs `stack:read`)
+      description: |
+        `state` is `ready` once the app answers behind its address and the certificate is there. Works for every stack
+        with a web address, also without an app template.
+      responses:
+        "200":
+          description: Address and state
+          content:
+            application/json:
+              schema:
+                $ref: "#/components/schemas/StackEntry"
+  /stacks/{stackId}/entry/setup:
+    parameters:
+      - $ref: "#/components/parameters/StackId"
+    post:
+      operationId: finishStackSetup
+      tags: [apps]
+      summary: Say that the app is set up and open its address for everybody or keep the route login (needs `stack:read` and `proxy:manage`), audited
+      description: |
+        Apps whose first visitor could take them over (they ask for the first account or have a well-known default
+        password) start with the route login before every address. While that is pending, the login cannot be switched
+        off elsewhere (409 `app_setup_pending`). 409 `no_setup` when the app has none.
+      requestBody:
+        required: true
+        content:
+          application/json:
+            schema:
+              $ref: "#/components/schemas/StackSetupInput"
+      responses:
+        "200":
+          description: Address and state afterwards
+          content:
+            application/json:
+              schema:
+                $ref: "#/components/schemas/StackEntry"
+        "409":
+          description: Nothing to decide
+          content:
+            application/json:
+              schema:
+                $ref: "#/components/schemas/Error"
   /stacks/{stackId}/app/update:
     parameters:
       - $ref: "#/components/parameters/StackId"
@@ -12345,6 +12392,11 @@ components:
           type: string
           format: date-time
           description: Newest successful daily backup of a stack in CON10ER Cloud
+        setupApp:
+          type: string
+          description: >-
+            Name of the app when its owner has yet to create the account: its address stays behind the route login
+            until then (finishStackSetup)
         hold:
           $ref: "#/components/schemas/StackHold"
         id:
@@ -19993,6 +20045,9 @@ components:
       required: [stackId, stackName, environmentId, environmentName, domain, configured, stale, newServices, removedServices,
         addresses, certificate, services, dnsRecords, preview, backup, supported, gatecontrolConnected]
       properties:
+        setupPending:
+          type: boolean
+          description: The app waits for its first setup; the route login stays on until finishStackSetup
         ingress:
           type: string
           enum: [gatecontrol, edge, none]
@@ -21285,7 +21340,7 @@ components:
             backup_failed (count), host_offline, host_disk (percent), host_memory (percent), measure_failed, host_no_place; from the check of a
             host check_no_agent, check_tenant, check_offline, check_docker, check_runtime, check_swarm, check_userns, check_isolation,
             check_networks (count, min), check_disk, check_manual, check_skipped (image), check_create (error), check_start (error),
-            check_docker_api, check_metadata, check_ssh
+            check_docker_api, check_metadata, check_ssh, check_ipv6, check_ntp (server)
         text:
           type: string
         params:
@@ -22650,6 +22705,11 @@ components:
           description: The domain of the request or a proposal (<stack>.<zone>)
         routeLogin:
           type: boolean
+        setupPending:
+          type: boolean
+          description: >-
+            The first visitor could take the app over: its address stays behind the route login until the owner has
+            set it up, whatever `routeLogin` of the request says
         routes:
           type: array
           items:
@@ -23057,6 +23117,49 @@ components:
           type: array
           items:
             $ref: "#/components/schemas/AppProblem"
+    StackSetupInput:
+      type: object
+      required: [open]
+      properties:
+        open:
+          type: boolean
+          description: true opens the address for everybody, false keeps the route login
+    StackEntry:
+      type: object
+      required: [state, protected]
+      properties:
+        url:
+          type: string
+          description: Web address of the app; missing when the stack has none
+        state:
+          type: string
+          enum: [none, stopped, starting, certificate, ready]
+          description: >-
+            `none`: no web address, `stopped`: nothing runs, `starting`: the app does not answer yet, `certificate`: it
+            answers but the certificate of the address is not there yet, `ready`: it can be opened
+        protected:
+          type: boolean
+          description: The address asks for the sign-in of CON10ER (route login)
+        appName:
+          type: string
+          description: Name of the app template the stack was installed from
+        setup:
+          type: string
+          enum: [pending, kept, open]
+          description: >-
+            Only for apps whose first visitor could take them over. `pending`: the owner has yet to create the account,
+            the address stays behind the route login; `kept` and `open`: what the owner decided
+        firstLogin:
+          $ref: "#/components/schemas/StackFirstLogin"
+    StackFirstLogin:
+      type: object
+      description: Well-known login of a fresh app that has to be changed first (only while the setup is pending)
+      required: [user, password]
+      properties:
+        user:
+          type: string
+        password:
+          type: string
     StackApp:
       type: object
       required: [stackId, sourceId, sourceName, appId, appName, icon, templateVersion, appVersion, installedAt, installedBy]

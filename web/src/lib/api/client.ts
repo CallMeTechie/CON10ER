@@ -35,6 +35,7 @@ export type AuditPage = Schemas['AuditPage'];
 export type AuditVerification = Schemas['AuditVerification'];
 export type StackStatus = Schemas['StackStatus'];
 export type StackSummary = Schemas['StackSummary'];
+export type StackEntry = components['schemas']['StackEntry'];
 export type StackDetail = Schemas['StackDetail'];
 export type StackGroup = Schemas['StackGroup'];
 export type StackGroupRef = Schemas['StackGroupRef'];
@@ -229,6 +230,8 @@ function codeText(err: ApiFailure): string | undefined {
 			return m.cloud_err_plan_feature();
 		case 'remote_end_failed':
 			return m.rs06_end_unsaved();
+		case 'app_setup_pending':
+			return m.appsetup_err_pending();
 		case 'cloud_full':
 			return m.cloud_err_full();
 		case 'environment_unavailable':

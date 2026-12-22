@@ -721,6 +721,12 @@ func TestCloudReadOnly(t *testing.T) {
 		t.Fatalf("Komplettsicherung: %d", st)
 	}
 	e.h.fb.wg.Wait()
+	if st, body := jana.keyed("POST", "/full-backups/files/"+rec.Id+"/check", nil, ""); st != 200 {
+		t.Errorf("check of the export: %d %s", st, body)
+	}
+	if st, body := jana.keyed("POST", "/full-backups/files/"+rec.Id+"/test-restore", map[string]any{"secret": fbPass}, ""); st != 200 {
+		t.Errorf("test restore of the export: %d %s", st, body)
+	}
 	if st, body := jana.keyed("GET", "/full-backups/files/"+rec.Id+"/download", nil, ""); st != 200 || len(body) < 100 {
 		t.Errorf("download: %d, %d bytes", st, len(body))
 	}

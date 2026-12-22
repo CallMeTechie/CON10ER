@@ -6,6 +6,7 @@
 	import Spinner from '../Spinner.svelte';
 	import LevelBadge from '../settings/LevelBadge.svelte';
 	import { api, call, errorMessage, ApiFailure } from '#lib/api/client.ts';
+	import { meCloud } from '#lib/cloud.svelte.ts';
 	import { m } from '#lib/i18n.ts';
 	import { usePolling } from '#lib/polling.svelte.ts';
 	import {
@@ -27,15 +28,19 @@
 	// what the support does right now (live, also in the audit log) and disconnect at once.
 	let state_ = $state<RemoteSupportState | undefined>();
 	let failure = $state('');
+	/** The operator of CON10ER Cloud keeps remote support to themselves. */
+	let denied = $state(false);
 	let now = $state(Date.now());
 
 	async function load() {
+		if (denied) return;
 		try {
 			state_ = await call(api.GET('/remote-support'));
 			failure = '';
 			now = Date.now();
 		} catch (err) {
-			failure = errorMessage(err);
+			denied = !!meCloud() && err instanceof ApiFailure && err.status === 403;
+			failure = denied ? '' : errorMessage(err);
 		}
 	}
 	const refresh = usePolling(load, 4000);
@@ -154,18 +159,32 @@
 			? `${auditBase}?actor=${encodeURIComponent(m.rs06_actor({ name: g.vendorName }))}`
 			: `${auditBase}?action=support.remote`;
 	}
-	const steps = [m.rs06_how_1, m.rs06_how_2, m.rs06_how_3, m.rs06_how_4];
+	const steps = [
+		meCloud() ? m.cloud_rs06_how_1 : m.rs06_how_1,
+		meCloud() ? m.cloud_rs06_how_2 : m.rs06_how_2,
+		m.rs06_how_3,
+		meCloud() ? m.cloud_rs06_how_4 : m.rs06_how_4
+	];
 </script>
 
 {#if failure}<Notice kind="error">{failure}</Notice>{/if}
-{#if !state_}
+{#if denied}
+	<Notice kind="info">
+		{m.cloud_rs06_denied()}
+		<a href="/help/contact" class="font-semibold text-brand-blue underline">
+			{m.cloud_rs06_denied_link()}
+		</a>
+	</Notice>
+{:else if !state_}
 	{#if !failure}<Spinner label={m.common_loading()} />{/if}
 {:else}
 	{#if !state_.available}
-		<Notice kind="warning">{m.rs06_unavailable({ host: state_.relayHost })}</Notice>
+		<Notice kind="warning">
+			{meCloud() ? m.cloud_rs06_unavailable() : m.rs06_unavailable({ host: state_.relayHost })}
+		</Notice>
 	{:else if !state_.enabled}
 		<Notice kind="warning">
-			{m.rs06_disabled()}
+			{meCloud() ? m.cloud_rs06_disabled() : m.rs06_disabled()}
 			{#if isPlatformAdmin()}<a
 					class="font-semibold text-brand-blue hover:underline"
 					href="/settings/server/support-access"
@@ -265,7 +284,7 @@
 					</fieldset>
 					<fieldset class="flex flex-col gap-2">
 						<legend class="mb-2 text-[13px] font-semibold">{m.rs06_what()}</legend>
-						{#each [{ v: 'read', icon: Eye, title: m.rs06_mode_read(), text: m.rs06_mode_read_text() }, { v: 'write', icon: Pencil, title: m.rs06_mode_write(), text: state_.allowChanges ? m.rs06_mode_write_text() : m.rs06_mode_write_off() }] as o (o.v)}
+						{#each [{ v: 'read', icon: Eye, title: m.rs06_mode_read(), text: meCloud() ? m.cloud_rs06_mode_read_text() : m.rs06_mode_read_text() }, { v: 'write', icon: Pencil, title: m.rs06_mode_write(), text: state_.allowChanges ? m.rs06_mode_write_text() : meCloud() ? m.cloud_rs06_mode_write_off() : m.rs06_mode_write_off() }] as o (o.v)}
 							{@const off = o.v === 'write' && !state_.allowChanges}
 							<label
 								class="flex items-start gap-3 rounded-[10px] border p-3.5 {mode === o.v
@@ -309,7 +328,9 @@
 								</label>
 							{/each}
 						</span>
-						<span class="text-[13px] text-ink-muted">{m.rs06_never_server()}</span>
+						<span class="text-[13px] text-ink-muted">
+							{meCloud() ? m.cloud_rs06_never_server() : m.rs06_never_server()}
+						</span>
 					</fieldset>
 					<div>
 						<button
@@ -336,7 +357,8 @@
 							</span>
 							<span>
 								{#if i === 0}
-									{m.rs06_how_1_a()} <b>{m.rs06_how_1_self()}</b>
+									{meCloud() ? m.cloud_rs06_how_1_a() : m.rs06_how_1_a()}
+									<b>{m.rs06_how_1_self()}</b>
 									{m.rs06_how_1_b({ host: state_.relayHost })}
 								{:else}
 									{step()}
@@ -373,7 +395,9 @@
 							<span class="text-[13px] text-danger-strong">{m.rs06_end_unsaved_box()}</span>
 						{:else if current.status === 'error'}
 							<span class="text-[13px] text-danger-strong">
-								{m.rs06_relay_error({ host: state_.relayHost })}
+								{meCloud()
+									? m.cloud_rs06_relay_error({ host: state_.relayHost })
+									: m.rs06_relay_error({ host: state_.relayHost })}
 								{#if current.relayError}<span class="block text-xs text-ink-muted">
 										{current.relayError}
 									</span>{/if}
@@ -465,7 +489,9 @@
 	title={m.rs06_withdraw_title()}
 	description={confirmEnd?.connectedSince
 		? m.rs06_withdraw_text_connected()
-		: m.rs06_withdraw_text()}
+		: meCloud()
+			? m.cloud_rs06_withdraw_text()
+			: m.rs06_withdraw_text()}
 	confirmLabel={m.rs06_withdraw()}
 	danger
 	{busy}

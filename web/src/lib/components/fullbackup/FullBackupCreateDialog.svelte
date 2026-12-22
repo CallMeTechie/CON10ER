@@ -14,6 +14,7 @@
 		type Scope
 	} from '#lib/fullbackup.ts';
 	import { toasts } from '#lib/toast.svelte.ts';
+	import { meCloud } from '#lib/cloud.svelte.ts';
 	import { m } from '#lib/i18n.ts';
 
 	let {
@@ -179,7 +180,7 @@
 					<label class="fb-choice" class:fb-on={!partial}>
 						<input type="radio" name="fb-scope" checked={!partial} disabled={partial} />
 						<span>
-							<b>{m.fb_scope_tenant()}</b>
+							<b>{meCloud() ? m.cloud_fb_scope_tenant() : m.fb_scope_tenant()}</b>
 							<span class="fb-hint">{m.fb_scope_tenant_hint({ name })}</span>
 						</span>
 					</label>
@@ -196,7 +197,11 @@
 						<span>
 							<b>{m.fb_partial()}</b>
 							<span class="fb-hint">
-								{partial ? m.fb_partial_chosen({ n: stacks?.length ?? 0 }) : m.fb_partial_hint()}
+								{partial
+									? m.fb_partial_chosen({ n: stacks?.length ?? 0 })
+									: meCloud()
+										? m.cloud_fb_partial_hint()
+										: m.fb_partial_hint()}
 							</span>
 						</span>
 					</label>
@@ -216,11 +221,15 @@
 					/>
 					<span class="flex-1">
 						<span class="flex justify-between gap-2">
-							<b>{m.fb_data_leave()}</b><span class="font-mono text-xs text-ink-muted">
+							<b>{meCloud() ? m.cloud_fb_data_leave() : m.fb_data_leave()}</b><span
+								class="font-mono text-xs text-ink-muted"
+							>
 								≈ {bytes(estimate?.refBytes)}
 							</span>
 						</span>
-						<span class="fb-hint">{m.fb_data_leave_hint()}</span>
+						<span class="fb-hint">
+							{meCloud() ? m.cloud_fb_data_leave_hint() : m.fb_data_leave_hint()}
+						</span>
 					</span>
 				</label>
 				<label class="fb-choice" class:fb-on={withData}>
@@ -232,11 +241,15 @@
 					/>
 					<span class="flex-1">
 						<span class="flex justify-between gap-2">
-							<b>{m.fb_data_include()}</b><span class="font-mono text-xs font-bold">
+							<b>{meCloud() ? m.cloud_fb_data_include() : m.fb_data_include()}</b><span
+								class="font-mono text-xs font-bold"
+							>
 								≈ {bytes(dataBytes)}
 							</span>
 						</span>
-						<span class="fb-hint">{m.fb_data_include_hint()}</span>
+						<span class="fb-hint">
+							{meCloud() ? m.cloud_fb_data_include_hint() : m.fb_data_include_hint()}
+						</span>
 					</span>
 				</label>
 			</div>
@@ -271,7 +284,9 @@
 							{/each}
 						</ul>
 					{/if}
-					<p class="mt-2 text-xs text-ink-muted">{m.fb_data_stop_hint()}</p>
+					<p class="mt-2 text-xs text-ink-muted">
+						{meCloud() ? m.cloud_fb_data_stop_hint() : m.fb_data_stop_hint()}
+					</p>
 				</div>
 			{/if}
 		</fieldset>
@@ -290,7 +305,13 @@
 						onchange={() => (encryption = 'key')}
 					/>
 					<span>
-						<b>{scope === 'server' ? m.fb_key_server() : m.fb_key_tenant()}</b>
+						<b>
+							{scope === 'server'
+								? m.fb_key_server()
+								: meCloud()
+									? m.cloud_fb_key_tenant()
+									: m.fb_key_tenant()}
+						</b>
 						<span class="fb-hint">
 							{#if tenantId}
 								{keyOK ? m.fb_key_foreign() : m.fb_key_missing_tenant()}
@@ -312,7 +333,9 @@
 					/>
 					<span>
 						<b>{m.fb_own_passphrase()}</b>
-						<span class="fb-hint">{m.fb_own_passphrase_hint()}</span>
+						<span class="fb-hint">
+							{meCloud() ? m.cloud_fb_own_passphrase_hint() : m.fb_own_passphrase_hint()}
+						</span>
 					</span>
 				</label>
 			</div>
@@ -487,7 +510,11 @@
 	</div>
 	{#snippet footer()}
 		<p class="mr-auto max-w-sm text-xs text-ink-muted">
-			{scope === 'server' ? m.fb_footer_server() : m.fb_footer_tenant()}
+			{scope === 'server'
+				? m.fb_footer_server()
+				: meCloud()
+					? m.cloud_fb_footer_tenant()
+					: m.fb_footer_tenant()}
 		</p>
 		<button type="button" class="btn btn-neutral" onclick={() => (open = false)}>
 			{m.common_cancel()}
