@@ -130,9 +130,10 @@ func TestGuardServer(t *testing.T) {
 			}
 		})
 	}
-	// Without CON10ER Cloud, and for the operator's own stacks, nothing changes.
+	// Without CON10ER Cloud, and for the operator's own stacks, only the check
+	// of serverfiles.go applies.
 	r, started := spyRunner(t)
-	p := Project{Name: "shop", Compose: "include: [x]\n" + okFile, Env: "COMPOSE_FILE=x", Guard: GuardOff}
+	p := Project{Name: "shop", Compose: okFile + "    build: .\n    env_file: app.env\n", Env: "OTEL_X=x", Guard: GuardOff}
 	if err := r.Run(context.Background(), "", p, &bytes.Buffer{}, "up"); err != nil || !started() {
 		t.Errorf("a trusted project was refused: %v", err)
 	}
