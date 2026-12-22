@@ -115,7 +115,9 @@ func (b *Browser) plan(ctx context.Context, s *session, p string, mode fs.FileMo
 	if err != nil {
 		return nil, err
 	}
-	w.owner = owner{h.Uid, h.Gid}
+	if w.owner, err = b.containerOwner(ctx, s, h); err != nil {
+		return nil, err
+	}
 	w.mode = mode & (fs.ModePerm | fs.ModeSetuid | fs.ModeSetgid | fs.ModeSticky)
 	switch {
 	case w.mode != 0:
@@ -145,6 +147,31 @@ func (b *Browser) header(ctx context.Context, s *session, p string) (*tar.Header
 		return nil, fmt.Errorf("read archive header of %s: %w", p, err)
 	}
 	return h, nil
+}
+
+// remapStart is below every range of user namespaces (/etc/subuid) and above
+// the owner of any root directory in an image.
+const remapStart = 1 << 16
+
+// containerOwner is the owner of an object as the container sees it. On a
+// host with userns-remap Docker reports the one of the host, but expects that
+// of the container; the difference is the owner of the root directory.
+func (b *Browser) containerOwner(ctx context.Context, s *session, h *tar.Header) (owner, error) {
+	o := owner{h.Uid, h.Gid}
+	if o.uid < remapStart && o.gid < remapStart {
+		return o, nil
+	}
+	root, err := b.header(ctx, &session{id: s.id}, "/")
+	if err != nil {
+		return o, err
+	}
+	if root.Uid >= remapStart && o.uid >= root.Uid {
+		o.uid -= root.Uid
+	}
+	if root.Gid >= remapStart && o.gid >= root.Gid {
+		o.gid -= root.Gid
+	}
+	return o, nil
 }
 
 // put extracts a one-entry tar into the parent directory of the plan.
@@ -185,7 +212,9 @@ func (b *Browser) put(ctx context.Context, s *session, w *writePlan, dir bool, r
 	_, err := b.docker.CopyToContainer(ctx, s.id, client.CopyToContainerOptions{
 		DestinationPath: s.path(w.parent),
 		Content:         pr,
-		CopyUIDGID:      true,
+		// CopyUIDGID false => the owner in the header counts. With true it is
+		// the user of the container, which some Docker versions do not map
+		// into the user namespace: the file belongs to nobody then.
 		// AllowOverwriteDirWithFile false => noOverwriteDirNonDir=true.
 	})
 	_ = pr.CloseWithError(errors.New("upload aborted"))

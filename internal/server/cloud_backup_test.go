@@ -1,0 +1,361 @@
+package server
+
+import (
+	"context"
+	"encoding/json"
+	"errors"
+	"io"
+	"net/http"
+	"slices"
+	"strings"
+	"sync"
+	"testing"
+
+	"github.com/moby/moby/client"
+
+	"github.com/callmetechie/con10er/internal/api"
+	"github.com/callmetechie/con10er/internal/backup"
+	"github.com/callmetechie/con10er/internal/restic"
+	"github.com/callmetechie/con10er/internal/store"
+)
+
+// cloudRestic plays restic and tar. The data of a volume is a string; it
+// remembers what every helper container got to see.
+type cloudRestic struct {
+	mu     sync.Mutex
+	server *client.Client
+	repos  map[string]*cloudResticRepo // by URL
+	data   map[string]string           // of all volumes of a helper together
+	runs   []cloudResticRun
+	// during runs while an archive is made; tarFails breaks it in the middle.
+	during   func()
+	tarFails bool
+	dumpFail bool
+}
+
+type cloudResticRepo struct {
+	password string
+	snaps    map[string]string
+}
+
+type cloudResticRun struct {
+	onHost bool
+	args   []string
+	env    []string
+	ex     *backup.ContainerExecutor
+}
+
+func (f *cloudRestic) executor(c *client.Client, ex *backup.ContainerExecutor) restic.Executor {
+	return cloudResticExec{f, c, ex}
+}
+
+type cloudResticExec struct {
+	f  *cloudRestic
+	c  *client.Client
+	ex *backup.ContainerExecutor
+}
+
+func (e cloudResticExec) Execute(ctx context.Context, cmd restic.Command) (int, error) {
+	f := e.f
+	args := append(slices.Clone(e.ex.Entrypoint), cmd.Args...)
+	f.mu.Lock()
+	f.runs = append(f.runs, cloudResticRun{e.c != f.server, args, cmd.Env, e.ex})
+	key := ""
+	for _, m := range e.ex.Mounts {
+		key += m.Source + " "
+	}
+	switch args[0] {
+	case "tar":
+		during, data, fails := f.during, f.data[key], f.tarFails
+		f.mu.Unlock()
+		if during != nil {
+			during()
+		}
+		_, _ = io.WriteString(cmd.Stdout, "tar:"+data)
+		if fails {
+			_, _ = io.WriteString(cmd.Stderr, "tar: short read")
+			return 1, nil
+		}
+		return 0, nil
+	case "sh":
+		f.mu.Unlock()
+		b, err := io.ReadAll(cmd.Stdin)
+		if err != nil {
+			return -1, err
+		}
+		f.mu.Lock()
+		f.data[key] = strings.TrimPrefix(string(b), "tar:")
+		f.mu.Unlock()
+		return 0, nil
+	}
+	defer f.mu.Unlock()
+	url, pw := envValue(cmd.Env, "RESTIC_REPOSITORY"), envValue(cmd.Env, "RESTIC_PASSWORD")
+	out := func(v any) { b, _ := json.Marshal(v); _, _ = cmd.Stdout.Write(append(b, '\n')) }
+	op := (fakeCall{args: args}).op()
+	repo := f.repos[url]
+	if op == "init" {
+		f.repos[url] = &cloudResticRepo{pw, map[string]string{}}
+		out(map[string]string{"message_type": "initialized", "id": "c0ffee", "repository": url})
+		return 0, nil
+	}
+	if repo == nil {
+		return restic.ExitRepoNotFound, nil
+	}
+	if repo.password != pw {
+		return restic.ExitWrongPass, nil
+	}
+	pos := (fakeCall{args: args}).positional()
+	switch op {
+	case "backup":
+		f.mu.Unlock()
+		var b []byte
+		read := make(chan struct{})
+		go func() {
+			var err error
+			if b, err = io.ReadAll(cmd.Stdin); err == nil {
+				close(read)
+			}
+		}()
+		select {
+		case <-read:
+		case <-ctx.Done():
+		}
+		f.mu.Lock()
+		if ctx.Err() != nil {
+			return restic.ExitInterrupted, nil
+		}
+		id := randomHex(failT{})
+		repo.snaps[id] = string(b)
+		out(map[string]any{"message_type": "summary", "snapshot_id": id})
+	case "ls":
+		out(map[string]any{"message_type": "snapshot", "struct_type": "snapshot", "id": pos[0]})
+		out(map[string]any{"message_type": "node", "struct_type": "node", "name": "volumes.tar", "type": "file", "path": "/volumes.tar",
+			"size": len(repo.snaps[pos[0]])})
+	case "dump":
+		data := repo.snaps[pos[0]]
+		if f.dumpFail {
+			return 1, nil
+		}
+		f.mu.Unlock()
+		_, _ = io.WriteString(cmd.Stdout, data)
+		f.mu.Lock()
+	case "snapshots":
+		list := []restic.Snapshot{}
+		for id := range repo.snaps {
+			list = append(list, restic.Snapshot{ID: id, ShortID: id[:8]})
+		}
+		out(list)
+	case "forget":
+		for _, id := range pos {
+			delete(repo.snaps, id)
+		}
+	case "prune", "unlock":
+	default:
+		return 1, nil
+	}
+	return 0, nil
+}
+
+func (f *cloudRestic) do(fn func()) { f.mu.Lock(); defer f.mu.Unlock(); fn() }
+
+const cloudTargetSecret = "s3-secret-of-the-operator"
+
+// backups gives the cloud a backup target with a fake restic.
+func (s *stackCloud) backups(t *testing.T) (*cloudRestic, store.BackupRepository) {
+	t.Helper()
+	server, err := s.h.opts.Docker.Get(s.envID)
+	if err != nil {
+		t.Fatal(err)
+	}
+	f := &cloudRestic{server: server, repos: map[string]*cloudResticRepo{}, data: map[string]string{}}
+	s.h.opts.BackupExecutor = f.executor
+	s.h.opts.BackupPolicy.AllowPrivate = true
+	var r api.BackupRepository
+	if code, body := s.admin.keyed("POST", "/backup-repositories", map[string]any{"name": "Cloud", "kind": "s3", "config": map[string]any{
+		"endpoint": "http://127.0.0.1:9000", "bucket": "sicherung", "prefix": "c10", "accessKeyId": "AKIAOPERATOR", "secretAccessKey": cloudTargetSecret,
+		"password": "password of the target"}}, ""); code != 201 || json.Unmarshal([]byte(body), &r) != nil {
+		t.Fatalf("target: %d %s", code, body)
+	}
+	row, err := s.db.GetBackupRepository(context.Background(), r.Id)
+	if err != nil {
+		t.Fatal(err)
+	}
+	return f, row
+}
+
+func (s *stackCloud) backupNow(t *testing.T, st api.StackDetail, r store.BackupRepository) (store.CloudBackup, error) {
+	t.Helper()
+	ctx := store.Unscoped(context.Background())
+	row, err := s.db.GetStack(ctx, *st.Id)
+	if err != nil {
+		t.Fatal(err)
+	}
+	return s.h.backupCloudStack(ctx, s.slot(t, st.EnvironmentId), row, r, true)
+}
+
+// What opens a backup never comes near a customer: not to a cloud host, and
+// restic sees no volume.
+func TestCloudBackupSecretsStay(t *testing.T) {
+	s := newStackCloud(t, 10)
+	ctx := store.Unscoped(context.Background())
+	host := s.hosts["env-cloudhost-1"]
+	f, repo := s.backups(t)
+	lena, jana := s.order(t, cloudOrder("lena"))
+	_, bob := s.order(t, cloudOrder("bob"))
+	shop, _, _ := s.stack(t, jana, "shop")
+	blog, _, _ := s.stack(t, jana, "blog")
+	other, _, _ := s.stack(t, bob, "shop")
+	sl, slB := s.slot(t, shop.EnvironmentId), s.slot(t, other.EnvironmentId)
+	for _, n := range []string{"shop", "blog"} {
+		host.add(sl.Prefix, n)
+	}
+	host.add(slB.Prefix, "shop")
+	// A container of blog uses the volume of shop, another one does not.
+	reader := sl.Prefix + "reader"
+	host.do(func() {
+		host.containers[reader] = map[string]string{"com.docker.compose.project": sl.Prefix + "blog"}
+		host.uses = map[string]string{reader: sl.Prefix + "shop_data"}
+	})
+	f.data["shop_data "] = "eins"
+	f.during = func() {
+		for n, want := range map[string]string{sl.Prefix + "shop-web-1": "paused", reader: "paused", sl.Prefix + "blog-web-1": "running", slB.Prefix + "shop-web-1": "running"} {
+			if got, _, _ := strings.Cut(host.is(n), " "); got != want {
+				t.Errorf("during the backup %s is %s", n, got)
+			}
+		}
+		if s.h.ops.get(*shop.Id) == nil {
+			t.Error("a deploy could start during the backup")
+		}
+	}
+	b, err := s.backupNow(t, shop, repo)
+	if err != nil || b.SnapshotID == "" || b.Status != "ok" {
+		t.Fatalf("backup: %+v %v", b, err)
+	}
+	f.during = nil
+	for _, n := range []string{sl.Prefix + "shop-web-1", reader} {
+		if got := host.is(n); got != "running unless-stopped" {
+			t.Errorf("after the backup %s is %s", n, got)
+		}
+	}
+	if _, err := s.backupNow(t, other, repo); err != nil {
+		t.Fatal(err)
+	}
+
+	// Restore, with the container of the other stack stopped meanwhile.
+	f.do(func() { f.data["shop_data "] = "zwei" })
+	if err := s.h.restoreCloudStack(ctx, io.Discard, sl, store.Stack{ID: *shop.Id, Name: "shop", EnvironmentID: sl.EnvID}, b, repo); err != nil {
+		t.Fatal(err)
+	}
+	if got := f.data["shop_data "]; got != "eins" {
+		t.Errorf("after the restore: %q", got)
+	}
+	host.do(func() {
+		if !slices.Contains(host.calls, "stop "+reader) || !slices.Contains(host.calls, "start "+reader) {
+			t.Errorf("calls: %v", host.calls)
+		}
+	})
+
+	secrets := []string{cloudTargetSecret, "AKIAOPERATOR", "password of the target", "RESTIC", "AWS_"}
+	for _, r := range f.repos {
+		secrets = append(secrets, r.password)
+	}
+	onHost := 0
+	for _, r := range f.runs {
+		if !r.onHost {
+			if len(r.ex.Mounts) > 0 {
+				t.Errorf("restic sees %v", r.ex.Mounts)
+			}
+			continue
+		}
+		onHost++
+		if all := asJSON([]any{r.args, r.env, r.ex.Files, r.ex.Mounts, r.ex.Labels}); len(r.env) > 0 || len(r.ex.Files) > 0 || r.ex.NetworkMode != "none" || r.ex.Cache ||
+			slices.ContainsFunc(secrets, func(x string) bool { return strings.Contains(all, x) }) {
+			t.Errorf("on the cloud host: %s network %q", all, r.ex.NetworkMode)
+		}
+	}
+	if onHost != 4 {
+		t.Errorf("%d helpers on the host", onHost)
+	}
+	// Each customer has a place and password of their own.
+	if len(f.repos) != 2 {
+		t.Fatalf("repositories: %v", f.repos)
+	}
+	a, c := f.repos["s3:http://127.0.0.1:9000/sicherung/c10/con10er-cloud-"+sl.TenantID], f.repos["s3:http://127.0.0.1:9000/sicherung/c10/con10er-cloud-"+slB.TenantID]
+	if a == nil || c == nil || a.password == c.password || len(a.password) != 64 || len(a.snaps) != 2 || len(c.snaps) != 1 {
+		t.Fatalf("repositories: %+v %+v", a, c)
+	}
+
+	// Limits and runtime are those of the policy for helpers.
+	p, err := s.h.slotPolicy(ctx, sl, true)
+	if err != nil || p.MemoryBytes == 0 || p.NanoCPUs == 0 || p.Pids == 0 || p.Runtime != "" {
+		t.Errorf("policy: %+v %v", p, err)
+	}
+	if p := helperPolicy(store.CloudHost{Isolation: store.CloudIsolationRunsc}, "t", "p"); p.Runtime != "runsc" || !p.System {
+		t.Errorf("policy with runsc: %+v", p)
+	}
+
+	// The end of the customer: data and password go, the others' stay.
+	_ = blog
+	if code := s.shop.do("DELETE", "/cloud/tenants/"+lena.TenantId, nil, nil); code != http.StatusNoContent {
+		t.Fatalf("delete: %d", code)
+	}
+	s.h.waitBackground(t)
+	s.h.cloudCleanups(ctx)
+	if len(a.snaps) != 0 || len(c.snaps) != 1 {
+		t.Errorf("after the end: %d and %d", len(a.snaps), len(c.snaps))
+	}
+	if _, err := s.db.GetCloudRepo(ctx, sl.TenantID, repo.ID); !errors.Is(err, store.ErrNotFound) {
+		t.Errorf("the password is still there: %v", err)
+	}
+	if _, err := s.db.GetCloudRepo(ctx, slB.TenantID, repo.ID); err != nil {
+		t.Error(err)
+	}
+}
+
+// A broken archive is no backup, and a broken restore says so.
+func TestCloudBackupBroken(t *testing.T) {
+	s := newStackCloud(t, 10)
+	ctx := store.Unscoped(context.Background())
+	f, repo := s.backups(t)
+	_, jana := s.order(t, cloudOrder("lena"))
+	shop, _, _ := s.stack(t, jana, "shop")
+	sl := s.slot(t, shop.EnvironmentId)
+	host := s.hosts["env-cloudhost-1"]
+	host.add(sl.Prefix, "shop")
+	f.data["shop_data "] = "eins"
+	good, err := s.backupNow(t, shop, repo)
+	if err != nil {
+		t.Fatal(err)
+	}
+	f.do(func() { f.tarFails = true })
+	b, err := s.backupNow(t, shop, repo)
+	if err == nil || b.Status != "failed" || b.SnapshotID != "" || !strings.Contains(err.Error(), "short read") {
+		t.Errorf("broken archive: %+v %v", b, err)
+	}
+	for _, r := range f.repos {
+		if len(r.snaps) != 1 {
+			t.Errorf("snapshots: %v", r.snaps)
+		}
+	}
+	if got := host.is(sl.Prefix + "shop-web-1"); got != "running unless-stopped" {
+		t.Errorf("after a broken backup: %s", got)
+	}
+	// Not even begun: the data stays as it is.
+	f.do(func() { f.tarFails, f.dumpFail = false, true })
+	st := store.Stack{ID: *shop.Id, Name: "shop", EnvironmentID: sl.EnvID}
+	if err := s.h.restoreCloudStack(ctx, io.Discard, sl, st, good, repo); err == nil {
+		t.Error("the restore did not fail")
+	}
+	if got := f.data["shop_data "]; got != "eins" {
+		t.Errorf("data after a failed restore: %q", got)
+	}
+	if got := host.is(sl.Prefix + "shop-web-1"); got != "running unless-stopped" {
+		t.Errorf("after a failed restore: %s", got)
+	}
+	// While somebody works on the stack there is none.
+	s.h.ops.start(*shop.Id, "x")
+	if _, err := s.backupNow(t, shop, repo); !errors.Is(err, errCloudBusy) {
+		t.Errorf("busy: %v", err)
+	}
+	s.h.ops.done(*shop.Id)
+}

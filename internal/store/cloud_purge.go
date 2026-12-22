@@ -207,6 +207,7 @@ var purgeKeeps = map[string]string{
 	"assistant_usage":    "numbers per day of the whole server",
 	"cloud_cleanups":     "what is still to be removed on cloud hosts and in backup targets, also after the tenant",
 	"cloud_hosts":        "hosts of the operator",
+	"cloud_repos":        "passwords of backups, needed until a cleanup has removed them; deleted then",
 	"oauth_clients":      "public metadata of assistant clients, shared by all tenants",
 	"oauth_requests":     "sign-ins of assistant clients not yet tied to a person; expire within minutes",
 	"scan_exceptions":    "exceptions of the server, set by the operator",

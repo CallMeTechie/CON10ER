@@ -537,11 +537,22 @@ type resticRun struct {
 func (h *handlers) resticOn(ctx context.Context, envID string, r store.BackupRepository, mounts []backup.Mount, files []backup.File,
 	caps []string,
 ) (*resticRun, error) {
-	c, e, err := h.engine(ctx, envID)
-	if err != nil {
+	if _, _, err := h.engine(ctx, envID); err != nil {
 		return nil, err
 	}
 	repo, err := h.openBackupRepo(r)
+	if err != nil {
+		return nil, err
+	}
+	return h.resticFor(ctx, envID, r.ID, repo, mounts, files, caps)
+}
+
+// resticFor is resticOn for a repository that is open already; repoID is the
+// target it belongs to.
+func (h *handlers) resticFor(ctx context.Context, envID, repoID string, repo restic.Repository, mounts []backup.Mount, files []backup.File,
+	caps []string,
+) (*resticRun, error) {
+	c, e, err := h.engine(ctx, envID)
 	if err != nil {
 		return nil, err
 	}
@@ -553,7 +564,7 @@ func (h *handlers) resticOn(ctx context.Context, envID string, r store.BackupRep
 	}
 	files = append(slices.Clone(files), backup.SFTPFiles(repo)...)
 	ex := &backup.ContainerExecutor{Client: c, Image: h.backupImage(), Mounts: mounts, Files: files, CapAdd: caps, Cache: true,
-		Labels: map[string]string{"io.con10er.backup-repository": r.ID, "io.con10er.environment": envID}}
+		Labels: map[string]string{"io.con10er.backup-repository": repoID, "io.con10er.environment": envID}}
 	var exec restic.Executor = ex
 	if h.opts.BackupExecutor != nil {
 		exec = h.opts.BackupExecutor(c, ex)

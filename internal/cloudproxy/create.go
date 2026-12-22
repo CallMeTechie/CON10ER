@@ -241,9 +241,7 @@ func (c *call) hostConfig(in container.HostConfig) (*container.HostConfig, error
 	if in.OomScoreAdj < 0 {
 		return nil, forbidden("oom_score_adj unter 0 ist nicht erlaubt")
 	}
-	if c.pol.System {
-		out.Runtime = ""
-	} else if in.Runtime == c.pol.Runtime {
+	if in.Runtime == c.pol.Runtime {
 		rest.Runtime = ""
 	}
 	for _, step := range []func(in, rest, out *container.HostConfig) error{
