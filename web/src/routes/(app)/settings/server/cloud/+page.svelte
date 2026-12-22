@@ -135,6 +135,7 @@
 	function note(t: CloudTenant): string {
 		if (t.state === 'read_only' && (t.readOnlyUntil ?? t.deleteAt))
 			return m.cloud_op_note_ro({ date: formatDate(t.readOnlyUntil ?? t.deleteAt) });
+		if (t.storageFull) return m.cloud_op_note_storage();
 		if (t.limitsOverridden) {
 			const plan = t.planLimits;
 			const n = (v: number) => (v < 0 ? m.cloud_unlimited() : String(v));

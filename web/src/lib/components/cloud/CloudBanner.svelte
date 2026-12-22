@@ -10,9 +10,17 @@
 	const state = $derived(meCloud()?.state);
 	const ws = $derived(workspace.value);
 	const show = $derived(!!cloudHeld() || state === 'past_due');
-	const own = $derived(ownHosts(shellData.environments).length > 0);
+	/** The note goes a few minutes after there is room again. */
+	const full = $derived(!cloudHeld() && !!ws?.storageFull);
 	$effect(() => {
-		if (show) void workspace.refresh().catch(() => undefined);
+		if (!full) return;
+		const t = setInterval(() => void workspace.refresh().catch(() => undefined), 60_000);
+		return () => clearInterval(t);
+	});
+	const own = $derived(ownHosts(shellData.environments).length > 0);
+	const cloud = $derived(!!meCloud());
+	$effect(() => {
+		if (show || cloud) void workspace.refresh().catch(() => undefined);
 	});
 </script>
 
@@ -61,6 +69,17 @@
 					{m.cloud_due_link()}
 				</a>
 			{/if}
+		</Notice>
+	</div>
+{/if}
+
+{#if full}
+	<div class="mb-6">
+		<Notice kind="warning" title={m.cloud_storage_title()}>
+			{m.cloud_storage_text()}
+			<a class="font-semibold text-brand-blue underline" href="/volumes">
+				{m.cloud_storage_volumes()}
+			</a>
 		</Notice>
 	</div>
 {/if}

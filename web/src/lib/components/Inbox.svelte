@@ -7,6 +7,7 @@
 	import { licenseInfo } from '#lib/license.svelte.ts';
 	import { usePolling } from '#lib/polling.svelte.ts';
 	import { session } from '#lib/session.svelte.ts';
+	import { noticeText, type CloudStackNotice } from '#lib/cloud.svelte.ts';
 	import { SETTINGS } from '#lib/settings-nav.ts';
 	import { shellData } from '#lib/shell.svelte.ts';
 	import { updateHint } from '#lib/sysupdate.svelte.ts';
@@ -153,6 +154,31 @@
 						meta: m.cloud_n_delete_meta(),
 						href: SETTINGS.tenantBackup,
 						tone: 'danger'
+					});
+				} else if (d.title) {
+					// For the operator: no place left, a host nearly full, a customer at a limit …
+					out.push({
+						key: `cloud:${n.id}`,
+						title: d.title,
+						meta: d.message ?? clock(n.createdAt),
+						href: SETTINGS.cloudHosts,
+						tone: 'warn'
+					});
+				} else if (d.event === 'stack_limit') {
+					out.push({
+						key: `cloud:${n.id}`,
+						title: noticeText({ kind: d.kind, stackName: d.stackName ?? '' } as CloudStackNotice),
+						meta: clock(n.createdAt),
+						href: `/stacks/${d.stackId ?? ''}`,
+						tone: 'warn'
+					});
+				} else if (d.event === 'storage_full') {
+					out.push({
+						key: `cloud:${n.id}`,
+						title: m.cloud_storage_title(),
+						meta: clock(n.createdAt),
+						href: '/volumes',
+						tone: 'warn'
 					});
 				}
 				continue;

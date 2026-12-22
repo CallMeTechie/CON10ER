@@ -235,6 +235,10 @@ function cloudErrorText(err: ApiFailure): string | undefined {
 			return m.cloud_err_not_supported();
 		case 'domain_reserved':
 			return m.cloud_err_domain_reserved();
+		case 'domain_conflict':
+			return m.cloud_err_domain_conflict();
+		case 'storage_full':
+			return `${m.cloud_storage_title()}. ${m.cloud_storage_text()}`;
 		case 'not_cloud':
 			return m.cloud_err_not_cloud();
 		case 'backup_gone':

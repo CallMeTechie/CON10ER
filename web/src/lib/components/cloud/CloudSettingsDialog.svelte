@@ -1,11 +1,12 @@
 <script lang="ts">
+	import { Plus, X } from '@lucide/svelte';
 	import Field from '../Field.svelte';
 	import Modal from '../Modal.svelte';
 	import Notice from '../Notice.svelte';
 	import Spinner from '../Spinner.svelte';
 	import { api, call, errorMessage } from '#lib/api/client.ts';
 	import type { BackupRepository } from '#lib/backups.ts';
-	import type { CloudSettings } from '#lib/cloud.svelte.ts';
+	import type { CloudSettings, CloudTenant } from '#lib/cloud.svelte.ts';
 	import { onOpen } from '#lib/dialog-open.svelte.ts';
 	import { m } from '#lib/i18n.ts';
 	import { toasts } from '#lib/toast.svelte.ts';
@@ -16,6 +17,8 @@
 
 	let loaded = $state<CloudSettings | undefined>();
 	let repositories = $state<BackupRepository[]>([]);
+	let customers = $state<CloudTenant[]>([]);
+	let grants = $state<{ domain: string; tenantId: string }[]>([]);
 	let failure = $state('');
 	let busy = $state(false);
 	let f = $state({
@@ -24,6 +27,7 @@
 		pids: '',
 		maxContainers: '',
 		diskMb: '',
+		tenantDiskMb: '',
 		appDomain: '',
 		backupRepositoryId: '',
 		backupTime: '',
@@ -42,17 +46,21 @@
 
 	async function load() {
 		try {
-			const [s, repos] = await Promise.all([
+			const [s, repos, tenants] = await Promise.all([
 				call(api.GET('/cloud/settings')),
-				call(api.GET('/backup-repositories')).catch(() => [] as BackupRepository[])
+				call(api.GET('/backup-repositories')).catch(() => [] as BackupRepository[]),
+				call(api.GET('/cloud/tenants'))
 			]);
 			repositories = repos;
+			customers = tenants.filter((t) => t.state !== 'deleted');
+			grants = (s.domainGrants ?? []).map((g) => ({ ...g }));
 			f = {
 				memoryMb: String(s.memoryMb),
 				cpus: String(s.cpus),
 				pids: String(s.pids),
 				maxContainers: String(s.maxContainers),
 				diskMb: String(s.diskMb),
+				tenantDiskMb: String(s.tenantDiskMb ?? 0),
 				appDomain: s.appDomain,
 				backupRepositoryId: s.backupRepositoryId,
 				backupTime: s.backupTime,
@@ -74,6 +82,8 @@
 	];
 	const valid = $derived(
 		limits.every(({ key }) => num(f[key]) >= 0) &&
+			num(f.tenantDiskMb) >= 0 &&
+			grants.every((g) => !g.domain.trim() || g.tenantId) &&
 			num(f.backupKeepDays) >= 1 &&
 			num(f.backupKeepDays) <= 365 &&
 			/^\d\d:\d\d$/.test(f.backupTime)
@@ -91,6 +101,10 @@
 						pids: num(f.pids),
 						maxContainers: num(f.maxContainers),
 						diskMb: num(f.diskMb),
+						tenantDiskMb: num(f.tenantDiskMb),
+						domainGrants: grants
+							.filter((g) => g.domain.trim())
+							.map((g) => ({ domain: g.domain.trim().toLowerCase(), tenantId: g.tenantId })),
 						appDomain: f.appDomain.trim().toLowerCase(),
 						backupRepositoryId: f.backupRepositoryId,
 						backupTime: f.backupTime,
@@ -138,6 +152,16 @@
 				</div>
 			</fieldset>
 			<fieldset class="flex flex-col gap-3">
+				<legend class="mb-1 text-sm font-bold">{m.cloud_cs_tenant()}</legend>
+				<Field
+					label={m.cloud_cs_tenant_disk()}
+					hint={m.cloud_cs_tenant_disk_hint()}
+					type="number"
+					min={0}
+					bind:value={f.tenantDiskMb}
+				/>
+			</fieldset>
+			<fieldset class="flex flex-col gap-3">
 				<legend class="mb-1 text-sm font-bold">{m.cloud_cs_address()}</legend>
 				<Field
 					label={m.cloud_cs_domain()}
@@ -147,6 +171,45 @@
 					spellcheck={false}
 					bind:value={f.appDomain}
 				/>
+			</fieldset>
+			<fieldset class="flex flex-col gap-3">
+				<legend class="mb-1 text-sm font-bold">{m.cloud_cs_grants()}</legend>
+				<p class="text-xs text-ink-faint">{m.cloud_cs_grants_hint()}</p>
+				{#each grants as g, i (i)}
+					<div class="flex items-center gap-2 max-sm:flex-wrap">
+						<input
+							class="input min-w-0 flex-1 max-sm:basis-full"
+							aria-label={m.cloud_cs_grant_domain()}
+							placeholder="example.com"
+							autocomplete="off"
+							spellcheck="false"
+							bind:value={g.domain}
+						/>
+						<select
+							class="input min-w-0 flex-1"
+							aria-label={m.cloud_cs_grant_customer()}
+							bind:value={g.tenantId}
+						>
+							<option value="">{m.cloud_cs_grant_choose()}</option>
+							{#each customers as c (c.tenantId)}<option value={c.tenantId}>{c.name}</option>{/each}
+						</select>
+						<button
+							type="button"
+							class="btn btn-secondary btn-sm shrink-0 text-ink"
+							aria-label={m.cloud_cs_grant_remove({ domain: g.domain || '–' })}
+							onclick={() => (grants = grants.filter((_, k) => k !== i))}
+						>
+							<X class="size-4" aria-hidden="true" />
+						</button>
+					</div>
+				{/each}
+				<button
+					type="button"
+					class="btn btn-secondary btn-sm self-start text-ink"
+					onclick={() => (grants = [...grants, { domain: '', tenantId: '' }])}
+				>
+					<Plus class="size-3.5" aria-hidden="true" />{m.cloud_cs_grant_add()}
+				</button>
 			</fieldset>
 			<fieldset class="flex flex-col gap-3">
 				<legend class="mb-1 text-sm font-bold">{m.cloud_cs_backup()}</legend>
