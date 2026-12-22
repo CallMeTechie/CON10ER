@@ -150,6 +150,39 @@ func (d *DB) writeRoute(ctx context.Context, r ProxyRoute, write func(tx *sql.Tx
 	})
 }
 
+// writeName is writeRoute for a zone or a wildcard certificate of the tenant
+// of ctx.
+func (d *DB) writeName(ctx context.Context, name string, write func(tx *sql.Tx) error) error {
+	var policy NamePolicy
+	if d.NamePolicyOf != nil {
+		var err error
+		if policy, err = d.NamePolicyOf(ctx, tenantOf(ctx)); err != nil {
+			return err
+		}
+	}
+	return d.InTx(ctx, func(tx *sql.Tx) error {
+		if policy != nil {
+			if err := d.CheckNames(ctx, tx, []string{name}, policy); err != nil {
+				return err
+			}
+		}
+		return write(tx)
+	})
+}
+
+// CheckNames checks names of zones and wildcards ("*.domain") that a
+// transaction writes.
+func (d *DB) CheckNames(ctx context.Context, tx *sql.Tx, names []string, policy NamePolicy) error {
+	if err := d.lockNames(ctx, tx); err != nil {
+		return err
+	}
+	all, err := nameClaims(ctx, tx)
+	if err != nil {
+		return err
+	}
+	return policy(names, all)
+}
+
 // CheckRouteNames checks routes that this transaction has written, with the
 // policies from RoutePolicies.
 func (d *DB) CheckRouteNames(ctx context.Context, tx *sql.Tx, routes []ProxyRoute, policies map[string]NamePolicy) error {

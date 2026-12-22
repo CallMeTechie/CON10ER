@@ -81,10 +81,13 @@ func (d *DB) GetEdgeWildcard(ctx context.Context, id string) (EdgeWildcard, erro
 // CreateEdgeWildcard inserts a wildcard certificate in the tenant of ctx;
 // ErrConflict when the domain has one already (in any tenant).
 func (d *DB) CreateEdgeWildcard(ctx context.Context, w EdgeWildcard) error {
-	_, err := d.ExecContext(ctx, d.q(`INSERT INTO edge_wildcards (`+edgeWildcardColumns+`)
+	err := d.writeName(ctx, "*."+w.Domain, func(tx *sql.Tx) error {
+		_, err := tx.ExecContext(ctx, d.q(`INSERT INTO edge_wildcards (`+edgeWildcardColumns+`)
 		VALUES (?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?)`),
-		w.ID, tenantOf(ctx), w.Domain, w.Method, w.ZoneID, w.RFCServer, w.RFCZone, w.RFCKeyName, w.RFCAlgorithm, nullBytes(w.RFCSecret),
-		w.Enabled, w.LastCheck, w.CreatedBy, micros(w.CreatedAt), w.UpdatedBy, micros(w.UpdatedAt))
+			w.ID, tenantOf(ctx), w.Domain, w.Method, w.ZoneID, w.RFCServer, w.RFCZone, w.RFCKeyName, w.RFCAlgorithm, nullBytes(w.RFCSecret),
+			w.Enabled, w.LastCheck, w.CreatedBy, micros(w.CreatedAt), w.UpdatedBy, micros(w.UpdatedAt))
+		return err
+	})
 	if isUniqueViolation(err) {
 		return ErrConflict
 	}

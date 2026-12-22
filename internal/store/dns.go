@@ -118,15 +118,18 @@ func nullBytes(b []byte) any {
 
 // CreateDNSZone inserts a zone; ErrConflict if the name is taken.
 func (d *DB) CreateDNSZone(ctx context.Context, z DNSZone) error {
-	_, err := d.ExecContext(ctx, d.q(`INSERT INTO dns_zones (`+dnsZoneColumns+`)
+	err := d.writeName(ctx, z.Name, func(tx *sql.Tx) error {
+		_, err := tx.ExecContext(ctx, d.q(`INSERT INTO dns_zones (`+dnsZoneColumns+`)
 		VALUES (?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?)`),
-		z.ID, z.Name, z.Mode, z.State, z.Provider, nullBytes(z.Token), z.TokenOK, z.TokenInfo, nullMicros(z.TokenCheckedAt),
-		jsonList(z.WildcardNames), z.TargetIPv4, z.TargetIPv6, z.DynDNS, z.DynDNSState, z.TTL, z.Serial, z.ContentHash,
-		z.SecondaryName, jsonList(z.SecondaryIPs), z.TransferTSIG, z.Notify, nullBytes(z.TSIGSecret),
-		z.LastTransfer, z.LastCheck, z.CreatedBy, micros(z.CreatedAt), z.UpdatedBy, micros(z.UpdatedAt))
-	if err == nil {
-		_, err = d.ExecContext(ctx, d.q(`UPDATE dns_zones SET tenant_id = ? WHERE id = ?`), tenantOf(ctx), z.ID)
-	}
+			z.ID, z.Name, z.Mode, z.State, z.Provider, nullBytes(z.Token), z.TokenOK, z.TokenInfo, nullMicros(z.TokenCheckedAt),
+			jsonList(z.WildcardNames), z.TargetIPv4, z.TargetIPv6, z.DynDNS, z.DynDNSState, z.TTL, z.Serial, z.ContentHash,
+			z.SecondaryName, jsonList(z.SecondaryIPs), z.TransferTSIG, z.Notify, nullBytes(z.TSIGSecret),
+			z.LastTransfer, z.LastCheck, z.CreatedBy, micros(z.CreatedAt), z.UpdatedBy, micros(z.UpdatedAt))
+		if err == nil {
+			_, err = tx.ExecContext(ctx, d.q(`UPDATE dns_zones SET tenant_id = ? WHERE id = ?`), tenantOf(ctx), z.ID)
+		}
+		return err
+	})
 	if isUniqueViolation(err) {
 		return ErrConflict
 	}
