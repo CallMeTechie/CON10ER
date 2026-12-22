@@ -488,6 +488,9 @@ func (h *handlers) CreateEdgeWildcard(ctx context.Context, req api.CreateEdgeWil
 	if err := dnsserver.ValidZoneName(domain); err != nil {
 		return nil, badRequest("domain: " + err.Error())
 	}
+	if err := h.checkWildcardOwner(ctx, tenantOfCtx(ctx), domain); err != nil {
+		return nil, err
+	}
 	now := time.Now()
 	w := store.EdgeWildcard{ID: uuid.NewString(), Domain: domain, CreatedBy: actorName(ctx), CreatedAt: now, UpdatedBy: actorName(ctx),
 		UpdatedAt: now}

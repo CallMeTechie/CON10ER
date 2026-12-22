@@ -212,6 +212,9 @@ func (h *handlers) repoUsableFrom(ctx context.Context, repoID, envID string) err
 	if err != nil {
 		return envNotFound(err)
 	}
+	if isSlot(e) {
+		return errTargetInCloud
+	}
 	return h.checkRepoTenant(ctx, r.ID, e.TenantID, "")
 }
 

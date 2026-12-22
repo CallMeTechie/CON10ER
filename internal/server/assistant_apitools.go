@@ -229,6 +229,9 @@ func apiTool(s apiToolSpec) toolDef {
 			}
 		}
 		p := toolPrep{envID: envID}
+		if envID == cloudTarget {
+			p.envID = "" // no host yet
+		}
 		if s.category != catRead {
 			if err := h.sealSecrets(ctx, args, s.secretPaths(args)); err != nil {
 				return toolPrep{}, err
@@ -339,7 +342,7 @@ func checkToolPerm(ctx context.Context, perm, envID string) error {
 		_, err := require(ctx, "")
 		return err
 	}
-	if envID != "" {
+	if envID != "" && envID != cloudTarget {
 		_, err := requireEnv(ctx, perm, envID)
 		return err
 	}

@@ -317,7 +317,7 @@ func (h *handlers) shopLinkAPI(ctx context.Context) (api.CloudShopLink, error) {
 // shopStacks lists the stacks the shop may run in.
 func (h *handlers) shopStacks(ctx context.Context, out *api.CloudShopLink) error {
 	uctx := store.Unscoped(ctx)
-	envs, err := h.opts.Store.ListEnvironments(uctx)
+	envs, err := h.opts.Store.ListHosts(uctx)
 	if err != nil {
 		return err
 	}

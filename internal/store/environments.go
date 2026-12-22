@@ -77,6 +77,9 @@ func scanEnvironment(row interface{ Scan(...any) error }) (Environment, error) {
 	if err != nil {
 		return Environment{}, err
 	}
+	if e.Kind == EnvironmentCloud {
+		e.Name = CloudSlotName
+	}
 	e.CreatedAt = fromMicros(created)
 	e.AgentCertExpiry, e.EnrollExpiresAt, e.LastSeenAt = fromNullMicros(certExp), fromNullMicros(enrollExp), fromNullMicros(seen)
 	e.AssignedAt = fromNullMicros(assigned)
@@ -100,6 +103,20 @@ func (d *DB) ListEnvironments(ctx context.Context) ([]Environment, error) {
 		out = append(out, e)
 	}
 	return out, rows.Err()
+}
+
+// ListHosts is ListEnvironments without the slots of CON10ER Cloud: hosts
+// somebody manages. For everything that counts hosts or works on the host
+// itself (licence, load, helper containers).
+func (d *DB) ListHosts(ctx context.Context) ([]Environment, error) {
+	list, err := d.ListEnvironments(ctx)
+	out := list[:0]
+	for _, e := range list {
+		if e.Kind != EnvironmentCloud {
+			out = append(out, e)
+		}
+	}
+	return out, err
 }
 
 // GetEnvironment returns one environment.

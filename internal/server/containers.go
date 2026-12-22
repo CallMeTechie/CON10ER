@@ -34,6 +34,11 @@ func (h *handlers) engine(ctx context.Context, envID string) (*client.Client, st
 	if i < 0 {
 		return nil, store.Environment{}, errStatus(http.StatusNotFound, "not_found", "Umgebung nicht gefunden")
 	}
+	if isSlot(envs[i]) {
+		if err := h.slotReady(envID); err != nil {
+			return nil, envs[i], err
+		}
+	}
 	c, err := h.opts.Docker.Get(envID)
 	if err != nil {
 		return nil, envs[i], errStatus(http.StatusServiceUnavailable, "environment_unavailable", "Umgebung ist nicht verbunden")

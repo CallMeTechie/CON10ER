@@ -8,7 +8,6 @@
 package compose
 
 import (
-	"bytes"
 	"context"
 	"encoding/json"
 	"errors"
@@ -19,10 +18,16 @@ import (
 	"path"
 	"path/filepath"
 	"regexp"
+	"slices"
 	"sort"
 	"strconv"
 	"strings"
+	"sync"
 	"time"
+
+	"go.yaml.in/yaml/v3"
+
+	"github.com/callmetechie/con10er/internal/cloudview"
 )
 
 // Project is what a command needs.
@@ -35,6 +40,16 @@ type Project struct {
 	// directory of the command (registry logins for pulls); it is removed
 	// with the project directory.
 	DockerConfig []byte
+	// Guard is how far the author of the file is trusted.
+	Guard Guard
+	// Prefix is what the names on a shared host begin with (GuardCloud). The
+	// output of commands shows the names without it.
+	Prefix string
+	// MaxContainers is the limit per stack, 0 = the default. It does not
+	// apply with GuardOff.
+	MaxContainers int
+	// Owner is whose commands count together, see limits.go.
+	Owner string
 }
 
 // Runner executes docker-compose.
@@ -48,6 +63,12 @@ type Runner struct {
 	HostDir string
 	// Timeout bounds one command.
 	Timeout time.Duration
+	// Guarded is set on a server with CON10ER Cloud: projects are guarded
+	// unless they say otherwise.
+	Guarded bool
+
+	once        sync.Once
+	reads, runs *commandQueue
 }
 
 var nameRe = regexp.MustCompile(`^[a-z0-9][a-z0-9_-]{0,62}$`)
@@ -75,12 +96,21 @@ func Find(configured string) (string, error) {
 	return "", errors.New("docker-compose not found (set CON10ER_COMPOSE_BINARY)")
 }
 
-func (r *Runner) prepare(p Project) (dir string, args []string, err error) {
+// prepare writes the files of a project. forHost is for commands that act on
+// the host: on a shared one they get the names with the prefix.
+func (r *Runner) prepare(p Project, forHost bool) (dir string, args []string, err error) {
 	if !ValidName(p.Name) {
 		return "", nil, fmt.Errorf("invalid project name %q", p.Name)
 	}
+	if p, err = r.guarded(p, forHost); err != nil {
+		return "", nil, err
+	}
 	stackDir := r.stackDir(p.Name)
-	if err := CheckServerAccess(p.Compose, stackDir); err != nil {
+	allowed := stackDir
+	if p.Guard != GuardOff {
+		allowed = "" // customers have no files on the server
+	}
+	if err := CheckServerAccess(p.Compose, allowed); err != nil {
 		return "", nil, err
 	}
 	if err := checkSecretNames(p); err != nil {
@@ -126,6 +156,41 @@ func (r *Runner) stackDir(name string) string {
 	return path.Join(hostDir, name)
 }
 
+// guarded returns the project that docker-compose may see.
+func (r *Runner) guarded(p Project, forHost bool) (Project, error) {
+	p.Guard = r.guardOf(p)
+	if p.Guard == GuardOff {
+		return p, nil
+	}
+	root, err := guard(p)
+	if err != nil {
+		return p, err
+	}
+	if p.Guard == GuardCloud && forHost {
+		if p.Prefix == "" {
+			return p, errors.New("project for a shared host without a prefix")
+		}
+		rewrite(root, p.Prefix)
+		p.Name = p.Prefix + p.Name
+	}
+	raw, err := yaml.Marshal(root)
+	if err != nil {
+		return p, err
+	}
+	p.Compose = string(raw)
+	return p, nil
+}
+
+func (r *Runner) guardOf(p Project) Guard {
+	switch {
+	case p.Guard != GuardUnset:
+		return p.Guard
+	case r.Guarded:
+		return GuardServer
+	}
+	return GuardOff
+}
+
 func (r *Runner) command(ctx context.Context, dockerHost string, p Project, dir string, args []string) *exec.Cmd {
 	cmd := exec.CommandContext(ctx, r.Binary, args...) //nolint:gosec // fixed binary, argument list
 	cmd.Dir = dir
@@ -135,8 +200,20 @@ func (r *Runner) command(ctx context.Context, dockerHost string, p Project, dir 
 		"DOCKER_CONFIG=" + filepath.Join(dir, ".docker"),
 		"COMPOSE_ANSI=never",
 	}
+	if r.guardOf(p) != GuardOff {
+		// Nothing but what is listed here steers docker-compose. The secrets
+		// come first: the last value of a name counts.
+		if dockerHost == "" {
+			dockerHost = "unix:///nonexistent/docker.sock"
+		}
+	}
 	if dockerHost != "" {
 		env = append(env, "DOCKER_HOST="+dockerHost)
+	}
+	fixed := env
+	env = nil
+	if r.guardOf(p) == GuardOff {
+		env, fixed = fixed, nil
 	}
 	names := make([]string, 0, len(p.Secrets))
 	for k := range p.Secrets {
@@ -148,7 +225,7 @@ func (r *Runner) command(ctx context.Context, dockerHost string, p Project, dir 
 	for _, k := range names {
 		env = append(env, k+"="+p.Secrets[k])
 	}
-	cmd.Env = env
+	cmd.Env = append(env, fixed...)
 	cmd.WaitDelay = 5 * time.Second
 	return cmd
 }
@@ -156,25 +233,42 @@ func (r *Runner) command(ctx context.Context, dockerHost string, p Project, dir 
 // Run executes a compose subcommand (e.g. "up", "-d") against dockerHost and
 // streams combined output to out.
 func (r *Runner) Run(ctx context.Context, dockerHost string, p Project, out io.Writer, sub ...string) error {
-	dir, args, err := r.prepare(p)
+	dir, args, err := r.prepare(p, true)
 	if err != nil {
 		return err
 	}
-	defer func() { _ = os.RemoveAll(dir) }()
+	defer removeDir(dir)
 	if r.Timeout > 0 {
 		var cancel context.CancelFunc
 		ctx, cancel = context.WithTimeout(ctx, r.Timeout)
 		defer cancel()
 	}
-	cmd := r.command(ctx, dockerHost, p, dir, append(args, sub...))
-	w := &redactor{w: out, secrets: p.Secrets}
-	cmd.Stdout, cmd.Stderr = w, w
-	err = cmd.Run()
+	if slices.Contains(sub, "up") {
+		if err := r.checkScale(ctx, p); err != nil {
+			return err
+		}
+	}
+	scrub := cloudview.NewScrubber(out)
+	if p.Prefix != "" {
+		out = scrub // nor does the output tell about the host
+	}
+	strip := cloudview.NewStripper(out, p.Prefix)
+	w := &redactor{w: strip, secrets: p.Secrets}
+	_, runs := r.queues()
+	err = r.start(ctx, p, runs, 0, func(ctx context.Context) *exec.Cmd {
+		cmd := r.command(ctx, dockerHost, p, dir, append(args, sub...))
+		cmd.Stdout, cmd.Stderr = w, w
+		return cmd
+	})
+	_ = strip.Flush()
+	_ = scrub.Flush()
 	if ctx.Err() != nil {
 		return fmt.Errorf("compose timed out or was cancelled: %w", ctx.Err())
 	}
 	return err
 }
+
+func removeDir(dir string) { _ = os.RemoveAll(dir) }
 
 // redactor replaces secret values in output.
 type redactor struct {
@@ -220,7 +314,10 @@ var (
 
 // Validate runs "compose config" and checks the result for risky settings.
 func (r *Runner) Validate(ctx context.Context, p Project) (Validation, error) {
-	dir, args, err := r.prepare(p)
+	dir, args, err := r.prepare(p, false)
+	if ge := (*GuardError)(nil); errors.As(err, &ge) {
+		return Validation{Issues: ge.Issues}, nil
+	}
 	if blocked := (*BlockedError)(nil); errors.As(err, &blocked) {
 		v := Validation{}
 		for _, b := range blocked.Found {
@@ -231,19 +328,14 @@ func (r *Runner) Validate(ctx context.Context, p Project) (Validation, error) {
 	if err != nil {
 		return Validation{}, err
 	}
-	defer func() { _ = os.RemoveAll(dir) }()
-	ctx, cancel := context.WithTimeout(ctx, 30*time.Second)
-	defer cancel()
-	cmd := r.command(ctx, "", p, dir, append(args, "config", "--format", "json"))
-	var stdout, stderr bytes.Buffer
-	cmd.Stdout, cmd.Stderr = &stdout, &stderr
-	runErr := cmd.Run()
-	if ctx.Err() != nil {
-		return Validation{}, ctx.Err()
+	defer removeDir(dir)
+	stdout, stderr, runErr := r.config(ctx, p, dir, args)
+	if errors.Is(runErr, context.DeadlineExceeded) || errors.Is(runErr, context.Canceled) {
+		return Validation{}, runErr
 	}
 	v := Validation{Valid: runErr == nil}
 	seen := map[string]bool{}
-	for _, m := range missingVarRe.FindAllStringSubmatch(stderr.String(), -1) {
+	for _, m := range missingVarRe.FindAllStringSubmatch(stderr, -1) {
 		if !seen[m[1]] {
 			seen[m[1]] = true
 			v.MissingVariables = append(v.MissingVariables, m[1])
@@ -251,7 +343,7 @@ func (r *Runner) Validate(ctx context.Context, p Project) (Validation, error) {
 		}
 	}
 	if runErr != nil {
-		msg := strings.TrimSpace(stderr.String())
+		msg := strings.TrimSpace(stderr)
 		var lines []string
 		for _, l := range strings.Split(msg, "\n") {
 			if l = strings.TrimSpace(l); l != "" && !missingVarRe.MatchString(l) {
@@ -265,7 +357,8 @@ func (r *Runner) Validate(ctx context.Context, p Project) (Validation, error) {
 			l = strings.ReplaceAll(l, filepath.Join(dir, "compose.yaml"), "compose.yaml")
 			l = strings.ReplaceAll(l, dir+string(os.PathSeparator), "")
 			is := Issue{Severity: "error", Message: l}
-			if m := lineRe.FindStringSubmatch(l); m != nil {
+			// The guard writes the file anew: its lines are not the author's.
+			if m := lineRe.FindStringSubmatch(l); m != nil && r.guardOf(p) == GuardOff {
 				is.Line, _ = strconv.Atoi(m[1])
 			}
 			v.Issues = append(v.Issues, is)
@@ -275,7 +368,7 @@ func (r *Runner) Validate(ctx context.Context, p Project) (Validation, error) {
 	var cfg struct {
 		Services map[string]service `json:"services"`
 	}
-	if err := json.Unmarshal(stdout.Bytes(), &cfg); err != nil {
+	if err := json.Unmarshal(stdout, &cfg); err != nil {
 		return v, fmt.Errorf("compose config output: %w", err)
 	}
 	for name := range cfg.Services {
@@ -283,9 +376,33 @@ func (r *Runner) Validate(ctx context.Context, p Project) (Validation, error) {
 	}
 	sort.Strings(v.Services)
 	for _, name := range v.Services {
+		if r.guardOf(p) == GuardCloud {
+			break // the host is out of reach, see cloudProblems
+		}
 		for _, is := range cfg.Services[name].risks() {
 			is.Service = name
 			is.Line = keyLine(p.Compose, name, is.key)
+			v.Issues = append(v.Issues, is)
+		}
+	}
+	msg, err := tooMany(stdout, r.containerLimit(p))
+	if err != nil {
+		return v, err
+	}
+	if msg != "" {
+		v.Valid = false
+		v.Issues = append(v.Issues, Issue{Severity: "error", Message: msg})
+	}
+	if r.guardOf(p) == GuardCloud {
+		list, err := cloudProblems(stdout)
+		if err != nil {
+			return v, err
+		}
+		for _, is := range list {
+			if is.Service != "" {
+				is.Line = keyLine(p.Compose, is.Service, is.key)
+			}
+			v.Valid = v.Valid && is.Severity != "error"
 			v.Issues = append(v.Issues, is)
 		}
 	}

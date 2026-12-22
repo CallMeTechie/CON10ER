@@ -67,7 +67,11 @@ func (h *handlers) fbApplyOnce(ctx context.Context, plan *fbPlan, settings fbPla
 	var res *fbApplyResult
 	var bad map[*fbItem]error
 	refused := func(it *fbItem) bool { return g != nil && g.skip[it] != nil }
-	err := h.opts.Store.InTx(ctx, func(tx *sql.Tx) error {
+	names, err := h.fbNamePolicies(ctx, plan, settings)
+	if err != nil {
+		return nil, nil, err
+	}
+	err = h.opts.Store.InTx(ctx, func(tx *sql.Tx) error {
 		var written []*fbItem
 		res = &fbApplyResult{Created: map[string][]string{}, Replaced: map[string][]string{}, Deleted: map[string][]string{}}
 		// Deletions first, in reverse order of the categories.
@@ -127,15 +131,22 @@ func (h *handlers) fbApplyOnce(ctx context.Context, plan *fbPlan, settings fbPla
 				}
 			}
 		}
-		if g == nil {
-			return nil
+		if g != nil {
+			var err error
+			if bad, err = g.check(ctx, tx, written); err != nil {
+				return err
+			}
 		}
-		var err error
-		if bad, err = g.check(ctx, tx, written); err != nil {
-			return err
+		if !plan.server {
+			if err := h.fbCheckOwners(ctx, tx, plan, written, names, g, bad); err != nil {
+				return err
+			}
 		}
 		if len(bad) > 0 {
 			return errFbRefused
+		}
+		if !plan.server {
+			return h.fbCheckStacks(ctx, tx, plan, settings)
 		}
 		return nil
 	})

@@ -10,6 +10,7 @@ import (
 	"regexp"
 	"strings"
 	"sync"
+	"time"
 )
 
 var (
@@ -101,6 +102,74 @@ func (r *Runner) Backup(ctx context.Context, repo Repository, paths []string, op
 			return BackupSummary{}, fmt.Errorf("restic backup: %w", err)
 		}
 	}
+	return r.backup(ctx, repo, append([]string{"--"}, paths...), nil, opts)
+}
+
+// BackupStdin stores what in delivers as one file (absolute name) in a new
+// snapshot. When in fails there is no snapshot: restic would take the end of
+// a broken stream for the end of the file, so it is stopped before.
+func (r *Runner) BackupStdin(ctx context.Context, repo Repository, name string, in io.Reader, opts BackupOptions) (BackupSummary, error) {
+	if err := checkAbs(name); err != nil {
+		return BackupSummary{}, fmt.Errorf("restic backup: %w", err)
+	}
+	bctx, cancel := context.WithCancel(ctx)
+	defer cancel()
+	src := &stdin{in: in, stop: cancel, ended: make(chan struct{})}
+	defer close(src.ended)
+	sum, err := r.backup(bctx, repo, []string{"--stdin", "--stdin-filename=" + name}, src, opts)
+	if ierr := src.failure(); ierr != nil {
+		return BackupSummary{}, fmt.Errorf("restic backup: input: %w", ierr)
+	}
+	if err == nil && !src.complete() {
+		return sum, errors.New("restic backup: the input was not read to its end")
+	}
+	return sum, err
+}
+
+// stdin keeps an error of a stream from looking like its end.
+type stdin struct {
+	in    io.Reader
+	stop  func()
+	ended chan struct{}
+
+	mu  sync.Mutex
+	err error
+}
+
+func (s *stdin) Read(p []byte) (int, error) {
+	n, err := s.in.Read(p)
+	if err == nil {
+		return n, nil
+	}
+	s.mu.Lock()
+	s.err = err
+	s.mu.Unlock()
+	if !errors.Is(err, io.EOF) {
+		s.stop()
+		select {
+		case <-s.ended:
+		case <-time.After(CancelGrace):
+		}
+	}
+	return n, err
+}
+
+func (s *stdin) failure() error {
+	s.mu.Lock()
+	defer s.mu.Unlock()
+	if errors.Is(s.err, io.EOF) {
+		return nil
+	}
+	return s.err
+}
+
+func (s *stdin) complete() bool {
+	s.mu.Lock()
+	defer s.mu.Unlock()
+	return errors.Is(s.err, io.EOF)
+}
+
+func (r *Runner) backup(ctx context.Context, repo Repository, source []string, in io.Reader, opts BackupOptions) (BackupSummary, error) {
 	if err := validateTags(opts.Tags); err != nil {
 		return BackupSummary{}, fmt.Errorf("restic backup: %w", err)
 	}
@@ -123,8 +192,7 @@ func (r *Runner) Backup(ctx context.Context, repo Repository, paths []string, op
 	if opts.ExcludeCaches {
 		args = append(args, "--exclude-caches")
 	}
-	args = append(args, "--")
-	args = append(args, paths...)
+	args = append(args, source...)
 
 	red := repo.Redactor()
 	onError := func(e BackupError) {
@@ -144,7 +212,7 @@ func (r *Runner) Backup(ctx context.Context, repo Repository, paths []string, op
 		return parseBackupLine(line, &sum, &got, opts.Progress, onError)
 	}
 	err := r.run(ctx, call{
-		op: "backup", args: args, repo: &repo,
+		op: "backup", args: args, repo: &repo, stdin: in,
 		stdout:     func(rd io.Reader) error { return eachLine(rd, handle) },
 		stderrLine: func(line []byte) { _ = handle(line) },
 	})
@@ -232,6 +300,18 @@ func (r *Runner) Ls(ctx context.Context, repo Repository, snapshotID, dir string
 // restore to matching paths; empty means everything. snapshotID may use
 // restic's "ID:subfolder" syntax. progress may be nil.
 func (r *Runner) Restore(ctx context.Context, repo Repository, snapshotID, target string, includes []string, progress func(RestoreStatus)) (RestoreSummary, error) {
+	return r.restore(ctx, repo, snapshotID, target, includes, progress)
+}
+
+// RestoreExact restores a snapshot and deletes what is in target but not in
+// the snapshot (restic 0.17 or later).
+func (r *Runner) RestoreExact(ctx context.Context, repo Repository, snapshotID, target string) (RestoreSummary, error) {
+	return r.restore(ctx, repo, snapshotID, target, nil, nil, "--delete")
+}
+
+func (r *Runner) restore(ctx context.Context, repo Repository, snapshotID, target string, includes []string, progress func(RestoreStatus),
+	more ...string,
+) (RestoreSummary, error) {
 	id, sub, hasSub := strings.Cut(snapshotID, ":")
 	if !snapshotIDRe.MatchString(id) || (hasSub && checkAbs("/"+strings.TrimPrefix(sub, "/")) != nil) {
 		return RestoreSummary{}, fmt.Errorf("restic restore: invalid snapshot id %q", snapshotID)
@@ -239,7 +319,7 @@ func (r *Runner) Restore(ctx context.Context, repo Repository, snapshotID, targe
 	if err := checkAbs(target); err != nil {
 		return RestoreSummary{}, fmt.Errorf("restic restore: target: %w", err)
 	}
-	args := []string{"--json", "--target=" + target}
+	args := append([]string{"--json", "--target=" + target}, more...)
 	for _, inc := range includes {
 		if inc == "" || hasControl(inc) {
 			return RestoreSummary{}, fmt.Errorf("restic restore: invalid include pattern %q", inc)

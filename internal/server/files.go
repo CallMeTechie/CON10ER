@@ -122,6 +122,13 @@ func (h *handlers) fileTargetFor(ctx context.Context, perm, envID string, kind f
 			return nil, errStatus(http.StatusBadRequest, "invalid_path", "Volume-Name fehlt")
 		}
 		ft.target, ft.id, ft.name = files.Volume(id), id, id
+		if isSlot(env) {
+			// Its helper containers belong to CON10ER, not to a stack.
+			if c, err = h.helperEngine(env.ID); err != nil {
+				return nil, errCloudOffline
+			}
+			ft.docker, ft.browser = c, files.New(c, files.Options{HelperImage: o.HelperImage, ReadOnly: o.ReadOnly, SpoolDir: o.SpoolDir})
+		}
 		if err := h.ensureHelperImage(ctx, env.ID, c); err != nil {
 			return nil, err
 		}
@@ -175,6 +182,11 @@ func (h *handlers) pullHelperImage(ctx context.Context, envID string, c *client.
 	entry := auditEntry{Action: "file.helper.pull", ResourceType: "image", ResourceName: img, EnvironmentID: envID}
 	fail := func(msg string) error {
 		entry.Outcome, entry.Details = outcomeFailure, map[string]any{"error": msg}
+		if h.slotOf(envID) != nil {
+			// The host is ours: the operator reads it in the log.
+			h.log.ErrorContext(ctx, "pulling the helper image", "env", envID, "error", msg)
+			return errCloudOffline
+		}
 		h.audit(ctx, entry)
 		return errStatus(http.StatusServiceUnavailable, "helper_image_missing",
 			fmt.Sprintf("Das Hilfs-Image %s für Volumes fehlt auf dem Host und konnte nicht geladen werden: %s", img, msg))
@@ -195,7 +207,9 @@ func (h *handlers) pullHelperImage(ctx context.Context, envID string, c *client.
 		}
 	}
 	entry.Outcome = outcomeSuccess
-	h.audit(ctx, entry)
+	if h.slotOf(envID) == nil {
+		h.audit(ctx, entry)
+	}
 	return nil
 }
 
@@ -650,7 +664,10 @@ func (h *handlers) cleanupHelpersOnce(ctx context.Context) {
 		if e.Kind == store.EnvironmentAgent && (h.opts.Hub == nil || !h.opts.Hub.Online(e.ID)) {
 			continue
 		}
-		c, err := h.opts.Docker.Get(e.ID)
+		if isSlot(e) && h.slotReady(e.ID) != nil {
+			continue
+		}
+		c, err := h.helperEngine(e.ID)
 		if err != nil {
 			continue
 		}

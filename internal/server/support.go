@@ -269,7 +269,7 @@ func (h *handlers) supportInventory(ctx context.Context) []supportHost {
 		return out
 	}
 	uctx := store.Unscoped(ctx)
-	envs, err := h.opts.Store.ListEnvironments(uctx)
+	envs, err := h.opts.Store.ListHosts(uctx)
 	if err != nil {
 		return out
 	}

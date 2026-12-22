@@ -4,14 +4,14 @@ description:
   de: Hörbücher und Podcasts
   en: Audiobooks and podcasts
 details:
-  de: Audiobookshelf verwaltet Hörbücher, E-Books und Podcasts, merkt sich den Fortschritt und streamt an die Apps für Android und iOS. Die Bibliotheken liegen auf dem Host. Das erste Konto, das du nach der Installation anlegst, wird Administrator – lege es sofort an.
-  en: Audiobookshelf manages audiobooks, e-books and podcasts, remembers your progress and streams to the apps for Android and iOS. The libraries stay on the host. The first account you create after the installation becomes administrator – create it right away.
+  de: Audiobookshelf verwaltet Hörbücher, E-Books und Podcasts, merkt sich den Fortschritt und streamt an die Apps für Android und iOS. Die Hörbücher liegen in einem Ordner auf deinem Host, in der CON10ER Cloud lädst du sie im Browser hoch (Ordner /audiobooks). Das erste Konto, das du nach der Installation anlegst, wird Administrator – lege es sofort an.
+  en: Audiobookshelf manages audiobooks, e-books and podcasts, remembers your progress and streams to the apps for Android and iOS. The audiobooks are in a folder on your host; in CON10ER Cloud you upload them in the browser (folder /audiobooks). The first account you create after the installation becomes administrator – create it right away.
 category: media
 icon: {svg: logo.svg, text: AB, color: ocean}
 homepage: https://www.audiobookshelf.org
 license: GPL-3.0-only
 keywords: [hörbuch, audiobook, podcast, ebook]
-version: 1
+version: 2
 appVersion: 2.39.0
 minCon10er: 0.6.1
 stackName: hoerbuecher

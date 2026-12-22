@@ -62,7 +62,7 @@ func (h *handlers) startHostLoadSampler() {
 
 // sampleHostLoad stores one sample of every host that answers.
 func (h *handlers) sampleHostLoad(ctx context.Context, now time.Time) error {
-	envs, err := h.opts.Store.ListEnvironments(ctx)
+	envs, err := h.opts.Store.ListHosts(ctx)
 	if err != nil {
 		return err
 	}
@@ -123,7 +123,7 @@ func (h *handlers) GetHostLoadHistory(ctx context.Context, req api.GetHostLoadHi
 		}
 		ids = []string{id}
 	} else {
-		envs, err := h.opts.Store.ListEnvironments(ctx)
+		envs, err := h.opts.Store.ListHosts(ctx)
 		if err != nil {
 			return nil, err
 		}

@@ -125,6 +125,7 @@ type purgeSeed struct {
 	tables []string
 	fks    []purgeFK
 	seq    int64
+	hosts  int
 }
 
 func (s *purgeSeed) tenant(t *testing.T, id, kind string) {
@@ -135,7 +136,15 @@ func (s *purgeSeed) tenant(t *testing.T, id, kind string) {
 			t.Fatal(err)
 		}
 	}
+	// Cloud hosts belong to the operator, whoever has a slot on them.
+	s.hosts++
+	operator := fmt.Sprintf("operator-host-%d", s.hosts)
+	if _, err := s.db.ExecContext(ctx, s.db.q(`INSERT INTO environments (id, name, kind, docker_host, created_at, tenant_id) VALUES (?, ?, 'agent', '', 1, 'default')`),
+		operator, operator); err != nil {
+		t.Fatal(err)
+	}
 	fixed := map[string]any{
+		"cloud_hosts.env_id": operator, "cloud_slots.host_env_id": operator, "cloud_host_images.host_env_id": operator, "cloud_slots.env_id": "env-" + id,
 		"environments.id": "env-" + id, "users.id": "user-" + id, "users.kind": UserKindUser, "users.username": "u-" + id,
 		"role_bindings.subject_type": "user", "role_bindings.subject_id": "user-" + id,
 		"fullbackup_files.scope": FullBackupTenantScope(id), "fullbackup_runs.scope": FullBackupTenantScope(id),
@@ -209,7 +218,7 @@ func (s *purgeSeed) row(t *testing.T, table, id string, parents map[string]purge
 					where = "environment_id = 'env-" + id + "'"
 				}
 				if fk.parent == "users" || fk.parent == "environments" {
-					where = "tenant_id = '" + id + "'"
+					where = "tenant_id = '" + id + "' AND id NOT LIKE 'operator-%'"
 				}
 			}
 			if err := s.db.QueryRowContext(ctx, `SELECT `+quoteIdent(to)+` FROM `+fk.parent+` WHERE `+where).Scan(&v); err != nil {

@@ -135,7 +135,7 @@ func (h *handlers) ingressResponse(ctx context.Context, p *principal) (api.Ingre
 	// An example of the way of a request: the first enabled route to a
 	// service the caller may see.
 	rows, _ := h.opts.Store.ListProxyRoutes(ctx, "")
-	envs, _ := h.proxyEnvironments(ctx, p, auth.PermProxyRead)
+	envs, _ := h.routableEnvironments(ctx, p, auth.PermProxyRead)
 	byID := map[string]store.Environment{}
 	for _, e := range envs {
 		byID[e.ID] = e
@@ -279,7 +279,7 @@ func (h *handlers) GetEdgeStatus(ctx context.Context, _ api.GetEdgeStatusRequest
 // edgeAccessLog reads the access log of Edge for the routes the caller may read.
 func (h *handlers) edgeAccessLog(ctx context.Context, p *principal, limit int, since time.Time, routeID, host, onlyEnv, project string) (api.ProxyAccessLog, error) {
 	out := api.ProxyAccessLog{Entries: []api.ProxyAccessEntry{}}
-	envs, err := h.proxyEnvironments(ctx, p, auth.PermProxyRead)
+	envs, err := h.routableEnvironments(ctx, p, auth.PermProxyRead)
 	if err != nil {
 		return out, err
 	}

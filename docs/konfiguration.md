@@ -139,6 +139,23 @@ Shop-Anbindung“.
 Der Shop meldet sich mit einem Token der Berechtigung `cloud:manage` an. Es entsteht über „Shop verbinden“ und liegt als
 Secret `CON10ER_CLOUD_TOKEN` im Stack des **Shops**; der CON10ER-Server selbst liest diese Variable nicht.
 
+Alles Weitere stellt ein Plattform-Administrator in CON10ER ein, ohne Variablen: die Hosts, auf denen die Stacks der Kunden
+laufen, Obergrenzen je Stack, App-Domain und Backup-Ziel. Wie du einen Host dafür vorbereitest, steht in
+[Hosts für CON10ER Cloud vorbereiten](cloud-hosts.md).
+
+| Einstellung | Standard | Bedeutung |
+|---|---|---|
+| Arbeitsspeicher je Container | 3072 MB | harte Grenze, 0 = keine |
+| CPU-Kerne je Container | 2 | harte Grenze, 0 = keine |
+| Prozesse je Container | 512 | harte Grenze, 0 = keine |
+| Container je Stack | 10 | harte Grenze, 0 = keine |
+| Speicherplatz je Stack | 20 GB | wird stündlich gemessen, nur Hinweis |
+| Speicherplatz je Kunde | 50 GB | Volumes, Container und Images zusammen; darüber keine neuen Images, Deploys und Stacks |
+| Freigegebene Domains | leer | Domains, die ein Kunde benutzen darf, obwohl jemand anderes eine darüber oder darunter hat |
+| App-Domain | leer | automatische Adressen `<stack>-<kurzname>.<App-Domain>`; leer = keine |
+| Backup-Ziel | leer | S3, SFTP oder REST; leer = keine Sicherung |
+| Uhrzeit, Aufbewahrung | 03:10, 7 Tage | tägliche Sicherung (Zeitzone Europe/Berlin) |
+
 ### Dateien
 
 | Variable | Standard | Bedeutung |

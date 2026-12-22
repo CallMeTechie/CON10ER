@@ -37,6 +37,10 @@ type DB struct {
 
 	// auditMu serialises appends to the audit hash chain within this process.
 	auditMu sync.Mutex
+
+	// NamePolicyOf prepares the policy for hostnames of a tenant, outside of
+	// a transaction. Set it before the first request; nil allows all.
+	NamePolicyOf func(ctx context.Context, tenantID string) (NamePolicy, error)
 }
 
 // Open connects to the database. For SQLite the parent directory is created

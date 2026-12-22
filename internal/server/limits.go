@@ -86,6 +86,8 @@ const (
 	takenBurst = 30
 )
 
+var errTakenOften = errStatus(http.StatusTooManyRequests, "rate_limited", "Zu viele Versuche mit vergebenen Namen, bitte einige Minuten warten")
+
 // takenGuard limits how often a tenant learns that something is taken.
 // Then these requests are refused before they are looked at.
 func (h *handlers) takenGuard(next http.Handler) http.Handler {
@@ -99,7 +101,7 @@ func (h *handlers) takenGuard(next http.Handler) http.Handler {
 		l := h.taken.get(p.Grants.Tenant())
 		if l.Tokens() < 1 {
 			w.Header().Set("Retry-After", "120")
-			writeError(w, r, http.StatusTooManyRequests, "rate_limited", "Zu viele Versuche mit vergebenen Namen, bitte einige Minuten warten")
+			writeError(w, r, http.StatusTooManyRequests, "rate_limited", errMessage(errTakenOften))
 			return
 		}
 		sw := middleware.NewWrapResponseWriter(w, r.ProtoMajor)

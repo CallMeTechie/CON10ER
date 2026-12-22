@@ -388,8 +388,12 @@ func (h *handlers) checkRepoEnv(ctx context.Context, envID *string) (string, err
 	if id == "" {
 		return "", nil
 	}
-	if _, err := h.opts.Store.GetEnvironment(ctx, id); err != nil {
+	e, err := h.opts.Store.GetEnvironment(ctx, id)
+	if err != nil {
 		return "", envNotFound(err)
+	}
+	if isSlot(e) {
+		return "", errTargetInCloud
 	}
 	return id, nil
 }
@@ -540,16 +544,32 @@ type resticRun struct {
 func (h *handlers) resticOn(ctx context.Context, envID string, r store.BackupRepository, mounts []backup.Mount, files []backup.File,
 	caps []string,
 ) (*resticRun, error) {
-	c, e, err := h.engine(ctx, envID)
-	if err != nil {
+	if _, _, err := h.engine(ctx, envID); err != nil {
 		return nil, err
 	}
 	repo, err := h.openBackupRepo(r)
 	if err != nil {
 		return nil, err
 	}
+	return h.resticFor(ctx, envID, r.ID, repo, mounts, files, caps)
+}
+
+// resticFor is resticOn for a repository that is open already; repoID is the
+// target it belongs to.
+func (h *handlers) resticFor(ctx context.Context, envID, repoID string, repo restic.Repository, mounts []backup.Mount, files []backup.File,
+	caps []string,
+) (*resticRun, error) {
+	c, e, err := h.engine(ctx, envID)
+	if err != nil {
+		return nil, err
+	}
+	if isSlot(e) {
+		return nil, errTargetInCloud
+	}
 	// The access data of a target only ever reach hosts of its own tenant.
-	if err := h.checkRepoTenant(ctx, r.ID, e.TenantID, repo.Kind); err != nil {
+	// The backups of CON10ER Cloud run on a host of the operator, who also
+	// owns the target; the repository in it is of one customer.
+	if err := h.checkRepoTenant(ctx, repoID, e.TenantID, repo.Kind); err != nil {
 		return nil, err
 	}
 	if err := h.checkBackupTarget(ctx, repo); err != nil {
@@ -560,7 +580,7 @@ func (h *handlers) resticOn(ctx context.Context, envID string, r store.BackupRep
 	}
 	files = append(slices.Clone(files), backup.SFTPFiles(repo)...)
 	ex := &backup.ContainerExecutor{Client: c, Image: h.backupImage(), Mounts: mounts, Files: files, CapAdd: caps, Cache: true,
-		Labels: map[string]string{"io.con10er.backup-repository": r.ID, "io.con10er.environment": envID}}
+		Labels: map[string]string{"io.con10er.backup-repository": repoID, "io.con10er.environment": envID}}
 	var exec restic.Executor = ex
 	if h.opts.BackupExecutor != nil {
 		exec = h.opts.BackupExecutor(c, ex)

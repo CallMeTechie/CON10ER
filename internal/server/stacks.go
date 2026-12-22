@@ -75,6 +75,13 @@ func (l *liveOp) String() string {
 	return string(l.buf)
 }
 
+// busy reports whether something is going on with a stack.
+func (r *opRegistry) busy(stackID string) bool {
+	r.mu.Lock()
+	defer r.mu.Unlock()
+	return r.live[stackID] != nil
+}
+
 func (r *opRegistry) start(stackID, opID string) (*liveOp, bool) {
 	r.mu.Lock()
 	defer r.mu.Unlock()
@@ -137,6 +144,11 @@ func (h *handlers) dockerHostFor(e store.Environment) (string, error) {
 			return "", errStatus(http.StatusServiceUnavailable, "environment_unavailable", "Agent nicht verbunden")
 		}
 		return h.opts.Hub.DockerHostFor(e.ID, h.opts.SocketDir)
+	case store.EnvironmentCloud:
+		if err := h.slotReady(e.ID); err != nil {
+			return "", err
+		}
+		return h.opts.Docker.SocketFor(e.ID, h.opts.SocketDir)
 	}
 	return "", errStatus(http.StatusConflict, "conflict", "Unbekannte Umgebungsart")
 }
@@ -248,12 +260,17 @@ func selfProject(cs []container.Summary) bool {
 }
 
 func (h *handlers) ListStacks(ctx context.Context, req api.ListStacksRequestObject) (api.ListStacksResponseObject, error) {
+	if req.EnvId == cloudTarget && h.opts.Cloud.Enabled {
+		return h.listCloudStacks(ctx)
+	}
 	if _, err := requireEnv(ctx, auth.PermStackRead, req.EnvId); err != nil {
 		return nil, err
 	}
-	if _, err := h.opts.Store.GetEnvironment(ctx, req.EnvId); err != nil {
+	e, err := h.opts.Store.GetEnvironment(ctx, req.EnvId)
+	if err != nil {
 		return nil, envNotFound(err)
 	}
+	backups, holds := h.lastCloudBackups(ctx, e), h.stackHolds(ctx, e.ID)
 	stacks, err := h.opts.Store.ListStacks(ctx, req.EnvId)
 	if err != nil {
 		return nil, err
@@ -278,6 +295,12 @@ func (h *handlers) ListStacks(ctx context.Context, req api.ListStacksRequestObje
 		sum := h.summary(ctx, s, byProject[s.Name])
 		setSummaryDomain(&sum, doms[s.ID], projectRoutes(envRoutes, s.Name))
 		sum.Group = groups[s.Name]
+		if t, ok := backups[s.ID]; ok {
+			sum.LastBackupAt = ptr(t.UTC())
+		}
+		if why, ok := holds[s.Name]; ok {
+			sum.Hold = &why
+		}
 		out = append(out, sum)
 		delete(byProject, s.Name)
 	}
@@ -348,6 +371,16 @@ func (h *handlers) stackDetail(ctx context.Context, s store.Stack) (api.StackDet
 		det.Domain = ptr(saved)
 	}
 	det.Group = h.stackGroupRefs(ctx, s.EnvironmentID)[s.Name]
+	if h.opts.Cloud.Enabled {
+		if why, ok := h.stackHolds(ctx, s.EnvironmentID)[s.Name]; ok {
+			det.Hold = &why
+		}
+		if e, err := h.opts.Store.GetEnvironment(store.Unscoped(ctx), s.EnvironmentID); err == nil {
+			if t, ok := h.lastCloudBackups(ctx, e)[s.ID]; ok {
+				det.LastBackupAt = ptr(t.UTC())
+			}
+		}
+	}
 	return det, nil
 }
 
@@ -374,13 +407,13 @@ func checkStackContent(compose, env string) error {
 }
 
 func (h *handlers) CreateStack(ctx context.Context, req api.CreateStackRequestObject) (api.CreateStackResponseObject, error) {
-	p, err := requireEnv(ctx, auth.PermStackWrite, req.EnvId)
+	p, err := require(ctx, "")
 	if err != nil {
 		return nil, err
 	}
-	e, err := h.opts.Store.GetEnvironment(ctx, req.EnvId)
+	e, err := h.targetEnv(ctx, auth.PermStackWrite, req.EnvId)
 	if err != nil {
-		return nil, envNotFound(err)
+		return nil, err
 	}
 	b := req.Body
 	if !compose.ValidName(b.Name) {
@@ -390,28 +423,58 @@ func (h *handlers) CreateStack(ctx context.Context, req api.CreateStackRequestOb
 	if err := checkStackContent(b.Compose, env); err != nil {
 		return nil, err
 	}
+	domain, err := validStackDomain(deref(b.Domain))
+	if err != nil {
+		return nil, err
+	}
+	if domain != "" {
+		// Everything that could go wrong with the domain before a place is taken.
+		if !isSlot(e) {
+			return nil, badRequest("domain gibt es nur für Stacks in der CON10ER Cloud")
+		}
+		if err := h.askRouteOwner(ctx, e.TenantID, domain); err != nil {
+			return nil, err
+		}
+	}
 	if err := h.checkStackQuota(ctx, e.ID); err != nil {
 		return nil, err
 	}
+	if err := h.checkStackPlan(ctx, e.TenantID, 1); err != nil {
+		return nil, err
+	}
 	if deref(b.Adopt) {
+		if isSlot(e) {
+			return nil, errNotInCloud("Das Übernehmen laufender Projekte")
+		}
 		if cs, err := h.projectContainers(ctx, e.ID, b.Name); err == nil && selfProject(cs) {
 			return nil, errStatus(http.StatusConflict, "self_project",
 				"Das ist CON10ER selbst – Updates über Einstellungen › Server › Updates oder install.sh, nicht als Stack übernehmen")
 		}
 	} else {
 		if cs, err := h.projectContainers(ctx, e.ID, b.Name); err == nil && len(cs) > 0 {
+			if isSlot(e) {
+				return nil, errStackExists(e)
+			}
 			return nil, errStatus(http.StatusConflict, "project_exists",
 				"Auf dem Host läuft bereits ein Compose-Projekt mit diesem Namen – zum Übernehmen „adopt“ verwenden")
 		}
 	}
 	now := time.Now()
-	s := store.Stack{ID: uuid.NewString(), EnvironmentID: e.ID, Name: b.Name, CreatedAt: now, CreatedBy: p.User.Username,
+	s := store.Stack{ID: uuid.NewString(), Name: b.Name, CreatedAt: now, CreatedBy: p.User.Username,
 		DraftCompose: b.Compose, DraftEnv: env}
-	if err := h.opts.Store.CreateStack(ctx, s); err != nil {
-		if errors.Is(err, store.ErrConflict) {
-			return nil, errStatus(http.StatusConflict, "conflict", "Ein Stack mit diesem Namen existiert bereits auf diesem Host")
-		}
+	if e, err = h.createStack(ctx, &s, e); err != nil {
 		return nil, err
+	}
+	if b.Domain != nil && isSlot(e) {
+		if domain == "" {
+			err = h.opts.Store.SetCloudNoAddress(ctx, s.ID)
+		} else {
+			_, _, err = h.applyDomainNow(ctx, s.ID, domainInput{domain: domain, clientIP: clientAddr(ctx)})
+		}
+		if err != nil {
+			h.dropStack(ctx, s)
+			return nil, err
+		}
 	}
 	h.audit(ctx, auditEntry{Action: "stack.create", ResourceType: "stack", ResourceID: s.ID, ResourceName: s.Name, EnvironmentID: e.ID,
 		Outcome: "success", Details: map[string]any{"adopt": deref(b.Adopt)}})
@@ -530,7 +593,7 @@ func (h *handlers) ValidateStack(ctx context.Context, req api.ValidateStackReque
 	if err != nil {
 		return nil, err
 	}
-	v, err := h.opts.Compose.Validate(ctx, compose.Project{Name: s.Name, Compose: req.Body.Compose, Env: env, Secrets: sec})
+	v, err := h.opts.Compose.Validate(ctx, h.project(ctx, s.EnvironmentID, compose.Project{Name: s.Name, Compose: req.Body.Compose, Env: env, Secrets: sec}))
 	if err != nil {
 		return nil, err
 	}
@@ -564,6 +627,9 @@ func (h *handlers) PlanStack(ctx context.Context, req api.PlanStackRequestObject
 	if err != nil {
 		return nil, err
 	}
+	if err := h.checkSlotStorage(ctx, e); err != nil { // a preview pulls images
+		return nil, err
+	}
 	host, err := h.dockerHostFor(e)
 	if err != nil {
 		return nil, err
@@ -592,7 +658,7 @@ func (h *handlers) PlanStack(ctx context.Context, req api.PlanStackRequestObject
 	// without them private images fail with "unauthorized" although the
 	// deploy itself would work.
 	proj := h.withRegistryLogins(ctx, s.EnvironmentID,
-		compose.Project{Name: s.Name, Compose: s.DraftCompose, Env: s.DraftEnv, Secrets: sec})
+		h.project(ctx, s.EnvironmentID, compose.Project{Name: s.Name, Compose: s.DraftCompose, Env: s.DraftEnv, Secrets: sec}))
 	// "up --dry-run" only pretends to pull: it reports a new image tag as
 	// pulled and then fails with "No such image" when it recreates the
 	// container. So the images are really pulled first; a tag that does not
@@ -610,7 +676,7 @@ func (h *handlers) PlanStack(ctx context.Context, req api.PlanStackRequestObject
 		out.Services = &services
 	}
 	// Port check: the containers of this stack hold its ports already.
-	if bs := h.composeBindings(ctx, compose.Project{Name: s.Name, Compose: s.DraftCompose, Env: s.DraftEnv, Secrets: sec}); len(bs) > 0 {
+	if bs := h.composeBindings(ctx, h.project(ctx, s.EnvironmentID, compose.Project{Name: s.Name, Compose: s.DraftCompose, Env: s.DraftEnv, Secrets: sec})); len(bs) > 0 && !isSlot(e) {
 		pc := h.checkPorts(ctx, e, bs, s.Name, true)
 		out.Ports = &pc
 	}
@@ -620,13 +686,13 @@ func (h *handlers) PlanStack(ctx context.Context, req api.PlanStackRequestObject
 // planServices explains the dry run per service. It returns nil if the draft
 // cannot be read (the dry run output then shows why).
 func (h *handlers) planServices(ctx context.Context, s store.Stack, sec map[string]string, plan api.StackPlan) []api.StackPlanService {
-	draft, err := h.opts.Compose.Services(ctx, compose.Project{Name: s.Name, Compose: s.DraftCompose, Env: s.DraftEnv, Secrets: sec})
+	draft, err := h.opts.Compose.Services(ctx, h.project(ctx, s.EnvironmentID, compose.Project{Name: s.Name, Compose: s.DraftCompose, Env: s.DraftEnv, Secrets: sec}))
 	if err != nil {
 		return nil
 	}
 	var active map[string]json.RawMessage
 	if plan.ActiveCompose != "" {
-		active, _ = h.opts.Compose.Services(ctx, compose.Project{Name: s.Name, Compose: plan.ActiveCompose, Env: deref(plan.ActiveEnv), Secrets: sec})
+		active, _ = h.opts.Compose.Services(ctx, h.project(ctx, s.EnvironmentID, compose.Project{Name: s.Name, Compose: plan.ActiveCompose, Env: deref(plan.ActiveEnv), Secrets: sec}))
 	}
 	known := map[string]string{}
 	if cs, err := h.projectContainers(ctx, s.EnvironmentID, s.Name); err == nil {
@@ -658,7 +724,15 @@ func (h *handlers) startOperation(ctx context.Context, s store.Stack, kind strin
 	if !ok {
 		return api.StackOperation{}, nil, errStatus(http.StatusConflict, "busy", "Für diesen Stack läuft bereits ein Vorgang")
 	}
-	if err := h.opts.Store.CreateStackOperation(ctx, op); err != nil {
+	// It may have been deleted since the caller read it.
+	_, err := h.opts.Store.GetStack(ctx, s.ID)
+	if isStoreNotFound(err) {
+		err = errStatus(http.StatusNotFound, "not_found", "Stack nicht gefunden")
+	}
+	if err == nil {
+		err = h.opts.Store.CreateStackOperation(ctx, op)
+	}
+	if err != nil {
 		h.ops.done(s.ID)
 		return api.StackOperation{}, nil, err
 	}
@@ -760,6 +834,9 @@ func (h *handlers) deploy(ctx context.Context, s store.Stack, e store.Environmen
 	if h.opts.Compose == nil {
 		return api.StackOperation{}, nil, errComposeMissing
 	}
+	if err := h.checkSlotStorage(ctx, e); err != nil {
+		return api.StackOperation{}, nil, err
+	}
 	host, err := h.dockerHostFor(e)
 	if err != nil {
 		return api.StackOperation{}, nil, err
@@ -768,18 +845,23 @@ func (h *handlers) deploy(ctx context.Context, s store.Stack, e store.Environmen
 	if err != nil {
 		return api.StackOperation{}, nil, err
 	}
-	v, err := h.opts.Compose.Validate(ctx, compose.Project{Name: s.Name, Compose: d.compose, Env: d.env, Secrets: sec})
+	v, err := h.opts.Compose.Validate(ctx, h.project(ctx, s.EnvironmentID, compose.Project{Name: s.Name, Compose: d.compose, Env: d.env, Secrets: sec}))
 	if err != nil {
 		return api.StackOperation{}, nil, err
 	}
 	if !v.Valid {
-		msg := "Die Compose-Datei ist ungültig"
-		if len(v.Issues) > 0 {
-			msg += ": " + v.Issues[0].Message
-		}
-		return api.StackOperation{}, nil, errStatus(http.StatusUnprocessableEntity, "invalid_compose", msg)
+		return api.StackOperation{}, nil, invalidCompose(e, v)
 	}
-	proj := compose.Project{Name: s.Name, Compose: d.compose, Env: d.env, Secrets: sec}
+	// Ports become internal in CON10ER Cloud: say so where people look.
+	var portNotes []string
+	if isSlot(e) {
+		for _, is := range v.Issues {
+			if is.Severity == "warning" && !slices.Contains(portNotes, is.Text()) {
+				portNotes = append(portNotes, is.Text())
+			}
+		}
+	}
+	proj := h.project(ctx, s.EnvironmentID, compose.Project{Name: s.Name, Compose: d.compose, Env: d.env, Secrets: sec})
 	images, err := h.stackImages(ctx, proj)
 	if err != nil {
 		return api.StackOperation{}, nil, err
@@ -810,6 +892,20 @@ func (h *handlers) deploy(ctx context.Context, s store.Stack, e store.Environmen
 			if err := d.before(bctx, log); err != nil {
 				return nil, err
 			}
+		}
+		if isSlot(e) && s.ActiveRevision == nil {
+			// Not earlier: only now nobody deletes the stack meanwhile.
+			ds := s
+			ds.DraftCompose, ds.DraftEnv = d.compose, d.env
+			if addr, err := h.autoAddress(pctx, ds, e); err != nil {
+				h.log.WarnContext(pctx, "automatic address", "stack", s.ID, "error", err)
+				portNotes = append(portNotes, "Die automatische Adresse ließ sich nicht einrichten. Unter Domains kannst du sie selbst anlegen.")
+			} else if addr != "" {
+				portNotes = append(portNotes, "Adresse: https://"+addr)
+			}
+		}
+		for _, l := range portNotes {
+			_, _ = fmt.Fprintln(log, l)
 		}
 		for _, l := range mc.lines {
 			_, _ = fmt.Fprintln(log, l)
@@ -849,6 +945,16 @@ func (h *handlers) deploy(ctx context.Context, s store.Stack, e store.Environmen
 				_, _ = h.opts.Store.SaveStackDraft(bctx, s.ID, d.compose, d.env, cur.DraftVersion, by, time.Now())
 			}
 		}
+		if isSlot(e) && s.ActiveRevision == nil {
+			// Now the images are there and tell their ports.
+			ds := s
+			ds.DraftCompose, ds.DraftEnv = d.compose, d.env
+			if addr, err := h.autoAddress(pctx, ds, e); err != nil {
+				h.log.WarnContext(pctx, "automatic address", "stack", s.ID, "error", err)
+			} else if addr != "" {
+				_, _ = fmt.Fprintln(log, "Adresse: https://"+addr)
+			}
+		}
 		_, _ = fmt.Fprintf(log, "\nRevision %d ist aktiv.\n", rev)
 		if d.after != nil {
 			d.after(bctx)
@@ -863,7 +969,7 @@ func (h *handlers) activeProject(ctx context.Context, s store.Stack) (compose.Pr
 	if err != nil {
 		return compose.Project{}, err
 	}
-	p := compose.Project{Name: s.Name, Compose: s.DraftCompose, Env: s.DraftEnv, Secrets: sec}
+	p := h.project(ctx, s.EnvironmentID, compose.Project{Name: s.Name, Compose: s.DraftCompose, Env: s.DraftEnv, Secrets: sec})
 	if s.ActiveRevision != nil {
 		r, err := h.opts.Store.GetStackRevision(ctx, s.ID, *s.ActiveRevision)
 		if err != nil {
@@ -942,6 +1048,11 @@ func (h *handlers) StackAction(ctx context.Context, req api.StackActionRequestOb
 		return nil, badRequest("Unbekannte Aktion")
 	}
 	args = append(args, services...)
+	if pull || req.Action == api.StackActionPull || req.Action == api.StackActionRecreate {
+		if err := h.checkSlotStorage(ctx, e); err != nil {
+			return nil, err
+		}
+	}
 	// Restarting, stopping or removing a stack changes what runs: the deploy
 	// rule of four eyes applies (pulling images does not).
 	if req.Action != api.StackActionPull {
@@ -1046,19 +1157,31 @@ func (h *handlers) DeleteStack(ctx context.Context, req api.DeleteStackRequestOb
 	if _, err := require(ctx, ""); err != nil {
 		return nil, err
 	}
-	s, e, err := h.loadStack(ctx, auth.PermStackDeploy, req.StackId)
+	s, _, err := h.loadStack(ctx, auth.PermStackDeploy, req.StackId)
 	if err != nil {
 		return nil, err
 	}
-	if h.ops.get(s.ID) != nil {
+	// No deploy starts until the stack is gone: it would bring back containers
+	// that belong to no stack.
+	if _, ok := h.ops.start(s.ID, "delete-"+uuid.NewString()); !ok {
 		return nil, errStatus(http.StatusConflict, "busy", "Für diesen Stack läuft gerade ein Vorgang")
 	}
-	down := req.Params.Down == nil || *req.Params.Down
+	defer h.ops.done(s.ID)
+	s, e, err := h.loadStack(ctx, auth.PermStackDeploy, req.StackId)
+	if err != nil {
+		return nil, err // somebody else was faster
+	}
+	down := req.Params.Down == nil || *req.Params.Down || isSlot(e)
 	if down {
 		if h.opts.Compose == nil {
 			return nil, errComposeMissing
 		}
-		if cs, err := h.projectContainers(ctx, e.ID, s.Name); err != nil || len(cs) > 0 {
+		if isSlot(e) {
+			// Offline: remembered and removed later, never forgotten.
+			if err := h.removeCloudStack(ctx, s, e, deref(req.Params.Volumes)); err != nil {
+				return nil, err
+			}
+		} else if cs, err := h.projectContainers(ctx, e.ID, s.Name); err != nil || len(cs) > 0 {
 			host, err := h.dockerHostFor(e)
 			if err != nil {
 				return nil, err
@@ -1074,13 +1197,21 @@ func (h *handlers) DeleteStack(ctx context.Context, req api.DeleteStackRequestOb
 			buf := &liveOp{}
 			dctx, cancel := context.WithTimeout(ctx, 5*time.Minute)
 			defer cancel()
-			if err := h.opts.Compose.Run(dctx, host, proj, buf, args...); err != nil {
+			err = h.opts.Compose.Run(dctx, host, proj, buf, args...)
+			if refusedCompose(err) {
+				// The file may no longer be given to compose; its objects can go.
+				err = h.removeProject(dctx, e.ID, s.Name, deref(req.Params.Volumes))
+			}
+			if err != nil {
 				return nil, errStatus(http.StatusBadGateway, "compose_failed", "docker compose down fehlgeschlagen: "+truncate(lastLine(buf.String()), 300))
 			}
 		}
 	}
 	if err := h.opts.Store.DeleteStack(ctx, s.ID); err != nil {
 		return nil, err
+	}
+	if isSlot(e) {
+		h.dropStackRoutes(ctx, s)
 	}
 	if down {
 		// The project is gone with its containers: so is its place in a
@@ -1129,6 +1260,9 @@ func (h *handlers) SetStackSecret(ctx context.Context, req api.SetStackSecretReq
 	}
 	if !compose.ValidSecretName(req.Name) {
 		return nil, badRequest("Name: Buchstaben, Ziffern und _, beginnt nicht mit einer Ziffer")
+	}
+	if compose.ControlVariable(req.Name) && h.guardedTenant(ctx, tenantOfCtx(ctx)) {
+		return nil, badRequest("Der Name " + req.Name + " ist für das System reserviert. Bitte wähle einen anderen.")
 	}
 	b := req.Body
 	now := time.Now()

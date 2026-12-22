@@ -583,11 +583,11 @@ func TestTenantSSOPlanAndState(t *testing.T) {
 
 	// The limit of the plan counts.
 	setPlan("team")
-	e.cloud.patch(t, e.acme.TenantId, map[string]any{"limits": map[string]int{"hosts": 3, "users": 1}})
+	e.cloud.patch(t, e.acme.TenantId, map[string]any{"limits": map[string]int{"stacks": 3, "users": 1}})
 	if to := e.sso(t, e.client(), "acme"); errorOf(to) != "plan_limit" {
 		t.Errorf("full plan: %s", to)
 	}
-	e.cloud.patch(t, e.acme.TenantId, map[string]any{"limits": map[string]int{"hosts": 3, "users": 3}})
+	e.cloud.patch(t, e.acme.TenantId, map[string]any{"limits": map[string]int{"stacks": 3, "users": 3}})
 
 	setState := func(s string) { e.cloud.patch(t, e.acme.TenantId, map[string]any{"state": s}) }
 	for i, s := range []string{"active", "past_due"} {
@@ -610,7 +610,7 @@ func TestTenantSSOPlanAndState(t *testing.T) {
 		t.Errorf("suspended: %s", to)
 	}
 	setState("read_only")
-	e.cloud.patch(t, e.acme.TenantId, map[string]any{"limits": map[string]int{"hosts": 3, "users": 9}})
+	e.cloud.patch(t, e.acme.TenantId, map[string]any{"limits": map[string]int{"stacks": 3, "users": 9}})
 	if to := e.sso(t, e.client(), "acme"); to.Path != "/" {
 		t.Errorf("read-only, existing account: %s", to)
 	}

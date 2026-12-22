@@ -379,6 +379,9 @@ func (h *handlers) enqueueAs(ctx context.Context, p *principal, typ, envID strin
 	if err := h.cloudJobAllowed(ctx, envID); err != nil {
 		return store.Job{}, err
 	}
+	if isSlot(e) && !slotJobs[typ] {
+		return store.Job{}, errNotInCloud("Diese Aufgabe")
+	}
 	norm, lock, err := k.prepare(ctx, envID, target)
 	if err != nil {
 		return store.Job{}, err

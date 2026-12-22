@@ -35,6 +35,7 @@ Betrieb:
 - [Datensicherung und Wiederherstellung](docs/datensicherung.md) (SQLite und PostgreSQL)
 - [Upgrade](docs/upgrade.md)
 - [Härtungs-Checkliste](docs/haertung.md)
+- [Hosts für CON10ER Cloud vorbereiten](docs/cloud-hosts.md)
 - [Threat-Model](docs/threat-model.md)
 - [Release-Verifizierung](docs/release-verifizierung.md) (cosign, SBOM, Provenienz)
 - [Changelog](CHANGELOG.md)

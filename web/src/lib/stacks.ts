@@ -66,6 +66,8 @@ export function operationKindLabel(kind: StackOperation['kind']): string {
 			return m.stack_op_pull();
 		case 'recreate':
 			return m.stk_op_recreate();
+		case 'restore':
+			return m.backup_job_restore();
 	}
 }
 

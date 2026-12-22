@@ -34,7 +34,7 @@
 	onOpen(
 		() => open,
 		() => {
-			hosts = text(tenant.limits.hosts);
+			hosts = text(tenant.limits.stacks);
 			users = text(tenant.limits.users);
 			reason = '';
 			failure = '';
@@ -50,7 +50,7 @@
 			await call(
 				api.PATCH('/cloud/tenants/{tenantId}', {
 					params: { path: { tenantId: tenant.tenantId } },
-					body: { limits: { hosts: num(hosts), users: num(users) }, reason: reason.trim() }
+					body: { limits: { stacks: num(hosts), users: num(users) }, reason: reason.trim() }
 				})
 			);
 			toasts.success(m.cloud_op_lim_saved({ name: tenant.name }));
@@ -69,7 +69,7 @@
 	title={m.cloud_op_lim_title({ name: tenant.name })}
 	description={m.cloud_op_lim_text({
 		plan: planName(tenant.plan),
-		hosts: amount(tenant.planLimits.hosts),
+		hosts: amount(tenant.planLimits.stacks),
 		users: amount(tenant.planLimits.users)
 	})}
 	size="md"
@@ -107,7 +107,7 @@
 			type="button"
 			class="btn btn-ghost mr-auto"
 			onclick={() => {
-				hosts = text(tenant.planLimits.hosts);
+				hosts = text(tenant.planLimits.stacks);
 				users = text(tenant.planLimits.users);
 			}}
 		>

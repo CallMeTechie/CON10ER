@@ -31,6 +31,8 @@ Passwörter und Schlüssel erzeugt CON10ER selbst (Buchstaben und Ziffern, Läng
 
 Jedes Volume der Vorlage ist entweder ein **Volume** (von Docker verwaltet) oder ein **Bind-Mount** (ein Verzeichnis des Hosts, etwa der Eingangsordner des Scanners). Mit **ändern** wählst du statt des Volumes einen absoluten Pfad auf dem Host. Systempfade wie `/etc`, `/proc` oder der Docker-Socket sind nicht erlaubt.
 
+In der **CON10ER Cloud** gibt es nur Volumes. Das Formular fragt dort weder nach Ordnern noch nach Host-Ports.
+
 ## Domain {#domain}
 
 Die Vorlage sagt, welcher Dienst auf welchem Port öffentlich sein soll und welche Dienste nur intern bleiben. CON10ER schlägt `<stack>.<zone>` vor, wenn dein Mandant eine DNS-Zone hat, und zeigt den DNS-Stand. Den **Routen-Login** schlägt die Vorlage vor: Apps mit eigener Anmeldung und Apps für Handys (Nextcloud, Vaultwarden, Immich) laufen ohne. Die Domain richtet CON10ER beim Installieren mit ein, genau wie unter [Domains pro Projekt](hb:domains/projekt). Ohne Domain bleibt das Feld leer.

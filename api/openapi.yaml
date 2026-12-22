@@ -1156,6 +1156,7 @@ paths:
       operationId: listStacks
       tags: [stacks]
       summary: Managed stacks and unmanaged Compose projects found on the host
+      description: "`envId` may be `cloud`: the stacks of every place of the active tenant in CON10ER Cloud."
       responses:
         "200":
           description: Stacks
@@ -1169,6 +1170,10 @@ paths:
       operationId: createStack
       tags: [stacks]
       summary: Create a stack (saved as draft, not deployed)
+      description: |
+        `envId` may be `cloud`: CON10ER picks the place in CON10ER Cloud itself (the answer's
+        `environmentId` names it). 503 `cloud_full` when no place is free, 403 `plan_limit` with
+        `resource: stacks` when the plan's stacks are used up (on every host).
       requestBody:
         required: true
         content:
@@ -6965,9 +6970,15 @@ paths:
         normally; `suspended` ends the sessions of the tenant's people, refuses their sign-in
         and the tenant's API tokens; `read_only` keeps sign-in but refuses every change in the
         tenant with 403 `tenant_read_only` (except creating and downloading a Komplettsicherung
-        and the own account) and refuses jobs on the tenant's hosts. `deleted` is not set
+        and the own account) and refuses jobs on the tenant's hosts. In both states the tenant's
+        containers in CON10ER Cloud stop and its addresses there answer 503; volumes and backups
+        stay. Back in a working state exactly those containers start again. Containers on the
+        tenant's own hosts are never touched. `deleted` is not set
         here: use DELETE. Errors: 422 `invalid_plan`, 422 `invalid_state`, 422 `invalid_limits`,
-        409 `tenant_deleted`.
+        409 `tenant_deleted`, 409 `external_ref_taken` (another tenant has this `externalRef`),
+        400 `bad_request` (`externalRef` empty or too long). To take a cancelled tenant back within its
+        time send `state: active` with the new `plan` and `externalRef` together: `readOnlyUntil` and
+        `deleteAt` are cleared. Everything in a request applies or nothing.
       parameters:
         - $ref: "#/components/parameters/IdempotencyKey"
       requestBody:
@@ -6990,7 +7001,9 @@ paths:
       description: |
         Normally CON10ER deletes a tenant itself at `deleteAt`. The tenant's rows go, the audit
         log stays; the cloud tenant remains readable with state `deleted`. Agents of its hosts
-        lose their connection, containers on the hosts keep running.
+        lose their connection, containers on its own hosts keep running. Containers, volumes,
+        networks and backups in CON10ER Cloud are removed; what a cloud host cannot remove now
+        (offline) is tried again until it is gone (`pendingCleanups` of `GET /cloud/hosts`).
       parameters:
         - $ref: "#/components/parameters/IdempotencyKey"
       responses:
@@ -7189,6 +7202,176 @@ paths:
                 type: array
                 items:
                   $ref: "#/components/schemas/GroupMapping"
+  /cloud/workspace/address-available:
+    get:
+      operationId: cloudAddressAvailable
+      tags: [cloud]
+      summary: Whether an address below the app domain is free for a stack of the active cloud tenant
+      description: 404 `not_cloud` when the active tenant is no cloud tenant.
+      parameters:
+        - name: label
+          in: query
+          required: true
+          description: The part the customer chooses, e.g. `fotos` for `fotos-lena.con10er.cloud`
+          schema:
+            type: string
+      responses:
+        "200":
+          description: Answer
+          content:
+            application/json:
+              schema:
+                $ref: "#/components/schemas/CloudAddressAvailability"
+  /cloud/hosts:
+    get:
+      operationId: listCloudHosts
+      tags: [cloud]
+      summary: Hosts of the operator that carry CON10ER Cloud, with their load (platform administrators)
+      responses:
+        "200":
+          description: Hosts, totals, warnings and environments that could become a cloud host
+          content:
+            application/json:
+              schema:
+                $ref: "#/components/schemas/CloudHostOverview"
+    post:
+      operationId: addCloudHost
+      tags: [cloud]
+      summary: Use an environment for CON10ER Cloud (platform administrators), audited
+      description: |
+        Checks the host first (see `/cloud/hosts/check`). 422 `cloud_host_unfit` with everything
+        that is missing, 409 `conflict` when it is a cloud host already.
+      requestBody:
+        required: true
+        content:
+          application/json:
+            schema:
+              $ref: "#/components/schemas/CloudHostAdd"
+      responses:
+        "201":
+          description: Added
+          content:
+            application/json:
+              schema:
+                $ref: "#/components/schemas/CloudHost"
+  /cloud/hosts/check:
+    get:
+      operationId: checkCloudHost
+      tags: [cloud]
+      summary: Whether an environment can carry CON10ER Cloud, without changing anything (platform administrators)
+      parameters:
+        - name: environmentId
+          in: query
+          required: true
+          schema:
+            type: string
+      responses:
+        "200":
+          description: Outcome
+          content:
+            application/json:
+              schema:
+                $ref: "#/components/schemas/CloudHostCheck"
+  /cloud/hosts/{envId}:
+    parameters:
+      - $ref: "#/components/parameters/EnvId"
+    patch:
+      operationId: updateCloudHost
+      tags: [cloud]
+      summary: Change the number of stacks of a cloud host or stop giving it new ones (platform administrators), audited
+      requestBody:
+        required: true
+        content:
+          application/json:
+            schema:
+              $ref: "#/components/schemas/CloudHostUpdate"
+      responses:
+        "200":
+          description: Updated
+          content:
+            application/json:
+              schema:
+                $ref: "#/components/schemas/CloudHost"
+    delete:
+      operationId: removeCloudHost
+      tags: [cloud]
+      summary: Stop using an environment for CON10ER Cloud (platform administrators), audited
+      description: 409 `cloud_host_in_use` while stacks of customers or unfinished removals are on it. The environment itself stays.
+      responses:
+        "204":
+          description: Removed
+  /cloud/settings:
+    get:
+      operationId: getCloudSettings
+      tags: [cloud]
+      summary: Settings of CON10ER Cloud (platform administrators)
+      responses:
+        "200":
+          description: Settings
+          content:
+            application/json:
+              schema:
+                $ref: "#/components/schemas/CloudSettings"
+    put:
+      operationId: updateCloudSettings
+      tags: [cloud]
+      summary: Change the settings of CON10ER Cloud (platform administrators), audited
+      description: |
+        422 `invalid_settings`, 422 `invalid_app_domain`. Limits per container apply to containers
+        created from then on; running ones get them with their next deploy.
+      requestBody:
+        required: true
+        content:
+          application/json:
+            schema:
+              $ref: "#/components/schemas/CloudSettings"
+      responses:
+        "200":
+          description: Saved
+          content:
+            application/json:
+              schema:
+                $ref: "#/components/schemas/CloudSettings"
+  /stacks/{stackId}/cloud-backups:
+    parameters:
+      - $ref: "#/components/parameters/StackId"
+    get:
+      operationId: listCloudStackBackups
+      tags: [cloud]
+      summary: Daily backups of a stack in CON10ER Cloud, the newest first (needs `stack:read`)
+      description: 404 `not_cloud` for stacks outside CON10ER Cloud.
+      responses:
+        "200":
+          description: Backups
+          content:
+            application/json:
+              schema:
+                type: array
+                items:
+                  $ref: "#/components/schemas/CloudStackBackup"
+  /stacks/{stackId}/cloud-backups/{backupId}/restore:
+    parameters:
+      - $ref: "#/components/parameters/StackId"
+      - name: backupId
+        in: path
+        required: true
+        schema:
+          type: string
+    post:
+      operationId: restoreCloudStackBackup
+      tags: [cloud]
+      summary: Put the data of a stack back to a daily backup (needs `stack:deploy`), audited
+      description: |
+        Stops the stack, puts its volumes back to the state of the backup and starts it again. Runs
+        as an operation of the stack (kind `restore`). The Compose file stays as it is. 409
+        `busy` while another operation runs, 410 `backup_gone` when the backup expired.
+      responses:
+        "202":
+          description: Started
+          content:
+            application/json:
+              schema:
+                $ref: "#/components/schemas/StackOperation"
   /cloud/shop-link:
     get:
       operationId: getCloudShopLink
@@ -7722,7 +7905,8 @@ paths:
       description: |
         Renders the template with the values, checks them and returns compose.yaml, the .env file, the secrets that
         would be generated, the domain proposal (with the hints of the template) and the proposed backup policy.
-        Problems with single values are listed in `problems`.
+        Problems with single values are listed in `problems`. With the target `cloud` an app that only runs on hosts
+        of one's own answers 422 `cloud_app_unsupported`, here and at the installation.
       requestBody:
         required: true
         content:
@@ -11403,7 +11587,7 @@ components:
           type: string
         resource:
           type: string
-          enum: [hosts, users]
+          enum: [stacks, users]
           description: "Only with `plan_limit` (CON10ER Cloud): what reached the limit of the plan"
         limit:
           type: integer
@@ -11895,8 +12079,10 @@ components:
           description: |
             Who holds the connection: local (the built-in engine of this server), socket (a further
             Unix socket on this server, e.g. Podman), agent (agent tunnel)
-            or tcp (direct Docker API over TCP with TLS)
-          enum: [local, socket, agent, tcp, kubernetes]
+            or tcp (direct Docker API over TCP with TLS). cloud is a place of the tenant in
+            CON10ER Cloud: always named "CON10ER Cloud", without any detail of the host behind it.
+            A tenant can have several of them; show them as one
+          enum: [local, socket, agent, tcp, kubernetes, cloud]
         status:
           type: string
           enum: [online, offline, pending]
@@ -11949,7 +12135,7 @@ components:
         statusCode:
           type: string
           description: Machine-readable reason for offline/pending
-          enum: [awaiting_enrollment, agent_disconnected, not_connected, docker_unreachable]
+          enum: [awaiting_enrollment, agent_disconnected, not_connected, docker_unreachable, cloud_unreachable]
         dockerVersion:
           type: string
         apiVersion:
@@ -12141,10 +12327,23 @@ components:
       type: string
       description: running (all services up), partial, stopped, draft (never deployed), unmanaged
       enum: [running, partial, stopped, draft, unmanaged]
+    StackHold:
+      type: string
+      enum: [cancelled, suspended, resuming]
+      description: >-
+        CON10ER stopped the stack, which was running in CON10ER Cloud. `cancelled`: the subscription ended (tenant
+        `read_only`); `suspended`: the tenant is suspended; `resuming`: the subscription runs again and the stack starts by
+        itself in a moment. Missing for every other stack, also for those the customer had stopped before: they stay stopped.
     StackSummary:
       type: object
       required: [name, environmentId, managed, status, services]
       properties:
+        lastBackupAt:
+          type: string
+          format: date-time
+          description: Newest successful daily backup of a stack in CON10ER Cloud
+        hold:
+          $ref: "#/components/schemas/StackHold"
         id:
           type: string
           description: Missing for unmanaged Compose projects
@@ -12251,6 +12450,11 @@ components:
         adopt:
           type: boolean
           description: Take over an existing Compose project of this name
+        domain:
+          type: string
+          description: |
+            Only in CON10ER Cloud: address of the stack. Missing = `<stack>-<short name>.<app domain>`
+            with the first deploy, when the operator set an app domain; "" = no address.
     StackContent:
       type: object
       required: [compose]
@@ -12397,7 +12601,7 @@ components:
           type: string
         kind:
           type: string
-          enum: [deploy, rollback, down, stop, start, restart, pull, recreate]
+          enum: [deploy, rollback, down, stop, start, restart, pull, recreate, restore]
         status:
           type: string
           enum: [running, succeeded, failed]
@@ -20496,25 +20700,29 @@ components:
     CloudPlan:
       type: string
       enum: [start, team, business]
-      description: start 3 hosts / 3 people; team 10 / 10 with SSO, four-eyes, alerts; business 30 / unlimited with audit export and priority support
+      description: start 3 stacks / 3 people; team 10 / 10 with own hosts, SSO, four-eyes, alerts; business 30 / unlimited with audit export and priority support
     CloudTenantState:
       type: string
       enum: [trial, active, past_due, suspended, read_only, deleted]
     CloudLimits:
       type: object
-      required: [hosts, users]
+      required: [stacks, users]
       description: -1 = unlimited
       properties:
-        hosts:
+        stacks:
           type: integer
           minimum: -1
+          description: Stacks of the tenant, in CON10ER Cloud and on its own hosts together
         users:
           type: integer
           minimum: -1
     CloudFeatures:
       type: object
-      required: [sso, fourEyes, alerts, auditExport, prioritySupport]
+      required: [ownHosts, sso, fourEyes, alerts, auditExport, prioritySupport]
       properties:
+        ownHosts:
+          type: boolean
+          description: The tenant may connect its own hosts through the agent (any number)
         sso:
           type: boolean
         fourEyes:
@@ -20527,11 +20735,14 @@ components:
           type: boolean
     CloudUsage:
       type: object
-      required: [hosts, users]
+      required: [stacks, users, ownHosts]
       properties:
-        hosts:
+        stacks:
           type: integer
-          description: Connected hosts (an agent host counts once its agent registered)
+          description: Stacks of the tenant, in CON10ER Cloud and on its own hosts together
+        ownHosts:
+          type: integer
+          description: Connected own hosts (an agent host counts once its agent registered); not limited
         users:
           type: integer
           description: People of the tenant (service accounts do not count)
@@ -20571,6 +20782,12 @@ components:
         limitsOverridden:
           type: boolean
           description: The operator set the limits; plan changes keep them
+        storageMb:
+          type: integer
+          description: Disk space on all cloud hosts as last measured (volumes, writable layers, images)
+        storageFull:
+          type: boolean
+          description: Above `tenantDiskMb` of the settings; pulls, deploys and new stacks are refused
         features:
           $ref: "#/components/schemas/CloudFeatures"
         state:
@@ -20646,6 +20863,11 @@ components:
           nullable: true
         name:
           type: string
+        externalRef:
+          type: string
+          description: |
+            New reference of the shop, e.g. when a new subscription takes over a read-only tenant.
+            Unique over all cloud tenants, also deleted ones.
         reason:
           type: string
           description: Why the operator changed something (audit log; e.g. overriding the limits)
@@ -20761,11 +20983,13 @@ components:
             $ref: "#/components/schemas/CloudShopStack"
     CloudWorkspace:
       type: object
-      required: [tenantId, name, plan, state, limits, features, usage, upgradeUrl, plans]
+      required: [tenantId, name, slug, plan, state, limits, features, usage, cloudStacks, ownHostStacks, cloudAvailable, backupEnabled, notices, upgradeUrl, plans]
       properties:
         tenantId:
           type: string
         name:
+          type: string
+        slug:
           type: string
         plan:
           $ref: "#/components/schemas/CloudPlan"
@@ -20779,9 +21003,39 @@ components:
           $ref: "#/components/schemas/CloudUsage"
         pendingHosts:
           type: integer
-          description: Hosts created whose agent has not registered yet
-        stacks:
+          description: Own hosts created whose agent has not registered yet
+        cloudStacks:
           type: integer
+          description: Stacks that run in CON10ER Cloud (part of `usage.stacks`)
+        ownHostStacks:
+          type: integer
+          description: Stacks on own hosts (part of `usage.stacks`)
+        cloudAvailable:
+          type: boolean
+          description: A new stack finds a place in CON10ER Cloud right now
+        appDomain:
+          type: string
+          description: Domain below which stacks get their address by themselves, e.g. `con10er.cloud`; missing without one
+        addressSuffix:
+          type: string
+          description: "What follows the part the customer chooses, e.g. `-lena.con10er.cloud`"
+        backupEnabled:
+          type: boolean
+          description: Stacks in CON10ER Cloud are backed up every day
+        storageFull:
+          type: boolean
+          description: The disk space in CON10ER Cloud is used up. New images, deploys and stacks are refused with `storage_full` until there is room
+        backupKeepDays:
+          type: integer
+        lastBackupAt:
+          type: string
+          format: date-time
+          description: Newest successful daily backup of any stack
+        notices:
+          type: array
+          description: Stacks that reached the upper limit of a stack, for a hint
+          items:
+            $ref: "#/components/schemas/CloudStackNotice"
         trialEndsAt:
           type: string
           format: date-time
@@ -20799,6 +21053,290 @@ components:
           description: Every plan with its limits and features, for comparisons
           items:
             $ref: "#/components/schemas/CloudPlanInfo"
+    CloudStackNotice:
+      type: object
+      required: [stackId, stackName, kind, message, since]
+      properties:
+        stackId:
+          type: string
+        stackName:
+          type: string
+        kind:
+          type: string
+          enum: [memory, cpu, disk, containers]
+        message:
+          type: string
+          description: German sentence without technical figures; translate by `kind`
+        since:
+          type: string
+          format: date-time
+    CloudAddressAvailability:
+      type: object
+      required: [available, address]
+      properties:
+        available:
+          type: boolean
+        address:
+          type: string
+          description: The whole address, e.g. `fotos-lena.con10er.cloud` ("" without app domain or with an invalid label)
+        reason:
+          type: string
+          enum: [invalid, taken, no_app_domain]
+        suggestion:
+          type: string
+          description: A free label when `label` is taken
+    CloudStackBackup:
+      type: object
+      required: [id, createdAt, status, volumes]
+      properties:
+        id:
+          type: string
+        createdAt:
+          type: string
+          format: date-time
+        status:
+          type: string
+          enum: [ok, failed]
+        volumes:
+          type: integer
+          description: Volumes in the backup
+        message:
+          type: string
+          description: Why it failed
+    CloudHostAdd:
+      type: object
+      required: [environmentId]
+      properties:
+        environmentId:
+          type: string
+        maxStacks:
+          type: integer
+          minimum: 1
+          maximum: 10000
+          default: 50
+    CloudHostUpdate:
+      type: object
+      properties:
+        maxStacks:
+          type: integer
+          minimum: 1
+          maximum: 10000
+        drain:
+          type: boolean
+          description: Take no new stacks; the ones there keep running
+    CloudHostCheck:
+      type: object
+      required: [environmentId, ok, problems, hints]
+      properties:
+        environmentId:
+          type: string
+        ok:
+          type: boolean
+        isolation:
+          type: string
+          enum: [userns, runsc]
+          description: How customers are separated from the host
+        problems:
+          type: array
+          description: What is missing, with what to do about it
+          items:
+            type: string
+        hints:
+          type: array
+          description: What works but should be better (firewall, address ranges, disk), shown before and after marking
+          items:
+            type: string
+    CloudHost:
+      type: object
+      required: [environmentId, name, status, stacks, maxStacks, usedPercent, customers, drain, isolation]
+      properties:
+        environmentId:
+          type: string
+        name:
+          type: string
+        status:
+          type: string
+          enum: [online, offline]
+        stacks:
+          type: integer
+        maxStacks:
+          type: integer
+        usedPercent:
+          type: integer
+        customers:
+          type: integer
+        drain:
+          type: boolean
+        isolation:
+          type: string
+          enum: [userns, runsc]
+        memoryPercent:
+          type: integer
+          description: Memory in use on the host (only while online)
+        diskPercent:
+          type: integer
+          description: Fullest disk of the host (only while online)
+        warning:
+          type: string
+          description: What the operator should look at
+    CloudHostCandidate:
+      type: object
+      required: [environmentId, name, status]
+      properties:
+        environmentId:
+          type: string
+        name:
+          type: string
+        status:
+          type: string
+          enum: [online, offline]
+    CloudHostOverview:
+      type: object
+      required: [hosts, candidates, customers, customersByPlan, stacks, maxStacks, hostsOnline, usedPercent, warnings, pendingCleanups, notices]
+      properties:
+        hosts:
+          type: array
+          items:
+            $ref: "#/components/schemas/CloudHost"
+        candidates:
+          type: array
+          description: Own agent hosts of the operator that are no cloud host yet (not checked)
+          items:
+            $ref: "#/components/schemas/CloudHostCandidate"
+        customers:
+          type: integer
+        customersByPlan:
+          type: object
+          additionalProperties:
+            type: integer
+        stacks:
+          type: integer
+          description: Stacks in CON10ER Cloud
+        maxStacks:
+          type: integer
+          description: Places of every host that takes new stacks or has some
+        hostsOnline:
+          type: integer
+        usedPercent:
+          type: integer
+        warnings:
+          type: array
+          items:
+            type: string
+        pendingCleanups:
+          type: array
+          description: Removals of customers that a host has not finished (tried again by themselves)
+          items:
+            $ref: "#/components/schemas/CloudCleanup"
+        notices:
+          type: array
+          description: Stacks at their upper limit
+          items:
+            $ref: "#/components/schemas/CloudOperatorNotice"
+    CloudCleanup:
+      type: object
+      required: [hostName, what, since, attempts]
+      properties:
+        hostName:
+          type: string
+        what:
+          type: string
+          description: Name of the customer or stack
+        since:
+          type: string
+          format: date-time
+        attempts:
+          type: integer
+        lastError:
+          type: string
+    CloudOperatorNotice:
+      type: object
+      required: [tenantName, stackName, hostName, kind, value, limit, since]
+      properties:
+        tenantName:
+          type: string
+        stackName:
+          type: string
+        hostName:
+          type: string
+        kind:
+          type: string
+          enum: [memory, cpu, disk, containers]
+        value:
+          type: number
+          format: double
+          description: Measured (memory and disk in MB, cpu in cores)
+        limit:
+          type: number
+          format: double
+        since:
+          type: string
+          format: date-time
+    CloudSettings:
+      type: object
+      required: [memoryMb, cpus, pids, maxContainers, diskMb, appDomain, backupRepositoryId, backupTime, backupKeepDays]
+      description: Upper limits of every stack in CON10ER Cloud (never shown to customers), addresses and backups
+      properties:
+        memoryMb:
+          type: integer
+          minimum: 0
+          description: Memory per container, 0 = none
+        cpus:
+          type: number
+          format: double
+          minimum: 0
+          description: CPU cores per container, 0 = none
+        pids:
+          type: integer
+          minimum: 0
+          description: Processes per container, 0 = none
+        maxContainers:
+          type: integer
+          minimum: 0
+          description: Containers per stack, 0 = none
+        diskMb:
+          type: integer
+          minimum: 0
+          description: Volumes and writable layers per stack, measured only; 0 = none
+        tenantDiskMb:
+          type: integer
+          minimum: 0
+          description: >-
+            Volumes, writable layers and images per tenant on all cloud hosts, 0 = none, default 51200. Above it pulls, deploys and
+            new stacks are refused (`storage_full`); what runs keeps running. Without the field a change keeps what is stored
+        appDomain:
+          type: string
+          description: "Domain below which stacks get an address by themselves, e.g. con10er.cloud (\"\" = off). `*.<domain>` must point to the edge"
+        backupRepositoryId:
+          type: string
+          description: Backup target of the operator for the daily backup ("" = no backup)
+        backupTime:
+          type: string
+          description: HH:MM (Europe/Berlin) of the daily backup, default 03:10
+        backupKeepDays:
+          type: integer
+          minimum: 1
+          maximum: 365
+        backupWarning:
+          type: string
+          readOnly: true
+          description: Why there is no backup right now
+        domainGrants:
+          type: array
+          maxItems: 500
+          description: >-
+            Domains that a tenant may use, with everything below them, although another tenant has a domain above or below.
+            Without the field a change keeps what is stored
+          items:
+            $ref: "#/components/schemas/CloudDomainGrant"
+    CloudDomainGrant:
+      type: object
+      required: [domain, tenantId]
+      properties:
+        domain:
+          type: string
+        tenantId:
+          type: string
     CloudSso:
       type: object
       required: [available, plan, slug, loginUrl, upgradeUrl, maxProviders, providers]
@@ -21766,6 +22304,18 @@ components:
           description: Extra search terms of the template
           items:
             type: string
+        cloud:
+          $ref: "#/components/schemas/AppCloud"
+    AppCloud:
+      type: object
+      description: Only for customers of CON10ER Cloud - whether the app runs there (environmentId `cloud`)
+      required: [supported]
+      properties:
+        supported:
+          type: boolean
+          description: False - the app runs on hosts of one's own only. Customers without such hosts do not get it in the list
+        reason:
+          $ref: "#/components/schemas/AppText"
     AppList:
       type: object
       required: [apps, categories]
@@ -21833,6 +22383,11 @@ components:
           type: string
           enum: [tcp, udp, tcp+udp]
           description: Protocol of a host port parameter (type hostport); marks the host ports the port check looks at
+        cloudHidden:
+          type: boolean
+          description: |
+            Only for customers of CON10ER Cloud: the form leaves the parameter out when the target is `cloud`
+            (volumes, host ports, resources and access to the host are settled there)
     AppDomainRoute:
       type: object
       required: [service, port, login]
@@ -21952,6 +22507,7 @@ components:
       properties:
         environmentId:
           type: string
+          description: A host, or `cloud` for CON10ER Cloud (CON10ER picks the place itself)
         stackName:
           type: string
         values:
@@ -21961,7 +22517,9 @@ components:
           description: Values by parameter name; missing ones take the default, empty passwords are generated
         domain:
           type: string
-          description: Domain for the app (empty without)
+          description: |
+            Domain for the app (empty without). In CON10ER Cloud a missing value takes
+            `<stack>-<short name>.<app domain>` when the operator set an app domain.
         routeLogin:
           type: boolean
           description: Route login in front of the app (default from the template's hint)

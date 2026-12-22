@@ -277,6 +277,8 @@ type Grants struct {
 	// envs are the hosts of the active tenant; nil allows every host
 	// (platform view, legacy grants).
 	envs map[string]bool
+	// limited is set when envs was narrowed to a list (LimitEnvironments).
+	limited bool
 	// platformAdmin is set when a global binding grants tenant:manage.
 	platformAdmin bool
 	// RequireMFA is set when any role of the user requires a second factor.
@@ -503,7 +505,7 @@ func (g *Grants) Intersect(o *Grants) *Grants {
 		return out
 	}
 	out.RequireMFA, out.MFASetupRequired = g.RequireMFA, g.MFASetupRequired
-	out.tenant, out.envs = g.tenant, g.envs
+	out.tenant, out.envs, out.limited = g.tenant, g.envs, g.limited || o.limited
 	if o.envs != nil {
 		out.tenant, out.envs = o.tenant, o.envs
 	}
@@ -581,5 +583,22 @@ func (g *Grants) LimitEnvironments(ids []string) {
 			delete(g.env, id)
 		}
 	}
-	g.envs = allowed
+	g.envs, g.limited = allowed, true
+}
+
+// Limited reports whether g only holds for a fixed list of environments.
+func (g *Grants) Limited() bool { return g != nil && g.limited }
+
+// Join adds a host that the active tenant got during the request. It reports
+// whether g may use it: not with a fixed list of environments.
+func (g *Grants) Join(envID string) bool {
+	if g == nil || g.limited && !g.envs[envID] {
+		return false
+	}
+	if g.envs != nil && !g.envs[envID] {
+		envs := maps.Clone(g.envs)
+		envs[envID] = true
+		g.envs = envs
+	}
+	return true
 }

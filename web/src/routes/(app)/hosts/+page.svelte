@@ -62,7 +62,7 @@
 		void environments?.length;
 		if (meCloud()) void workspace.refresh().catch(() => undefined);
 	});
-	const hostsFull = $derived(!!meCloud() && limitReached(workspace.value, 'hosts'));
+	const hostsFull = $derived(!!meCloud() && !workspace.value?.features.ownHosts);
 	// The column "Eingang" (M30): how GateControl or CON10ER Edge reaches each host.
 	$effect(() => {
 		if (canAnywhere('proxy:read')) void ingress.load(true);
@@ -431,12 +431,12 @@
 						class="self-center rounded-full bg-chip-warn px-2.5 py-1 text-[11px] font-semibold tracking-wide text-warning-ink uppercase"
 					>
 						{m.cloud_lim_badge_hosts({
-							used: workspace.value.usage.hosts,
-							limit: workspace.value.limits.hosts,
+							used: workspace.value.usage.stacks,
+							limit: workspace.value.limits.stacks,
 							plan: planName(workspace.value.plan)
 						})}
 					</span>
-					<button type="button" class="btn btn-primary" onclick={() => planLimit.show('hosts')}>
+					<button type="button" class="btn btn-primary" onclick={() => planLimit.show('stacks')}>
 						<Plus class="size-4" aria-hidden="true" />
 						{m.hosts_add()}
 					</button>

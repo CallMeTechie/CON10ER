@@ -37,6 +37,7 @@ type call struct {
 	stdout func(io.Reader) error
 	// stderrLine is called for each stderr line (unredacted).
 	stderrLine func([]byte)
+	stdin      io.Reader
 }
 
 func (r *Runner) executor() Executor {
@@ -82,7 +83,7 @@ func (r *Runner) run(ctx context.Context, c call) error {
 		_, _ = io.Copy(io.Discard, pr)
 		parsed <- err
 	}()
-	code, execErr := r.executor().Execute(ctx, Command{Args: args, Env: env, Stdout: pw, Stderr: stderr})
+	code, execErr := r.executor().Execute(ctx, Command{Args: args, Env: env, Stdin: c.stdin, Stdout: pw, Stderr: stderr})
 	_ = pw.Close()
 	parseErr := <-parsed
 	stderr.flush()
@@ -96,7 +97,11 @@ func (r *Runner) run(ctx context.Context, c call) error {
 		return fmt.Errorf("restic %s: %s", c.op, red.Redact(execErr.Error()))
 	}
 	if code != 0 {
-		return &ExitError{Op: c.op, Code: code, Message: red.Redact(exitMessage(stderr.String())), HostKeyChanged: hostKeyChanged(stderr.String())}
+		e := &ExitError{Op: c.op, Code: code, Message: red.Redact(exitMessage(stderr.String())), HostKeyChanged: hostKeyChanged(stderr.String())}
+		for _, d := range fileErrors(stderr.String()) {
+			e.Details = append(e.Details, red.Redact(d))
+		}
+		return e
 	}
 	if parseErr != nil {
 		return fmt.Errorf("restic %s: %s", c.op, red.Redact(parseErr.Error()))

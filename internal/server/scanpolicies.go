@@ -73,7 +73,7 @@ func policyOrder(a, b store.ScanPolicy) int {
 // describePolicies adds names and usage to policies; only stacks and hosts
 // the caller may see are counted.
 func (h *handlers) describePolicies(ctx context.Context, p *principal, list []store.ScanPolicy) ([]api.ScanPolicy, error) {
-	envs, err := h.opts.Store.ListEnvironments(ctx)
+	envs, err := h.opts.Store.ListHosts(ctx)
 	if err != nil {
 		return nil, err
 	}
@@ -640,6 +640,9 @@ func (h *handlers) evaluateStack(ctx context.Context, s store.Stack, images []se
 	if err != nil {
 		return stackEvaluation{}, err
 	}
+	if h.slotOf(s.EnvironmentID) != nil {
+		policies = nil // no scans on shared hosts
+	}
 	hl, err := h.opts.Store.GetHostLabels(ctx, s.EnvironmentID)
 	if err != nil {
 		return stackEvaluation{}, err
@@ -945,7 +948,7 @@ func (h *handlers) projectFor(ctx context.Context, s store.Stack, revision *int)
 	if err != nil {
 		return compose.Project{}, err
 	}
-	p := compose.Project{Name: s.Name, Compose: s.DraftCompose, Env: s.DraftEnv, Secrets: sec}
+	p := h.project(ctx, s.EnvironmentID, compose.Project{Name: s.Name, Compose: s.DraftCompose, Env: s.DraftEnv, Secrets: sec})
 	if revision != nil {
 		r, err := h.opts.Store.GetStackRevision(ctx, s.ID, int64(*revision))
 		if err != nil {

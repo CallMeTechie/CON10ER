@@ -521,6 +521,11 @@ func (s *Server) serve(w http.ResponseWriter, r *http.Request, secure bool) {
 		writePage(rec, http.StatusTooManyRequests, "Zu viele Anfragen", "Bitte warte einen Moment.")
 		return
 	}
+	if rt.Off {
+		note = "off"
+		writePage(rec, http.StatusServiceUnavailable, "Gerade nicht verfügbar", "Diese Seite ist im Moment nicht verfügbar. Bitte versuche es später noch einmal.")
+		return
+	}
 	lookup := func(p string) *Route { return t.HTTP(local, host, p) }
 	if strings.HasPrefix(r.URL.Path, pathPrefix) && s.login.serveLogin(rec, r, lookup, cfg.SessionHours) {
 		return
@@ -708,6 +713,10 @@ func (s *Server) serveTCP(c net.Conn, port int) {
 	}
 	if rt.RateLimit > 0 && !s.limit.allow(rt.ID+"|"+client, rt.RateLimit) {
 		acc.Status, acc.Note = 429, "rate_limited"
+		return
+	}
+	if rt.Off {
+		acc.Status, acc.Note = 503, "off"
 		return
 	}
 	in := c

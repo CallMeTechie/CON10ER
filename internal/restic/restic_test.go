@@ -4,12 +4,14 @@ import (
 	"bytes"
 	"context"
 	"errors"
+	"io"
 	"os"
 	"path/filepath"
 	"reflect"
 	"slices"
 	"strings"
 	"testing"
+	"testing/iotest"
 	"time"
 )
 
@@ -275,6 +277,10 @@ func TestExitError(t *testing.T) {
 	if got := exitMessage(stderr); got != "Warning: at least one source file could not be read" {
 		t.Fatalf("exitMessage = %q", got)
 	}
+	want := []string{"failed to save /srv/data/locked: open /srv/data/locked: permission denied", "lstat /srv/data/gone: no such file or directory"}
+	if got := fileErrors(stderr); !slices.Equal(got, want) {
+		t.Fatalf("fileErrors = %q", got)
+	}
 	if got := exitMessage("Fatal: plain old error\n"); got != "Fatal: plain old error" {
 		t.Fatalf("exitMessage plain = %q", got)
 	}
@@ -414,5 +420,62 @@ func TestHostKeyChangedError(t *testing.T) {
 	e := &ExitError{Op: "snapshots", Code: 1, Message: "unable to open repository", HostKeyChanged: hostKeyChanged("subprocess ssh: Host key verification failed.\n")}
 	if !errors.Is(e, ErrHostKeyChanged) || errors.Is(&ExitError{Op: "x", Code: 1}, ErrHostKeyChanged) {
 		t.Fatal("host key change not detected")
+	}
+}
+
+func TestBackupStdin(t *testing.T) {
+	bin, argsFile, _ := fakeRestic(t, `n=$(wc -c); echo "{\"message_type\":\"summary\",\"snapshot_id\":\"abc\",\"data_added\":$n}"`)
+	r := &Runner{Binary: bin, Timeout: 10 * time.Second}
+	repo := Repository{Kind: KindLocal, Path: "/r", Password: "x"}
+	sum, err := r.BackupStdin(t.Context(), repo, "/volumes.tar", strings.NewReader("12345"), BackupOptions{Host: "h"})
+	if err != nil || sum.SnapshotID != "abc" || sum.DataAdded != 5 {
+		t.Fatalf("%+v %v", sum, err)
+	}
+	args, _ := os.ReadFile(argsFile) //nolint:gosec // written by the fake
+	if !strings.Contains(string(args), "--stdin\n--stdin-filename=/volumes.tar\n") {
+		t.Errorf("args: %s", args)
+	}
+	// The end of a broken stream is not the end of the file.
+	bad := io.MultiReader(strings.NewReader("123"), iotest.ErrReader(errors.New("connection lost")))
+	ex := executorFunc(func(ctx context.Context, c Command) (int, error) {
+		// Like the container executor: the copy runs next to it.
+		go func() {
+			if _, err := io.Copy(io.Discard, c.Stdin); err == nil {
+				t.Error("restic saw a regular end")
+			}
+		}()
+		<-ctx.Done()
+		return ExitInterrupted, nil
+	})
+	if sum, err := (&Runner{Executor: ex}).BackupStdin(t.Context(), repo, "/volumes.tar", bad, BackupOptions{}); err == nil || sum.SnapshotID != "" ||
+		!strings.Contains(err.Error(), "connection lost") {
+		t.Errorf("broken stream: %+v %v", sum, err)
+	}
+}
+
+type executorFunc func(context.Context, Command) (int, error)
+
+func (f executorFunc) Execute(ctx context.Context, c Command) (int, error) { return f(ctx, c) }
+
+func TestRepositorySub(t *testing.T) {
+	for _, c := range []struct {
+		repo Repository
+		want string
+	}{
+		{Repository{Kind: KindSFTP, Host: "h.example", Path: "/srv/r/"}, "sftp:h.example:/srv/r/t1"},
+		{Repository{Kind: KindS3, Endpoint: "https://s3.example.com", Bucket: "bk1", Prefix: "/a/"}, "s3:https://s3.example.com/bk1/a/t1"},
+		{Repository{Kind: KindS3, Endpoint: "https://s3.example.com", Bucket: "bk1"}, "s3:https://s3.example.com/bk1/t1"},
+		{Repository{Kind: KindB2, Bucket: "bucket1"}, "b2:bucket1:t1"},
+		{Repository{Kind: KindREST, RESTURL: "https://u@r.example/main/"}, "rest:https://r.example/main/t1"},
+	} {
+		got, err := c.repo.Sub("t1")
+		if err != nil || got.URL() != c.want {
+			t.Errorf("%s %v, want %s", got.URL(), err, c.want)
+		}
+		for _, bad := range []string{"", "..", ".", "a/b", "../x", "a/../../x", "%2e%2e", "a b", "A", "a\n", "-a", "a--b", "/a", `a\b`} {
+			if got, err := c.repo.Sub(bad); err == nil {
+				t.Errorf("%q gives %s", bad, got.URL())
+			}
+		}
 	}
 }

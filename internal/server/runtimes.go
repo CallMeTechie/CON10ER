@@ -482,6 +482,9 @@ func (h *handlers) detectRuntime(ctx context.Context, e *store.Environment, c *c
 
 // envFeatures lists the features of an environment.
 func envFeatures(e store.Environment) []api.EnvironmentFeature {
+	if isSlot(e) {
+		return []api.EnvironmentFeature{api.EnvironmentFeatureContainers, api.EnvironmentFeatureStacks, api.EnvironmentFeatureFiles}
+	}
 	rt := runtimes.Runtime(e.Runtime)
 	if rt == "" {
 		rt = runtimes.Docker

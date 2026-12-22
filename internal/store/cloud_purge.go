@@ -149,6 +149,8 @@ var purgeSteps = []purgeStep{
 	// Stored answers of the cloud API name the tenant and its administrator.
 	{table: "cloud_idempotency", where: `response LIKE '%' || ? || '%'`},
 
+	{table: "cloud_backups", where: `tenant_id = ?`},
+	{table: "cloud_slots", where: `tenant_id = ?`},
 	{table: "environments", where: `tenant_id = ?`},
 	{table: "users", where: `tenant_id = ?`},
 	{table: "tenants", where: `id = ? AND kind = 'cloud'`},
@@ -162,6 +164,11 @@ var purgeCascades = map[string]string{ //nolint:gosec // G101: names of tables, 
 	"approval_decisions":   "approval_requests",
 	"assistant_messages":   "assistant_conversations",
 	"backup_snapshots":     "backup_repositories",
+	"cloud_holds":          "cloud_slots",
+	"cloud_images":         "cloud_slots",
+	"cloud_usage":          "cloud_slots",
+	"cloud_notices":        "stacks",
+	"cloud_no_address":     "stacks",
 	"dns_records":          "dns_zones",
 	"environment_labels":   "environments",
 	"host_load_samples":    "environments",
@@ -199,6 +206,10 @@ var purgeKeeps = map[string]string{
 	"audit_events":       "append-only log with a hash chain; removing entries would break it",
 	"cloud_tenants":      "tombstone: the shop can still ask what happened to a subscription",
 	"assistant_usage":    "numbers per day of the whole server",
+	"cloud_cleanups":     "what is still to be removed on cloud hosts and in backup targets, also after the tenant",
+	"cloud_hosts":        "hosts of the operator",
+	"cloud_host_images":  "images on hosts of the operator, without a name; the next round removes them there",
+	"cloud_repos":        "passwords of backups, needed until a cleanup has removed them; deleted then",
 	"oauth_clients":      "public metadata of assistant clients, shared by all tenants",
 	"oauth_requests":     "sign-ins of assistant clients not yet tied to a person; expire within minutes",
 	"scan_exceptions":    "exceptions of the server, set by the operator",
@@ -236,6 +247,9 @@ func (d *DB) PurgeTenant(ctx context.Context, tenantID string, at time.Time) err
 		}
 		if subs > 0 {
 			return ErrTenantNotEmpty
+		}
+		if err := d.planTenantCleanups(ctx, tx, tenantID, at); err != nil {
+			return err
 		}
 		for _, s := range purgeSteps {
 			q := s.sql()

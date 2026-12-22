@@ -586,7 +586,7 @@ func (h *handlers) checkStackConfig(ctx context.Context, c *client.Client, s sto
 	if content != nil {
 		ct, et = content[0], content[1]
 	}
-	services, err := h.opts.Compose.Services(ctx, compose.Project{Name: s.Name, Compose: ct, Env: et, Secrets: sec})
+	services, err := h.opts.Compose.Services(ctx, h.project(ctx, s.EnvironmentID, compose.Project{Name: s.Name, Compose: ct, Env: et, Secrets: sec}))
 	if err != nil {
 		return nil, fmt.Errorf("die Compose-Datei kann nicht gelesen werden: %s", truncate(err.Error(), 300))
 	}

@@ -1090,6 +1090,9 @@ func (h *handlers) applyDomainNow(ctx context.Context, stackID string, in domain
 		return out, nil, err
 	}
 	var repo store.BackupRepository
+	if in.backup && isSlot(dc.env) {
+		in.backup = false // the daily backup covers it
+	}
 	if in.backup {
 		ok := false
 		if repo, ok = h.domainBackupRepo(ctx, dc.env.ID); !ok {
@@ -1216,7 +1219,7 @@ func (h *handlers) deployDomainApproved(ctx context.Context, a *fourEyesDeployAr
 		return nil, err
 	}
 	var repo *store.BackupRepository
-	if a.Backup {
+	if a.Backup && !isSlot(e) {
 		r, ok := h.domainBackupRepo(ctx, e.ID)
 		if !ok {
 			return nil, errStatus(http.StatusConflict, "backup_target", "Für ein Backup vorher fehlt ein Backup-Ziel, das dieser Host erreicht")
@@ -1336,6 +1339,11 @@ func (h *handlers) RemoveStackDomains(ctx context.Context, req api.RemoveStackDo
 	rows, err := h.opts.Store.ListProxyRoutes(ctx, env.ID)
 	if err != nil {
 		return nil, err
+	}
+	if isSlot(env) { // a later deploy brings no automatic address back
+		if err := h.opts.Store.SetCloudNoAddress(ctx, s.ID); err != nil {
+			return nil, err
+		}
 	}
 	n := 0
 	for _, r := range rows {
@@ -1513,6 +1521,9 @@ func jobSpecBackup(a assistantBackupArgs, by string) jobs.Spec {
 // domainsSupported reports whether domains per project work on a host
 // (Compose stacks on Docker or Podman).
 func domainsSupported(env store.Environment) bool {
+	if isSlot(env) {
+		return true
+	}
 	ok, _ := gatewaySupported(env)
 	return ok && env.Runtime != string(runtimes.Kubernetes)
 }

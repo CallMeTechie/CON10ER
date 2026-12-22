@@ -14,8 +14,8 @@
 	const limit = $derived(ws ? ws.limits[planLimit.resource] : 0);
 	const next = $derived(ws ? nextPlan(ws, planLimit.resource) : undefined);
 	const amount = (n: number) => (n < 0 ? m.cloud_unlimited() : String(n));
-	const line = (l: { hosts: number; users: number }) =>
-		m.cloud_lim_plan_line({ hosts: amount(l.hosts), users: amount(l.users) });
+	const line = (l: { stacks: number; users: number }) =>
+		m.cloud_lim_plan_line({ hosts: amount(l.stacks), users: amount(l.users) });
 
 	function remove() {
 		planLimit.open = false;

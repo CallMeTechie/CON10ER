@@ -157,6 +157,9 @@ func requireArg(name, v string) error {
 }
 
 func (h *handlers) envName(ctx context.Context, id string) string {
+	if id == cloudTarget {
+		return store.CloudSlotName
+	}
 	if e, err := h.opts.Store.GetEnvironment(ctx, id); err == nil {
 		return e.Name
 	}

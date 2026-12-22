@@ -110,7 +110,7 @@ func TestSecretsDoNotSteerCompose(t *testing.T) {
 	r := &Runner{Binary: "docker-compose", WorkDir: t.TempDir()}
 	p := Project{Name: "demo", Compose: "services: {a: {image: a, environment: {P: '${DOCKER_PASSWORD}'}}}",
 		Secrets: map[string]string{"DOCKER_HOST": "unix:///wrong.sock", "PATH": "/tmp", "LD_PRELOAD": "x", "DOCKER_PASSWORD": "n"}}
-	dir, args, err := r.prepare(p)
+	dir, args, err := r.prepare(p, false)
 	if err != nil {
 		t.Fatal(err)
 	}
@@ -124,7 +124,7 @@ func TestSecretsDoNotSteerCompose(t *testing.T) {
 	}
 	p.Compose = "services:\n  a:\n    image: ${DOCKER_HOST}\n"
 	var b *BlockedError
-	if _, _, err := r.prepare(p); !errors.As(err, &b) || b.Found[0].Line != 3 {
+	if _, _, err := r.prepare(p, false); !errors.As(err, &b) || b.Found[0].Line != 3 {
 		t.Fatalf("use of a reserved secret: %v", err)
 	}
 }

@@ -83,7 +83,7 @@ func TestRunRedacts(t *testing.T) {
 
 func TestPrepareWritesDockerConfig(t *testing.T) {
 	r := &Runner{Binary: "/bin/false", WorkDir: t.TempDir()}
-	dir, _, err := r.prepare(Project{Name: "demo", Compose: "services: {}\n", DockerConfig: []byte(`{"auths":{}}`)})
+	dir, _, err := r.prepare(Project{Name: "demo", Compose: "services: {}\n", DockerConfig: []byte(`{"auths":{}}`)}, true)
 	if err != nil {
 		t.Fatal(err)
 	}

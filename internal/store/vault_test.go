@@ -2,6 +2,7 @@ package store
 
 import (
 	"context"
+	"database/sql"
 	"errors"
 	"slices"
 	"testing"
@@ -38,7 +39,9 @@ func TestVaultMigrationTakesOverCredentials(t *testing.T) {
 				t.Fatal(err)
 			}
 		}
-		if err := db.CreateStack(ctx, Stack{ID: "s1", EnvironmentID: "e1", Name: "shop", CreatedAt: now, CreatedBy: "admin", DraftCompose: "x"}); err != nil {
+		if err := db.InTx(ctx, func(tx *sql.Tx) error { // without the checks of later migrations
+			return db.insertStack(ctx, tx, Stack{ID: "s1", EnvironmentID: "e1", Name: "shop", CreatedAt: now, CreatedBy: "admin", DraftCompose: "x"})
+		}); err != nil {
 			t.Fatal(err)
 		}
 		exec := func(q string, args ...any) {

@@ -1135,6 +1135,14 @@ func (h *handlers) fbImportOptions(ctx context.Context, imp *fbImport) *api.Full
 			out.Environments = append(out.Environments, one.Environments...)
 		}
 	}
+	for t := range targets {
+		// Without a place that has room one is made on import.
+		if _, ok := h.cloudOf(ctx, t); ok && !imp.server && h.fbCloudEnv(ctx, t) == cloudTarget {
+			var one api.FullBackupImportOptions
+			jsonConvert(map[string]any{"environments": []any{map[string]any{"id": cloudTarget, "name": store.CloudSlotName, "tenantId": t}}}, &one)
+			out.Environments = append(out.Environments, one.Environments...)
+		}
+	}
 	repos, _ := h.opts.Store.ListBackupRepositories(uctx)
 	repoTenant := h.fbRepoTenants(ctx)
 	for _, r := range repos {
@@ -1403,6 +1411,17 @@ func (h *handlers) fbValidateSettings(ctx context.Context, imp *fbImport, s fbPl
 	for from, to := range s.Environments {
 		if to == "" {
 			continue
+		}
+		if to == cloudTarget && !imp.server {
+			sec := "t0"
+			for _, ref := range imp.content.Index.Environments {
+				if ref.ID == from {
+					sec = fbSectionOfTenant(imp.content, ref.TenantID)
+				}
+			}
+			if _, ok := h.cloudOf(ctx, s.Tenants[sec]); ok {
+				continue
+			}
 		}
 		t, ok := envTenant[to]
 		if !ok || (!imp.server && !allowed[t]) {

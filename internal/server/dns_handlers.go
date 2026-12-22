@@ -303,6 +303,9 @@ func (h *handlers) CreateDNSZone(ctx context.Context, req api.CreateDNSZoneReque
 	if err := dnsserver.ValidZoneName(name); err != nil {
 		return nil, badRequest("name: " + err.Error())
 	}
+	if err := h.checkZoneOwner(ctx, tenantOfCtx(ctx), name); err != nil {
+		return nil, err
+	}
 	now := time.Now()
 	z := store.DNSZone{ID: uuid.NewString(), Name: name, State: store.DNSStateSetup, WildcardNames: []string{"*"}, TTL: 300,
 		TransferTSIG: true, Notify: true, CreatedBy: actorName(ctx), CreatedAt: now, UpdatedAt: now}

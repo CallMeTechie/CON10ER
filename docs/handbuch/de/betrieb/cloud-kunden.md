@@ -5,7 +5,7 @@ order: 110
 related: [mandanten/ueberblick, mandanten/ansicht-uebernehmen, zugriff/audit-log, betrieb/konfiguration]
 open_in: /settings/server/cloud
 open_in_label: Cloud-Kunden
-keywords: [cloud, cloud-kunden, shop, shop verbinden, CON10ER_CLOUD, CON10ER_CLOUD_TOKEN, "cloud:manage", limits, sperren, testphase, löschung]
+keywords: [cloud, cloud-kunden, shop, shop verbinden, CON10ER_CLOUD, CON10ER_CLOUD_TOKEN, "cloud:manage", limits, sperren, testphase, löschung, cloud-hosts, obergrenzen, app-domain, sicherung]
 questions: Wie verbinde ich den Shop mit CON10ER?|Wie erneuere ich das Token des Shops ohne Ausfall?|Wie ändere ich das Limit eines Kunden?|Was wird bei der Löschung eines Kunden entfernt?
 updated: 0.11.0
 ---
@@ -17,9 +17,29 @@ Mit **CON10ER Cloud** verkauft ein Shop Arbeitsbereiche auf deinem Server. Jeder
 Setze `CON10ER_CLOUD=on` und starte CON10ER neu. Ohne den Schalter fehlt die Seite, und die Schnittstelle antwortet mit 404. Außerdem brauchst du:
 
 - den **E-Mail-Versand** (Einstellungen › Server › E-Mail-Versand) – ohne ihn gehen keine Einladungen hinaus, und Bestellungen werden abgelehnt,
-- eine Lizenz, die genug **Mandanten** erlaubt.
+- eine Lizenz, die genug **Mandanten** erlaubt,
+- mindestens einen [Cloud-Host](#cloud-hosts), sonst können Kunden keine Stacks anlegen.
 
 Schaltest du CON10ER Cloud später wieder aus, bleiben Limits und Sperren bestehender Kunden in Kraft. Nur die Schnittstelle, Erinnerungen und Löschungen ruhen.
+
+## Cloud-Hosts {#cloud-hosts}
+
+Die Stacks deiner Kunden laufen auf **Cloud-Hosts**: eigenen Linux-Hosts von dir, die du wie gewohnt über den Agent anbindest und dann in die CON10ER Cloud aufnimmst. Kunden sehen nie, auf welchem Host etwas läuft, und auch keine Auslastung.
+
+- **Vorbereiten:** Die Kunden müssen vom Host getrennt sein (gVisor oder `userns-remap`), und eine Firewall muss den Weg ins interne Netz sperren. CON10ER prüft das bei der Aufnahme, so weit es geht. Die vollständige Anleitung steht in `docs/cloud-hosts.md`.
+- **Plätze:** Jeder Host nimmt höchstens so viele Stacks auf, wie du einstellst (Standard 50). Neue Stacks gehen auf den Host mit dem kleinsten Anteil belegter Plätze. Sind alle voll oder offline, lesen Kunden, dass gerade kein Platz frei ist, und du bekommst einen Hinweis.
+- **Keine neuen Stacks:** nimmt einen Host aus der Verteilung. Vorhandene Stacks bleiben dort.
+- **Entfernen:** geht erst, wenn kein Stack und keine offene Löschung mehr auf dem Host liegt.
+
+Cloud-Hosts und die Einstellungen dazu ändern nur Plattform-Administratoren, nicht der Shop.
+
+## Obergrenzen, Adressen und Sicherung {#obergrenzen}
+
+- **Obergrenzen** gelten für jeden Stack aller Kunden: Arbeitsspeicher, CPU und Prozesse je Container, Container je Stack und Speicherplatz. CON10ER misst jede Stunde. Stößt ein Stack an eine Grenze, bekommt der Kunde einen Hinweis ohne Zahlen, und du siehst die Messwerte. Neue Werte gelten für einen Container, sobald sein Stack neu deployt wird. Der Standard von 3072 MB je Container reicht für alle Apps im Katalog; die Summe der Obergrenzen darf größer sein als der Arbeitsspeicher des Hosts. Worauf du dabei achten musst, steht in `docs/cloud-hosts.md`.
+- **Speicherplatz je Kunde** (Standard 50 GB): Zählt Volumes, Container und geladene Images auf allen Cloud-Hosts. Darüber lehnt CON10ER neue Images, Deploys und Stacks ab, bis der Kunde aufgeräumt hat. Was läuft, läuft weiter. Ein fast voller Host bekommt keine neuen Stacks, und du wirst gewarnt.
+- **Domains:** Benutzt ein Kunde oder du selbst eine Domain, bekommt kein anderer Kunde eine darunter oder darüber. Ausnahmen trägst du in den Einstellungen der Cloud-Hosts unter **Freigegebene Domains** ein.
+- **App-Domain:** Neue Stacks bekommen eine Adresse wie `blog-acme.con10er.cloud`. Du brauchst einen DNS-Eintrag `*.<App-Domain>` auf CON10ER Edge und ein Wildcard-Zertifikat. Kein Kunde kann Adressen eines anderen übernehmen.
+- **Backup-Ziel:** CON10ER sichert jede Nacht die Volumes aller Stacks und behält sie 7 Tage. Jeder Kunde hat dort ein eigenes Repository mit eigenem Passwort. Das Ziel (S3, SFTP oder REST) muss nur dein CON10ER-Server erreichen, die Zugangsdaten kommen nie auf einen Cloud-Host. Ohne Ziel gibt es keine Sicherung.
 
 ## Shop verbinden {#shop-verbinden}
 
@@ -58,14 +78,14 @@ Verbinden, erneuern und trennen kann nur ein **Plattform-Administrator in seiner
 | **Testphase** | läuft bis zum angegebenen Datum; meldet sich der Shop 3 Tage danach nicht, bekommst du einen Hinweis im Eingang |
 | **aktiv** | bezahltes Abo |
 | **Zahlung offen** | der Shop hat eine fehlgeschlagene Zahlung gemeldet, der Kunde arbeitet weiter |
-| **gesperrt** | keine Anmeldung, API-Token des Mandanten ohne Wirkung |
-| **gekündigt** | nur lesen bis zum angegebenen Datum, danach Löschung |
+| **gesperrt** | keine Anmeldung, API-Token des Mandanten ohne Wirkung, Stacks auf Cloud-Hosts angehalten |
+| **gekündigt** | nur lesen bis zum angegebenen Datum, danach Löschung; Stacks auf Cloud-Hosts angehalten |
 
 **Öffnen** ist die [Ansicht übernehmen](hb:mandanten/ansicht-uebernehmen) mit Grund und Eintrag im Audit-Log des Kunden.
 
 ## Limits ändern {#limits}
 
-**Limits ändern …** überschreibt Hosts und Benutzer des Plans, z. B. aus Kulanz. Der Grund steht im Audit-Log. Eigene Limits bleiben auch bei einem Planwechsel; **Auf Plan zurücksetzen** hebt sie auf. Funktionen wie SSO oder Vier-Augen-Freigaben folgen immer dem Plan.
+**Limits ändern …** überschreibt Stacks und Benutzer des Plans, z. B. aus Kulanz. Der Grund steht im Audit-Log. Eigene Limits bleiben auch bei einem Planwechsel; **Auf Plan zurücksetzen** hebt sie auf. Funktionen wie SSO oder Vier-Augen-Freigaben folgen immer dem Plan.
 
 ## Firmenanmeldung der Kunden {#sso}
 
@@ -75,13 +95,25 @@ Beim Löschen eines Mandanten verschwinden seine Anbieter und Verknüpfungen. Di
 
 ## Sperren {#sperren}
 
-**Sperren …** meldet alle Benutzer des Mandanten ab und verhindert neue Anmeldungen. Offene Terminals enden, neue Aufträge an seine Hosts werden abgelehnt. Container laufen weiter. **Entsperren** stellt den Zustand wieder her, der zum Abo passt. Der Shop kann den Zustand mit dem nächsten Abo-Ereignis wieder ändern.
+**Sperren …** meldet alle Benutzer des Mandanten ab und verhindert neue Anmeldungen. Offene Terminals enden, neue Aufträge an seine Hosts werden abgelehnt. **Entsperren** stellt den Zustand wieder her, der zum Abo passt. Der Shop kann den Zustand mit dem nächsten Abo-Ereignis wieder ändern.
+
+Bei **gesperrt** und **gekündigt** hält CON10ER alle Container des Kunden auf deinen Cloud-Hosts an:
+
+- Volumes und Sicherungen bleiben, die tägliche Sicherung läuft weiter.
+- Die Adressen antworten mit einer neutralen Seite „Gerade nicht verfügbar“, ohne Grund.
+- Auch ein Neustart des Hosts startet die Container nicht. Dafür setzt CON10ER ihre Neustart-Regel so lange auf `no`.
+- Ist ein Host ohne Verbindung, holt CON10ER das Anhalten oder Starten nach, sobald er zurück ist.
+- Container auf den eigenen Servern des Kunden laufen weiter.
+
+Wird der Kunde wieder aktiv, starten genau die Container, die CON10ER angehalten hat, mit ihrer alten Neustart-Regel. Was der Kunde vorher selbst gestoppt hatte, bleibt gestoppt. Klappt das Anhalten oder Starten mehrmals nicht, bekommst du einen Hinweis im Eingang.
 
 ## Löschung {#loeschung}
 
-Ein gekündigter Kunde wird zum Löschdatum automatisch gelöscht. Seine Administratoren bekommen 7 Tage und 1 Tag vorher eine E-Mail. CON10ER prüft einmal pro Stunde.
+Ein gekündigter Kunde wird zum Löschdatum automatisch gelöscht. Seine Administratoren bekommen 7 Tage und 1 Tag vorher eine E-Mail mit dem Hinweis, dass sie das Abo bis dahin im Kundenbereich des Shops **wieder aktivieren** können. CON10ER prüft einmal pro Stunde.
 
-Entfernt werden Hosts, Stacks, Benutzer, Tresor, Zeitpläne, Domains und alles andere, was dem Mandanten gehört, dazu Terminal-Aufzeichnungen und seine **Komplettsicherungen** – auf dem Server und auf seinen Backup-Zielen. Erreicht CON10ER ein Backup-Ziel nicht, löscht es den Mandanten trotzdem und nennt die übrig gebliebenen Dateien im Eintrag `cloud.tenant.delete` deines Audit-Logs.
+Auf den Cloud-Hosts entfernt CON10ER alle Container, Volumes und Netze des Kunden und danach seine täglichen Sicherungen. Ist ein Host oder das Backup-Ziel gerade nicht erreichbar, holt CON10ER das nach, sobald es geht. Bis dahin steht die Löschung in der Übersicht der Cloud-Hosts.
+
+Entfernt werden außerdem Hosts, Stacks, Benutzer, Tresor, Zeitpläne, Domains und alles andere, was dem Mandanten gehört, dazu Terminal-Aufzeichnungen und seine **Komplettsicherungen** – auf dem Server und auf seinen Backup-Zielen. Erreicht CON10ER ein Backup-Ziel nicht, löscht es den Mandanten trotzdem und nennt die übrig gebliebenen Dateien im Eintrag `cloud.tenant.delete` deines Audit-Logs.
 
 Es bleiben:
 

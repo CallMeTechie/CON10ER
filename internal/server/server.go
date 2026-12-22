@@ -317,6 +317,7 @@ func newServer(o Options) (*handlers, http.Handler) {
 	h.startDNS()
 	h.startViewSweeper()
 	h.startFullBackup()
+	h.startCloudSlots()
 	h.startCloud()
 	if o.Hub != nil {
 		o.Hub.SetEventHandler(h.agentEvent)
@@ -464,8 +465,9 @@ type handlers struct {
 
 	lic *license.Manager // edition and licence (M34)
 
-	taken addrLimiter  // see takenGuard
-	prof  profileState // rate limits of profile e-mails (0.4.2)
+	taken     addrLimiter  // see takenGuard
+	takenLast sync.Map     // tenant → name counted last, see askRouteOwner
+	prof      profileState // rate limits of profile e-mails (0.4.2)
 
 	apps  *appState // app templates (M33)
 	ports portState // port check: one probe per host at a time

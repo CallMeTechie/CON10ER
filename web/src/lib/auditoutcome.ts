@@ -453,6 +453,11 @@ export const ACTIVITY_PARTS: Record<string, readonly [object: string, verb: stri
 	'volume.remove': ['volume', 'removed'],
 	// CON10ER Cloud (0.11.0)
 	'audit.export': ['v110_obj_audit_export', 'downloaded'],
+	'cloud.cleanup': ['v120_obj_cloud_rest', 'removed'],
+	'cloud.host.add': ['v120_obj_cloud_host', 'added'],
+	'cloud.host.remove': ['v120_obj_cloud_host', 'removed'],
+	'cloud.host.update': ['v120_obj_cloud_host', 'changed'],
+	'cloud.settings.update': ['v120_obj_cloud_settings', 'changed'],
 	'cloud.shop.confirm': ['v110_obj_shop_password', 'confirmed'],
 	'cloud.shop.connect': ['v110_obj_shop_link', 'connected'],
 	'cloud.shop.disconnect': ['v110_obj_shop_link', 'disconnected'],

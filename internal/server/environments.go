@@ -106,6 +106,9 @@ func envNotFound(err error) error {
 }
 
 func (h *handlers) describeEnvironment(ctx context.Context, e store.Environment) (out api.Environment) {
+	if isSlot(e) {
+		return h.describeSlot(ctx, e)
+	}
 	out = api.Environment{Id: e.ID, Name: e.Name, Kind: api.EnvironmentKind(e.Kind), Status: api.EnvironmentStatusOffline,
 		LastSeenAt: e.LastSeenAt, CertificateExpiresAt: e.AgentCertExpiry,
 		Scanner: ptr(api.EnvironmentScanner(h.scannerFor(ctx, "", e))), ScanAfterDeploy: ptr(e.ScanAfterDeploy),
@@ -251,13 +254,13 @@ func (h *handlers) CreateEnvironment(ctx context.Context, req api.CreateEnvironm
 	if req.Body.Connection != nil {
 		conn = *req.Body.Connection
 	}
-	// CON10ER Cloud: hosts come through the agent and count against the plan.
+	// CON10ER Cloud: own hosts come through the agent and need a plan with them.
 	if conn != api.CreateEnvironmentRequestConnectionAgent {
 		if err := h.cloudAgentOnly(ctx); err != nil {
 			return nil, err
 		}
 	}
-	if err := h.cloudCheckHosts(ctx, tenantOfCtx(ctx), true); err != nil {
+	if err := h.cloudCheckOwnHosts(ctx, tenantOfCtx(ctx)); err != nil {
 		return nil, err
 	}
 	if req.Body.Location != nil || req.Body.Labels != nil {
@@ -347,6 +350,9 @@ func (h *handlers) UpdateEnvironment(ctx context.Context, req api.UpdateEnvironm
 	if err != nil {
 		return nil, envNotFound(err)
 	}
+	if err := refuseSlot(e); err != nil {
+		return nil, err
+	}
 	if on := req.Body.HostShellEnabled; on != nil && *on != e.HostShellEnabled {
 		if e.Kind != store.EnvironmentAgent {
 			return nil, errStatus(http.StatusConflict, "host_shell_unavailable", "Das Host-Terminal gibt es nur auf Hosts mit Agent")
@@ -418,6 +424,12 @@ func (h *handlers) DeleteEnvironment(ctx context.Context, req api.DeleteEnvironm
 	e, err := h.opts.Store.GetEnvironment(ctx, req.EnvId)
 	if err != nil {
 		return nil, envNotFound(err)
+	}
+	if err := refuseSlot(e); err != nil {
+		return nil, err
+	}
+	if err := h.cloudKeepsHost(ctx, e); err != nil {
+		return nil, err
 	}
 	if e.Kind == store.EnvironmentLocal {
 		return nil, errStatus(http.StatusConflict, "conflict", "Die eingebaute Umgebung dieses Servers wird über CON10ER_LOCAL_DOCKER gesteuert")
@@ -524,6 +536,9 @@ func (h *handlers) GetHostStats(ctx context.Context, req api.GetHostStatsRequest
 	e, err := h.opts.Store.GetEnvironment(ctx, req.EnvId)
 	if err != nil {
 		return nil, envNotFound(err)
+	}
+	if isSlot(e) {
+		return nil, errNotInCloud("Die Auslastung eines Hosts")
 	}
 	var st hoststats.Stats
 	switch {

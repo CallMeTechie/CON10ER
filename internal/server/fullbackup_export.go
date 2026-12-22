@@ -635,11 +635,17 @@ func (h *handlers) fbHelper(ctx context.Context, envID string, mounts []backup.M
 	entrypoint []string, stdout io.Writer,
 ) error {
 	c, _, err := h.engine(ctx, envID)
+	if err == nil && h.slotOf(envID) != nil {
+		if err = h.slotReady(envID); err == nil {
+			c, err = h.helperEngine(envID)
+		}
+	}
 	if err != nil {
 		return err
 	}
 	ex := &backup.ContainerExecutor{Client: c, Image: h.backupImage(), Mounts: mounts, Files: files, CapAdd: caps, Entrypoint: entrypoint,
-		Labels: map[string]string{"io.con10er.environment": envID, "io.con10er.purpose": "fullbackup"}}
+		NetworkMode: "none",
+		Labels:      map[string]string{"io.con10er.environment": envID, "io.con10er.purpose": "fullbackup"}}
 	var stderr strings.Builder
 	code, err := ex.Execute(ctx, restic.Command{Stdout: stdout, Stderr: &stderr})
 	if err != nil {
