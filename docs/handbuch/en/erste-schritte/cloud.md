@@ -24,7 +24,7 @@ A **stack** is an app with everything it needs, for example a blog with its data
 2. Take **CON10ER Cloud** as the target.
 3. Deploy the stack.
 
-Your app then has an address of its own with `https`, for example `blog-acme.con10er.cloud`. You set up a domain of your own on the stack under **Domain**.
+Your app then has an address of its own with `https`, for example `blog-acme.con10er.cloud`. You set up a domain of your own on the stack under **Domain**. If CON10ER refuses it because another workspace uses a domain above or below it, contact support: we allow it for you if it is yours.
 
 Which apps run on your own hosts only is listed under [Apps in CON10ER Cloud](hb:app-vorlagen/katalog#cloud).
 
@@ -75,6 +75,10 @@ Enter the e-mail address and a role. The person gets a link and sets their passw
 
 Every stack may use a normal amount of resources. You only get a notice if one keeps hitting an upper limit.
 
+### Disk space used up {#speicherplatz}
+
+If your volumes and images take too much space, your apps keep running, but CON10ER pulls no new images and accepts no deployments and new stacks. Delete data, volumes or stacks you no longer need. Deleting a stack keeps its volumes unless you select them too. After a few minutes you can go on.
+
 In Team and Business you set up the [company sign-in through SSO](hb:zugriff/firmenanmeldung) yourself.
 
 You manage your plan in the shop under **Manage the plan in the shop**.
@@ -95,7 +99,7 @@ After the end of the term **your stacks in CON10ER Cloud stop** and can no longe
 
 The workspace is then **read-only for 30 days**. You can sign in, look at everything, change your password, and create and download a **full backup** including the data of the volumes. CON10ER refuses changes.
 
-When your subscription runs again, the stacks that CON10ER stopped start by themselves after a short while. What you had stopped yourself before stays stopped.
+If you want to stay, choose **Reactivate** in the customer area of the shop during this time. When your subscription runs again, the stacks that CON10ER stopped start by themselves after a short while. What you had stopped yourself before stays stopped.
 
 All administrators get an e-mail 7 days and 1 day before the deletion. On that day CON10ER removes the workspace with all data: your **stacks in CON10ER Cloud with their volumes and daily backups** and your full backups, **including those on your backup targets**. So download the file before and keep it somewhere else. The snapshots of your backup policies on your own targets stay, and so do the containers on your own servers.
 

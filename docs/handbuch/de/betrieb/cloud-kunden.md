@@ -35,9 +35,11 @@ Cloud-Hosts und die Einstellungen dazu ändern nur Plattform-Administratoren, ni
 
 ## Obergrenzen, Adressen und Sicherung {#obergrenzen}
 
-- **Obergrenzen** gelten für jeden Stack aller Kunden: Arbeitsspeicher, CPU und Prozesse je Container, Container je Stack und Speicherplatz. CON10ER misst jede Stunde. Stößt ein Stack an eine Grenze, bekommt der Kunde einen Hinweis ohne Zahlen, und du siehst die Messwerte. Den Speicherplatz begrenzt CON10ER nicht hart. Neue Werte gelten für einen Container, sobald sein Stack neu deployt wird. Von den Apps im Katalog verlangt nur Immich mehr als den Standard von 2048 MB: je 3 GB für Server und Machine Learning. CON10ER senkt das auf deine Obergrenze; stell 3072 MB ein, wenn Kunden Immich ernsthaft nutzen sollen.
+- **Obergrenzen** gelten für jeden Stack aller Kunden: Arbeitsspeicher, CPU und Prozesse je Container, Container je Stack und Speicherplatz. CON10ER misst jede Stunde. Stößt ein Stack an eine Grenze, bekommt der Kunde einen Hinweis ohne Zahlen, und du siehst die Messwerte. Neue Werte gelten für einen Container, sobald sein Stack neu deployt wird. Der Standard von 3072 MB je Container reicht für alle Apps im Katalog; die Summe der Obergrenzen darf größer sein als der Arbeitsspeicher des Hosts. Worauf du dabei achten musst, steht in `docs/cloud-hosts.md`.
+- **Speicherplatz je Kunde** (Standard 50 GB): Zählt Volumes, Container und geladene Images auf allen Cloud-Hosts. Darüber lehnt CON10ER neue Images, Deploys und Stacks ab, bis der Kunde aufgeräumt hat. Was läuft, läuft weiter. Ein fast voller Host bekommt keine neuen Stacks, und du wirst gewarnt.
+- **Domains:** Benutzt ein Kunde oder du selbst eine Domain, bekommt kein anderer Kunde eine darunter oder darüber. Ausnahmen trägst du in den Einstellungen der Cloud-Hosts unter **Freigegebene Domains** ein.
 - **App-Domain:** Neue Stacks bekommen eine Adresse wie `blog-acme.con10er.cloud`. Du brauchst einen DNS-Eintrag `*.<App-Domain>` auf CON10ER Edge und ein Wildcard-Zertifikat. Kein Kunde kann Adressen eines anderen übernehmen.
-- **Backup-Ziel:** CON10ER sichert jede Nacht die Volumes aller Stacks und behält sie 7 Tage. Das Ziel muss von jedem Cloud-Host aus erreichbar sein (S3, SFTP oder REST). Ohne Ziel gibt es keine Sicherung.
+- **Backup-Ziel:** CON10ER sichert jede Nacht die Volumes aller Stacks und behält sie 7 Tage. Jeder Kunde hat dort ein eigenes Repository mit eigenem Passwort. Das Ziel (S3, SFTP oder REST) muss nur dein CON10ER-Server erreichen, die Zugangsdaten kommen nie auf einen Cloud-Host. Ohne Ziel gibt es keine Sicherung.
 
 ## Shop verbinden {#shop-verbinden}
 
@@ -107,7 +109,7 @@ Wird der Kunde wieder aktiv, starten genau die Container, die CON10ER angehalten
 
 ## Löschung {#loeschung}
 
-Ein gekündigter Kunde wird zum Löschdatum automatisch gelöscht. Seine Administratoren bekommen 7 Tage und 1 Tag vorher eine E-Mail. CON10ER prüft einmal pro Stunde.
+Ein gekündigter Kunde wird zum Löschdatum automatisch gelöscht. Seine Administratoren bekommen 7 Tage und 1 Tag vorher eine E-Mail mit dem Hinweis, dass sie das Abo bis dahin im Kundenbereich des Shops **wieder aktivieren** können. CON10ER prüft einmal pro Stunde.
 
 Auf den Cloud-Hosts entfernt CON10ER alle Container, Volumes und Netze des Kunden und danach seine täglichen Sicherungen. Ist ein Host oder das Backup-Ziel gerade nicht erreichbar, holt CON10ER das nach, sobald es geht. Bis dahin steht die Löschung in der Übersicht der Cloud-Hosts.
 

@@ -24,7 +24,7 @@ Ein **Stack** ist eine App mit allem, was dazugehört, zum Beispiel ein Blog mit
 2. Nimm als Ziel **CON10ER Cloud**.
 3. Deploye den Stack.
 
-Deine App ist danach unter einer eigenen Adresse mit `https` erreichbar, zum Beispiel `blog-acme.con10er.cloud`. Eine eigene Domain richtest du am Stack unter **Domain** ein.
+Deine App ist danach unter einer eigenen Adresse mit `https` erreichbar, zum Beispiel `blog-acme.con10er.cloud`. Eine eigene Domain richtest du am Stack unter **Domain** ein. Lehnt CON10ER sie ab, weil ein anderer Arbeitsbereich eine Domain darüber oder darunter benutzt, melde dich beim Support: Wir geben sie dir frei, wenn sie dir gehört.
 
 Welche Apps nur auf eigenen Hosts laufen, steht unter [Apps in der CON10ER Cloud](hb:app-vorlagen/katalog#cloud).
 
@@ -75,6 +75,10 @@ Gib die E-Mail-Adresse und eine Rolle an. Die Person bekommt einen Link und legt
 
 Jeder Stack darf normal viel verbrauchen. Nur wenn einer dauerhaft an eine Obergrenze stößt, bekommst du einen Hinweis.
 
+### Speicherplatz aufgebraucht {#speicherplatz}
+
+Belegen deine Volumes und Images zu viel Platz, laufen deine Apps weiter, aber CON10ER lädt keine neuen Images und nimmt keine Deploys und neuen Stacks an. Lösch Daten, Volumes oder Stacks, die du nicht mehr brauchst. Beim Löschen eines Stacks bleiben seine Volumes, wenn du sie nicht mit auswählst. Nach ein paar Minuten geht es weiter.
+
 In Team und Business richtest du die [Firmenanmeldung über SSO](hb:zugriff/firmenanmeldung) selbst ein.
 
 Deinen Plan verwaltest du im Shop unter **Plan im Shop verwalten**.
@@ -95,7 +99,7 @@ Nach dem Ende der Laufzeit **halten deine Stacks in der CON10ER Cloud an** und s
 
 Der Arbeitsbereich ist dann **30 Tage nur lesbar**. Du kannst dich anmelden, alles ansehen, dein Passwort ändern und eine **Komplettsicherung** samt Daten aus den Volumes anlegen und herunterladen. Änderungen lehnt CON10ER ab.
 
-Läuft dein Abo wieder, starten die Stacks, die CON10ER angehalten hat, nach kurzer Zeit von selbst. Was du vorher selbst gestoppt hattest, bleibt gestoppt.
+Willst du bleiben, klicke in dieser Zeit im Kundenbereich des Shops auf **Wieder aktivieren**. Läuft dein Abo wieder, starten die Stacks, die CON10ER angehalten hat, nach kurzer Zeit von selbst. Was du vorher selbst gestoppt hattest, bleibt gestoppt.
 
 Alle Administratoren bekommen 7 Tage und 1 Tag vor der Löschung eine E-Mail. Am Löschtag entfernt CON10ER den Arbeitsbereich mit allen Daten: deine **Stacks in der CON10ER Cloud mit ihren Volumes und täglichen Sicherungen** und deine Komplettsicherungen, **auch die auf deinen Backup-Zielen**. Lade die Datei deshalb vorher herunter und bewahre sie an einem anderen Ort auf. Die Snapshots deiner Backup-Richtlinien auf deinen eigenen Zielen bleiben, ebenso die Container auf deinen eigenen Servern.
 

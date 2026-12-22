@@ -187,8 +187,8 @@ Vor der Aufnahme startet CON10ER kurz einen Test-Container wie den eines Kunden.
 | Port 25, private Netze, Verbindungen des Docker-Dienstes | nicht prüfbar, bitte selbst prüfen |
 
 Danach verteilt CON10ER neue Stacks auf den Cloud-Host mit dem kleinsten Anteil belegter Plätze. **Plätze** ist die
-höchste Zahl an Stacks (Standard 50). Wähle sie so, dass der Host auch dann reicht, wenn viele Stacks gleichzeitig ihre
-Obergrenze ausschöpfen.
+höchste Zahl an Stacks (Standard 50). Wie viele passen, hängt vor allem vom Arbeitsspeicher ab, siehe
+[Wie viele Stacks passen auf einen Host?](#wie-viele-stacks-passen-auf-einen-host)
 
 **Keine neuen Stacks** nimmt einen Host aus der Verteilung, zum Beispiel vor der Wartung. Vorhandene Stacks laufen weiter,
 CON10ER zieht sie nicht um. Entfernen lässt sich ein Host erst, wenn kein Stack und keine offene Löschung mehr darauf liegt.
@@ -198,26 +198,70 @@ CON10ER zieht sie nicht um. Entfernen lässt sich ein Host erst, wenn kein Stack
 Diese Werte gelten für alle Cloud-Hosts:
 
 - **Arbeitsspeicher, CPU-Kerne, Prozesse** je Container und **Container je Stack** setzt der Docker-Filter durch.
-  Von den Apps im Katalog verlangt nur Immich mehr als den Standard von 2048 MB (je 3 GB für Server und Machine Learning);
-  der Filter senkt das auf die Obergrenze. Fotos und Hörbücher überschreiten auch den Speicherplatz (Standard 20 GB) schnell.
-- **Speicherplatz je Stack** misst CON10ER stündlich. Docker kann ihn nicht hart begrenzen: Der Kunde und du bekommen einen
-  Hinweis, es wird nichts abgeschaltet. Behalte den Speicherplatz des Hosts deshalb selbst im Auge.
+  Verlangt eine Compose-Datei mehr, senkt der Filter den Wert still auf die Obergrenze. Der Standard von 3072 MB reicht für alle
+  Apps im Katalog; am meisten braucht Immich (je 3 GB für Server und Machine Learning).
+- **Speicherplatz je Stack** (Standard 20 GB) misst CON10ER stündlich. Der Kunde und du bekommen einen Hinweis, es wird
+  nichts abgeschaltet. Fotos und Hörbücher überschreiten ihn schnell.
+- **Speicherplatz je Kunde** (Standard 50 GB, alle Cloud-Hosts zusammen) zählt alles: Volumes, auch anonyme und die gelöschter
+  Stacks, Änderungen in Containern und die Images, die der Kunde geladen hat. Darüber lehnt CON10ER neue Images, Deploys und Stacks
+  ab, bis der Kunde aufgeräumt hat. Was läuft, läuft weiter. Docker kennt keine harte Grenze: Ein Container kann bis zur nächsten
+  Messung mehr schreiben. Wer das sicher verhindern will, braucht Quotas im Dateisystem des Hosts.
 - **App-Domain**, zum Beispiel `con10er.cloud`: Jeder Stack bekommt eine Adresse `<stack>-<kurzname>.con10er.cloud`. Richte
   einen DNS-Eintrag `*.con10er.cloud` auf CON10ER Edge ein und unter **DNS & Zertifikate** ein **Wildcard-Zertifikat**. Ohne
   das Wildcard-Zertifikat braucht jede Adresse ein eigenes, und Let's Encrypt stellt je Domain nur 50 pro Woche aus. Nimm
   eine eigene Domain, auf der sonst nichts läuft: Kunden veröffentlichen darunter eigene Seiten.
-- **Backup-Ziel**: ein S3-, SFTP- oder REST-Ziel, das alle Cloud-Hosts erreichen. Ein Ordner auf einem Host geht nicht.
-  CON10ER sichert jede Nacht die Volumes jedes Stacks und hält ihn dafür kurz an. Ohne Ziel gibt es keine Sicherung, und die
-  Übersicht der Cloud-Hosts warnt dich. Liegt das Ziel in einem privaten Netz, gib es in der Firewall nur für den Host frei
-  und beachte, dass der Sicherungs-Container im Container-Netz läuft.
+- **Backup-Ziel**: ein S3-, SFTP- oder REST-Ziel. Ein Ordner auf einem Host geht nicht. Ohne Ziel gibt es keine Sicherung, und
+  die Übersicht der Cloud-Hosts warnt dich.
+
+### Wie viele Stacks passen auf einen Host?
+
+Die Obergrenze für den Arbeitsspeicher ist keine Reservierung. Die Summe aller Obergrenzen darf deshalb **größer** sein als der
+Arbeitsspeicher des Hosts, und meistens ist sie das auch: 50 Stacks mit je zwei Containern und 3072 MB ergeben 300 GB, tatsächlich
+belegen kleine Web-Apps oft nur 100 bis 500 MB je Container. So ein Host kommt mit 32 oder 64 GB aus, solange nicht alle
+gleichzeitig viel brauchen.
+
+Achte dafür auf Folgendes:
+
+- **Wirklicher Verbrauch zählt.** Die Übersicht der Cloud-Hosts zeigt den belegten Arbeitsspeicher. Bleibt er dauerhaft über etwa
+  75 %, schalte **Keine neuen Stacks** ein, verringere die Plätze oder nimm einen weiteren Host auf.
+- **Ist der Speicher voll, trifft es irgendwen.** Linux beendet dann den Prozess, der den Speicherplatz am besten freimacht, auch
+  den eines Kunden, der nichts dafür kann. Richte etwas Swap ein (zum Beispiel 4 bis 8 GB), damit kurze Spitzen nicht gleich dazu
+  führen, und einen Alarm für den Arbeitsspeicher des Hosts.
+- **Fang vorsichtig an.** Setze die Plätze zuerst auf etwa ein bis zwei je GB Arbeitsspeicher und erhöhe sie, wenn du den Verbrauch deiner Kunden kennst.
+- **Soll nie etwas knapp werden**, rechne streng: Plätze × Container je Stack × Obergrenze ≤ Arbeitsspeicher minus 2 GB für das System.
+
+Für CPU-Kerne gilt dasselbe, nur harmloser: Reichen sie nicht, werden alle langsamer, beendet wird nichts.
+
+### Wie CON10ER sichert
+
+Die Zugangsdaten des Backup-Ziels kommen **nie auf einen Cloud-Host**. Dort liest ein Hilfscontainer ohne Netz und ohne
+Zugangsdaten die Volumes und schickt sie über den Agent. `restic` läuft auf der Seite von CON10ER: im Docker des CON10ER-Servers oder,
+wenn CON10ER dort keinen Zugriff auf Docker hat, auf einem anderen Host von dir, der kein Cloud-Host ist. Nur diese Stelle muss das
+Backup-Ziel erreichen. Ohne sie gibt es keine Sicherung, und die Übersicht warnt dich.
+
+- Jeder Kunde hat im Backup-Ziel ein **eigenes Repository** mit eigenem Zufallspasswort. CON10ER bewahrt es verschlüsselt auf.
+  Mit dem Kunden verschwindet es. Die Passwörter stecken in der Server-Komplettsicherung: Ohne sie sind die Sicherungen nicht lesbar.
+- Alle Container des Kunden, die ein Volume benutzen, stehen kurz still, auch aus anderen Stacks. Volumes über 15 GB sichert CON10ER
+  im laufenden Betrieb.
+- Die Reihe geht nach Kunden um, die älteste Sicherung zuerst. Ein Stack hat höchstens 1 Stunde, ein Kunde höchstens 2 Stunden je Runde.
+  Was nicht klappt, versucht CON10ER nach 1 und 2 Stunden erneut.
+- Zu groß sind Stacks ab 200 GB (oder dem Doppelten von **Speicherplatz je Stack**, wenn das mehr ist) oder 2 Millionen Dateien. Der
+  Kunde liest das bei seinen Sicherungen, du bekommst einen Hinweis.
+
+### Domains der Kunden
+
+Benutzt ein Kunde eine Domain, bekommt kein anderer eine Domain darunter oder darüber. Gehört `shop.de` Kunde A, kann Kunde B
+weder `www.shop.de` noch `*.shop.de` eintragen. Dasselbe gilt für deine Domains: die Adresse von CON10ER, Wildcard-Zertifikate und
+DNS-Zonen. Unter öffentlichen Endungen wie `co.uk` oder `github.io` zählt erst die Domain, die sich jemand registrieren kann.
+
+Will ein Kunde zu Recht eine solche Domain benutzen, gib sie ihm in den Einstellungen der Cloud-Hosts unter **Freigegebene Domains**
+frei. Zum Umhängen löschst du die Route beim einen Kunden und legst sie beim anderen an.
 
 ## 7. Betrieb
 
-**Images aufräumen:** Alte Images belegen mit der Zeit viel Platz. Geeignet ist ein wöchentlicher Auftrag:
-
-```bash
-docker image prune -af --filter "until=168h"
-```
+**Speicherplatz:** CON10ER entfernt Images, die ein Kunde geladen hat und seit einem Tag nicht mehr benutzt. Ist auf einem Host
+weniger als 10 % der Platte frei (auf großen Platten weniger als 20 GB), kommen dort keine neuen Stacks mehr hin, und du
+bekommst einen Hinweis. Vorhandene Stacks schreiben weiter: Schaffe dann schnell Platz oder vergrößere die Platte.
 
 > **Achtung:** Führe auf Cloud-Hosts nie `docker system prune`, `docker container prune` oder `docker volume prune -a` aus. Sie
 > löschen angehaltene Container und benannte Volumes, also Daten deiner Kunden. `docker volume prune` **ohne** `-a`
@@ -234,11 +278,23 @@ auch ein Neustart von Docker oder des Hosts sie nicht startet. Volumes bleiben. 
 Container ihre alte Regel zurück, und die angehaltenen starten. Ein Host ohne Verbindung wird nachgeholt, sobald er wieder da
 ist. Starte solche Container nicht von Hand: CON10ER hält sie innerhalb einer Minute wieder an.
 
-**Host verloren:** CON10ER zieht Stacks nicht selbst um. Die Sicherungen liegen im Backup-Ziel mit den Markierungen
-`cloud-tenant:<id>` und `cloud-stack:<id>`.
+**Host verloren:** CON10ER zieht Stacks nicht selbst um. Die Sicherungen liegen im Backup-Ziel, je Kunde in einem eigenen
+Repository, mit den Markierungen `cloud-tenant:<id>` und `cloud-stack:<id>`.
+
+**Reste ohne Stack:** Findet CON10ER Container eines Kunden, deren Stack es nicht mehr gibt, entfernt es sie nach 10 Minuten und sagt
+dir Bescheid. Die Volumes bleiben. Container mit einem unbekannten Kürzel meldet es nur.
+
+> **Achtung:** Spielst du eine ältere Server-Komplettsicherung ein, kennt CON10ER die Stacks nicht, die seitdem dazugekommen sind. Es
+> entfernt dann ihre Container, nicht ihre Volumes. Nimm den Agent der Cloud-Hosts vorher vom Netz, wenn du das nicht willst.
 
 **Namen auf dem Host:** Alles, was einem Kunden gehört, beginnt mit einem zufälligen Kürzel, zum Beispiel
 `cn3k2x7ab4q-shop-web-1`. Ändere diese Objekte nicht von Hand.
 
 **Was Container sehen:** In einem Terminal kann ein Kunde über `/proc` je nach Trennung Kernzahl und Speicher des Hosts
 ablesen. gVisor zeigt weniger davon.
+
+**Was Container außerdem sehen:** Jeder Container kann die **öffentliche IP-Adresse seines Hosts** herausfinden, zum Beispiel indem er
+einen Dienst wie `ifconfig.me` aufruft. Das lässt sich nicht verhindern, solange Container ins Internet dürfen. CON10ER zeigt Kunden keine
+Hosts; ein Geheimnis ist die Adresse aber nicht. Zwei Kunden können daran auch erkennen, dass sie auf demselben Host liegen. Sichere den
+Host deshalb so, als wäre seine Adresse bekannt: SSH nur von deinen Adressen, keine offenen Ports. Soll die Adresse des Hosts
+verborgen bleiben, leite den ausgehenden Verkehr der Container über ein eigenes NAT-Gateway.
