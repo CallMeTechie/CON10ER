@@ -5502,7 +5502,10 @@ export interface paths {
 		 *     stay. Back in a working state exactly those containers start again. Containers on the
 		 *     tenant's own hosts are never touched. `deleted` is not set
 		 *     here: use DELETE. Errors: 422 `invalid_plan`, 422 `invalid_state`, 422 `invalid_limits`,
-		 *     409 `tenant_deleted`.
+		 *     409 `tenant_deleted`, 409 `external_ref_taken` (another tenant has this `externalRef`),
+		 *     400 `bad_request` (`externalRef` empty or too long). To take a cancelled tenant back within its
+		 *     time send `state: active` with the new `plan` and `externalRef` together: `readOnlyUntil` and
+		 *     `deleteAt` are cleared. Everything in a request applies or nothing.
 		 */
 		patch: operations['updateCloudTenant'];
 		trace?: never;
@@ -14565,6 +14568,11 @@ export interface components {
 			/** Format: date-time */
 			deleteAt?: string | null;
 			name?: string;
+			/**
+			 * @description New reference of the shop, e.g. when a new subscription takes over a read-only tenant.
+			 *     Unique over all cloud tenants, also deleted ones.
+			 */
+			externalRef?: string;
 			/** @description Why the operator changed something (audit log; e.g. overriding the limits) */
 			reason?: string;
 		};

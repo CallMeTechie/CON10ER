@@ -908,6 +908,11 @@ func TestCloudLifecycle(t *testing.T) {
 	if !strings.Contains(m[1].body, "/backups") || !strings.Contains(m[2].body, "/backups") {
 		t.Error("the reminder does not link to the Komplettsicherung")
 	}
+	for _, x := range m[1:3] {
+		if !strings.Contains(x.body, "Wieder aktivieren") || !strings.Contains(x.body, "/de/konto/cloud") {
+			t.Errorf("the reminder does not say how to go on: %s", x.body)
+		}
+	}
 	var notices []map[string]any
 	if st := jana.do("GET", "/auth/me/notices", nil, &notices); st != 200 || !strings.Contains(asJSON(notices), "delete_7d") || !strings.Contains(asJSON(notices), "delete_1d") {
 		t.Errorf("notices: %d %s", st, asJSON(notices))

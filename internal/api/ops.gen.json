@@ -18018,6 +18018,10 @@
      "format": "date-time",
      "type": "string"
     },
+    "externalRef": {
+     "description": "New reference of the shop, e.g. when a new subscription takes over a read-only tenant.\nUnique over all cloud tenants, also deleted ones.\n",
+     "type": "string"
+    },
     "limits": {
      "description": "-1 = unlimited",
      "properties": {

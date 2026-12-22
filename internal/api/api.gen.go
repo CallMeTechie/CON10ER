@@ -11889,6 +11889,10 @@ type CloudTenantState string
 type CloudTenantUpdate struct {
 	DeleteAt *time.Time `json:"deleteAt"`
 
+	// ExternalRef New reference of the shop, e.g. when a new subscription takes over a read-only tenant.
+	// Unique over all cloud tenants, also deleted ones.
+	ExternalRef *string `json:"externalRef,omitempty"`
+
 	// Limits -1 = unlimited
 	Limits        *CloudLimits `json:"limits,omitempty"`
 	Name          *string      `json:"name,omitempty"`

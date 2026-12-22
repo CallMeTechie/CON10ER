@@ -844,6 +844,22 @@ func (h *handlers) updateCloud(ctx context.Context, p *principal, id string, b a
 			c.Name, t.Name = n, n
 		}
 	}
+	if b.ExternalRef != nil {
+		ref := strings.TrimSpace(*b.ExternalRef)
+		if ref == "" || len(ref) > 200 {
+			return api.CloudTenant{}, badRequest("externalRef fehlt oder ist zu lang")
+		}
+		if ref != c.ExternalRef {
+			// h.cloud.tenants is held: nobody takes it in between.
+			if _, err := h.opts.Store.GetCloudTenantByRef(uctx, ref); err == nil {
+				return api.CloudTenant{}, errStatus(http.StatusConflict, "external_ref_taken", "Ein anderer Mandant hat diese externalRef")
+			} else if !isStoreNotFound(err) {
+				return api.CloudTenant{}, err
+			}
+			changes["externalRef"] = map[string]any{"from": c.ExternalRef, "to": ref}
+			c.ExternalRef = ref
+		}
+	}
 	if b.Plan != nil && *b.Plan != c.Plan {
 		plan, ok := cloudPlans[*b.Plan]
 		if !ok {
@@ -1315,6 +1331,7 @@ func (h *handlers) cloudRemind(ctx context.Context, c store.CloudTenant, which s
 	if err != nil {
 		return
 	}
+	reactivate := h.cloudUpgradeURL()
 	for _, u := range admins {
 		h.notice(ctx, u, c.TenantID, noticeCloud, c.TenantID, map[string]any{"event": "delete_" + which, "deleteAt": c.DeleteAt})
 		if u.Email == "" {
@@ -1330,6 +1347,8 @@ func (h *handlers) cloudRemind(ctx context.Context, c store.CloudTenant, which s
 			Paras: []string{
 				tr(lang, "Das Abo von „"+c.Name+"“ ist gekündigt. Am "+when+" löschen wir den Arbeitsbereich mit allen Daten und Sicherungen.",
 					"The subscription of “"+c.Name+"” has ended. On "+when+" we delete the workspace with all data and backups."),
+				tr(lang, "Willst du weitermachen? Dann klick bis dahin im Kundenbereich auf „Wieder aktivieren“: Deine Stacks und Daten sind sofort wieder da. "+reactivate,
+					"Want to go on? Choose “Reactivate” in your customer area before then: your stacks and data are back at once. "+reactivate),
 				tr(lang, "Lade vorher die Komplettsicherung herunter, wenn du CON10ER selbst betreiben oder später zurückkommen willst. Deine Container auf deinen Servern laufen weiter.",
 					"Download the full backup before, if you want to run CON10ER yourself or come back later. Your containers on your servers keep running."),
 			},
