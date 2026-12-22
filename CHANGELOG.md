@@ -6,10 +6,6 @@ Alle nennenswerten Änderungen an CON10ER stehen in dieser Datei. Das Format fol
 
 ## [Unreleased]
 
-### Sicherheit
-
-- **Compose-Dateien greifen nicht mehr auf den CON10ER-Server zu.** Compose läuft auf dem Server, nicht auf dem Ziel-Host. Wer einen Stack bearbeiten durfte, konnte deshalb über `env_file`, `label_file`, `extends` mit `file`, `include`, `build` oder ein seccomp-Profil Dateien des Servers einlesen, mit `provider` dort ein Programm starten und mit einem Secret namens `DOCKER_HOST` eine andere Docker-Verbindung wählen. Bei Swarm galt das auch für `configs` und `secrets` mit `file`. CON10ER prüft jetzt jede Datei, bevor Compose startet. Lokale Pfade sind nur noch im Verzeichnis des Stacks erlaubt, ohne Variablen im Pfad; `include`, `extends` mit `file` und `provider` sind gesperrt. Betroffen sind alle Versionen bis 0.10.0, besonders Server mit mehreren Mandanten oder mit Benutzern, denen nicht der ganze Server anvertraut ist.
-
 ### Hinzugefügt
 
 - **CON10ER Cloud** (`CON10ER_CLOUD=on`, Standard aus): Ein Shop legt für jedes Abo über die Cloud-Schnittstelle einen Mandanten mit Administrator an und verschickt die Einladung. Pläne Start (3 Stacks, 3 Benutzer), Team (10/10, eigene Server, SSO, Vier-Augen-Freigaben, Alarme) und Business (30/unbegrenzt, Export des Audit-Logs, bevorzugter Support). Limits greifen auf jedem Weg: beim Anlegen, im App-Katalog, bei Git-Stacks, beim Übernehmen, beim Einspielen einer Komplettsicherung und über Assistent und MCP, für Benutzer auch beim Einladen und bei der ersten Anmeldung über SSO; Vorhandenes läuft immer weiter.
@@ -27,6 +23,12 @@ Alle nennenswerten Änderungen an CON10ER stehen in dieser Datei. Das Format fol
 ### Behoben
 
 - Die Server-Komplettsicherung enthält jetzt auch die Verknüpfungen von Konten mit Anmeldeanbietern (OIDC/LDAP). Bisher fehlten sie, und betroffene Personen mussten nach dem Einspielen neu verknüpft werden.
+
+## [0.10.1] – 2026-12-22
+
+### Sicherheit
+
+- **Compose-Dateien greifen nicht mehr auf den CON10ER-Server zu.** Compose läuft auf dem Server, nicht auf dem Ziel-Host. Wer einen Stack bearbeiten durfte, konnte deshalb über `env_file`, `label_file`, `extends` mit `file`, `include`, `build` oder ein seccomp-Profil Dateien des Servers einlesen, mit `provider` dort ein Programm starten und mit einem Secret namens `DOCKER_HOST` eine andere Docker-Verbindung wählen. Bei Swarm galt das auch für `configs` und `secrets` mit `file`. CON10ER prüft jetzt jede Datei, bevor Compose startet. Lokale Pfade sind nur noch im Verzeichnis des Stacks erlaubt, ohne Variablen im Pfad; `include`, `extends` mit `file` und `provider` sind gesperrt. Betroffen sind alle Versionen bis 0.10.0, besonders Server mit mehreren Mandanten oder mit Benutzern, denen nicht der ganze Server anvertraut ist.
 
 ## [0.10.0] – 2026-12-21
 
@@ -609,7 +611,8 @@ Konfiguration, API und Datenbankschema noch inkompatibel ändern; Hinweise dazu 
 
 - Siehe [Threat-Model](docs/threat-model.md) für Vertrauensgrenzen, Gegenmaßnahmen und bekannte Grenzen.
 
-[Unreleased]: https://github.com/CallMeTechie/CON10ER/compare/v0.10.0...HEAD
+[Unreleased]: https://github.com/CallMeTechie/CON10ER/compare/v0.10.1...HEAD
+[0.10.1]: https://github.com/CallMeTechie/CON10ER/compare/v0.10.0...v0.10.1
 [0.10.0]: https://github.com/CallMeTechie/CON10ER/compare/v0.9.0...v0.10.0
 [0.9.0]: https://github.com/CallMeTechie/CON10ER/compare/v0.8.1...v0.9.0
 [0.8.1]: https://github.com/CallMeTechie/CON10ER/compare/v0.8.0...v0.8.1
