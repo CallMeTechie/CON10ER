@@ -17376,7 +17376,10 @@ type RemoteSupportGrant struct {
 	CreatedByName  string     `json:"createdByName"`
 
 	// EndReason expired, revoked (by the customer), disconnected or error
-	EndReason   *string    `json:"endReason,omitempty"`
+	EndReason *string `json:"endReason,omitempty"`
+
+	// EndUnsaved The support is disconnected and the grant closed, but the database has not stored the end yet; CON10ER tries again
+	EndUnsaved  *bool      `json:"endUnsaved,omitempty"`
 	EndedAt     *time.Time `json:"endedAt,omitempty"`
 	EndedByName *string    `json:"endedByName,omitempty"`
 

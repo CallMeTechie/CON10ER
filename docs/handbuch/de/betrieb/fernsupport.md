@@ -35,7 +35,7 @@ Solange der Support verbunden ist, steht oben auf der Seite **Support ist verbun
 
 ## Trennen {#trennen}
 
-**Sofort trennen** beendet die Verbindung im selben Moment, auch offene Protokolle und Terminals. **Freigabe zurückziehen** macht den Code ungültig, bevor ihn jemand benutzt. Läuft die Zeit ab, passiert dasselbe von selbst. Unter **Frühere Freigaben** findest du jede alte Freigabe mit Dauer und dem passenden Ausschnitt aus dem Audit-Log.
+**Sofort trennen** beendet die Verbindung im selben Moment, auch offene Protokolle und Terminals. **Freigabe zurückziehen** macht den Code ungültig, bevor ihn jemand benutzt. Läuft die Zeit ab, passiert dasselbe von selbst. Kann CON10ER das Ende nicht speichern, etwa weil die Datenbank gerade nicht antwortet, ist der Support trotzdem draußen: Du bekommst eine Meldung und kannst es noch einmal versuchen, CON10ER holt es auch von selbst nach. Unter **Frühere Freigaben** findest du jede alte Freigabe mit Dauer und dem passenden Ausschnitt aus dem Audit-Log.
 
 ## Was der Support nie kann {#grenzen}
 

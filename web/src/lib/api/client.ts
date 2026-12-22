@@ -213,13 +213,13 @@ function fallbackMessage(status: number): string {
 
 /** Text for any thrown value, for toasts and inline error messages. */
 export function errorMessage(err: unknown): string {
-	if (err instanceof ApiFailure) return cloudErrorText(err) ?? err.message;
+	if (err instanceof ApiFailure) return codeText(err) ?? err.message;
 	if (err instanceof Error && err.message) return err.message;
 	return m.error_unknown();
 }
 
-/** Short texts for what only CON10ER Cloud answers; undefined for every other error. */
-function cloudErrorText(err: ApiFailure): string | undefined {
+/** Texts of the interface for some codes, most of CON10ER Cloud; undefined for every other error. */
+function codeText(err: ApiFailure): string | undefined {
 	switch (err.code) {
 		case 'plan_limit':
 			return err.detail?.resource === 'users'
@@ -227,6 +227,8 @@ function cloudErrorText(err: ApiFailure): string | undefined {
 				: m.cloud_err_plan_stacks();
 		case 'plan_feature':
 			return m.cloud_err_plan_feature();
+		case 'remote_end_failed':
+			return m.rs06_end_unsaved();
 		case 'cloud_full':
 			return m.cloud_err_full();
 		case 'environment_unavailable':

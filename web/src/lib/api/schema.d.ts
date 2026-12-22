@@ -7812,7 +7812,11 @@ export interface paths {
 		get?: never;
 		put?: never;
 		post?: never;
-		/** Withdraw a grant and disconnect the support at once ("Sofort trennen"), audited */
+		/**
+		 * Withdraw a grant and disconnect the support at once ("Sofort trennen"), audited
+		 * @description The support is out in any case. 503 `remote_end_failed` says that the end could not be stored: repeat the request.
+		 *     CON10ER also tries again by itself and does not connect the grant any more, not even after a restart.
+		 */
 		delete: operations['endRemoteSupportGrant'];
 		options?: never;
 		head?: never;
@@ -17147,6 +17151,8 @@ export interface components {
 			code?: string;
 			/** @enum {string} */
 			status: 'connecting' | 'waiting' | 'connected' | 'ended' | 'error';
+			/** @description The support is disconnected and the grant closed, but the database has not stored the end yet; CON10ER tries again */
+			endUnsaved?: boolean;
 			relayError?: string;
 			/** @enum {string} */
 			mode: 'read' | 'write';

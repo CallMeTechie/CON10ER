@@ -30,6 +30,7 @@ Alle nennenswerten Änderungen an CON10ER stehen in dieser Datei. Das Format fol
 
 ### Behoben
 
+- **Fernsupport trennen:** Konnte die Datenbank das Ende einer Freigabe nicht speichern, meldete CON10ER trotzdem Erfolg, und der Server verband sich nach kurzer Zeit wieder mit dem Relay. Jetzt trennt CON10ER den Support immer sofort, sperrt die Freigabe auch über einen Neustart, sagt dir den Fehler (`remote_end_failed`) und versucht es selbst weiter. Das gilt auch beim Ablauf und beim Ausschalten des Fernsupports.
 - Der Dateimanager legte hochgeladene Dateien auf Docker-Hosts mit `userns-remap` mit falschem Besitzer an, und Container konnten sie nicht ändern.
 - Schlägt eine Sicherung oder Wiederherstellung fehl, stehen die Fehlerzeilen von `restic` im Server-Log.
 - Zusatznamen (Aliasse) von Proxy-Hosts prüft CON10ER beim Speichern in derselben Transaktion. Zwei gleichzeitige Anfragen können denselben Namen nicht mehr doppelt vergeben.
