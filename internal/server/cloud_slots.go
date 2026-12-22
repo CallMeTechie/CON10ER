@@ -2,44 +2,326 @@ package server
 
 import (
 	"context"
+	"encoding/json"
+	"errors"
+	"net"
+	"net/http"
+	"sync"
+	"time"
 
-	"github.com/callmetechie/con10er/internal/api"
+	"github.com/moby/moby/client"
+
+	"github.com/callmetechie/con10er/internal/cloudproxy"
+	"github.com/callmetechie/con10er/internal/cloudview"
+	"github.com/callmetechie/con10er/internal/compose"
+	"github.com/callmetechie/con10er/internal/docker"
 	"github.com/callmetechie/con10er/internal/store"
 )
 
-func (h *handlers) describeCloudPlaces(context.Context, store.CloudTenant, *api.CloudWorkspace) error {
+// CON10ER Cloud by stacks (0.12.0): a place ("slot") is an environment of a
+// customer that shares a host of the operator with others. Everything that
+// goes there passes the Docker filter (package cloudproxy). The rest of the
+// server uses a slot like any other environment:
+//
+//	registry client  -> cloudview (names without prefix) -> filter -> agent -> Docker
+//	docker compose   -> Unix socket                      -> filter -> agent -> Docker
+//	helper containers of CON10ER (backup, file browser)
+//	                 -> cloudview -> filter with Policy.System -> agent -> Docker
+
+// slotHelper is the registry ID of the client for CON10ER's own helper
+// containers in a slot. Nothing a customer writes may go through it.
+func slotHelper(envID string) string { return "helper:" + envID }
+
+type slotState struct {
+	mu   sync.Mutex
+	open map[string]*slot
+	told map[string]time.Time // last notice to the operators by subject
+}
+
+// slot holds the one filter of a customer on a host, and the one for helpers.
+type slot struct {
+	store.CloudSlot
+	filter       *cloudproxy.Proxy
+	view, helper *cloudview.View
+}
+
+// slotImages remembers which images the customer pulled.
+type slotImages struct {
+	db    *store.DB
+	envID string
+}
+
+func (i slotImages) Allowed(ctx context.Context, ref string) (bool, error) {
+	return i.db.CloudImageAllowed(store.Unscoped(ctx), i.envID, ref)
+}
+
+func (i slotImages) Pulled(ctx context.Context, ref, id string) error {
+	return i.db.AddCloudImage(store.Unscoped(context.WithoutCancel(ctx)), i.envID, ref, id, time.Now())
+}
+
+// cloudHostDial opens a connection to the Docker API of a cloud host.
+func (h *handlers) cloudHostDial(hostEnvID string) func(context.Context) (net.Conn, error) {
+	return func(ctx context.Context) (net.Conn, error) {
+		if h.opts.Cloud.Dial != nil {
+			return h.opts.Cloud.Dial(ctx, hostEnvID)
+		}
+		if h.opts.Hub == nil {
+			return nil, ErrAgentOffline
+		}
+		return h.opts.Hub.Dial(ctx, hostEnvID)
+	}
+}
+
+func (h *handlers) cloudHostOnline(hostEnvID string) bool {
+	if h.opts.Cloud.Online != nil {
+		return h.opts.Cloud.Online(hostEnvID)
+	}
+	return h.opts.Hub != nil && h.opts.Hub.Online(hostEnvID)
+}
+
+// startCloudSlots connects all slots.
+func (h *handlers) startCloudSlots() {
+	if !h.opts.Cloud.Enabled || h.opts.Store == nil || h.opts.Docker == nil {
+		return
+	}
+	if h.opts.Compose != nil {
+		h.opts.Compose.Guarded = true
+	}
+	list, err := h.opts.Store.ListCloudSlots(store.Unscoped(h.bg), "")
+	if err != nil {
+		h.log.Error("cloud slots", "error", err)
+		return
+	}
+	for _, s := range list {
+		if err := h.openSlot(s); err != nil {
+			h.log.Error("cloud slot", "env", s.EnvID, "error", err)
+		}
+	}
+}
+
+// openSlot connects a slot once.
+func (h *handlers) openSlot(s store.CloudSlot) error {
+	st := &h.cloud.slots
+	st.mu.Lock()
+	defer st.mu.Unlock()
+	if st.open[s.EnvID] != nil {
+		return nil
+	}
+	if h.opts.Docker == nil {
+		return docker.ErrUnknownEnvironment
+	}
+	dial := h.cloudHostDial(s.HostEnvID)
+	images := slotImages{h.opts.Store, s.EnvID}
+	sl := &slot{CloudSlot: s}
+	sl.filter = cloudproxy.New(func(ctx context.Context) (cloudproxy.Policy, error) { return h.slotPolicy(ctx, s, false) }, images, dial, h.log)
+	own := cloudproxy.New(func(ctx context.Context) (cloudproxy.Policy, error) { return h.slotPolicy(ctx, s, true) }, images, dial, h.log)
+	sl.view, sl.helper = cloudview.New(s.Prefix, sl.filter), cloudview.New(s.Prefix, own)
+	sl.view.Public = true
+	if err := h.opts.Docker.AddShared(s.EnvID, sl.view.Dial, sl.filter.Dial); err != nil {
+		return err
+	}
+	if err := h.opts.Docker.AddRemote(slotHelper(s.EnvID), sl.helper.Dial); err != nil {
+		return err
+	}
+	if st.open == nil {
+		st.open = map[string]*slot{}
+	}
+	st.open[s.EnvID] = sl
 	return nil
 }
 
-func (h *handlers) cloudKeepsHost(context.Context, store.Environment) error { return nil }
+// closeSlot forgets a slot and ends what is open in it.
+func (h *handlers) closeSlot(envID string) {
+	st := &h.cloud.slots
+	st.mu.Lock()
+	sl := st.open[envID]
+	delete(st.open, envID)
+	st.mu.Unlock()
+	if sl == nil {
+		return
+	}
+	h.opts.Docker.Remove(envID)
+	h.opts.Docker.Remove(slotHelper(envID))
+	sl.view.CloseAll()
+	sl.helper.CloseAll()
+}
 
-func (h *handlers) CloudAddressAvailable(context.Context, api.CloudAddressAvailableRequestObject) (api.CloudAddressAvailableResponseObject, error) {
-	return nil, errNotFound
+// slotOf returns a connected slot, nil for other environments.
+func (h *handlers) slotOf(envID string) *slot {
+	h.cloud.slots.mu.Lock()
+	defer h.cloud.slots.mu.Unlock()
+	return h.cloud.slots.open[envID]
 }
-func (h *handlers) ListCloudHosts(context.Context, api.ListCloudHostsRequestObject) (api.ListCloudHostsResponseObject, error) {
-	return nil, errNotFound
+
+// endCloudStreams ends open terminals and logs of a tenant in the CON10ER
+// Cloud (it was suspended, or may only read from now on).
+func (h *handlers) endCloudStreams(tenantID string) {
+	h.cloud.slots.mu.Lock()
+	var list []*slot
+	for _, s := range h.cloud.slots.open {
+		if s.TenantID == tenantID {
+			list = append(list, s)
+		}
+	}
+	h.cloud.slots.mu.Unlock()
+	for _, s := range list {
+		s.view.CloseAll()
+	}
 }
-func (h *handlers) AddCloudHost(context.Context, api.AddCloudHostRequestObject) (api.AddCloudHostResponseObject, error) {
-	return nil, errNotFound
+
+// slotPolicy is what a customer may do on the host. The filter asks for every
+// request, so changed limits and states apply at once.
+func (h *handlers) slotPolicy(ctx context.Context, s store.CloudSlot, system bool) (cloudproxy.Policy, error) {
+	ctx = store.Unscoped(ctx)
+	if system {
+		return cloudproxy.Policy{TenantID: s.TenantID, Prefix: s.Prefix, System: true}, nil
+	}
+	c, err := h.opts.Store.GetCloudTenant(ctx, s.TenantID)
+	if err != nil {
+		return cloudproxy.Policy{}, err
+	}
+	host, err := h.opts.Store.GetCloudHost(ctx, s.HostEnvID)
+	if err != nil {
+		return cloudproxy.Policy{}, err
+	}
+	set, err := h.cloudSettings(ctx)
+	if err != nil {
+		return cloudproxy.Policy{}, err
+	}
+	p := cloudproxy.Policy{TenantID: s.TenantID, Prefix: s.Prefix, MemoryBytes: int64(set.MemoryMb) << 20, NanoCPUs: int64(set.Cpus * 1e9),
+		Pids: int64(set.Pids), MaxContainers: set.MaxContainers}
+	if host.Isolation == store.CloudIsolationRunsc {
+		p.Runtime = "runsc"
+	}
+	switch c.State {
+	case store.CloudReadOnly, store.CloudSuspended, store.CloudDeleted:
+		p.ReadOnly = true
+	}
+	return p, nil
 }
-func (h *handlers) CheckCloudHost(context.Context, api.CheckCloudHostRequestObject) (api.CheckCloudHostResponseObject, error) {
-	return nil, errNotFound
+
+// helperEngine returns the client for helper containers of CON10ER in an
+// environment: in a slot one of its own, else the client of the environment.
+func (h *handlers) helperEngine(envID string) (*client.Client, error) {
+	if h.slotOf(envID) != nil {
+		return h.opts.Docker.Get(slotHelper(envID))
+	}
+	return h.opts.Docker.Get(envID)
 }
-func (h *handlers) UpdateCloudHost(context.Context, api.UpdateCloudHostRequestObject) (api.UpdateCloudHostResponseObject, error) {
-	return nil, errNotFound
+
+// errCloudOffline says nothing about hosts.
+var errCloudOffline = errStatus(http.StatusServiceUnavailable, "environment_unavailable",
+	"Die CON10ER Cloud ist für diesen Stack gerade nicht erreichbar. Wir kümmern uns darum, bitte versuche es in ein paar Minuten noch einmal.")
+
+// errNotInCloud answers functions that a shared host cannot have.
+func errNotInCloud(what string) error {
+	return errStatus(http.StatusForbidden, "cloud_not_supported", what+" gibt es in der CON10ER Cloud nicht")
 }
-func (h *handlers) RemoveCloudHost(context.Context, api.RemoveCloudHostRequestObject) (api.RemoveCloudHostResponseObject, error) {
-	return nil, errNotFound
+
+func isSlot(e store.Environment) bool { return e.Kind == store.EnvironmentCloud }
+
+// notInCloud refuses what in a slot.
+func (h *handlers) notInCloud(ctx context.Context, envID, what string) error {
+	if !h.opts.Cloud.Enabled || h.opts.Store == nil {
+		return nil
+	}
+	e, err := h.opts.Store.GetEnvironment(store.Unscoped(ctx), envID)
+	if err == nil && isSlot(e) {
+		return errNotInCloud(what)
+	}
+	return nil
 }
-func (h *handlers) GetCloudSettings(context.Context, api.GetCloudSettingsRequestObject) (api.GetCloudSettingsResponseObject, error) {
-	return nil, errNotFound
+
+// slotReady reports whether the host of a slot answers.
+func (h *handlers) slotReady(envID string) error {
+	s := h.slotOf(envID)
+	if s == nil || !h.cloudHostOnline(s.HostEnvID) {
+		return errCloudOffline
+	}
+	return nil
 }
-func (h *handlers) UpdateCloudSettings(context.Context, api.UpdateCloudSettingsRequestObject) (api.UpdateCloudSettingsResponseObject, error) {
-	return nil, errNotFound
+
+// project sets how far the author of a Compose project is trusted: docker
+// compose runs on this server, so customers of CON10ER Cloud never are,
+// whatever host the stack is for.
+func (h *handlers) project(ctx context.Context, envID string, p compose.Project) compose.Project {
+	if !h.opts.Cloud.Enabled || h.opts.Store == nil {
+		return p
+	}
+	p.Guard = compose.GuardServer
+	uctx := store.Unscoped(ctx)
+	e, err := h.opts.Store.GetEnvironment(uctx, envID)
+	if envID == cloudTarget {
+		// A preview before a place was chosen.
+		p.Guard = compose.GuardCloud
+		if set, err := h.cloudSettings(ctx); err == nil {
+			p.MaxContainers = set.MaxContainers
+		}
+		return p
+	}
+	if err != nil {
+		return p
+	}
+	if isSlot(e) {
+		p.Guard = compose.GuardCloud
+		if s, err := h.opts.Store.GetCloudSlot(uctx, envID); err == nil {
+			p.Prefix = s.Prefix // without it the project is refused
+		}
+		if set, err := h.cloudSettings(ctx); err == nil {
+			p.MaxContainers = set.MaxContainers
+		}
+		return p
+	}
+	if !h.guardedTenant(uctx, e.TenantID) {
+		p.Guard = compose.GuardOff
+	}
+	return p
 }
-func (h *handlers) ListCloudStackBackups(context.Context, api.ListCloudStackBackupsRequestObject) (api.ListCloudStackBackupsResponseObject, error) {
-	return nil, errNotFound
+
+// guardedTenant reports whether a tenant is a customer of CON10ER Cloud. When
+// the database does not answer it is.
+func (h *handlers) guardedTenant(ctx context.Context, tenantID string) bool {
+	if !h.opts.Cloud.Enabled || tenantID == "" || tenantID == store.DefaultTenantID {
+		return false
+	}
+	_, err := h.opts.Store.GetCloudTenant(store.Unscoped(ctx), tenantID)
+	return !errors.Is(err, store.ErrNotFound)
 }
-func (h *handlers) RestoreCloudStackBackup(context.Context, api.RestoreCloudStackBackupRequestObject) (api.RestoreCloudStackBackupResponseObject, error) {
-	return nil, errNotFound
+
+// Settings of the operator.
+
+const cloudSettingsKey = "cloud.settings"
+
+// cloudConfig is api.CloudSettings as it is stored.
+type cloudConfig struct {
+	MemoryMb           int     `json:"memoryMb"`
+	Cpus               float64 `json:"cpus"`
+	Pids               int     `json:"pids"`
+	MaxContainers      int     `json:"maxContainers"`
+	DiskMb             int     `json:"diskMb"`
+	AppDomain          string  `json:"appDomain"`
+	BackupRepositoryID string  `json:"backupRepositoryId"`
+	BackupTime         string  `json:"backupTime"`
+	BackupKeepDays     int     `json:"backupKeepDays"`
+}
+
+func defaultCloudConfig() cloudConfig {
+	return cloudConfig{MemoryMb: 2048, Cpus: 2, Pids: 512, MaxContainers: 10, DiskMb: 20480, BackupTime: "03:10", BackupKeepDays: 7}
+}
+
+func (h *handlers) cloudSettings(ctx context.Context) (cloudConfig, error) {
+	out := defaultCloudConfig()
+	raw, ok, err := h.opts.Store.LookupSetting(store.Unscoped(ctx), cloudSettingsKey)
+	if err != nil || !ok {
+		return out, err
+	}
+	return out, json.Unmarshal([]byte(raw), &out)
+}
+
+func (h *handlers) saveCloudSettings(ctx context.Context, c cloudConfig) error {
+	raw, err := json.Marshal(c)
+	if err != nil {
+		return err
+	}
+	return h.opts.Store.SetSetting(store.Unscoped(ctx), cloudSettingsKey, string(raw))
 }

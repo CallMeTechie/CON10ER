@@ -392,6 +392,8 @@ type CloudCleanup struct {
 // Kinds of CloudCleanup.
 const (
 	CloudCleanupObjects = "objects"
+	// CloudCleanupKeep leaves the volumes: the customer wanted to keep them.
+	CloudCleanupKeep    = "containers"
 	CloudCleanupBackups = "backups"
 )
 
@@ -559,6 +561,23 @@ func (d *DB) ListCloudBackups(ctx context.Context, stackID string) ([]CloudBacku
 	return d.cloudBackups(ctx, `stack_id = ?`, stackID)
 }
 
+// GetCloudBackup returns one backup of a stack.
+func (d *DB) GetCloudBackup(ctx context.Context, stackID, id string) (CloudBackup, error) {
+	list, err := d.cloudBackups(ctx, `stack_id = ? AND id = ?`, stackID, id)
+	if err == nil && len(list) == 0 {
+		err = ErrNotFound
+	}
+	if err != nil {
+		return CloudBackup{}, err
+	}
+	return list[0], nil
+}
+
+// CloudBackupsSince returns the backups made since t, also failed ones.
+func (d *DB) CloudBackupsSince(ctx context.Context, t time.Time) ([]CloudBackup, error) {
+	return d.cloudBackups(ctx, `created_at >= ?`, micros(t))
+}
+
 // ListOldCloudBackups returns the backups made before t.
 func (d *DB) ListOldCloudBackups(ctx context.Context, t time.Time) ([]CloudBackup, error) {
 	return d.cloudBackups(ctx, `created_at < ?`, micros(t))
@@ -654,4 +673,17 @@ func (d *DB) ListCloudNotices(ctx context.Context, tenantID string) ([]CloudNoti
 		out = append(out, n)
 	}
 	return out, rows.Err()
+}
+
+// SetCloudNoAddress records that a stack gets no automatic address.
+func (d *DB) SetCloudNoAddress(ctx context.Context, stackID string) error {
+	_, err := d.ExecContext(ctx, d.q(`INSERT INTO cloud_no_address (stack_id) VALUES (?) ON CONFLICT (stack_id) DO NOTHING`), stackID)
+	return err
+}
+
+// CloudNoAddress reports whether a stack gets no automatic address.
+func (d *DB) CloudNoAddress(ctx context.Context, stackID string) (bool, error) {
+	var n int
+	err := d.QueryRowContext(ctx, d.q(`SELECT COUNT(*) FROM cloud_no_address WHERE stack_id = ?`), stackID).Scan(&n)
+	return n > 0, err
 }

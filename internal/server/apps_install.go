@@ -36,6 +36,8 @@ type appPlan struct {
 	choices   []savedChoice
 	repo      *store.BackupRepository
 	preview   api.AppInstallPreview
+	// auto is set when the stack gets the automatic address of CON10ER Cloud.
+	auto bool
 	// portProblem is the first busy host port ("" when none).
 	portProblem string
 }
@@ -187,12 +189,9 @@ func (h *handlers) planApp(ctx context.Context, sourceID, appID string, b api.Ap
 	if err != nil {
 		return nil, err
 	}
-	if _, err := requireEnv(ctx, perm, b.EnvironmentId); err != nil {
-		return nil, err
-	}
-	env, err := h.opts.Store.GetEnvironment(ctx, b.EnvironmentId)
+	env, err := h.targetEnv(ctx, perm, b.EnvironmentId)
 	if err != nil {
-		return nil, envNotFound(err)
+		return nil, err
 	}
 	p := &appPlan{cat: c, tpl: t, env: env, stackName: strings.TrimSpace(b.StackName), domain: normDomain(deref(b.Domain))}
 	pv := api.AppInstallPreview{StackName: p.stackName, EnvironmentId: env.ID, EnvironmentName: env.Name, Runtime: nonEmpty(env.Runtime),
@@ -211,7 +210,7 @@ func (h *handlers) planApp(ctx context.Context, sourceID, appID string, b api.Ap
 	}
 	if !compose.ValidName(p.stackName) {
 		problem("stackName", "Stack-Name: Kleinbuchstaben, Ziffern, - und _ (max. 63 Zeichen)")
-	} else if list, err := h.opts.Store.ListStacks(ctx, env.ID); err == nil &&
+	} else if list, err := h.stacksBeside(ctx, env); err == nil &&
 		slices.ContainsFunc(list, func(s store.Stack) bool { return s.Name == p.stackName }) {
 		pv.StackNameTaken = true
 		problem("stackName", "Ein Stack mit diesem Namen existiert bereits auf "+env.Name)
@@ -258,8 +257,8 @@ func (h *handlers) planApp(ctx context.Context, sourceID, appID string, b api.Ap
 		pv.Services = previewServices(p.rendered)
 		if h.opts.Compose != nil {
 			sec := placeholderSecrets(t)
-			v, verr := h.opts.Compose.Validate(ctx, compose.Project{Name: safeProject(p.stackName), Compose: p.rendered.Compose,
-				Env: p.rendered.Env, Secrets: sec})
+			v, verr := h.opts.Compose.Validate(ctx, h.project(ctx, env.ID, compose.Project{Name: safeProject(p.stackName), Compose: p.rendered.Compose,
+				Env: p.rendered.Env, Secrets: sec}))
 			if verr == nil {
 				av := toAPIValidation(v, compose.Variables(p.rendered.Compose, p.rendered.Env, slices.Sorted(maps.Keys(sec))))
 				pv.Validation = &av
@@ -280,9 +279,12 @@ func (h *handlers) planApp(ctx context.Context, sourceID, appID string, b api.Ap
 		}
 		// Port check: busy host ports block the installation, the rest
 		// are hints.
-		bs := h.composeBindings(ctx, compose.Project{Name: safeProject(p.stackName), Compose: p.rendered.Compose,
-			Env: p.rendered.Env, Secrets: placeholderSecrets(t)})
+		bs := h.composeBindings(ctx, h.project(ctx, env.ID, compose.Project{Name: safeProject(p.stackName), Compose: p.rendered.Compose,
+			Env: p.rendered.Env, Secrets: placeholderSecrets(t)}))
 		tagParams(bs, t, p.rendered.Values)
+		if isSlot(env) {
+			bs = nil // ports are internal in CON10ER Cloud
+		}
 		pc := h.checkPorts(ctx, env, bs, "", true)
 		pv.Ports = &pc
 		for _, e := range pc.Ports {
@@ -303,7 +305,20 @@ func (h *handlers) planApp(ctx context.Context, sourceID, appID string, b api.Ap
 		dom.Reason = ptr("Domains pro Projekt gibt es für Compose-Stacks auf Docker und Podman mit Gateway")
 	}
 	if dom.Domain == "" && b.Domain == nil && dom.Supported {
-		dom.Domain = h.suggestDomain(ctx, p.stackName)
+		if isSlot(env) {
+			// Not a suggestion: without another wish the stack gets it.
+			if dom.Domain, err = h.cloudAppAddress(ctx, env, p.stackName); err != nil {
+				return nil, err
+			}
+			p.auto = dom.Domain != ""
+		} else {
+			dom.Domain = h.suggestDomain(ctx, p.stackName)
+		}
+	}
+	if p.domain != "" {
+		if oerr := h.checkRouteOwner(ctx, env.TenantID, "", []string{p.domain}); oerr != nil {
+			problem("domain", errMessage(oerr))
+		}
 	}
 	if len(t.Domain.Routes) > 0 && err == nil {
 		svcs, perr := domains.ParseServices(p.rendered.Compose, p.rendered.Env)
@@ -445,7 +460,7 @@ func (h *handlers) InstallApp(ctx context.Context, req api.InstallAppRequestObje
 		return nil, err
 	}
 	if deploy {
-		if _, err := requireEnv(ctx, auth.PermStackDeploy, p.env.ID); err != nil {
+		if _, err := h.targetEnv(ctx, auth.PermStackDeploy, p.env.ID); err != nil {
 			return nil, err
 		}
 	}
@@ -466,9 +481,15 @@ func (h *handlers) InstallApp(ctx context.Context, req api.InstallAppRequestObje
 		return nil, errStatus(http.StatusNotImplemented, "secrets_unavailable", "Kein Schlüssel für Secrets konfiguriert")
 	}
 	if p.domain != "" {
-		if _, err := requireEnv(ctx, auth.PermProxyManage, p.env.ID); err != nil {
+		if _, err := h.targetEnv(ctx, auth.PermProxyManage, p.env.ID); err != nil {
 			return nil, err
 		}
+		if err := h.checkRouteOwner(ctx, p.env.TenantID, "", []string{p.domain}); err != nil {
+			return nil, err
+		}
+	}
+	if p.repo != nil && isSlot(p.env) {
+		return nil, errNotInCloud("Ein eigenes Backup-Ziel")
 	}
 	if p.repo != nil {
 		if _, err := requireEnv(ctx, auth.PermBackupManage, p.env.ID); err != nil {
@@ -481,20 +502,20 @@ func (h *handlers) InstallApp(ctx context.Context, req api.InstallAppRequestObje
 	if err := h.checkStackQuota(ctx, p.env.ID); err != nil {
 		return nil, err
 	}
+	if err := h.checkStackPlan(ctx, p.env.TenantID, 1); err != nil {
+		return nil, err
+	}
 	if cs, err := h.projectContainers(ctx, p.env.ID, p.stackName); err == nil && len(cs) > 0 {
 		return nil, errStatus(http.StatusConflict, "project_exists", "Auf dem Host läuft bereits ein Compose-Projekt mit diesem Namen")
 	}
 
 	now := time.Now()
-	s := store.Stack{ID: uuid.NewString(), EnvironmentID: p.env.ID, Name: p.stackName, CreatedAt: now, CreatedBy: pr.User.Username,
+	s := store.Stack{ID: uuid.NewString(), Name: p.stackName, CreatedAt: now, CreatedBy: pr.User.Username,
 		DraftCompose: p.rendered.Compose, DraftEnv: p.rendered.Env}
-	if err := h.opts.Store.CreateStack(ctx, s); err != nil {
-		if errors.Is(err, store.ErrConflict) {
-			return nil, errStatus(http.StatusConflict, "conflict", "Ein Stack mit diesem Namen existiert bereits auf diesem Host")
-		}
+	if p.env, err = h.createStack(ctx, &s, p.env); err != nil {
 		return nil, err
 	}
-	rollback := func() { _ = h.opts.Store.DeleteStack(context.WithoutCancel(ctx), s.ID) }
+	rollback := func() { h.dropStack(ctx, s) }
 	for _, name := range sortedKeysOf(p.rendered.Secrets) {
 		if err := h.opts.Store.SetStackSecret(ctx, store.StackSecret{StackID: s.ID, Name: name,
 			Value: h.opts.Secrets.Seal([]byte(p.rendered.Secrets[name]), s.ID+"/"+name), UpdatedAt: now, UpdatedBy: pr.User.Username}); err != nil {
@@ -520,10 +541,25 @@ func (h *handlers) InstallApp(ctx context.Context, req api.InstallAppRequestObje
 			return nil, err
 		}
 		out.Domain = ptr(p.domain)
+	} else if isSlot(p.env) {
+		var (
+			addr string
+			err  error
+		)
+		if b.Domain != nil {
+			err = h.opts.Store.SetCloudNoAddress(ctx, s.ID)
+		} else {
+			addr, err = h.autoAddress(ctx, s, p.env)
+		}
+		if err != nil {
+			rollback()
+			return nil, err
+		}
+		out.Domain = nonEmpty(addr)
 	}
 	h.audit(ctx, auditEntry{Action: "app.install", ResourceType: "stack", ResourceID: s.ID, ResourceName: s.Name, EnvironmentID: p.env.ID,
 		Outcome: outcomeSuccess, Details: map[string]any{"source": p.cat.id, "app": p.tpl.ID, "templateVersion": p.tpl.Version,
-			"appVersion": p.tpl.AppVersion, "domain": p.domain, "secrets": sortedKeysOf(p.rendered.Secrets), "deploy": deploy}})
+			"appVersion": p.tpl.AppVersion, "domain": deref(out.Domain), "secrets": sortedKeysOf(p.rendered.Secrets), "deploy": deploy}})
 	if p.repo != nil {
 		id, err := h.appBackupPolicy(ctx, p, s)
 		if err != nil {

@@ -1,0 +1,456 @@
+package server
+
+import (
+	"context"
+	"encoding/json"
+	"errors"
+	"fmt"
+	"slices"
+	"strings"
+	"sync"
+	"time"
+
+	"github.com/google/uuid"
+	"github.com/moby/moby/api/types/container"
+	"github.com/moby/moby/client"
+
+	"github.com/callmetechie/con10er/internal/cloudproxy"
+	"github.com/callmetechie/con10er/internal/docker"
+	"github.com/callmetechie/con10er/internal/store"
+)
+
+// What runs in the background for the stacks in CON10ER Cloud: removing what
+// deleted customers and stacks left behind, measuring the upper limits and
+// the daily backup (cloud_backup.go).
+
+const (
+	cloudKeepEvery    = time.Minute
+	cloudMeasureEvery = time.Hour
+)
+
+type keepState struct {
+	cleaning  sync.Mutex // one round of removals at a time
+	kick      chan struct{}
+	measuring sync.Mutex
+	cpu       map[string]cpuSample // by container ID, guarded by measuring
+	backup    sync.Mutex           // one round of backups at a time
+}
+
+type cpuSample struct {
+	at   time.Time
+	used uint64 // nanoseconds
+}
+
+// cloudKeep is the loop. Backups have their own round, so that a slow one
+// does not hold up removals.
+func (h *handlers) cloudKeep(ctx context.Context) {
+	t := time.NewTicker(cloudKeepEvery)
+	defer t.Stop()
+	var wg sync.WaitGroup
+	defer wg.Wait()
+	measured := time.Now()
+	for {
+		select {
+		case <-ctx.Done():
+			return
+		case <-h.cloud.keep.kick:
+			h.cloudCleanups(ctx)
+		case <-t.C:
+			h.cloudCleanups(ctx)
+			if h.cloud.keep.backup.TryLock() {
+				wg.Add(1)
+				go func() {
+					defer wg.Done()
+					defer h.cloud.keep.backup.Unlock()
+					h.cloudUnpause(ctx) // what a stopped server left paused
+					h.cloudBackups(ctx)
+				}()
+			}
+			if time.Since(measured) >= cloudMeasureEvery {
+				measured = time.Now()
+				wg.Add(1)
+				go func() {
+					defer wg.Done()
+					h.cloudMeasure(ctx)
+				}()
+			}
+		}
+	}
+}
+
+// kickCloudCleanups starts a round of removals now.
+func (h *handlers) kickCloudCleanups() {
+	select {
+	case h.cloud.keep.kick <- struct{}{}:
+	default:
+	}
+}
+
+// ---- removals ----
+
+// cloudCleaner is a client for CON10ER's own work on a cloud host, limited to
+// the objects of one customer. It works without a slot (the customer is gone)
+// and never is read-only. Names carry the prefix.
+func (h *handlers) cloudCleaner(hostEnvID, tenantID, prefix string) (*client.Client, error) {
+	pol := cloudproxy.Policy{TenantID: tenantID, Prefix: prefix, System: true}
+	p := cloudproxy.New(func(context.Context) (cloudproxy.Policy, error) { return pol, nil }, noImages{}, h.cloudHostDial(hostEnvID), h.log)
+	return docker.NewDialed(p.Dial)
+}
+
+type noImages struct{}
+
+func (noImages) Allowed(context.Context, string) (bool, error) { return false, nil }
+func (noImages) Pulled(context.Context, string, string) error  { return nil }
+
+// cloudCleanups tries every open removal whose host is online.
+func (h *handlers) cloudCleanups(ctx context.Context) {
+	h.cloud.keep.cleaning.Lock()
+	defer h.cloud.keep.cleaning.Unlock()
+	uctx := store.Unscoped(ctx)
+	list, err := h.opts.Store.ListCloudCleanups(uctx)
+	if err != nil {
+		h.log.WarnContext(ctx, "cloud cleanup", "error", err)
+		return
+	}
+	for _, c := range list {
+		if ctx.Err() != nil {
+			return
+		}
+		// Removals wait longer after failures, at most an hour.
+		if c.LastTryAt != nil && time.Since(*c.LastTryAt) < min(time.Hour, time.Duration(c.Attempts)*time.Minute) {
+			continue
+		}
+		_ = h.cloudCleanup(uctx, c)
+	}
+}
+
+// cloudCleanup does one removal and records how it went. An offline host is
+// not a failure: the removal waits.
+func (h *handlers) cloudCleanup(ctx context.Context, c store.CloudCleanup) error {
+	var err error
+	if c.Kind == store.CloudCleanupBackups {
+		err = h.dropCloudBackups(ctx, c)
+	} else {
+		if !h.cloudHostOnline(c.HostEnvID) {
+			return errCloudOffline
+		}
+		var cl *client.Client
+		if cl, err = h.cloudCleaner(c.HostEnvID, c.TenantID, c.Prefix); err == nil {
+			dctx, cancel := context.WithTimeout(ctx, 5*time.Minute)
+			err = removeObjects(dctx, cl, c.Project, c.Kind != store.CloudCleanupKeep)
+			cancel()
+			_ = cl.Close()
+		}
+	}
+	if errors.Is(err, errCloudOffline) {
+		return err
+	}
+	if err != nil {
+		h.log.WarnContext(ctx, "cloud cleanup failed", "what", c.Label, "kind", c.Kind, "error", err)
+		if ferr := h.opts.Store.FailCloudCleanup(ctx, c.ID, truncate(err.Error(), 500), time.Now()); ferr != nil {
+			h.log.WarnContext(ctx, "cloud cleanup", "error", ferr)
+		}
+		return err
+	}
+	if err := h.opts.Store.DeleteCloudCleanup(ctx, c.ID); err != nil {
+		return err
+	}
+	h.audit(withActor(store.WithTenant(ctx, store.DefaultTenantID), actor{Type: "system", Name: "cloud"}), auditEntry{Action: "cloud.cleanup",
+		ResourceType: "tenant", ResourceID: c.TenantID, ResourceName: c.Label, TenantID: store.DefaultTenantID, EnvironmentID: c.HostEnvID,
+		Outcome: outcomeSuccess, Details: map[string]any{"kind": c.Kind, "attempts": c.Attempts + 1}})
+	return nil
+}
+
+// removeObjects removes the containers, networks and volumes of a Compose
+// project; project "" means everything the client can see.
+func removeObjects(ctx context.Context, c *client.Client, project string, volumes bool) error {
+	f := client.Filters{}
+	if project != "" {
+		f = f.Add("label", docker.ComposeProjectLabel+"="+project)
+	}
+	var errs []error
+	keep := func(err error) {
+		if err != nil && !docker.IsNotFound(err) {
+			errs = append(errs, err)
+		}
+	}
+	cs, err := c.ContainerList(ctx, client.ContainerListOptions{All: true, Filters: f})
+	if err != nil {
+		return err
+	}
+	for _, x := range cs.Items {
+		_, err := c.ContainerRemove(ctx, x.ID, client.ContainerRemoveOptions{Force: true, RemoveVolumes: true})
+		keep(err)
+	}
+	nets, err := c.NetworkList(ctx, client.NetworkListOptions{Filters: f})
+	if err != nil {
+		return err
+	}
+	for _, n := range nets.Items {
+		// The edge proxy (agent or server) may still be connected.
+		if res, err := c.NetworkInspect(ctx, n.ID, client.NetworkInspectOptions{}); err == nil {
+			for id := range res.Network.Containers {
+				_, _ = c.NetworkDisconnect(ctx, n.ID, client.NetworkDisconnectOptions{Container: id, Force: true})
+			}
+		}
+		_, err := c.NetworkRemove(ctx, n.ID, client.NetworkRemoveOptions{})
+		keep(err)
+	}
+	if volumes {
+		vols, err := c.VolumeList(ctx, client.VolumeListOptions{Filters: f})
+		if err != nil {
+			return err
+		}
+		for _, v := range vols.Items {
+			_, err := c.VolumeRemove(ctx, v.Name, client.VolumeRemoveOptions{})
+			keep(err)
+		}
+	}
+	return errors.Join(errs...)
+}
+
+// removeProject removes a project without docker compose, for a file that
+// compose may not read (any more).
+func (h *handlers) removeProject(ctx context.Context, envID, project string, volumes bool) error {
+	c, err := h.helperEngine(envID)
+	if err != nil {
+		return err
+	}
+	return removeObjects(ctx, c, project, volumes)
+}
+
+// removeCloudStack removes a stack from its place, or records that it still
+// has to be removed when that does not work now. The caller deletes the
+// stack in any case.
+func (h *handlers) removeCloudStack(ctx context.Context, s store.Stack, e store.Environment, volumes bool) error {
+	if err := h.slotReady(e.ID); err == nil {
+		dctx, cancel := context.WithTimeout(ctx, 2*time.Minute)
+		defer cancel()
+		if err = h.removeProject(dctx, e.ID, s.Name, volumes); err == nil {
+			return nil
+		}
+		h.log.WarnContext(ctx, "removing a stack from CON10ER Cloud, trying again later", "stack", s.ID, "error", err)
+	}
+	uctx := store.Unscoped(ctx)
+	sl, err := h.opts.Store.GetCloudSlot(uctx, e.ID)
+	if err != nil {
+		return err
+	}
+	c, err := h.opts.Store.GetCloudTenant(uctx, sl.TenantID)
+	if err != nil {
+		return err
+	}
+	kind := store.CloudCleanupObjects
+	if !volumes {
+		kind = store.CloudCleanupKeep
+	}
+	return h.opts.Store.AddCloudCleanup(uctx, store.CloudCleanup{ID: uuid.NewString(), Kind: kind, HostEnvID: sl.HostEnvID, TenantID: sl.TenantID,
+		Label: c.Name + " / " + s.Name, Prefix: sl.Prefix, Project: sl.Prefix + s.Name, CreatedAt: time.Now()})
+}
+
+// finishCleanups removes what an earlier stack with this name left in a slot
+// before a new one takes the name: later it would hit the new one.
+func (h *handlers) finishCleanups(ctx context.Context, envID, name string) error {
+	uctx := store.Unscoped(ctx)
+	sl, err := h.opts.Store.GetCloudSlot(uctx, envID)
+	if err != nil {
+		return err
+	}
+	h.cloud.keep.cleaning.Lock()
+	defer h.cloud.keep.cleaning.Unlock()
+	list, err := h.opts.Store.ListCloudCleanups(uctx)
+	if err != nil {
+		return err
+	}
+	for _, c := range list {
+		if c.HostEnvID == sl.HostEnvID && c.Prefix == sl.Prefix && c.Project == sl.Prefix+name {
+			if err := h.cloudCleanup(uctx, c); err != nil {
+				return errCloudOffline
+			}
+		}
+	}
+	return nil
+}
+
+// ---- upper limits ----
+
+const cloudAtLimit = 0.95 // from here a stack is at its limit
+
+// cloudNoticeText tells customers what a stack has reached, without figures.
+func cloudNoticeText(stack, kind string) string {
+	what := map[string]string{
+		"memory":     "braucht mehr Arbeitsspeicher, als ein Stack in der CON10ER Cloud bekommt. Er kann dadurch langsam werden oder neu starten.",
+		"cpu":        "rechnet dauerhaft so viel, wie ein Stack in der CON10ER Cloud darf. Er kann dadurch langsam sein.",
+		"disk":       "belegt so viel Speicherplatz, wie ein Stack in der CON10ER Cloud darf. Räum bitte auf.",
+		"containers": "hat so viele Container, wie ein Stack in der CON10ER Cloud haben darf.",
+	}[kind]
+	return "Dein Stack „" + stack + "“ " + what
+}
+
+// cloudMeasure compares every stack with the upper limits.
+func (h *handlers) cloudMeasure(ctx context.Context) {
+	k := &h.cloud.keep
+	if !k.measuring.TryLock() {
+		return
+	}
+	defer k.measuring.Unlock()
+	uctx := store.Unscoped(ctx)
+	set, err := h.cloudSettings(uctx)
+	if err != nil {
+		h.log.WarnContext(ctx, "cloud measuring", "error", err)
+		return
+	}
+	hosts, err := h.opts.Store.ListCloudHosts(uctx)
+	if err != nil {
+		h.log.WarnContext(ctx, "cloud measuring", "error", err)
+		return
+	}
+	slots, err := h.opts.Store.ListCloudSlots(uctx, "")
+	if err != nil {
+		h.log.WarnContext(ctx, "cloud measuring", "error", err)
+		return
+	}
+	cpu := map[string]cpuSample{}
+	for _, host := range hosts {
+		if !h.cloudHostOnline(host.EnvID) {
+			continue
+		}
+		if err := h.measureHost(uctx, host, slots, set, cpu); err != nil {
+			h.log.WarnContext(ctx, "cloud measuring", "host", host.Name, "error", err)
+		}
+	}
+	k.cpu = cpu
+}
+
+// stackUse is the use of a stack: the highest of its containers, disk and
+// containers together.
+type stackUse struct {
+	memory, cpu, disk float64
+	containers        int
+	oom               bool
+}
+
+func (h *handlers) measureHost(ctx context.Context, host store.CloudHost, slots []store.CloudSlot, set cloudConfig, cpu map[string]cpuSample) error {
+	c, err := docker.NewDialed(h.cloudHostDial(host.EnvID))
+	if err != nil {
+		return err
+	}
+	defer func() { _ = c.Close() }()
+	mctx, cancel := context.WithTimeout(ctx, 10*time.Minute)
+	defer cancel()
+	list, err := c.ContainerList(mctx, client.ContainerListOptions{All: true, Filters: client.Filters{}.Add("label", docker.ComposeProjectLabel)})
+	if err != nil {
+		return err
+	}
+	df, err := c.DiskUsage(mctx, client.DiskUsageOptions{Containers: true, Volumes: true, Verbose: true})
+	if err != nil {
+		return err
+	}
+	use := map[string]*stackUse{} // by project with prefix
+	of := func(project string) *stackUse {
+		if use[project] == nil {
+			use[project] = &stackUse{}
+		}
+		return use[project]
+	}
+	for _, x := range list.Items {
+		p := x.Labels[docker.ComposeProjectLabel]
+		if !slices.ContainsFunc(slots, func(s store.CloudSlot) bool { return s.HostEnvID == host.EnvID && strings.HasPrefix(p, s.Prefix) }) {
+			continue
+		}
+		u := of(p)
+		u.containers++
+		if in, err := c.ContainerInspect(mctx, x.ID, client.ContainerInspectOptions{}); err == nil && in.Container.State != nil && in.Container.State.OOMKilled {
+			u.oom = true
+		}
+		if x.State != container.StateRunning {
+			continue
+		}
+		st, ok := oneStats(mctx, c, x.ID)
+		if !ok {
+			continue
+		}
+		u.memory = max(u.memory, float64(toContainerStats(&st).MemoryUsed)/(1<<20))
+		// The mean since the last measurement: a short peak is no limit.
+		now := cpuSample{at: time.Now(), used: st.CPUStats.CPUUsage.TotalUsage}
+		if old, ok := h.cloud.keep.cpu[x.ID]; ok && now.used >= old.used && now.at.After(old.at) {
+			u.cpu = max(u.cpu, float64(now.used-old.used)/float64(now.at.Sub(old.at)))
+		}
+		cpu[x.ID] = now
+	}
+	for _, x := range df.Containers.Items {
+		if u := use[x.Labels[docker.ComposeProjectLabel]]; u != nil {
+			u.disk += float64(x.SizeRw) / (1 << 20)
+		}
+	}
+	for _, v := range df.Volumes.Items {
+		if u := use[v.Labels[docker.ComposeProjectLabel]]; u != nil && v.UsageData != nil && v.UsageData.Size > 0 {
+			u.disk += float64(v.UsageData.Size) / (1 << 20)
+		}
+	}
+	for _, s := range slots {
+		if s.HostEnvID != host.EnvID {
+			continue
+		}
+		stacks, err := h.opts.Store.ListStacks(ctx, s.EnvID)
+		if err != nil {
+			return err
+		}
+		for _, st := range stacks {
+			u := use[s.Prefix+st.Name]
+			if u == nil {
+				u = &stackUse{}
+			}
+			if u.oom && set.MemoryMb > 0 {
+				u.memory = max(u.memory, float64(set.MemoryMb))
+			}
+			h.atLimit(ctx, s, st, "memory", u.memory, float64(set.MemoryMb), cloudAtLimit)
+			h.atLimit(ctx, s, st, "cpu", u.cpu, set.Cpus, cloudAtLimit)
+			h.atLimit(ctx, s, st, "disk", u.disk, float64(set.DiskMb), 1)
+			h.atLimit(ctx, s, st, "containers", float64(u.containers), float64(set.MaxContainers), 1)
+		}
+	}
+	return nil
+}
+
+func oneStats(ctx context.Context, c *client.Client, id string) (container.StatsResponse, bool) {
+	var st container.StatsResponse
+	res, err := c.ContainerStats(ctx, id, client.ContainerStatsOptions{})
+	if err != nil {
+		return st, false
+	}
+	defer func() { _ = res.Body.Close() }()
+	return st, json.NewDecoder(res.Body).Decode(&st) == nil
+}
+
+// atLimit records or clears a hint and tells people the first time.
+func (h *handlers) atLimit(ctx context.Context, sl store.CloudSlot, s store.Stack, kind string, value, limit, share float64) {
+	if limit <= 0 || value < limit*share {
+		if err := h.opts.Store.ClearCloudNotice(ctx, s.ID, kind); err != nil {
+			h.log.WarnContext(ctx, "cloud limit", "error", err)
+		}
+		return
+	}
+	first, err := h.opts.Store.SetCloudNotice(ctx, s.ID, kind, value, limit, time.Now())
+	if err != nil {
+		h.log.WarnContext(ctx, "cloud limit", "error", err)
+		return
+	}
+	if !first {
+		return
+	}
+	admins, err := h.tenantAdminUsers(ctx, sl.TenantID)
+	if err != nil {
+		h.log.WarnContext(ctx, "cloud limit", "error", err)
+	}
+	text := cloudNoticeText(s.Name, kind)
+	for _, u := range admins {
+		h.notice(ctx, u, sl.TenantID, noticeCloud, s.ID, map[string]any{"event": "stack_limit", "kind": kind, "stackId": s.ID, "stackName": s.Name, "message": text})
+	}
+	name := sl.TenantID
+	if c, err := h.opts.Store.GetCloudTenant(ctx, sl.TenantID); err == nil {
+		name = c.Name
+	}
+	h.tellOperators(ctx, "stack_limit:"+s.ID+":"+kind, "Ein Stack hat die Obergrenze erreicht",
+		fmt.Sprintf("%s, Stack „%s“: %s %.1f von %.1f (MB, Kerne oder Container).", name, s.Name, kind, value, limit))
+}

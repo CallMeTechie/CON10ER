@@ -945,7 +945,7 @@ func (h *handlers) projectFor(ctx context.Context, s store.Stack, revision *int)
 	if err != nil {
 		return compose.Project{}, err
 	}
-	p := compose.Project{Name: s.Name, Compose: s.DraftCompose, Env: s.DraftEnv, Secrets: sec}
+	p := h.project(ctx, s.EnvironmentID, compose.Project{Name: s.Name, Compose: s.DraftCompose, Env: s.DraftEnv, Secrets: sec})
 	if revision != nil {
 		r, err := h.opts.Store.GetStackRevision(ctx, s.ID, int64(*revision))
 		if err != nil {

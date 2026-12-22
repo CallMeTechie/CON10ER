@@ -232,6 +232,18 @@ func (r *Runner) Ls(ctx context.Context, repo Repository, snapshotID, dir string
 // restore to matching paths; empty means everything. snapshotID may use
 // restic's "ID:subfolder" syntax. progress may be nil.
 func (r *Runner) Restore(ctx context.Context, repo Repository, snapshotID, target string, includes []string, progress func(RestoreStatus)) (RestoreSummary, error) {
+	return r.restore(ctx, repo, snapshotID, target, includes, progress)
+}
+
+// RestoreExact restores a snapshot and deletes what is in target but not in
+// the snapshot (restic 0.17 or later).
+func (r *Runner) RestoreExact(ctx context.Context, repo Repository, snapshotID, target string) (RestoreSummary, error) {
+	return r.restore(ctx, repo, snapshotID, target, nil, nil, "--delete")
+}
+
+func (r *Runner) restore(ctx context.Context, repo Repository, snapshotID, target string, includes []string, progress func(RestoreStatus),
+	more ...string,
+) (RestoreSummary, error) {
 	id, sub, hasSub := strings.Cut(snapshotID, ":")
 	if !snapshotIDRe.MatchString(id) || (hasSub && checkAbs("/"+strings.TrimPrefix(sub, "/")) != nil) {
 		return RestoreSummary{}, fmt.Errorf("restic restore: invalid snapshot id %q", snapshotID)
@@ -239,7 +251,7 @@ func (r *Runner) Restore(ctx context.Context, repo Repository, snapshotID, targe
 	if err := checkAbs(target); err != nil {
 		return RestoreSummary{}, fmt.Errorf("restic restore: target: %w", err)
 	}
-	args := []string{"--json", "--target=" + target}
+	args := append([]string{"--json", "--target=" + target}, more...)
 	for _, inc := range includes {
 		if inc == "" || hasControl(inc) {
 			return RestoreSummary{}, fmt.Errorf("restic restore: invalid include pattern %q", inc)

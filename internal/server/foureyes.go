@@ -362,6 +362,9 @@ type fourEyesRestoreArgs struct {
 	SnapshotID    string                   `json:"snapshotId"`
 	Body          api.BackupRestoreRequest `json:"body"`
 	EnvironmentID string                   `json:"environmentId"`
+	// StackID is set for a daily backup in CON10ER Cloud (SnapshotID is then
+	// the ID of that backup).
+	StackID string `json:"stackId,omitempty"`
 }
 
 type hostTerminalArgs struct {
@@ -428,6 +431,13 @@ func fourEyesTools() []toolDef {
 				if _, err := requireEnv(ctx, auth.PermBackupRestore, a.EnvironmentID); err != nil {
 					return toolPrep{}, err
 				}
+				if a.StackID != "" {
+					s, err := h.stackEnv(ctx, auth.PermStackDeploy, a.StackID)
+					if err != nil {
+						return toolPrep{}, err
+					}
+					return toolPrep{envID: s.EnvironmentID, stackID: s.ID, summary: "Daten des Stacks **" + s.Name + "** aus einer Sicherung zurücksetzen"}, nil
+				}
 				target := "an den ursprünglichen Ort"
 				if v := strings.TrimSpace(deref(a.Body.TargetVolume)); v != "" {
 					target = "in Volume **" + v + "**"
@@ -436,6 +446,9 @@ func fourEyesTools() []toolDef {
 					truncate(a.SnapshotID, 12), a.Body.SourcePath, h.envName(ctx, a.EnvironmentID), target)}, nil
 			},
 			func(ctx context.Context, h *handlers, a *fourEyesRestoreArgs) (any, error) {
+				if a.StackID != "" {
+					return h.RestoreCloudStackBackup(ctx, api.RestoreCloudStackBackupRequestObject{StackId: a.StackID, BackupId: a.SnapshotID})
+				}
 				body := a.Body
 				return h.RestoreBackupSnapshot(ctx, api.RestoreBackupSnapshotRequestObject{RepositoryId: a.RepositoryID,
 					SnapshotId: a.SnapshotID, Body: &body})

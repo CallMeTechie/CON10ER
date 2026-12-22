@@ -21095,7 +21095,7 @@ components:
           description: Take no new stacks; the ones there keep running
     CloudHostCheck:
       type: object
-      required: [environmentId, ok, problems]
+      required: [environmentId, ok, problems, hints]
       properties:
         environmentId:
           type: string
@@ -21108,6 +21108,11 @@ components:
         problems:
           type: array
           description: What is missing, with what to do about it
+          items:
+            type: string
+        hints:
+          type: array
+          description: What works but should be better (firewall, address ranges, disk), shown before and after marking
           items:
             type: string
     CloudHost:

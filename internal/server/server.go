@@ -317,6 +317,7 @@ func newServer(o Options) (*handlers, http.Handler) {
 	h.startDNS()
 	h.startViewSweeper()
 	h.startFullBackup()
+	h.startCloudSlots()
 	h.startCloud()
 	if o.Hub != nil {
 		o.Hub.SetEventHandler(h.agentEvent)

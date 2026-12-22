@@ -586,6 +586,9 @@ func (g *Grants) LimitEnvironments(ids []string) {
 	g.envs, g.limited = allowed, true
 }
 
+// Limited reports whether g only holds for a fixed list of environments.
+func (g *Grants) Limited() bool { return g != nil && g.limited }
+
 // Join adds a host that the active tenant got during the request. It reports
 // whether g may use it: not with a fixed list of environments.
 func (g *Grants) Join(envID string) bool {

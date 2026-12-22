@@ -11546,6 +11546,9 @@ type CloudHostCandidateStatus string
 type CloudHostCheck struct {
 	EnvironmentId string `json:"environmentId"`
 
+	// Hints What works but should be better (firewall, address ranges, disk), shown before and after marking
+	Hints []string `json:"hints"`
+
 	// Isolation How customers are separated from the host
 	Isolation *CloudHostCheckIsolation `json:"isolation,omitempty"`
 	Ok        bool                     `json:"ok"`

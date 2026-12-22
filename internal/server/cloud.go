@@ -7,6 +7,7 @@ import (
 	"encoding/json"
 	"errors"
 	"fmt"
+	"net"
 	"net/http"
 	"os"
 	"regexp"
@@ -38,6 +39,9 @@ type CloudOptions struct {
 	// LifecycleInterval is how often the lifecycle job runs (default 1 hour,
 	// negative disables the loop; tests call cloudLifecycle directly).
 	LifecycleInterval time.Duration
+	// Dial and Online replace the tunnel to the cloud hosts (tests).
+	Dial   func(ctx context.Context, hostEnvID string) (net.Conn, error)
+	Online func(hostEnvID string) bool
 	// Now replaces the clock of the lifecycle (tests).
 	Now func() time.Time
 }
@@ -80,6 +84,8 @@ var cloudPlans = map[string]cloudPlan{
 type cloudState struct {
 	tenants sync.Mutex
 	limits  sync.Mutex
+	slots   slotState
+	keep    keepState
 }
 
 // cloudPlanName is the name of a plan in messages.
@@ -994,6 +1000,7 @@ func (h *handlers) deleteCloud(ctx context.Context, c store.CloudTenant, why str
 	}
 	closeViewConns(cloudConns(c.TenantID))
 	for _, e := range envs {
+		h.closeSlot(e.ID)
 		if h.opts.Hub != nil {
 			h.opts.Hub.Disconnect(e.ID)
 		}
@@ -1003,6 +1010,7 @@ func (h *handlers) deleteCloud(ctx context.Context, c store.CloudTenant, why str
 		h.kubeForget(e.ID)
 	}
 	h.kickRoutes("")
+	h.kickCloudCleanups()
 	details := map[string]any{"slug": c.Slug, "externalRef": c.ExternalRef, "from": c.State, "by": why, "hosts": len(envs),
 		"users": usage.Users, "fullBackups": backups.files, "fullBackupsRemote": backups.remote}
 	if len(backups.failed) > 0 {
@@ -1201,7 +1209,12 @@ func (h *handlers) startCloud() {
 	if every == 0 {
 		every = time.Hour
 	}
-	h.loops.Add(1)
+	h.cloud.keep.kick = make(chan struct{}, 1)
+	h.loops.Add(2)
+	go func() {
+		defer h.loops.Done()
+		h.cloudKeep(h.bg)
+	}()
 	go func() {
 		defer h.loops.Done()
 		t := time.NewTimer(time.Minute)

@@ -80,7 +80,13 @@ CREATE TABLE cloud_notices (
     PRIMARY KEY (stack_id, kind)
 );
 
+-- Stacks in CON10ER Cloud whose owner wants no automatic address.
+CREATE TABLE cloud_no_address (
+    stack_id TEXT PRIMARY KEY REFERENCES stacks (id) ON DELETE CASCADE
+);
+
 -- +goose Down
+DROP TABLE cloud_no_address;
 DROP TABLE cloud_notices;
 DROP TABLE cloud_backups;
 DROP TABLE cloud_cleanups;

@@ -64,11 +64,7 @@ func (r *Registry) AddLocal(envID, host string) error {
 // dial (an agent tunnel or a TLS connection). dial is called per connection,
 // so a reconnecting agent is picked up without re-registering.
 func (r *Registry) AddRemote(envID string, dial func(ctx context.Context) (net.Conn, error)) error {
-	c, err := client.New(
-		client.WithHost("tcp://agent.con10er.invalid:2375"),
-		client.WithDialContext(func(ctx context.Context, _, _ string) (net.Conn, error) { return dial(ctx) }),
-		client.WithUserAgent("con10er/"+version.Version),
-	)
+	c, err := NewDialed(dial)
 	if err != nil {
 		return err
 	}
@@ -80,6 +76,15 @@ func (r *Registry) AddRemote(envID string, dial func(ctx context.Context) (net.C
 	r.clients[envID] = c
 	r.dialers[envID] = dial
 	return nil
+}
+
+// NewDialed returns a client whose connections come from dial.
+func NewDialed(dial func(ctx context.Context) (net.Conn, error)) (*client.Client, error) {
+	return client.New(
+		client.WithHost("tcp://agent.con10er.invalid:2375"),
+		client.WithDialContext(func(ctx context.Context, _, _ string) (net.Conn, error) { return dial(ctx) }),
+		client.WithUserAgent("con10er/"+version.Version),
+	)
 }
 
 // AddShared registers an environment whose Docker API is reached through dial,
