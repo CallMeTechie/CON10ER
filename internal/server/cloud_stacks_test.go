@@ -42,6 +42,8 @@ type dockerHost struct {
 	onStop     func()
 	onRemove   func()
 	dfBroken   bool
+	pools      []map[string]any
+	keptVols   []string          // containers removed without their anonymous volumes
 	dfWait     chan struct{}     // /system/df answers when it is closed
 	stopWait   []string          // the "t" of every stop
 	stubborn   map[string]bool   // ends only when it is killed
@@ -170,7 +172,7 @@ func (d *dockerHost) ServeHTTP(w http.ResponseWriter, r *http.Request) {
 		answer(200, m{"Version": "29.0.0", "ApiVersion": "1.51", "Os": "linux", "Arch": "amd64", "KernelVersion": "host-secret"})
 	case path == "/info":
 		answer(200, m{"Name": "fsn1-operator", "NCPU": 64, "MemTotal": 1 << 40, "OSType": "linux", "OperatingSystem": "host-secret",
-			"DockerRootDir": "/var/lib/docker", "SecurityOptions": []string{"name=userns"}, "Runtimes": m{}})
+			"DockerRootDir": "/var/lib/docker", "SecurityOptions": []string{"name=userns"}, "Runtimes": m{}, "DefaultAddressPools": d.pools})
 	case path == "/containers/json":
 		list := []m{}
 		for n, l := range d.containers {
@@ -196,6 +198,9 @@ func (d *dockerHost) ServeHTTP(w http.ResponseWriter, r *http.Request) {
 					d.mu.Unlock() // it may ask this host too
 					fn()
 					d.mu.Lock()
+				}
+				if r.URL.Query().Get("v") != "1" {
+					d.keptVols = append(d.keptVols, n)
 				}
 				delete(d.containers, n)
 				answer(204, nil)
@@ -262,9 +267,15 @@ func (d *dockerHost) ServeHTTP(w http.ResponseWriter, r *http.Request) {
 		if seg[0] == "volumes" {
 			set = d.volumes
 		}
+		inUse := map[string]bool{}
+		for _, v := range d.uses {
+			inUse[v] = true
+		}
 		for n := range set {
 			if n == seg[1] || id(n) == seg[1] {
-				if r.Method == http.MethodDelete {
+				if _, used := inUse[n]; used && r.Method == http.MethodDelete && seg[0] == "volumes" {
+					answer(409, m{"message": "volume is in use"})
+				} else if r.Method == http.MethodDelete {
 					delete(set, n)
 					answer(204, nil)
 				} else {

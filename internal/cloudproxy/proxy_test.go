@@ -8,6 +8,7 @@ import (
 	"io"
 	"net"
 	"net/http"
+	"net/http/httptest"
 	"slices"
 	"strings"
 	"sync"
@@ -452,5 +453,33 @@ func TestMaxContainers(t *testing.T) {
 		if status, body := b.call("POST", replace+itoa(i), createBody(nil)); status != want {
 			t.Errorf("replacement %d: %d %s", i, status, body)
 		}
+	}
+}
+
+// A pull whose reader went away after the image was there still counts.
+func TestPullAborted(t *testing.T) {
+	b := newBench(t)
+	b.docker.pull = `{"status":"Digest: sha256:` + hexID("8") + `"}` + "\n" + `{"status":"Status: Downloaded"}` + "\n"
+	ctx, cancel := context.WithCancel(context.Background())
+	req := httptest.NewRequest("POST", "/images/create?fromImage=ghcr.io/a/private&tag=1", nil).WithContext(ctx)
+	b.proxy.ServeHTTP(goneWriter{httptest.NewRecorder(), cancel}, req)
+	if !b.images.refs[refPrivate] || !b.images.refs[imgPrivateA] {
+		t.Errorf("recorded %v", b.images.refs)
+	}
+}
+
+type goneWriter struct {
+	http.ResponseWriter
+	cancel func()
+}
+
+func (w goneWriter) Write([]byte) (int, error) { w.cancel(); return 0, errors.New("gone") }
+
+func TestKeepVolumes(t *testing.T) {
+	b := newBench(t)
+	b.pol.KeepVolumes = true
+	b.call("DELETE", "/containers/"+ctB+"?v=1&force=1", "")
+	if ch := b.docker.changes(); len(ch) != 1 || ch[0].query != "force=1" {
+		t.Errorf("%+v", ch)
 	}
 }

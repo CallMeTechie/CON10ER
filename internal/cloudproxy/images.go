@@ -3,6 +3,7 @@ package cloudproxy
 import (
 	"bufio"
 	"bytes"
+	"context"
 	"encoding/json"
 	"errors"
 	"fmt"
@@ -11,6 +12,7 @@ import (
 	"net/url"
 	"regexp"
 	"strings"
+	"time"
 
 	"github.com/distribution/reference"
 	"github.com/moby/moby/api/types/image"
@@ -343,12 +345,17 @@ func (c *call) pullProgress(n reference.Named, res *http.Response) error {
 			digest = strings.TrimSpace(d)
 		}
 		if _, err := out.Write(append(hostPath.ReplaceAll(line, []byte("…")), '\r', '\n')); err != nil {
-			return nil // the client is gone, Docker stops the pull
+			// The client is gone, Docker stops the pull. With the digest the
+			// image is there and has to count.
+			break
 		}
 	}
-	if failed || lines.Err() != nil || c.pol.System {
+	if failed || digest == "" && lines.Err() != nil || c.pol.System {
 		return nil
 	}
+	ctx, cancel := context.WithTimeout(context.WithoutCancel(c.r.Context()), 30*time.Second)
+	defer cancel()
+	c.r = c.r.WithContext(ctx)
 	if err := c.recordPull(n, digest); err != nil {
 		c.log.Warn("cloud proxy could not record a pull", "tenant", c.pol.TenantID, "error", err)
 		msg := "CON10ER Cloud: Das Image konnte nicht zugeordnet werden. Bitte noch einmal versuchen."

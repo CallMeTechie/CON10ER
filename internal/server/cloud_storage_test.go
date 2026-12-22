@@ -2,9 +2,12 @@ package server
 
 import (
 	"context"
+	"slices"
 	"strings"
 	"testing"
 	"time"
+
+	"github.com/google/uuid"
 
 	"github.com/callmetechie/con10er/internal/api"
 	"github.com/callmetechie/con10er/internal/store"
@@ -163,11 +166,13 @@ func TestCloudHostNearlyFull(t *testing.T) {
 	free := map[string]uint64{"env-cloudhost-1": 15 << 30, "env-cloudhost-2": 30 << 30}
 	s.h.opts.Cloud.Disk = func(id string) (uint64, uint64, bool) { return free[id], 1 << 40, true }
 	s.h.cloudMeasure(context.Background())
+	var one api.StackDetail
 	for _, n := range []string{"one", "two"} {
 		st, code, e := s.stack(t, jana, n)
 		if code != 201 || s.slot(t, st.EnvironmentId).HostEnvID != "env-cloudhost-2" {
 			t.Errorf("%s: %d %+v", n, code, e)
 		}
+		one = st
 	}
 	if s.h.cloud.slots.told["host_disk:env-cloudhost-1"].IsZero() || !s.h.cloud.slots.told["host_disk:env-cloudhost-2"].IsZero() {
 		t.Error("the operator was not told about the right host")
@@ -179,6 +184,24 @@ func TestCloudHostNearlyFull(t *testing.T) {
 	} else {
 		noHostSecrets(t, "cloud_full", asJSON(e))
 	}
+	// Nor does a backup come back there: the state before needs space too.
+	bid := uuid.NewString()
+	if err := s.db.AddCloudBackup(context.Background(), store.CloudBackup{ID: bid, StackID: *one.Id, TenantID: s.slot(t, one.EnvironmentId).TenantID,
+		RepositoryID: "gone", SnapshotID: "snap", Status: store.CloudBackupOK, CreatedAt: time.Now()}); err != nil {
+		t.Fatal(err)
+	}
+	restore := func(want int, code string) {
+		t.Helper()
+		var e api.Error
+		if got := jana.do("POST", "/stacks/"+*one.Id+"/cloud-backups/"+bid+"/restore", nil, &e); got != want || e.Code != code {
+			t.Errorf("restore: %d %+v", got, e)
+		}
+	}
+	restore(503, "cloud_disk_low")
+	free["env-cloudhost-2"] = 30 << 30 // seen at once
+	restore(410, "backup_gone")
+	free["env-cloudhost-2"] = 1 << 30
+	s.h.cloudMeasure(context.Background())
 	free["env-cloudhost-1"] = 25 << 30
 	s.h.cloudMeasure(context.Background())
 	if st, code, e := s.stack(t, jana, "three"); code != 201 || s.slot(t, st.EnvironmentId).HostEnvID != "env-cloudhost-1" {
@@ -272,5 +295,28 @@ func TestCloudMeasureSlowHost(t *testing.T) {
 	s.h.cloudMeasure(ctx)
 	if w := warning(); strings.Contains(w, "nicht messen") {
 		t.Errorf("warning: %q", w)
+	}
+}
+
+// Too few networks: a single customer could use them up.
+func TestCloudHostNetworks(t *testing.T) {
+	s := newStackCloud(t, 10)
+	e, err := s.db.GetEnvironment(store.Unscoped(context.Background()), "env-cloudhost-1")
+	if err != nil {
+		t.Fatal(err)
+	}
+	if err := s.h.opts.Docker.AddRemote(e.ID, s.h.cloudHostDial(e.ID)); err != nil {
+		t.Fatal(err)
+	}
+	few := func() bool {
+		return slices.ContainsFunc(s.h.checkCloudHost(context.Background(), e).problems, func(p string) bool { return strings.Contains(p, "31 Netze") })
+	}
+	if !few() {
+		t.Errorf("only the pools of Docker: %v", s.h.checkCloudHost(context.Background(), e).problems)
+	}
+	host := s.hosts["env-cloudhost-1"]
+	host.do(func() { host.pools = []map[string]any{{"Base": "10.200.0.0/14", "Size": 24}} })
+	if few() {
+		t.Error("1024 networks")
 	}
 }

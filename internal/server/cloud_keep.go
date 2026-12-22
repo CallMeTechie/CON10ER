@@ -126,7 +126,10 @@ func (h *handlers) kickCloudCleanups() {
 // the objects of one customer. It works without a slot (the customer is gone)
 // and never is read-only. Names carry the prefix.
 func (h *handlers) cloudCleaner(hostEnvID, tenantID, prefix string) (*client.Client, error) {
-	pol := cloudproxy.Policy{TenantID: tenantID, Prefix: prefix, System: true}
+	return h.cloudCleanerFor(hostEnvID, cloudproxy.Policy{TenantID: tenantID, Prefix: prefix, System: true})
+}
+
+func (h *handlers) cloudCleanerFor(hostEnvID string, pol cloudproxy.Policy) (*client.Client, error) {
 	p := cloudproxy.New(func(context.Context) (cloudproxy.Policy, error) { return pol, nil }, noImages{}, h.cloudHostDial(hostEnvID), h.log)
 	return docker.NewDialed(p.Dial)
 }
@@ -206,9 +209,10 @@ func (h *handlers) cleanupLocked(ctx context.Context, c store.CloudCleanup) erro
 			return errCloudOffline
 		}
 		var cl *client.Client
-		if cl, err = h.cloudCleaner(c.HostEnvID, c.TenantID, c.Prefix); err == nil {
+		pol := cloudproxy.Policy{TenantID: c.TenantID, Prefix: c.Prefix, System: true, KeepVolumes: c.Kind == store.CloudCleanupOrphan}
+		if cl, err = h.cloudCleanerFor(c.HostEnvID, pol); err == nil {
 			dctx, cancel := context.WithTimeout(ctx, cloudCleanupTimeout)
-			err = removeObjects(dctx, cl, c.Project, c.Kind != store.CloudCleanupKeep)
+			err = removeObjects(dctx, cl, c.Project, c.Kind == store.CloudCleanupObjects)
 			cancel()
 			_ = cl.Close()
 		}
@@ -274,10 +278,22 @@ func removeObjects(ctx context.Context, c *client.Client, project string, volume
 		}
 		for _, v := range vols.Items {
 			_, err := c.VolumeRemove(ctx, v.Name, client.VolumeRemoveOptions{})
+			if docker.IsConflict(err) && project != "" && usedElsewhere(ctx, c, v.Name, project) {
+				continue // for good: trying again would take it when that stack stands still
+			}
 			keep(err)
 		}
 	}
 	return errors.Join(errs...)
+}
+
+// usedElsewhere reports whether another project of the customer has a volume.
+func usedElsewhere(ctx context.Context, c *client.Client, volume, project string) bool {
+	res, err := c.ContainerList(ctx, client.ContainerListOptions{All: true, Filters: client.Filters{}.Add("volume", volume)})
+	return err == nil && slices.ContainsFunc(res.Items, func(x container.Summary) bool {
+		p := x.Labels[docker.ComposeProjectLabel]
+		return p != "" && p != project && slices.ContainsFunc(x.Mounts, func(m container.MountPoint) bool { return m.Name == volume })
+	})
 }
 
 // removeProject removes a project without docker compose, for a file that

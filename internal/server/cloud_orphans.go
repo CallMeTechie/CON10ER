@@ -170,13 +170,13 @@ func (h *handlers) dropOrphan(ctx context.Context, hostEnvID string, sl *store.C
 		return err
 	}
 	label := h.cloudTenantName(ctx, sl.TenantID) + " / " + name
-	if err := h.opts.Store.AddCloudCleanup(ctx, store.CloudCleanup{ID: uuid.NewString(), Kind: store.CloudCleanupKeep, HostEnvID: hostEnvID,
+	if err := h.opts.Store.AddCloudCleanup(ctx, store.CloudCleanup{ID: uuid.NewString(), Kind: store.CloudCleanupOrphan, HostEnvID: hostEnvID,
 		TenantID: sl.TenantID, Label: label, Prefix: prefix, Project: prefix + name, CreatedAt: time.Now()}); err != nil {
 		return err
 	}
 	h.log.WarnContext(ctx, "cloud orphan, removing its containers", "tenant", sl.TenantID, "host", hostEnvID, "project", prefix+name)
 	h.tellOperators(ctx, "orphan:"+hostEnvID+"/"+prefix+name, "Container ohne Stack auf einem Cloud-Host",
-		"Zu „"+label+"“ gibt es keinen Stack mehr. CON10ER entfernt die Container und Netze, die Volumes bleiben.")
+		"Zu „"+label+"“ gibt es keinen Stack mehr. CON10ER entfernt die Container und Netze, alle Volumes bleiben.")
 	h.kickCloudCleanups()
 	return nil
 }

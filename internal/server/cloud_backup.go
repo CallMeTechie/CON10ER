@@ -619,6 +619,14 @@ func (h *handlers) RestoreCloudStackBackup(ctx context.Context, req api.RestoreC
 	if err := h.slotReady(sl.EnvID); err != nil {
 		return nil, err
 	}
+	// The state before is saved first and sparse files come back in full.
+	if host, err := h.opts.Store.GetCloudHost(store.Unscoped(ctx), sl.HostEnvID); err == nil {
+		h.checkHostDisk(store.Unscoped(ctx), host)
+	}
+	if h.hostFull(sl.HostEnvID) {
+		return nil, errStatus(http.StatusServiceUnavailable, "cloud_disk_low",
+			"Zum Zurücksetzen ist in der CON10ER Cloud gerade nicht genug Speicherplatz frei. Wir kümmern uns darum, versuch es bitte später noch einmal.")
+	}
 	r, err := h.opts.Store.GetBackupRepository(store.Unscoped(ctx), b.RepositoryID)
 	if err != nil {
 		return nil, errStatus(http.StatusGone, "backup_gone", "Diese Sicherung gibt es nicht mehr")

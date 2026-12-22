@@ -398,7 +398,9 @@ type CloudCleanup struct {
 const (
 	CloudCleanupObjects = "objects"
 	// CloudCleanupKeep leaves the volumes: the customer wanted to keep them.
-	CloudCleanupKeep    = "containers"
+	CloudCleanupKeep = "containers"
+	// CloudCleanupOrphan leaves all volumes, also those without a name.
+	CloudCleanupOrphan  = "orphan"
 	CloudCleanupBackups = "backups"
 )
 

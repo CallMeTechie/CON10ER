@@ -97,8 +97,8 @@ func (h *handlers) checkCloudHost(ctx context.Context, e store.Environment) clou
 			"„\"userns-remap\": \"default\"“ ein und starte Docker neu. Anleitung: docs/cloud-hosts.md")
 	}
 	if n := networkCapacity(i.DefaultAddressPools); n < cloudMinNetworks {
-		hint(fmt.Sprintf("Docker kann hier nur etwa %d Netze anlegen, jeder Stack braucht mindestens eins. Trage in /etc/docker/daemon.json "+
-			"default-address-pools mit /24-Netzen ein.", n))
+		problem(fmt.Sprintf("Docker kann hier nur etwa %d Netze anlegen, ein einziger Kunde könnte sie alle belegen. Trage in /etc/docker/daemon.json "+
+			"default-address-pools mit mindestens %d Netzen ein und starte Docker neu, siehe docs/cloud-hosts.md.", n, cloudMinNetworks))
 	}
 	if h.opts.Hub != nil && h.opts.Hub.Online(e.ID) {
 		if st, err := h.opts.Hub.HostStats(ctx, e.ID); err == nil && st.DiskTotalBytes > 0 && st.DiskTotalBytes-min(st.DiskUsedBytes, st.DiskTotalBytes) < cloudMinFreeDisk {

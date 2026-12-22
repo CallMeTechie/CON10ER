@@ -231,6 +231,24 @@ func TestCloudDeleteOffline(t *testing.T) {
 		t.Errorf("after deleting with volumes: %v", got)
 	}
 
+	// A volume that another stack uses stays for good, not only while that
+	// stack has a container.
+	shared, _, _ := s.stack(t, jana, "shared")
+	host.add(sl.Prefix, "shared")
+	host.add(sl.Prefix, "user")
+	host.do(func() { host.uses = map[string]string{sl.Prefix + "user-web-1": sl.Prefix + "shared_data"} })
+	if code := jana.do("DELETE", "/stacks/"+*shared.Id+"?down=true&volumes=true", nil, nil); code != 204 {
+		t.Fatalf("delete: %d", code)
+	}
+	s.h.cloudCleanups(ctx)
+	if list, _ = s.db.ListCloudCleanups(ctx); len(list) != 0 {
+		t.Errorf("the job stays open: %+v", list)
+	}
+	if got := host.left(sl.Prefix + "shared"); len(got) != 1 || !strings.HasSuffix(got[0], "_data") {
+		t.Errorf("left: %v (only the volume)", got)
+	}
+	host.do(func() { host.uses = nil })
+
 	// The whole customer, offline again.
 	host.add(sl.Prefix, "rest")
 	host.set(false)

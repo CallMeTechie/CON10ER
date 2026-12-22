@@ -263,6 +263,9 @@ func (c *call) containerRemove() error {
 	// Anonymous volumes go with the last container that has them: nobody could
 	// reach them any more, but they would take space.
 	q := c.pick("force")
+	if c.pol.KeepVolumes {
+		return c.forward(http.MethodDelete, "/containers/"+ct.ID, q)
+	}
 	q.Set("v", "1")
 	if err := c.forward(http.MethodDelete, "/containers/"+ct.ID, q); err != nil {
 		return err
