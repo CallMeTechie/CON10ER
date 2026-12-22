@@ -36,5 +36,7 @@ A bind mount mounts a directory of the host, for example `./config:/config`. Tha
 
 Relative paths like `./config` point to `/opt/con10er/stacks/<stack>/config` on the target host. You can change the directory with `CON10ER_STACKS_HOST_DIR`. It must exist on the host and contain the files.
 
+Docker reads these paths on the target host. `env_file`, `label_file` and `build` are different: Compose runs on the CON10ER server and reads them there. For security, only paths inside the directory of the stack are allowed, without variables. `include`, `extends` with `file` and `provider` are blocked. The easiest way is to enter values in the `.env` tab or as a secret.
+
 > [!TIP]
 > You can back up bind mounts too: in a backup policy you pick the bind mounts of a stack one by one, see [Backup policies](hb:backups/richtlinien).
