@@ -93,6 +93,7 @@ func TestGuardServer(t *testing.T) {
 		"LD_PRELOAD secret":     {Project{Compose: okFile, Secrets: map[string]string{"LD_PRELOAD": "/x"}}, "LD_PRELOAD"},
 		"proxy secret":          {Project{Compose: okFile, Secrets: map[string]string{"https_proxy": "http://x"}}, "https_proxy"},
 		"GODEBUG secret":        {Project{Compose: okFile, Secrets: map[string]string{"GODEBUG": "x"}}, "GODEBUG"},
+		"OTEL .env":             {Project{Compose: okFile, Env: "OTEL_EXPORTER_OTLP_ENDPOINT=http://x"}, "OTEL"},
 		"OTEL secret":           {Project{Compose: okFile, Secrets: map[string]string{"OTEL_EXPORTER_OTLP_ENDPOINT": "x"}}, "OTEL"},
 		"environment in a name": {Project{Compose: okFile, Secrets: map[string]string{"A=1\nPATH": "x"}}, "reserviert"},
 	}
@@ -148,7 +149,7 @@ func TestGuardKeepsFiles(t *testing.T) {
 		t.Skip(err)
 	}
 	r := &Runner{Binary: bin, WorkDir: t.TempDir(), Timeout: time.Minute}
-	p := Project{Name: "shop", Env: "TAG=1.27\nCOMPOSE_PROFILES=extra\nMY_DOCKER_HOST=a\n", Secrets: map[string]string{"DB_PASS": "s3cret-value"}, Compose: `
+	p := Project{Name: "shop", Env: "TAG=1.27\nCOMPOSE_PROFILES=extra\nMY_DOCKER_HOST=a\nDOCKER_INFLUXDB_INIT_MODE=setup\n", Secrets: map[string]string{"DB_PASS": "s3cret-value"}, Compose: `
 version: "3.9"
 name: other
 x-common: &common

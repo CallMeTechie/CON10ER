@@ -64,12 +64,46 @@ jobs:
         run: |
           docker pull mirror.gcr.io/library/busybox:1.37
           docker tag mirror.gcr.io/library/busybox:1.37 busybox:1.37
+      # internal/server runs in its own job (go-server), split into groups.
       - name: Test
         env:
           CON10ER_TEST_POSTGRES_DSN: postgres://con10er:con10er@localhost:5432/con10er_test?sslmode=disable
-        run: go test -race -timeout 25m -coverprofile=coverage.out ./...
+        run: go list ./... | grep -v '/internal/server$' | xargs go test -race -timeout 25m -coverprofile=coverage.out
       - name: Build
         run: make build
+
+  go-server:
+    name: Go server (${{ matrix.group }}/4)
+    runs-on: ubuntu-latest
+    strategy:
+      fail-fast: false
+      matrix:
+        group: [1, 2, 3, 4]
+    services:
+      postgres:
+        image: mirror.gcr.io/library/postgres:17-alpine
+        env:
+          POSTGRES_USER: con10er
+          POSTGRES_PASSWORD: con10er
+          POSTGRES_DB: con10er_test
+        ports: ["5432:5432"]
+        options: >-
+          --health-cmd "pg_isready -U con10er"
+          --health-interval 5s --health-timeout 5s --health-retries 10
+    steps:
+      - uses: actions/checkout@v5
+      - uses: actions/setup-go@v6
+        with:
+          go-version-file: go.mod
+      - name: Pull test image for Docker integration tests
+        run: |
+          docker pull mirror.gcr.io/library/busybox:1.37
+          docker tag mirror.gcr.io/library/busybox:1.37 busybox:1.37
+      - name: Test
+        env:
+          CON10ER_TEST_POSTGRES_DSN: postgres://con10er:con10er@localhost:5432/con10er_test?sslmode=disable
+          GROUP: ${{ matrix.group }}
+        run: sh scripts/test-server-group.sh "$GROUP" 4
 
   shell:
     name: Shell scripts
@@ -108,7 +142,7 @@ jobs:
   image:
     name: Container image
     runs-on: ubuntu-latest
-    needs: [go, web]
+    needs: [go, go-server, web]
     env:
       DOCKERHUB_USERNAME: ${{ secrets.DOCKERHUB_USERNAME }}
       DOCKERHUB_TOKEN: ${{ secrets.DOCKERHUB_TOKEN }}

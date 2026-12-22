@@ -118,18 +118,20 @@ func truncateKey(k string) string {
 
 // controlRE are variables that steer docker-compose, the Docker client, the Go
 // runtime or the loader when they are in the environment of the process.
-var controlRE = regexp.MustCompile(`(?i)^(COMPOSE|DOCKER|BUILDKIT|BUILDX|OTEL|LD|GO|SSH|SSL|XDG|GIT|MALLOC|GLIBC|LC)_|` +
+var controlRE = regexp.MustCompile(`(?i)^(COMPOSE|BUILDKIT|BUILDX|OTEL|LD|GO|SSH|SSL|XDG|GIT|MALLOC|GLIBC|LC)_|` +
 	`^(GO[A-Z0-9]+|[A-Z]+_PROXY|PATH|HOME|TMPDIR|TEMP|TMP|TERM|LANG|LANGUAGE|USER|SHELL|PWD|ENV|BASH_ENV|IFS|HOSTALIASES|` +
 	`RES_OPTIONS|LOCALDOMAIN|RESOLV_[A-Z_]+|GCONV_PATH|NLSPATH|LOCPATH|TZDIR|TZ|NO_COLOR|CLICOLOR[A-Z_]*|KUBECONFIG|USERPROFILE)$`)
 
 // ControlVariable reports whether a stack secret with this name would steer
 // the programs on the server: secrets are in the environment of docker-compose.
-func ControlVariable(name string) bool { return controlRE.MatchString(name) }
+func ControlVariable(name string) bool {
+	return controlRE.MatchString(name) || ReservedEnv(strings.ToUpper(name))
+}
 
 // envControlRE finds such variables in a .env file, wherever they are in it:
 // Compose takes COMPOSE_* from there into its own environment. It is stricter
 // than any parser of the file, so none can find one that it does not.
-var envControlRE = regexp.MustCompile(`(?:^|[^A-Za-z0-9_])((?:COMPOSE|DOCKER)_[A-Za-z0-9_]*)[ \t]*[=:]`)
+var envControlRE = regexp.MustCompile(`(?:^|[^A-Za-z0-9_])((?:COMPOSE|OTEL|BUILDX|BUILDKIT)_[A-Za-z0-9_]*|DOCKER_(?:HOST|CONTEXT|CONFIG|TLS|TLS_VERIFY|CERT_PATH|API_VERSION|AUTH_CONFIG|CUSTOM_HEADERS|CLI_[A-Za-z0-9_]*))[ \t]*[=:]`)
 
 func guardEnv(env string) []Issue {
 	var out []Issue
