@@ -50,6 +50,8 @@ type ExitError struct {
 	Message string
 	// HostKeyChanged is set when ssh reported a different host key.
 	HostKeyChanged bool
+	// Details are the first errors about single files (redacted).
+	Details []string
 }
 
 func (e *ExitError) Error() string {
@@ -57,7 +59,11 @@ func (e *ExitError) Error() string {
 	if msg == "" {
 		msg = "no error message"
 	}
-	return fmt.Sprintf("restic %s: exit code %d: %s", e.Op, e.Code, msg)
+	msg = fmt.Sprintf("restic %s: exit code %d: %s", e.Op, e.Code, strings.TrimSpace(msg))
+	if len(e.Details) > 0 {
+		msg += " (" + strings.Join(e.Details, "; ") + ")"
+	}
+	return msg
 }
 
 // Is maps the exit code (and, for older restic versions, the message) to the
@@ -101,6 +107,41 @@ func (e *ExitError) kind() error {
 		return ErrLocked
 	}
 	return nil
+}
+
+// maxDetails is how many errors about single files an ExitError names.
+const maxDetails = 5
+
+// fileErrors reads the "error" lines of restic's stderr: its last message
+// often only counts them.
+func fileErrors(stderr string) []string {
+	var out []string
+	for _, line := range strings.Split(stderr, "\n") {
+		var m struct {
+			Type  string          `json:"message_type"`
+			Error json.RawMessage `json:"error"`
+			Item  string          `json:"item"`
+		}
+		if json.Unmarshal([]byte(line), &m) != nil || m.Type != "error" {
+			continue
+		}
+		var (
+			text string
+			obj  struct {
+				Message string `json:"message"`
+			}
+		)
+		if json.Unmarshal(m.Error, &text) != nil && json.Unmarshal(m.Error, &obj) == nil {
+			text = obj.Message
+		}
+		if m.Item != "" && !strings.Contains(text, m.Item) {
+			text = m.Item + ": " + text
+		}
+		if out = append(out, text); len(out) == maxDetails {
+			break
+		}
+	}
+	return out
 }
 
 // exitMessage extracts the message of an "exit_error" JSON line from

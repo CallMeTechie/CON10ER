@@ -275,6 +275,10 @@ func TestExitError(t *testing.T) {
 	if got := exitMessage(stderr); got != "Warning: at least one source file could not be read" {
 		t.Fatalf("exitMessage = %q", got)
 	}
+	want := []string{"failed to save /srv/data/locked: open /srv/data/locked: permission denied", "lstat /srv/data/gone: no such file or directory"}
+	if got := fileErrors(stderr); !slices.Equal(got, want) {
+		t.Fatalf("fileErrors = %q", got)
+	}
 	if got := exitMessage("Fatal: plain old error\n"); got != "Fatal: plain old error" {
 		t.Fatalf("exitMessage plain = %q", got)
 	}

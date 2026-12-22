@@ -96,7 +96,11 @@ func (r *Runner) run(ctx context.Context, c call) error {
 		return fmt.Errorf("restic %s: %s", c.op, red.Redact(execErr.Error()))
 	}
 	if code != 0 {
-		return &ExitError{Op: c.op, Code: code, Message: red.Redact(exitMessage(stderr.String())), HostKeyChanged: hostKeyChanged(stderr.String())}
+		e := &ExitError{Op: c.op, Code: code, Message: red.Redact(exitMessage(stderr.String())), HostKeyChanged: hostKeyChanged(stderr.String())}
+		for _, d := range fileErrors(stderr.String()) {
+			e.Details = append(e.Details, red.Redact(d))
+		}
+		return e
 	}
 	if parseErr != nil {
 		return fmt.Errorf("restic %s: %s", c.op, red.Redact(parseErr.Error()))
