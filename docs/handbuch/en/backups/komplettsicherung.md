@@ -68,7 +68,7 @@ If a backup or check fails, the tenant's admins get a message in the inbox and t
 
 ## Applying with a preview {#import}
 
-1. Click **Import** and choose the file (up to 5 GB upload directly, open larger files from a backup target).
+1. Click **Import** and choose the file (up to 5 GB upload directly, open larger files from a backup target). Three files per tenant stay open; another one closes the oldest. Uploaded files with more than 128 MiB of configuration (data does not count) are imported by the operator only.
 2. **Unlock:** enter the passphrase or recovery code.
 3. **Preview:** CON10ER compares the file with today's state and shows *new*, *replace*, *unchanged* or *conflict* for every entry. Choose the mode:
    - **Only missing** creates what is missing and leaves existing things alone.

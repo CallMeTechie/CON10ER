@@ -68,7 +68,7 @@ Schlägt eine Sicherung oder Prüfung fehl, bekommen die Admins des Mandanten ei
 
 ## Einspielen mit Vorschau {#import}
 
-1. Klicke auf **Importieren** und wähle die Datei (bis 5 GB direkt hochladen, größere Dateien aus einem Backup-Ziel öffnen).
+1. Klicke auf **Importieren** und wähle die Datei (bis 5 GB direkt hochladen, größere Dateien aus einem Backup-Ziel öffnen). Je Mandant bleiben drei Dateien offen; eine weitere schließt die älteste. Hochgeladene Dateien mit mehr als 128 MiB Konfiguration (Daten zählen nicht) spielt nur der Betreiber ein.
 2. **Entsperren:** Passphrase oder Wiederherstellungscode eingeben.
 3. **Vorschau:** CON10ER vergleicht die Datei mit dem heutigen Stand und zeigt je Eintrag *neu*, *ersetzen*, *unverändert* oder *Konflikt*. Wähle den Modus:
    - **Nur fehlende** legt an, was fehlt, und lässt Bestehendes stehen.

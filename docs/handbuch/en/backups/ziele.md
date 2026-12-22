@@ -63,6 +63,10 @@ The password encrypts all data in the target. **Generate** gives you a secure pa
 
 Under **Targets and usage** you see how full every target is. For targets without their own size, such as an S3 bucket, you can enter a quota in GB. The Backups page highlights targets above 80 %.
 
+## Targets and tenants {#mandanten}
+
+A host only backs up to targets of its own tenant, because the host receives the credentials of the target. For hosts of another tenant, create a target of its own there.
+
 ## Network {#netz}
 
 S3 and REST targets in private networks (such as MinIO at home) are blocked, unless you set `CON10ER_BACKUP_ALLOW_PRIVATE=true` or add an entry to `CON10ER_BACKUP_ALLOW_HOSTS`.
