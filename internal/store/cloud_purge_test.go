@@ -144,7 +144,7 @@ func (s *purgeSeed) tenant(t *testing.T, id, kind string) {
 		t.Fatal(err)
 	}
 	fixed := map[string]any{
-		"cloud_hosts.env_id": operator, "cloud_slots.host_env_id": operator, "cloud_slots.env_id": "env-" + id,
+		"cloud_hosts.env_id": operator, "cloud_slots.host_env_id": operator, "cloud_host_images.host_env_id": operator, "cloud_slots.env_id": "env-" + id,
 		"environments.id": "env-" + id, "users.id": "user-" + id, "users.kind": UserKindUser, "users.username": "u-" + id,
 		"role_bindings.subject_type": "user", "role_bindings.subject_id": "user-" + id,
 		"fullbackup_files.scope": FullBackupTenantScope(id), "fullbackup_runs.scope": FullBackupTenantScope(id),

@@ -1,6 +1,7 @@
 package cloudproxy
 
 import (
+	"context"
 	"encoding/json"
 	"errors"
 	"net/http"
@@ -10,6 +11,7 @@ import (
 	"strings"
 
 	"github.com/moby/moby/api/types/container"
+	"github.com/moby/moby/api/types/mount"
 )
 
 const (
@@ -233,7 +235,31 @@ func (c *call) containerRemove() error {
 	if err != nil {
 		return err
 	}
-	return c.forward(http.MethodDelete, "/containers/"+ct.ID, c.pick("v", "force"))
+	// Anonymous volumes go with the last container that has them: nobody could
+	// reach them any more, but they would take space.
+	q := c.pick("force")
+	q.Set("v", "1")
+	if err := c.forward(http.MethodDelete, "/containers/"+ct.ID, q); err != nil {
+		return err
+	}
+	// Docker keeps those a container took over from the one before (compose
+	// recreates containers like this). It refuses if they are still in use.
+	for _, m := range ct.Mounts {
+		if m.Type != mount.TypeVolume || !idRE.MatchString(m.Name) {
+			continue
+		}
+		req, err := c.request(http.MethodDelete, "/volumes/"+m.Name, nil, nil)
+		if err != nil {
+			return err
+		}
+		res, err := c.transport.RoundTrip(req.WithContext(context.WithoutCancel(c.r.Context())))
+		if err != nil {
+			c.log.Warn("cloud proxy could not remove an anonymous volume", "tenant", c.pol.TenantID, "error", err)
+			continue
+		}
+		_ = res.Body.Close()
+	}
+	return nil
 }
 
 func (c *call) containerRename() error {

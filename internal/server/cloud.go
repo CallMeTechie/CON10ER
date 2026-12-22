@@ -42,6 +42,8 @@ type CloudOptions struct {
 	// Dial and Online replace the tunnel to the cloud hosts (tests).
 	Dial   func(ctx context.Context, hostEnvID string) (net.Conn, error)
 	Online func(hostEnvID string) bool
+	// Disk replaces the free and total bytes of a cloud host (tests).
+	Disk func(hostEnvID string) (free, total uint64, ok bool)
 	// Now replaces the clock of the lifecycle (tests).
 	Now func() time.Time
 }
@@ -507,6 +509,15 @@ func (h *handlers) toAPICloud(ctx context.Context, c store.CloudTenant) (api.Clo
 		return out, err
 	}
 	out.Usage = api.CloudUsage{Stacks: u.Stacks, Users: u.Users, OwnHosts: u.Hosts}
+	set, err := h.cloudSettings(ctx)
+	if err != nil {
+		return out, err
+	}
+	mb, full, err := h.storageUse(ctx, c.TenantID, set)
+	if err != nil {
+		return out, err
+	}
+	out.StorageMb, out.StorageFull = ptr(int(mb)), ptr(full)
 	if admin, err := h.opts.Store.GetUser(uctx, c.AdminUserID); err == nil {
 		out.Admin.Email = admin.Email
 		if admin.Email == "" {

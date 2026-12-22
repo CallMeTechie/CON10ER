@@ -14518,6 +14518,10 @@ export interface components {
 			planLimits: components['schemas']['CloudLimits'];
 			/** @description The operator set the limits; plan changes keep them */
 			limitsOverridden: boolean;
+			/** @description Disk space on all cloud hosts as last measured (volumes, writable layers, images) */
+			storageMb?: number;
+			/** @description Above `tenantDiskMb` of the settings; pulls, deploys and new stacks are refused */
+			storageFull?: boolean;
 			features: components['schemas']['CloudFeatures'];
 			state: components['schemas']['CloudTenantState'];
 			/**
@@ -14660,6 +14664,8 @@ export interface components {
 			addressSuffix?: string;
 			/** @description Stacks in CON10ER Cloud are backed up every day */
 			backupEnabled: boolean;
+			/** @description The disk space in CON10ER Cloud is used up. New images, deploys and stacks are refused with `storage_full` until there is room */
+			storageFull?: boolean;
 			backupKeepDays?: number;
 			/**
 			 * Format: date-time
@@ -14817,6 +14823,8 @@ export interface components {
 			maxContainers: number;
 			/** @description Volumes and writable layers per stack, measured only; 0 = none */
 			diskMb: number;
+			/** @description Volumes, writable layers and images per tenant on all cloud hosts, 0 = none, default 51200. Above it pulls, deploys and new stacks are refused (`storage_full`); what runs keeps running. Without the field a change keeps what is stored */
+			tenantDiskMb?: number;
 			/** @description Domain below which stacks get an address by themselves, e.g. con10er.cloud ("" = off). `*.<domain>` must point to the edge */
 			appDomain: string;
 			/** @description Backup target of the operator for the daily backup ("" = no backup) */

@@ -146,6 +146,9 @@ func (h *handlers) placeStack(ctx context.Context, tenantID string) (store.Envir
 	if err := h.checkStackPlan(ctx, tenantID, 1); err != nil {
 		return store.Environment{}, err
 	}
+	if err := h.checkStorage(ctx, tenantID); err != nil {
+		return store.Environment{}, err
+	}
 	return h.placeStacks(ctx, tenantID, 1)
 }
 
@@ -155,6 +158,7 @@ func (h *handlers) placeStacks(ctx context.Context, tenantID string, n int) (sto
 	if err != nil {
 		return store.Environment{}, err
 	}
+	online = slices.DeleteFunc(online, h.hostFull)
 	s, err := h.opts.Store.PlaceCloudStack(uctx, tenantID, online, n, time.Now())
 	if err != nil {
 		return store.Environment{}, h.stackRoomError(ctx, store.Environment{Kind: store.EnvironmentCloud}, err)
@@ -189,7 +193,7 @@ func (h *handlers) cloudRoom(ctx context.Context) (bool, error) {
 		return false, err
 	}
 	return slices.ContainsFunc(hosts, func(c store.CloudHost) bool {
-		return !c.Drain && c.Stacks < c.MaxStacks && h.cloudHostOnline(c.EnvID)
+		return !c.Drain && c.Stacks < c.MaxStacks && h.cloudHostOnline(c.EnvID) && !h.hostFull(c.EnvID)
 	}), nil
 }
 
@@ -203,7 +207,7 @@ func (h *handlers) cloudSlotsOf(ctx context.Context, tenantID string) ([]store.C
 // tellCloudFull tells the operators, at most once in 6 hours.
 func (h *handlers) tellCloudFull(ctx context.Context) {
 	h.tellOperators(ctx, "cloud_full", "Kein Platz in der CON10ER Cloud",
-		"Ein Kunde konnte keinen Stack anlegen: Alle Hosts sind voll, werden geleert oder sind nicht erreichbar.")
+		"Ein Kunde konnte keinen Stack anlegen: Alle Hosts sind voll, werden geleert, haben kaum noch Speicherplatz oder sind nicht erreichbar.")
 }
 
 const operatorNoticeEvery = 6 * time.Hour
@@ -388,6 +392,11 @@ func (h *handlers) describeCloudPlaces(ctx context.Context, c store.CloudTenant,
 	if err != nil {
 		return err
 	}
+	_, full, err := h.storageUse(ctx, c.TenantID, set)
+	if err != nil {
+		return err
+	}
+	out.StorageFull = ptr(full)
 	if out.CloudAvailable, err = h.cloudRoom(ctx); err != nil {
 		return err
 	}

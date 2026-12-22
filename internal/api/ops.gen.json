@@ -17783,6 +17783,11 @@
      "description": "Processes per container, 0 = none",
      "minimum": 0,
      "type": "integer"
+    },
+    "tenantDiskMb": {
+     "description": "Volumes, writable layers and images per tenant on all cloud hosts, 0 = none, default 51200. Above it pulls, deploys and new stacks are refused (`storage_full`); what runs keeps running. Without the field a change keeps what is stored",
+     "minimum": 0,
+     "type": "integer"
     }
    },
    "required": [

@@ -265,6 +265,9 @@ func (c *call) distribution() error {
 // imagePull pulls one image and records it for the customer. Import
 // (fromSrc) and pulling all tags do not exist.
 func (c *call) imagePull() error {
+	if c.pol.NoPull != "" && !c.pol.System {
+		return forbidden("%s", c.pol.NoPull)
+	}
 	name, tag := c.query.Get("fromImage"), c.query.Get("tag")
 	if name == "" || c.query.Has("fromSrc") {
 		return forbidden("nur das Laden aus einer Registry ist erlaubt")

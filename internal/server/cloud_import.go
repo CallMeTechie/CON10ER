@@ -70,6 +70,9 @@ func (h *handlers) fbPlaceStacks(ctx context.Context, imp *fbImport) error {
 			return err
 		}
 		if unplaced > 0 {
+			if err := h.checkStorage(ctx, tenant); err != nil {
+				return err
+			}
 			e, err := h.placeStacks(ctx, tenant, unplaced)
 			if err != nil {
 				return err

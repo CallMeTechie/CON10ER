@@ -492,7 +492,7 @@ func (h *handlers) toAPICloudSettings(ctx context.Context, c cloudConfig) api.Cl
 	for _, g := range c.DomainGrants {
 		grants = append(grants, api.CloudDomainGrant{Domain: g.Domain, TenantId: g.TenantID})
 	}
-	return api.CloudSettings{MemoryMb: c.MemoryMb, Cpus: c.Cpus, Pids: c.Pids, MaxContainers: c.MaxContainers, DiskMb: c.DiskMb, AppDomain: c.AppDomain,
+	return api.CloudSettings{MemoryMb: c.MemoryMb, Cpus: c.Cpus, Pids: c.Pids, MaxContainers: c.MaxContainers, DiskMb: c.DiskMb, TenantDiskMb: ptr(c.TenantDiskMb), AppDomain: c.AppDomain,
 		BackupRepositoryId: c.BackupRepositoryID, BackupTime: c.BackupTime, BackupKeepDays: c.BackupKeepDays,
 		BackupWarning: nonEmpty(h.cloudBackupWarning(ctx, c)), DomainGrants: &grants}
 }
@@ -529,6 +529,8 @@ func (h *handlers) UpdateCloudSettings(ctx context.Context, req api.UpdateCloudS
 		return nil, invalid("Container je Stack: 0 bis 1000, 0 = keine Grenze")
 	case c.DiskMb < 0 || c.DiskMb > 1<<30:
 		return nil, invalid("Speicherplatz je Stack: 0 = keine Grenze")
+	case b.TenantDiskMb != nil && (*b.TenantDiskMb < 0 || *b.TenantDiskMb > 1<<30):
+		return nil, invalid("Speicherplatz je Kunde: 0 = keine Grenze")
 	case !clockRE.MatchString(c.BackupTime):
 		return nil, invalid("Uhrzeit der Sicherung: HH:MM")
 	case c.BackupKeepDays < 1 || c.BackupKeepDays > 365:
@@ -540,7 +542,10 @@ func (h *handlers) UpdateCloudSettings(ctx context.Context, req api.UpdateCloudS
 	if err != nil {
 		return nil, err
 	}
-	c.DomainGrants = old.DomainGrants
+	c.DomainGrants, c.TenantDiskMb = old.DomainGrants, old.TenantDiskMb
+	if b.TenantDiskMb != nil {
+		c.TenantDiskMb = *b.TenantDiskMb
+	}
 	if b.DomainGrants != nil {
 		in := make([]domainGrant, 0, len(*b.DomainGrants))
 		for _, g := range *b.DomainGrants {
@@ -563,7 +568,7 @@ func (h *handlers) UpdateCloudSettings(ctx context.Context, req api.UpdateCloudS
 		return nil, err
 	}
 	h.audit(ctx, auditEntry{Action: "cloud.settings.update", ResourceType: "settings", ResourceName: "CON10ER Cloud", Outcome: outcomeSuccess,
-		Details: map[string]any{"memoryMb": c.MemoryMb, "cpus": c.Cpus, "pids": c.Pids, "maxContainers": c.MaxContainers, "diskMb": c.DiskMb,
+		Details: map[string]any{"memoryMb": c.MemoryMb, "cpus": c.Cpus, "pids": c.Pids, "maxContainers": c.MaxContainers, "diskMb": c.DiskMb, "tenantDiskMb": c.TenantDiskMb,
 			"appDomain": c.AppDomain, "backupRepositoryId": c.BackupRepositoryID, "backupTime": c.BackupTime, "backupKeepDays": c.BackupKeepDays, "domainGrants": c.DomainGrants}})
 	return api.UpdateCloudSettings200JSONResponse(h.toAPICloudSettings(ctx, c)), nil
 }

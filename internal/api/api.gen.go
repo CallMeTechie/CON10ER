@@ -11704,6 +11704,9 @@ type CloudSettings struct {
 
 	// Pids Processes per container, 0 = none
 	Pids int `json:"pids"`
+
+	// TenantDiskMb Volumes, writable layers and images per tenant on all cloud hosts, 0 = none, default 51200. Above it pulls, deploys and new stacks are refused (`storage_full`); what runs keeps running. Without the field a change keeps what is stored
+	TenantDiskMb *int `json:"tenantDiskMb,omitempty"`
 }
 
 // CloudShopConfirm defines model for CloudShopConfirm.
@@ -11850,7 +11853,13 @@ type CloudTenant struct {
 	State         CloudTenantState `json:"state"`
 
 	// StateSince When the tenant got its current state
-	StateSince  time.Time  `json:"stateSince"`
+	StateSince time.Time `json:"stateSince"`
+
+	// StorageFull Above `tenantDiskMb` of the settings; pulls, deploys and new stacks are refused
+	StorageFull *bool `json:"storageFull,omitempty"`
+
+	// StorageMb Disk space on all cloud hosts as last measured (volumes, writable layers, images)
+	StorageMb   *int       `json:"storageMb,omitempty"`
 	TenantId    string     `json:"tenantId"`
 	TrialEndsAt *time.Time `json:"trialEndsAt"`
 	UpdatedAt   time.Time  `json:"updatedAt"`
@@ -11948,8 +11957,11 @@ type CloudWorkspace struct {
 	ReadOnlyUntil *time.Time       `json:"readOnlyUntil,omitempty"`
 	Slug          string           `json:"slug"`
 	State         CloudTenantState `json:"state"`
-	TenantId      string           `json:"tenantId"`
-	TrialEndsAt   *time.Time       `json:"trialEndsAt,omitempty"`
+
+	// StorageFull The disk space in CON10ER Cloud is used up. New images, deploys and stacks are refused with `storage_full` until there is room
+	StorageFull *bool      `json:"storageFull,omitempty"`
+	TenantId    string     `json:"tenantId"`
+	TrialEndsAt *time.Time `json:"trialEndsAt,omitempty"`
 
 	// UpgradeUrl Where the tenant changes its plan (the shop)
 	UpgradeUrl string     `json:"upgradeUrl"`

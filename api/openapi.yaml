@@ -20778,6 +20778,12 @@ components:
         limitsOverridden:
           type: boolean
           description: The operator set the limits; plan changes keep them
+        storageMb:
+          type: integer
+          description: Disk space on all cloud hosts as last measured (volumes, writable layers, images)
+        storageFull:
+          type: boolean
+          description: Above `tenantDiskMb` of the settings; pulls, deploys and new stacks are refused
         features:
           $ref: "#/components/schemas/CloudFeatures"
         state:
@@ -21007,6 +21013,9 @@ components:
         backupEnabled:
           type: boolean
           description: Stacks in CON10ER Cloud are backed up every day
+        storageFull:
+          type: boolean
+          description: The disk space in CON10ER Cloud is used up. New images, deploys and stacks are refused with `storage_full` until there is room
         backupKeepDays:
           type: integer
         lastBackupAt:
@@ -21280,6 +21289,12 @@ components:
           type: integer
           minimum: 0
           description: Volumes and writable layers per stack, measured only; 0 = none
+        tenantDiskMb:
+          type: integer
+          minimum: 0
+          description: >-
+            Volumes, writable layers and images per tenant on all cloud hosts, 0 = none, default 51200. Above it pulls, deploys and
+            new stacks are refused (`storage_full`); what runs keeps running. Without the field a change keeps what is stored
         appDomain:
           type: string
           description: "Domain below which stacks get an address by themselves, e.g. con10er.cloud (\"\" = off). `*.<domain>` must point to the edge"

@@ -8,6 +8,7 @@ import (
 	"slices"
 	"strings"
 	"sync"
+	"sync/atomic"
 	"time"
 
 	"github.com/google/uuid"
@@ -35,6 +36,11 @@ type keepState struct {
 	kick      chan struct{}
 	measuring sync.Mutex
 	cpu       map[string]cpuSample // by container ID, guarded by measuring
+	// measureSoon asks for a measurement within a minute, someFull says that a
+	// customer is above the limit, fullHosts has the hosts without space.
+	measureSoon, someFull atomic.Bool
+	fullHosts             sync.Map
+	fullTenants           sync.Map // who was told
 }
 
 type cpuSample struct {
@@ -54,6 +60,7 @@ func (h *handlers) cloudKeep(ctx context.Context) {
 	var wg sync.WaitGroup
 	defer wg.Wait()
 	measured, compared := time.Now(), time.Now()
+	h.cloud.keep.measureSoon.Store(true) // which hosts are full
 	for {
 		select {
 		case <-ctx.Done():
@@ -82,7 +89,11 @@ func (h *handlers) cloudKeep(ctx context.Context) {
 					h.cloudOrphans(ctx)
 				}()
 			}
-			if time.Since(measured) >= cloudMeasureEvery {
+			every := cloudMeasureEvery
+			if h.cloud.keep.someFull.Load() {
+				every = cloudMeasureFull
+			}
+			if h.cloud.keep.measureSoon.Swap(false) || time.Since(measured) >= every {
 				measured = time.Now()
 				wg.Add(1)
 				go func() {
@@ -378,10 +389,12 @@ func (h *handlers) cloudMeasure(ctx context.Context) {
 		return
 	}
 	cpu := map[string]cpuSample{}
+	k.someFull.Store(false)
 	for _, host := range hosts {
 		if !h.cloudHostOnline(host.EnvID) {
 			continue
 		}
+		h.checkHostDisk(uctx, host)
 		if err := h.measureHost(uctx, host, slots, set, cpu); err != nil {
 			h.log.WarnContext(ctx, "cloud measuring", "host", host.Name, "error", err)
 		}
@@ -403,15 +416,23 @@ func (h *handlers) measureHost(ctx context.Context, host store.CloudHost, slots 
 		return err
 	}
 	defer func() { _ = c.Close() }()
+	slots = slices.DeleteFunc(slices.Clone(slots), func(s store.CloudSlot) bool { return s.HostEnvID != host.EnvID })
 	mctx, cancel := context.WithTimeout(ctx, 10*time.Minute)
 	defer cancel()
 	list, err := c.ContainerList(mctx, client.ContainerListOptions{All: true, Filters: client.Filters{}.Add("label", docker.ComposeProjectLabel)})
 	if err != nil {
 		return err
 	}
-	df, err := c.DiskUsage(mctx, client.DiskUsageOptions{Containers: true, Volumes: true, Verbose: true})
+	df, err := c.DiskUsage(mctx, client.DiskUsageOptions{Containers: true, Volumes: true, Images: true, Verbose: true})
 	if err != nil {
 		return err
+	}
+	pulled, err := h.opts.Store.ListCloudImages(ctx, host.EnvID)
+	if err != nil {
+		return err
+	}
+	if err := errors.Join(h.measureTenants(ctx, slots, list.Items, df, pulled, set), h.cleanCloudImages(mctx, c, host, slots, list.Items, pulled, set)); err != nil {
+		h.log.WarnContext(ctx, "cloud storage", "host", host.Name, "error", err)
 	}
 	use := map[string]*stackUse{} // by project with prefix
 	of := func(project string) *stackUse {
@@ -422,7 +443,7 @@ func (h *handlers) measureHost(ctx context.Context, host store.CloudHost, slots 
 	}
 	for _, x := range list.Items {
 		p := x.Labels[docker.ComposeProjectLabel]
-		if !slices.ContainsFunc(slots, func(s store.CloudSlot) bool { return s.HostEnvID == host.EnvID && strings.HasPrefix(p, s.Prefix) }) {
+		if !slices.ContainsFunc(slots, func(s store.CloudSlot) bool { return strings.HasPrefix(p, s.Prefix) }) {
 			continue
 		}
 		u := of(p)
@@ -456,9 +477,6 @@ func (h *handlers) measureHost(ctx context.Context, host store.CloudHost, slots 
 		}
 	}
 	for _, s := range slots {
-		if s.HostEnvID != host.EnvID {
-			continue
-		}
 		stacks, err := h.opts.Store.ListStacks(ctx, s.EnvID)
 		if err != nil {
 			return err

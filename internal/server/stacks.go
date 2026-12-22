@@ -75,6 +75,13 @@ func (l *liveOp) String() string {
 	return string(l.buf)
 }
 
+// busy reports whether something is going on with a stack.
+func (r *opRegistry) busy(stackID string) bool {
+	r.mu.Lock()
+	defer r.mu.Unlock()
+	return r.live[stackID] != nil
+}
+
 func (r *opRegistry) start(stackID, opID string) (*liveOp, bool) {
 	r.mu.Lock()
 	defer r.mu.Unlock()
@@ -620,6 +627,9 @@ func (h *handlers) PlanStack(ctx context.Context, req api.PlanStackRequestObject
 	if err != nil {
 		return nil, err
 	}
+	if err := h.checkSlotStorage(ctx, e); err != nil { // a preview pulls images
+		return nil, err
+	}
 	host, err := h.dockerHostFor(e)
 	if err != nil {
 		return nil, err
@@ -823,6 +833,9 @@ type deployment struct {
 func (h *handlers) deploy(ctx context.Context, s store.Stack, e store.Environment, d deployment) (api.StackOperation, *liveOp, error) {
 	if h.opts.Compose == nil {
 		return api.StackOperation{}, nil, errComposeMissing
+	}
+	if err := h.checkSlotStorage(ctx, e); err != nil {
+		return api.StackOperation{}, nil, err
 	}
 	host, err := h.dockerHostFor(e)
 	if err != nil {
@@ -1034,6 +1047,11 @@ func (h *handlers) StackAction(ctx context.Context, req api.StackActionRequestOb
 		return nil, badRequest("Unbekannte Aktion")
 	}
 	args = append(args, services...)
+	if pull || req.Action == api.StackActionPull || req.Action == api.StackActionRecreate {
+		if err := h.checkSlotStorage(ctx, e); err != nil {
+			return nil, err
+		}
+	}
 	// Restarting, stopping or removing a stack changes what runs: the deploy
 	// rule of four eyes applies (pulling images does not).
 	if req.Action != api.StackActionPull {
