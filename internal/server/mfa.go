@@ -28,7 +28,7 @@ func (h *handlers) setPendingCookie(ri *reqInfo, token string) {
 		return
 	}
 	http.SetCookie(ri.w, &http.Cookie{ //nolint:gosec // G124: see setCookie
-		Name: PendingCookie, Value: token, Path: "/api/v1/auth/", HttpOnly: true, Secure: ri.secure,
+		Name: cookieName(PendingCookie, ri.secure), Value: token, Path: cookiePath("/api/v1/auth/", ri.secure), HttpOnly: true, Secure: ri.secure,
 		SameSite: http.SameSiteStrictMode, MaxAge: int(auth.PendingLoginTTL / time.Second),
 	})
 }
@@ -37,11 +37,11 @@ func (h *handlers) clearPendingCookie(ri *reqInfo) {
 	if ri.w == nil || ri.r == nil {
 		return
 	}
-	if _, err := ri.r.Cookie(PendingCookie); err != nil {
+	if _, err := ri.r.Cookie(cookieName(PendingCookie, ri.secure)); err != nil {
 		return
 	}
 	http.SetCookie(ri.w, &http.Cookie{ //nolint:gosec // G124: see setCookie
-		Name: PendingCookie, Value: "", Path: "/api/v1/auth/", HttpOnly: true, Secure: ri.secure,
+		Name: cookieName(PendingCookie, ri.secure), Value: "", Path: cookiePath("/api/v1/auth/", ri.secure), HttpOnly: true, Secure: ri.secure,
 		SameSite: http.SameSiteStrictMode, MaxAge: -1,
 	})
 }
@@ -51,7 +51,7 @@ func pendingToken(ctx context.Context) string {
 	if ri.r == nil {
 		return ""
 	}
-	c, err := ri.r.Cookie(PendingCookie)
+	c, err := ri.r.Cookie(cookieName(PendingCookie, ri.secure))
 	if err != nil {
 		return ""
 	}

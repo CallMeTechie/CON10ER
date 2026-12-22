@@ -5,7 +5,8 @@ info:
   description: |
     API of the CON10ER server. Everything the web interface can do is available here.
 
-    Authentication uses a session cookie (`con10er_session`) set by `POST /auth/login`,
+    Authentication uses a session cookie (`con10er_session`, over HTTPS
+    `__Host-con10er_session`) set by `POST /auth/login`,
     or an API token in `Authorization: Bearer c10t_…` (see `/auth/tokens` and
     `/service-accounts`). State-changing requests from browsers are checked for
     cross-origin use. Account endpoints (password, second factor, sessions, own tokens)

@@ -18,7 +18,7 @@ import (
 // password, step-up second factor) that came too often.
 var errRateLimited = errStatus(http.StatusTooManyRequests, "rate_limited", "Zu viele Versuche, bitte kurz warten")
 
-// SessionCookie is the name of the session cookie.
+// SessionCookie is the name of the session cookie; see cookieName for HTTPS.
 const SessionCookie = "con10er_session"
 
 // requestInfo stores the raw request, writer and client metadata in the context.
@@ -83,21 +83,25 @@ func (h *handlers) authenticate(next http.Handler) http.Handler {
 			h.serveAs(w, r, next, &principal{User: u, Token: &tok}, tok.Permissions)
 			return
 		}
-		c, err := r.Cookie(SessionCookie)
-		if err != nil || c.Value == "" {
+		ri := reqFrom(r.Context())
+		token, upgrade := sessionToken(r, ri.secure)
+		if token == "" {
 			next.ServeHTTP(w, r)
 			return
 		}
-		u, sess, err := h.opts.Auth.Authenticate(r.Context(), c.Value)
+		u, sess, err := h.opts.Auth.Authenticate(r.Context(), token)
 		if err != nil {
 			if !errors.Is(err, auth.ErrNoSession) {
 				h.log.ErrorContext(r.Context(), "session lookup failed", "error", err)
 				writeError(w, r, http.StatusInternalServerError, "internal", "internal server error")
 				return
 			}
-			h.clearCookie(w, reqFrom(r.Context()).secure)
+			h.clearCookie(w, ri.secure)
 			next.ServeHTTP(w, r)
 			return
+		}
+		if upgrade {
+			h.setCookie(ri, token)
 		}
 		h.serveSession(w, r, next, u, sess)
 	})
@@ -140,19 +144,9 @@ func (h *handlers) setCookie(ri *reqInfo, token string) {
 	}
 	// Secure follows CON10ER_COOKIE_SECURE: plain-HTTP installations must still work.
 	http.SetCookie(ri.w, &http.Cookie{ //nolint:gosec // G124: Secure is configurable, HttpOnly and SameSite are set
-
-		Name: SessionCookie, Value: token, Path: "/", HttpOnly: true, Secure: ri.secure,
+		Name: cookieName(SessionCookie, ri.secure), Value: token, Path: "/", HttpOnly: true, Secure: ri.secure,
 		SameSite: http.SameSiteLaxMode, MaxAge: int(h.opts.Auth.IdleTimeout() / time.Second),
 	})
-}
-
-func (h *handlers) clearCookie(w http.ResponseWriter, secure bool) {
-	if w == nil {
-		return
-	}
-	http.SetCookie(w, &http.Cookie{ //nolint:gosec // G124: see setCookie
-		Name: SessionCookie, Value: "", Path: "/", HttpOnly: true, Secure: secure,
-		SameSite: http.SameSiteLaxMode, MaxAge: -1})
 }
 
 func toAPIUser(u store.User) api.User {
