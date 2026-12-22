@@ -6,6 +6,33 @@ Alle nennenswerten Änderungen an CON10ER stehen in dieser Datei. Das Format fol
 
 ## [Unreleased]
 
+## [0.10.2] – 2026-12-22
+
+Sicherheitsversion. Betroffen sind alle Versionen bis 0.10.1, vor allem Server mit mehreren Mandanten oder mit Benutzern, denen nicht der ganze Server anvertraut ist. Keine Migration; bestehende Sitzungen bleiben gültig.
+
+### Vor dem Update prüfen
+
+- **Backup-Ziele:** Hosts, die ein Backup-Ziel eines **anderen Mandanten** benutzen, **sichern nach dem Update nicht mehr** (Meldung `backup_target_tenant`). Lege vorher im Mandanten des Hosts ein eigenes Ziel an und stelle die Richtlinien darauf um.
+- **Git:** Repositories über 100 MiB (gepackt, ohne ältere Commits) oder 256 MiB (entpackt) lädt CON10ER nicht mehr. Lege die Compose-Dateien großer Repositories in ein eigenes. Ein Git-Anbieter im eigenen Netz braucht `CON10ER_GIT_ALLOW_PRIVATE=true` jetzt auch für Pull Requests.
+- **`user:manage`:** Eigene Rollen und API-Tokens mit diesem Recht verwalten nur noch Konten, Rollen und Gruppen, deren Rechte sie alle selbst haben. Gib ihnen fehlende Rechte oder überlasse das einem Administrator.
+- **`backup:full-import`:** Das Recht allein genügt nicht mehr, um Komplettsicherungen einzuspielen. Für jeden Eintrag braucht es das Recht, mit dem man ihn von Hand anlegt, etwa `vault:manage` für den Tresor. Ohne Recht zum Deployen oder mit Vier-Augen-Pflicht kommen Stacks nur als Entwurf zurück.
+- **Zweite Nameserver** von Mandanten müssen öffentliche Adressen haben. Private Adressen gehen nur noch beim Betreiber (Mandant „default“).
+
+### Sicherheit
+
+- **Einspielen einer Komplettsicherung darf nie mehr als der Benutzer selbst.** Wer als Mandant Sicherungen einspielen durfte, konnte Backup-Ziele und Einstellungen anderer Mandanten berühren und Werte setzen, die die Oberfläche ablehnt. Jetzt bleibt alles im Zielmandanten, jeder Eintrag braucht das passende Recht und besteht dieselben Prüfungen wie von Hand; was nicht geht, steht mit Grund im Bericht. Audit-Einträge aus einer Datei sind als eingespielt gekennzeichnet. Ein Host benutzt nur noch Backup-Ziele seines eigenen Mandanten. Betroffen: Server mit mehreren Mandanten oder mit Benutzern, die das Recht `backup:full-import` haben, ohne Betreiber zu sein. Die Wiederherstellung eines ganzen Servers durch den Betreiber ist unverändert.
+- **Einspielen füllt weder Platte noch Speicher.** Je Mandant bleiben drei Dateien offen, alle Mandanten zusammen belegen höchstens 20 GiB, 512 MiB der Platte bleiben frei. Hochgeladene Dateien eines Mandanten dürfen 128 MiB Konfiguration enthalten (ohne Daten); für den Betreiber und für Sicherungen dieses Servers gilt das nicht.
+- **Git-Verbindungen werden beim Verbinden geprüft**, auch nach Weiterleitungen und bei SSH, ebenso die Schnittstelle des Git-Anbieters. Interne Adressen brauchen weiterhin `CON10ER_GIT_ALLOW_PRIVATE=true`; Metadaten-Adressen sind immer gesperrt. Repositories sind auf 100 MiB (gepackt) und 256 MiB (entpackt) begrenzt, wenige Abrufe laufen zugleich, und Fehlermeldungen wiederholen keine fremden Antworten. Betroffen: Server, auf denen nicht nur der Betreiber Git-Repositories einträgt.
+- **Antworten von Hosts sind begrenzt**, damit ein manipulierter Host den Speicher des Servers nicht füllt. Logs, Archive, Images und Terminals laufen weiter als Strom ohne Grenze. Betroffen: Server mit Hosts, die andere betreiben.
+- **Cookies der Anmeldung gehören über HTTPS fest zum Hostnamen** (`__Host-`), auch beim Routen-Login von Edge. Webseiten auf Nachbar-Domains können sie nicht mehr ersetzen. Bestehende Sitzungen bleiben gültig, HTTP im Heimnetz bleibt unverändert. Betroffen: Server, die fremde Apps unter derselben übergeordneten Domain ausliefern.
+- **Benutzerverwaltung vergibt nur eigene Rechte.** Mit `user:manage` allein ließen sich Konten, Rollen und Gruppen mit mehr Rechten verwalten, als man selbst hat. Das ist jetzt gesperrt, auch für Einladungen, Passwörter, E-Mail-Adressen und API-Tokens. Betroffen: Installationen mit eigenen Rollen oder Tokens, die `user:manage` ohne volle Administratorrechte enthalten.
+- **Kleinere Härtungen:** Falsche Einbinde-Tokens sperren nur noch die eigene Adresse statt aller Hosts; Agents erneuern ihr Zertifikat nur begrenzt oft; zweite Nameserver und der externe Scan „von diesem Server aus“ erreichen für Mandanten keine internen Adressen; häufige Versuche mit schon vergebenen Namen werden abgelehnt; Benachrichtigungsregeln lassen sich nur noch im eigenen Mandanten löschen.
+
+### Behoben
+
+- Wer mehrmals hintereinander „Passwort vergessen?“ nutzte, konnte zuletzt eine E-Mail mit einem schon ersetzten Link bekommen. Die E-Mails gehen jetzt in der Reihenfolge der Links raus.
+- Komplettsicherungen von Stacks, deren Secrets mit dem Tresor verknüpft sind, lassen sich wieder einspielen.
+
 ## [0.10.1] – 2026-12-22
 
 ### Sicherheit
@@ -593,7 +620,8 @@ Konfiguration, API und Datenbankschema noch inkompatibel ändern; Hinweise dazu 
 
 - Siehe [Threat-Model](docs/threat-model.md) für Vertrauensgrenzen, Gegenmaßnahmen und bekannte Grenzen.
 
-[Unreleased]: https://github.com/CallMeTechie/CON10ER/compare/v0.10.1...HEAD
+[Unreleased]: https://github.com/CallMeTechie/CON10ER/compare/v0.10.2...HEAD
+[0.10.2]: https://github.com/CallMeTechie/CON10ER/compare/v0.10.1...v0.10.2
 [0.10.1]: https://github.com/CallMeTechie/CON10ER/compare/v0.10.0...v0.10.1
 [0.10.0]: https://github.com/CallMeTechie/CON10ER/compare/v0.9.0...v0.10.0
 [0.9.0]: https://github.com/CallMeTechie/CON10ER/compare/v0.8.1...v0.9.0
