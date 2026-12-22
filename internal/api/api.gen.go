@@ -1076,6 +1076,27 @@ func (e ChatMessageRole) Valid() bool {
 	}
 }
 
+// Defines values for CloudAddressAvailabilityReason.
+const (
+	CloudAddressAvailabilityReasonInvalid     CloudAddressAvailabilityReason = "invalid"
+	CloudAddressAvailabilityReasonNoAppDomain CloudAddressAvailabilityReason = "no_app_domain"
+	CloudAddressAvailabilityReasonTaken       CloudAddressAvailabilityReason = "taken"
+)
+
+// Valid indicates whether the value is a known member of the CloudAddressAvailabilityReason enum.
+func (e CloudAddressAvailabilityReason) Valid() bool {
+	switch e {
+	case CloudAddressAvailabilityReasonInvalid:
+		return true
+	case CloudAddressAvailabilityReasonNoAppDomain:
+		return true
+	case CloudAddressAvailabilityReasonTaken:
+		return true
+	default:
+		return false
+	}
+}
+
 // Defines values for CloudAdminInviteStatus.
 const (
 	CloudAdminInviteStatusAccepted CloudAdminInviteStatus = "accepted"
@@ -1097,6 +1118,102 @@ func (e CloudAdminInviteStatus) Valid() bool {
 	}
 }
 
+// Defines values for CloudHostIsolation.
+const (
+	CloudHostIsolationRunsc  CloudHostIsolation = "runsc"
+	CloudHostIsolationUserns CloudHostIsolation = "userns"
+)
+
+// Valid indicates whether the value is a known member of the CloudHostIsolation enum.
+func (e CloudHostIsolation) Valid() bool {
+	switch e {
+	case CloudHostIsolationRunsc:
+		return true
+	case CloudHostIsolationUserns:
+		return true
+	default:
+		return false
+	}
+}
+
+// Defines values for CloudHostStatus.
+const (
+	CloudHostStatusOffline CloudHostStatus = "offline"
+	CloudHostStatusOnline  CloudHostStatus = "online"
+)
+
+// Valid indicates whether the value is a known member of the CloudHostStatus enum.
+func (e CloudHostStatus) Valid() bool {
+	switch e {
+	case CloudHostStatusOffline:
+		return true
+	case CloudHostStatusOnline:
+		return true
+	default:
+		return false
+	}
+}
+
+// Defines values for CloudHostCandidateStatus.
+const (
+	CloudHostCandidateStatusOffline CloudHostCandidateStatus = "offline"
+	CloudHostCandidateStatusOnline  CloudHostCandidateStatus = "online"
+)
+
+// Valid indicates whether the value is a known member of the CloudHostCandidateStatus enum.
+func (e CloudHostCandidateStatus) Valid() bool {
+	switch e {
+	case CloudHostCandidateStatusOffline:
+		return true
+	case CloudHostCandidateStatusOnline:
+		return true
+	default:
+		return false
+	}
+}
+
+// Defines values for CloudHostCheckIsolation.
+const (
+	CloudHostCheckIsolationRunsc  CloudHostCheckIsolation = "runsc"
+	CloudHostCheckIsolationUserns CloudHostCheckIsolation = "userns"
+)
+
+// Valid indicates whether the value is a known member of the CloudHostCheckIsolation enum.
+func (e CloudHostCheckIsolation) Valid() bool {
+	switch e {
+	case CloudHostCheckIsolationRunsc:
+		return true
+	case CloudHostCheckIsolationUserns:
+		return true
+	default:
+		return false
+	}
+}
+
+// Defines values for CloudOperatorNoticeKind.
+const (
+	CloudOperatorNoticeKindContainers CloudOperatorNoticeKind = "containers"
+	CloudOperatorNoticeKindCpu        CloudOperatorNoticeKind = "cpu"
+	CloudOperatorNoticeKindDisk       CloudOperatorNoticeKind = "disk"
+	CloudOperatorNoticeKindMemory     CloudOperatorNoticeKind = "memory"
+)
+
+// Valid indicates whether the value is a known member of the CloudOperatorNoticeKind enum.
+func (e CloudOperatorNoticeKind) Valid() bool {
+	switch e {
+	case CloudOperatorNoticeKindContainers:
+		return true
+	case CloudOperatorNoticeKindCpu:
+		return true
+	case CloudOperatorNoticeKindDisk:
+		return true
+	case CloudOperatorNoticeKindMemory:
+		return true
+	default:
+		return false
+	}
+}
+
 // Defines values for CloudPlan.
 const (
 	CloudPlanBusiness CloudPlan = "business"
@@ -1112,6 +1229,48 @@ func (e CloudPlan) Valid() bool {
 	case CloudPlanStart:
 		return true
 	case CloudPlanTeam:
+		return true
+	default:
+		return false
+	}
+}
+
+// Defines values for CloudStackBackupStatus.
+const (
+	CloudStackBackupStatusFailed CloudStackBackupStatus = "failed"
+	CloudStackBackupStatusOk     CloudStackBackupStatus = "ok"
+)
+
+// Valid indicates whether the value is a known member of the CloudStackBackupStatus enum.
+func (e CloudStackBackupStatus) Valid() bool {
+	switch e {
+	case CloudStackBackupStatusFailed:
+		return true
+	case CloudStackBackupStatusOk:
+		return true
+	default:
+		return false
+	}
+}
+
+// Defines values for CloudStackNoticeKind.
+const (
+	CloudStackNoticeKindContainers CloudStackNoticeKind = "containers"
+	CloudStackNoticeKindCpu        CloudStackNoticeKind = "cpu"
+	CloudStackNoticeKindDisk       CloudStackNoticeKind = "disk"
+	CloudStackNoticeKindMemory     CloudStackNoticeKind = "memory"
+)
+
+// Valid indicates whether the value is a known member of the CloudStackNoticeKind enum.
+func (e CloudStackNoticeKind) Valid() bool {
+	switch e {
+	case CloudStackNoticeKindContainers:
+		return true
+	case CloudStackNoticeKindCpu:
+		return true
+	case CloudStackNoticeKindDisk:
+		return true
+	case CloudStackNoticeKindMemory:
 		return true
 	default:
 		return false
@@ -1874,6 +2033,7 @@ func (e EdgeWildcardRfc2136InputAlgorithm) Valid() bool {
 // Defines values for EnvironmentKind.
 const (
 	EnvironmentKindAgent      EnvironmentKind = "agent"
+	EnvironmentKindCloud      EnvironmentKind = "cloud"
 	EnvironmentKindKubernetes EnvironmentKind = "kubernetes"
 	EnvironmentKindLocal      EnvironmentKind = "local"
 	EnvironmentKindSocket     EnvironmentKind = "socket"
@@ -1884,6 +2044,8 @@ const (
 func (e EnvironmentKind) Valid() bool {
 	switch e {
 	case EnvironmentKindAgent:
+		return true
+	case EnvironmentKindCloud:
 		return true
 	case EnvironmentKindKubernetes:
 		return true
@@ -1941,6 +2103,7 @@ func (e EnvironmentStatus) Valid() bool {
 const (
 	EnvironmentStatusCodeAgentDisconnected  EnvironmentStatusCode = "agent_disconnected"
 	EnvironmentStatusCodeAwaitingEnrollment EnvironmentStatusCode = "awaiting_enrollment"
+	EnvironmentStatusCodeCloudUnreachable   EnvironmentStatusCode = "cloud_unreachable"
 	EnvironmentStatusCodeDockerUnreachable  EnvironmentStatusCode = "docker_unreachable"
 	EnvironmentStatusCodeNotConnected       EnvironmentStatusCode = "not_connected"
 )
@@ -1951,6 +2114,8 @@ func (e EnvironmentStatusCode) Valid() bool {
 	case EnvironmentStatusCodeAgentDisconnected:
 		return true
 	case EnvironmentStatusCodeAwaitingEnrollment:
+		return true
+	case EnvironmentStatusCodeCloudUnreachable:
 		return true
 	case EnvironmentStatusCodeDockerUnreachable:
 		return true
@@ -2068,14 +2233,14 @@ func (e EnvironmentRuntime) Valid() bool {
 
 // Defines values for ErrorResource.
 const (
-	ErrorResourceHosts ErrorResource = "hosts"
-	ErrorResourceUsers ErrorResource = "users"
+	ErrorResourceStacks ErrorResource = "stacks"
+	ErrorResourceUsers  ErrorResource = "users"
 )
 
 // Valid indicates whether the value is a known member of the ErrorResource enum.
 func (e ErrorResource) Valid() bool {
 	switch e {
-	case ErrorResourceHosts:
+	case ErrorResourceStacks:
 		return true
 	case ErrorResourceUsers:
 		return true
@@ -6150,6 +6315,7 @@ const (
 	StackOperationKindPull     StackOperationKind = "pull"
 	StackOperationKindRecreate StackOperationKind = "recreate"
 	StackOperationKindRestart  StackOperationKind = "restart"
+	StackOperationKindRestore  StackOperationKind = "restore"
 	StackOperationKindRollback StackOperationKind = "rollback"
 	StackOperationKindStart    StackOperationKind = "start"
 	StackOperationKindStop     StackOperationKind = "stop"
@@ -6167,6 +6333,8 @@ func (e StackOperationKind) Valid() bool {
 	case StackOperationKindRecreate:
 		return true
 	case StackOperationKindRestart:
+		return true
+	case StackOperationKindRestore:
 		return true
 	case StackOperationKindRollback:
 		return true
@@ -9647,9 +9815,12 @@ type AppInstallInput struct {
 	// Deploy Deploy right away (false keeps a draft)
 	Deploy *bool `json:"deploy,omitempty"`
 
-	// Domain Domain for the app (empty without)
-	Domain        *string `json:"domain,omitempty"`
-	EnvironmentId string  `json:"environmentId"`
+	// Domain Domain for the app (empty without). In CON10ER Cloud a missing value takes
+	// `<stack>-<short name>.<app domain>` when the operator set an app domain.
+	Domain *string `json:"domain,omitempty"`
+
+	// EnvironmentId A host, or `cloud` for CON10ER Cloud (CON10ER picks the place itself)
+	EnvironmentId string `json:"environmentId"`
 
 	// RouteLogin Route login in front of the app (default from the template's hint)
 	RouteLogin *bool  `json:"routeLogin,omitempty"`
@@ -11272,6 +11443,20 @@ type ChatMessage struct {
 // ChatMessageRole defines model for ChatMessage.Role.
 type ChatMessageRole string
 
+// CloudAddressAvailability defines model for CloudAddressAvailability.
+type CloudAddressAvailability struct {
+	// Address The whole address, e.g. `fotos-lena.con10er.cloud` ("" without app domain or with an invalid label)
+	Address   string                          `json:"address"`
+	Available bool                            `json:"available"`
+	Reason    *CloudAddressAvailabilityReason `json:"reason,omitempty"`
+
+	// Suggestion A free label when `label` is taken
+	Suggestion *string `json:"suggestion,omitempty"`
+}
+
+// CloudAddressAvailabilityReason defines model for CloudAddressAvailability.Reason.
+type CloudAddressAvailabilityReason string
+
 // CloudAdmin defines model for CloudAdmin.
 type CloudAdmin struct {
 	Email        string                 `json:"email"`
@@ -11290,22 +11475,143 @@ type CloudAvailability struct {
 	Reason *string `json:"reason,omitempty"`
 }
 
+// CloudCleanup defines model for CloudCleanup.
+type CloudCleanup struct {
+	Attempts  int       `json:"attempts"`
+	HostName  string    `json:"hostName"`
+	LastError *string   `json:"lastError,omitempty"`
+	Since     time.Time `json:"since"`
+
+	// What Name of the customer or stack
+	What string `json:"what"`
+}
+
 // CloudFeatures defines model for CloudFeatures.
 type CloudFeatures struct {
-	Alerts          bool `json:"alerts"`
-	AuditExport     bool `json:"auditExport"`
-	FourEyes        bool `json:"fourEyes"`
+	Alerts      bool `json:"alerts"`
+	AuditExport bool `json:"auditExport"`
+	FourEyes    bool `json:"fourEyes"`
+
+	// OwnHosts The tenant may connect its own hosts through the agent (any number)
+	OwnHosts        bool `json:"ownHosts"`
 	PrioritySupport bool `json:"prioritySupport"`
 	Sso             bool `json:"sso"`
 }
 
-// CloudLimits -1 = unlimited
-type CloudLimits struct {
-	Hosts int `json:"hosts"`
-	Users int `json:"users"`
+// CloudHost defines model for CloudHost.
+type CloudHost struct {
+	Customers int `json:"customers"`
+
+	// DiskPercent Fullest disk of the host (only while online)
+	DiskPercent   *int               `json:"diskPercent,omitempty"`
+	Drain         bool               `json:"drain"`
+	EnvironmentId string             `json:"environmentId"`
+	Isolation     CloudHostIsolation `json:"isolation"`
+	MaxStacks     int                `json:"maxStacks"`
+
+	// MemoryPercent Memory in use on the host (only while online)
+	MemoryPercent *int            `json:"memoryPercent,omitempty"`
+	Name          string          `json:"name"`
+	Stacks        int             `json:"stacks"`
+	Status        CloudHostStatus `json:"status"`
+	UsedPercent   int             `json:"usedPercent"`
+
+	// Warning What the operator should look at
+	Warning *string `json:"warning,omitempty"`
 }
 
-// CloudPlan start 3 hosts / 3 people; team 10 / 10 with SSO, four-eyes, alerts; business 30 / unlimited with audit export and priority support
+// CloudHostIsolation defines model for CloudHost.Isolation.
+type CloudHostIsolation string
+
+// CloudHostStatus defines model for CloudHost.Status.
+type CloudHostStatus string
+
+// CloudHostAdd defines model for CloudHostAdd.
+type CloudHostAdd struct {
+	EnvironmentId string `json:"environmentId"`
+	MaxStacks     *int   `json:"maxStacks,omitempty"`
+}
+
+// CloudHostCandidate defines model for CloudHostCandidate.
+type CloudHostCandidate struct {
+	EnvironmentId string                   `json:"environmentId"`
+	Name          string                   `json:"name"`
+	Status        CloudHostCandidateStatus `json:"status"`
+}
+
+// CloudHostCandidateStatus defines model for CloudHostCandidate.Status.
+type CloudHostCandidateStatus string
+
+// CloudHostCheck defines model for CloudHostCheck.
+type CloudHostCheck struct {
+	EnvironmentId string `json:"environmentId"`
+
+	// Isolation How customers are separated from the host
+	Isolation *CloudHostCheckIsolation `json:"isolation,omitempty"`
+	Ok        bool                     `json:"ok"`
+
+	// Problems What is missing, with what to do about it
+	Problems []string `json:"problems"`
+}
+
+// CloudHostCheckIsolation How customers are separated from the host
+type CloudHostCheckIsolation string
+
+// CloudHostOverview defines model for CloudHostOverview.
+type CloudHostOverview struct {
+	// Candidates Own agent hosts of the operator that are no cloud host yet (not checked)
+	Candidates      []CloudHostCandidate `json:"candidates"`
+	Customers       int                  `json:"customers"`
+	CustomersByPlan map[string]int       `json:"customersByPlan"`
+	Hosts           []CloudHost          `json:"hosts"`
+	HostsOnline     int                  `json:"hostsOnline"`
+
+	// MaxStacks Places of every host that takes new stacks or has some
+	MaxStacks int `json:"maxStacks"`
+
+	// Notices Stacks at their upper limit
+	Notices []CloudOperatorNotice `json:"notices"`
+
+	// PendingCleanups Removals of customers that a host has not finished (tried again by themselves)
+	PendingCleanups []CloudCleanup `json:"pendingCleanups"`
+
+	// Stacks Stacks in CON10ER Cloud
+	Stacks      int      `json:"stacks"`
+	UsedPercent int      `json:"usedPercent"`
+	Warnings    []string `json:"warnings"`
+}
+
+// CloudHostUpdate defines model for CloudHostUpdate.
+type CloudHostUpdate struct {
+	// Drain Take no new stacks; the ones there keep running
+	Drain     *bool `json:"drain,omitempty"`
+	MaxStacks *int  `json:"maxStacks,omitempty"`
+}
+
+// CloudLimits -1 = unlimited
+type CloudLimits struct {
+	// Stacks Stacks of the tenant, in CON10ER Cloud and on its own hosts together
+	Stacks int `json:"stacks"`
+	Users  int `json:"users"`
+}
+
+// CloudOperatorNotice defines model for CloudOperatorNotice.
+type CloudOperatorNotice struct {
+	HostName   string                  `json:"hostName"`
+	Kind       CloudOperatorNoticeKind `json:"kind"`
+	Limit      float64                 `json:"limit"`
+	Since      time.Time               `json:"since"`
+	StackName  string                  `json:"stackName"`
+	TenantName string                  `json:"tenantName"`
+
+	// Value Measured (memory and disk in bytes, cpu in cores)
+	Value float64 `json:"value"`
+}
+
+// CloudOperatorNoticeKind defines model for CloudOperatorNotice.Kind.
+type CloudOperatorNoticeKind string
+
+// CloudPlan start 3 stacks / 3 people; team 10 / 10 with own hosts, SSO, four-eyes, alerts; business 30 / unlimited with audit export and priority support
 type CloudPlan string
 
 // CloudPlanInfo defines model for CloudPlanInfo.
@@ -11315,8 +11621,39 @@ type CloudPlanInfo struct {
 	// Limits -1 = unlimited
 	Limits CloudLimits `json:"limits"`
 
-	// Plan start 3 hosts / 3 people; team 10 / 10 with SSO, four-eyes, alerts; business 30 / unlimited with audit export and priority support
+	// Plan start 3 stacks / 3 people; team 10 / 10 with own hosts, SSO, four-eyes, alerts; business 30 / unlimited with audit export and priority support
 	Plan CloudPlan `json:"plan"`
+}
+
+// CloudSettings Upper limits of every stack in CON10ER Cloud (never shown to customers), addresses and backups
+type CloudSettings struct {
+	// AppDomain Domain below which stacks get an address by themselves, e.g. con10er.cloud ("" = off). `*.<domain>` must point to the edge
+	AppDomain      string `json:"appDomain"`
+	BackupKeepDays int    `json:"backupKeepDays"`
+
+	// BackupRepositoryId Backup target of the operator for the daily backup ("" = no backup)
+	BackupRepositoryId string `json:"backupRepositoryId"`
+
+	// BackupTime HH:MM (Europe/Berlin) of the daily backup, default 03:10
+	BackupTime string `json:"backupTime"`
+
+	// BackupWarning Why there is no backup right now
+	BackupWarning *string `json:"backupWarning,omitempty"`
+
+	// Cpus CPU cores per container, 0 = none
+	Cpus float64 `json:"cpus"`
+
+	// DiskMb Volumes and writable layers per stack, measured only; 0 = none
+	DiskMb int `json:"diskMb"`
+
+	// MaxContainers Containers per stack, 0 = none
+	MaxContainers int `json:"maxContainers"`
+
+	// MemoryMb Memory per container, 0 = none
+	MemoryMb int `json:"memoryMb"`
+
+	// Pids Processes per container, 0 = none
+	Pids int `json:"pids"`
 }
 
 // CloudShopConfirm defines model for CloudShopConfirm.
@@ -11395,7 +11732,7 @@ type CloudSso struct {
 	LoginUrl     string `json:"loginUrl"`
 	MaxProviders int    `json:"maxProviders"`
 
-	// Plan start 3 hosts / 3 people; team 10 / 10 with SSO, four-eyes, alerts; business 30 / unlimited with audit export and priority support
+	// Plan start 3 stacks / 3 people; team 10 / 10 with own hosts, SSO, four-eyes, alerts; business 30 / unlimited with audit export and priority support
 	Plan      CloudPlan          `json:"plan"`
 	Providers []IdentityProvider `json:"providers"`
 
@@ -11405,6 +11742,36 @@ type CloudSso struct {
 	// UpgradeUrl Where the tenant changes its plan (the shop)
 	UpgradeUrl string `json:"upgradeUrl"`
 }
+
+// CloudStackBackup defines model for CloudStackBackup.
+type CloudStackBackup struct {
+	CreatedAt time.Time `json:"createdAt"`
+	Id        string    `json:"id"`
+
+	// Message Why it failed
+	Message *string                `json:"message,omitempty"`
+	Status  CloudStackBackupStatus `json:"status"`
+
+	// Volumes Volumes in the backup
+	Volumes int `json:"volumes"`
+}
+
+// CloudStackBackupStatus defines model for CloudStackBackup.Status.
+type CloudStackBackupStatus string
+
+// CloudStackNotice defines model for CloudStackNotice.
+type CloudStackNotice struct {
+	Kind CloudStackNoticeKind `json:"kind"`
+
+	// Message German sentence without technical figures; translate by `kind`
+	Message   string    `json:"message"`
+	Since     time.Time `json:"since"`
+	StackId   string    `json:"stackId"`
+	StackName string    `json:"stackName"`
+}
+
+// CloudStackNoticeKind defines model for CloudStackNotice.Kind.
+type CloudStackNoticeKind string
 
 // CloudTenant defines model for CloudTenant.
 type CloudTenant struct {
@@ -11423,7 +11790,7 @@ type CloudTenant struct {
 	LimitsOverridden bool   `json:"limitsOverridden"`
 	Name             string `json:"name"`
 
-	// Plan start 3 hosts / 3 people; team 10 / 10 with SSO, four-eyes, alerts; business 30 / unlimited with audit export and priority support
+	// Plan start 3 stacks / 3 people; team 10 / 10 with own hosts, SSO, four-eyes, alerts; business 30 / unlimited with audit export and priority support
 	Plan CloudPlan `json:"plan"`
 
 	// PlanLimits Defaults of the plan (differ from `limits` when overridden)
@@ -11477,8 +11844,11 @@ type CloudTenantUpdate struct {
 
 // CloudUsage defines model for CloudUsage.
 type CloudUsage struct {
-	// Hosts Connected hosts (an agent host counts once its agent registered)
-	Hosts int `json:"hosts"`
+	// OwnHosts Connected own hosts (an agent host counts once its agent registered); not limited
+	OwnHosts int `json:"ownHosts"`
+
+	// Stacks Stacks of the tenant, in CON10ER Cloud and on its own hosts together
+	Stacks int `json:"stacks"`
 
 	// Users People of the tenant (service accounts do not count)
 	Users int `json:"users"`
@@ -11486,23 +11856,47 @@ type CloudUsage struct {
 
 // CloudWorkspace defines model for CloudWorkspace.
 type CloudWorkspace struct {
-	DeleteAt *time.Time    `json:"deleteAt,omitempty"`
-	Features CloudFeatures `json:"features"`
+	// AddressSuffix What follows the part the customer chooses, e.g. `-lena.con10er.cloud`
+	AddressSuffix *string `json:"addressSuffix,omitempty"`
+
+	// AppDomain Domain below which stacks get their address by themselves, e.g. `con10er.cloud`; missing without one
+	AppDomain *string `json:"appDomain,omitempty"`
+
+	// BackupEnabled Stacks in CON10ER Cloud are backed up every day
+	BackupEnabled  bool `json:"backupEnabled"`
+	BackupKeepDays *int `json:"backupKeepDays,omitempty"`
+
+	// CloudAvailable A new stack finds a place in CON10ER Cloud right now
+	CloudAvailable bool `json:"cloudAvailable"`
+
+	// CloudStacks Stacks that run in CON10ER Cloud (part of `usage.stacks`)
+	CloudStacks int           `json:"cloudStacks"`
+	DeleteAt    *time.Time    `json:"deleteAt,omitempty"`
+	Features    CloudFeatures `json:"features"`
+
+	// LastBackupAt Newest successful daily backup of any stack
+	LastBackupAt *time.Time `json:"lastBackupAt,omitempty"`
 
 	// Limits -1 = unlimited
 	Limits CloudLimits `json:"limits"`
 	Name   string      `json:"name"`
 
-	// PendingHosts Hosts created whose agent has not registered yet
+	// Notices Stacks that reached the upper limit of a stack, for a hint
+	Notices []CloudStackNotice `json:"notices"`
+
+	// OwnHostStacks Stacks on own hosts (part of `usage.stacks`)
+	OwnHostStacks int `json:"ownHostStacks"`
+
+	// PendingHosts Own hosts created whose agent has not registered yet
 	PendingHosts *int `json:"pendingHosts,omitempty"`
 
-	// Plan start 3 hosts / 3 people; team 10 / 10 with SSO, four-eyes, alerts; business 30 / unlimited with audit export and priority support
+	// Plan start 3 stacks / 3 people; team 10 / 10 with own hosts, SSO, four-eyes, alerts; business 30 / unlimited with audit export and priority support
 	Plan CloudPlan `json:"plan"`
 
 	// Plans Every plan with its limits and features, for comparisons
 	Plans         []CloudPlanInfo  `json:"plans"`
 	ReadOnlyUntil *time.Time       `json:"readOnlyUntil,omitempty"`
-	Stacks        *int             `json:"stacks,omitempty"`
+	Slug          string           `json:"slug"`
 	State         CloudTenantState `json:"state"`
 	TenantId      string           `json:"tenantId"`
 	TrialEndsAt   *time.Time       `json:"trialEndsAt,omitempty"`
@@ -11794,9 +12188,13 @@ type CreateServiceAccountRequest struct {
 // CreateStackRequest defines model for CreateStackRequest.
 type CreateStackRequest struct {
 	// Adopt Take over an existing Compose project of this name
-	Adopt   *bool   `json:"adopt,omitempty"`
-	Compose string  `json:"compose"`
-	Env     *string `json:"env,omitempty"`
+	Adopt   *bool  `json:"adopt,omitempty"`
+	Compose string `json:"compose"`
+
+	// Domain Only in CON10ER Cloud: address of the stack. Missing = `<stack>-<short name>.<app domain>`
+	// with the first deploy, when the operator set an app domain; "" = no address.
+	Domain *string `json:"domain,omitempty"`
+	Env    *string `json:"env,omitempty"`
 
 	// Name Compose project name (lowercase letters, digits, - and _)
 	Name string `json:"name"`
@@ -12585,7 +12983,9 @@ type Environment struct {
 
 	// Kind Who holds the connection: local (the built-in engine of this server), socket (a further
 	// Unix socket on this server, e.g. Podman), agent (agent tunnel)
-	// or tcp (direct Docker API over TCP with TLS)
+	// or tcp (direct Docker API over TCP with TLS). cloud is a place of the tenant in
+	// CON10ER Cloud: always named "CON10ER Cloud", without any detail of the host behind it.
+	// A tenant can have several of them; show them as one
 	Kind EnvironmentKind `json:"kind"`
 
 	// Labels Labels of the host ("key=value" or plain tags)
@@ -12631,7 +13031,9 @@ type Environment struct {
 
 // EnvironmentKind Who holds the connection: local (the built-in engine of this server), socket (a further
 // Unix socket on this server, e.g. Podman), agent (agent tunnel)
-// or tcp (direct Docker API over TCP with TLS)
+// or tcp (direct Docker API over TCP with TLS). cloud is a place of the tenant in
+// CON10ER Cloud: always named "CON10ER Cloud", without any detail of the host behind it.
+// A tenant can have several of them; show them as one
 type EnvironmentKind string
 
 // EnvironmentScanner Scanner used for this environment (the tenant's or server default if not set explicitly)
@@ -15383,7 +15785,7 @@ type MeAuthMethod string
 
 // MeCloud The active tenant is a CON10ER Cloud tenant
 type MeCloud struct {
-	// Plan start 3 hosts / 3 people; team 10 / 10 with SSO, four-eyes, alerts; business 30 / unlimited with audit export and priority support
+	// Plan start 3 stacks / 3 people; team 10 / 10 with own hosts, SSO, four-eyes, alerts; business 30 / unlimited with audit export and priority support
 	Plan  CloudPlan        `json:"plan"`
 	State CloudTenantState `json:"state"`
 }
@@ -18137,7 +18539,10 @@ type StackDetail struct {
 	Group *StackGroupRef `json:"group,omitempty"`
 
 	// Id Missing for unmanaged Compose projects
-	Id            *string         `json:"id,omitempty"`
+	Id *string `json:"id,omitempty"`
+
+	// LastBackupAt Newest successful daily backup of a stack in CON10ER Cloud
+	LastBackupAt  *time.Time      `json:"lastBackupAt,omitempty"`
 	LastOperation *StackOperation `json:"lastOperation,omitempty"`
 	Managed       bool            `json:"managed"`
 	Name          string          `json:"name"`
@@ -18699,7 +19104,10 @@ type StackSummary struct {
 	Group *StackGroupRef `json:"group,omitempty"`
 
 	// Id Missing for unmanaged Compose projects
-	Id            *string         `json:"id,omitempty"`
+	Id *string `json:"id,omitempty"`
+
+	// LastBackupAt Newest successful daily backup of a stack in CON10ER Cloud
+	LastBackupAt  *time.Time      `json:"lastBackupAt,omitempty"`
 	LastOperation *StackOperation `json:"lastOperation,omitempty"`
 	Managed       bool            `json:"managed"`
 	Name          string          `json:"name"`
@@ -21379,6 +21787,11 @@ type CloudEmailAvailableParams struct {
 	Email string `form:"email" json:"email"`
 }
 
+// CheckCloudHostParams defines parameters for CheckCloudHost.
+type CheckCloudHostParams struct {
+	EnvironmentId string `form:"environmentId" json:"environmentId"`
+}
+
 // CloudSlugAvailableParams defines parameters for CloudSlugAvailable.
 type CloudSlugAvailableParams struct {
 	Slug string `form:"slug" json:"slug"`
@@ -21413,6 +21826,12 @@ type UpdateCloudTenantParams struct {
 type ResendCloudInvitationParams struct {
 	// IdempotencyKey The same key with the same body gets the same answer (kept one day); another body 409 `idempotency_conflict`
 	IdempotencyKey *IdempotencyKey `json:"Idempotency-Key,omitempty"`
+}
+
+// CloudAddressAvailableParams defines parameters for CloudAddressAvailable.
+type CloudAddressAvailableParams struct {
+	// Label The part the customer chooses, e.g. `fotos` for `fotos-lena.con10er.cloud`
+	Label string `form:"label" json:"label"`
 }
 
 // PreviewCronParams defines parameters for PreviewCron.
@@ -22379,6 +22798,15 @@ type TestBackupRepositoryJSONRequestBody = BackupHostRequest
 // RefreshBackupUsageJSONRequestBody defines body for RefreshBackupUsage for application/json ContentType.
 type RefreshBackupUsageJSONRequestBody = BackupHostRequest
 
+// AddCloudHostJSONRequestBody defines body for AddCloudHost for application/json ContentType.
+type AddCloudHostJSONRequestBody = CloudHostAdd
+
+// UpdateCloudHostJSONRequestBody defines body for UpdateCloudHost for application/json ContentType.
+type UpdateCloudHostJSONRequestBody = CloudHostUpdate
+
+// UpdateCloudSettingsJSONRequestBody defines body for UpdateCloudSettings for application/json ContentType.
+type UpdateCloudSettingsJSONRequestBody = CloudSettings
+
 // ConnectCloudShopJSONRequestBody defines body for ConnectCloudShop for application/json ContentType.
 type ConnectCloudShopJSONRequestBody = CloudShopConnect
 
@@ -23302,6 +23730,27 @@ type ServerInterface interface {
 	// CloudEmailAvailable Whether an e-mail address is free for the administrator of a new cloud tenant (needs `cloud:manage`)
 	// (GET /cloud/email-available)
 	CloudEmailAvailable(w http.ResponseWriter, r *http.Request, params CloudEmailAvailableParams)
+	// ListCloudHosts Hosts of the operator that carry CON10ER Cloud, with their load (platform administrators)
+	// (GET /cloud/hosts)
+	ListCloudHosts(w http.ResponseWriter, r *http.Request)
+	// AddCloudHost Use an environment for CON10ER Cloud (platform administrators), audited
+	// (POST /cloud/hosts)
+	AddCloudHost(w http.ResponseWriter, r *http.Request)
+	// CheckCloudHost Whether an environment can carry CON10ER Cloud, without changing anything (platform administrators)
+	// (GET /cloud/hosts/check)
+	CheckCloudHost(w http.ResponseWriter, r *http.Request, params CheckCloudHostParams)
+	// RemoveCloudHost Stop using an environment for CON10ER Cloud (platform administrators), audited
+	// (DELETE /cloud/hosts/{envId})
+	RemoveCloudHost(w http.ResponseWriter, r *http.Request, envId EnvId)
+	// UpdateCloudHost Change the number of stacks of a cloud host or stop giving it new ones (platform administrators), audited
+	// (PATCH /cloud/hosts/{envId})
+	UpdateCloudHost(w http.ResponseWriter, r *http.Request, envId EnvId)
+	// GetCloudSettings Settings of CON10ER Cloud (platform administrators)
+	// (GET /cloud/settings)
+	GetCloudSettings(w http.ResponseWriter, r *http.Request)
+	// UpdateCloudSettings Change the settings of CON10ER Cloud (platform administrators), audited
+	// (PUT /cloud/settings)
+	UpdateCloudSettings(w http.ResponseWriter, r *http.Request)
 	// GetCloudShopLink Connection of the shop to the cloud API (platform administrators with a sign-in session)
 	// (GET /cloud/shop-link)
 	GetCloudShopLink(w http.ResponseWriter, r *http.Request)
@@ -23338,6 +23787,9 @@ type ServerInterface interface {
 	// GetCloudWorkspace Plan, limits, usage and state of the active cloud tenant (any signed-in person of the tenant)
 	// (GET /cloud/workspace)
 	GetCloudWorkspace(w http.ResponseWriter, r *http.Request)
+	// CloudAddressAvailable Whether an address below the app domain is free for a stack of the active cloud tenant
+	// (GET /cloud/workspace/address-available)
+	CloudAddressAvailable(w http.ResponseWriter, r *http.Request, params CloudAddressAvailableParams)
 	// GetCloudSso Sign-in with the company account of the active cloud tenant (needs `user:manage` and `role:manage`)
 	// (GET /cloud/workspace/sso)
 	GetCloudSso(w http.ResponseWriter, r *http.Request)
@@ -24385,6 +24837,12 @@ type ServerInterface interface {
 	// UpdateStackApp Take over the new template version as the draft and deploy it as a new revision (needs `stack:write` and `stack:deploy`), audited
 	// (POST /stacks/{stackId}/app/update)
 	UpdateStackApp(w http.ResponseWriter, r *http.Request, stackId StackId)
+	// ListCloudStackBackups Daily backups of a stack in CON10ER Cloud, the newest first (needs `stack:read`)
+	// (GET /stacks/{stackId}/cloud-backups)
+	ListCloudStackBackups(w http.ResponseWriter, r *http.Request, stackId StackId)
+	// RestoreCloudStackBackup Put the data of a stack back to a daily backup (needs `stack:deploy`), audited
+	// (POST /stacks/{stackId}/cloud-backups/{backupId}/restore)
+	RestoreCloudStackBackup(w http.ResponseWriter, r *http.Request, stackId StackId, backupId string)
 	// DeployStack Deploy the draft (or roll back to a revision); runs in the background
 	// (POST /stacks/{stackId}/deploy)
 	DeployStack(w http.ResponseWriter, r *http.Request, stackId StackId)
@@ -25500,6 +25958,48 @@ func (_ Unimplemented) CloudEmailAvailable(w http.ResponseWriter, r *http.Reques
 	w.WriteHeader(http.StatusNotImplemented)
 }
 
+// ListCloudHosts Hosts of the operator that carry CON10ER Cloud, with their load (platform administrators)
+// (GET /cloud/hosts)
+func (_ Unimplemented) ListCloudHosts(w http.ResponseWriter, r *http.Request) {
+	w.WriteHeader(http.StatusNotImplemented)
+}
+
+// AddCloudHost Use an environment for CON10ER Cloud (platform administrators), audited
+// (POST /cloud/hosts)
+func (_ Unimplemented) AddCloudHost(w http.ResponseWriter, r *http.Request) {
+	w.WriteHeader(http.StatusNotImplemented)
+}
+
+// CheckCloudHost Whether an environment can carry CON10ER Cloud, without changing anything (platform administrators)
+// (GET /cloud/hosts/check)
+func (_ Unimplemented) CheckCloudHost(w http.ResponseWriter, r *http.Request, params CheckCloudHostParams) {
+	w.WriteHeader(http.StatusNotImplemented)
+}
+
+// RemoveCloudHost Stop using an environment for CON10ER Cloud (platform administrators), audited
+// (DELETE /cloud/hosts/{envId})
+func (_ Unimplemented) RemoveCloudHost(w http.ResponseWriter, r *http.Request, envId EnvId) {
+	w.WriteHeader(http.StatusNotImplemented)
+}
+
+// UpdateCloudHost Change the number of stacks of a cloud host or stop giving it new ones (platform administrators), audited
+// (PATCH /cloud/hosts/{envId})
+func (_ Unimplemented) UpdateCloudHost(w http.ResponseWriter, r *http.Request, envId EnvId) {
+	w.WriteHeader(http.StatusNotImplemented)
+}
+
+// GetCloudSettings Settings of CON10ER Cloud (platform administrators)
+// (GET /cloud/settings)
+func (_ Unimplemented) GetCloudSettings(w http.ResponseWriter, r *http.Request) {
+	w.WriteHeader(http.StatusNotImplemented)
+}
+
+// UpdateCloudSettings Change the settings of CON10ER Cloud (platform administrators), audited
+// (PUT /cloud/settings)
+func (_ Unimplemented) UpdateCloudSettings(w http.ResponseWriter, r *http.Request) {
+	w.WriteHeader(http.StatusNotImplemented)
+}
+
 // GetCloudShopLink Connection of the shop to the cloud API (platform administrators with a sign-in session)
 // (GET /cloud/shop-link)
 func (_ Unimplemented) GetCloudShopLink(w http.ResponseWriter, r *http.Request) {
@@ -25569,6 +26069,12 @@ func (_ Unimplemented) ResendCloudInvitation(w http.ResponseWriter, r *http.Requ
 // GetCloudWorkspace Plan, limits, usage and state of the active cloud tenant (any signed-in person of the tenant)
 // (GET /cloud/workspace)
 func (_ Unimplemented) GetCloudWorkspace(w http.ResponseWriter, r *http.Request) {
+	w.WriteHeader(http.StatusNotImplemented)
+}
+
+// CloudAddressAvailable Whether an address below the app domain is free for a stack of the active cloud tenant
+// (GET /cloud/workspace/address-available)
+func (_ Unimplemented) CloudAddressAvailable(w http.ResponseWriter, r *http.Request, params CloudAddressAvailableParams) {
 	w.WriteHeader(http.StatusNotImplemented)
 }
 
@@ -27663,6 +28169,18 @@ func (_ Unimplemented) GetStackApp(w http.ResponseWriter, r *http.Request, stack
 // UpdateStackApp Take over the new template version as the draft and deploy it as a new revision (needs `stack:write` and `stack:deploy`), audited
 // (POST /stacks/{stackId}/app/update)
 func (_ Unimplemented) UpdateStackApp(w http.ResponseWriter, r *http.Request, stackId StackId) {
+	w.WriteHeader(http.StatusNotImplemented)
+}
+
+// ListCloudStackBackups Daily backups of a stack in CON10ER Cloud, the newest first (needs `stack:read`)
+// (GET /stacks/{stackId}/cloud-backups)
+func (_ Unimplemented) ListCloudStackBackups(w http.ResponseWriter, r *http.Request, stackId StackId) {
+	w.WriteHeader(http.StatusNotImplemented)
+}
+
+// RestoreCloudStackBackup Put the data of a stack back to a daily backup (needs `stack:deploy`), audited
+// (POST /stacks/{stackId}/cloud-backups/{backupId}/restore)
+func (_ Unimplemented) RestoreCloudStackBackup(w http.ResponseWriter, r *http.Request, stackId StackId, backupId string) {
 	w.WriteHeader(http.StatusNotImplemented)
 }
 
@@ -31304,6 +31822,147 @@ func (siw *ServerInterfaceWrapper) CloudEmailAvailable(w http.ResponseWriter, r 
 	handler.ServeHTTP(w, r)
 }
 
+// ListCloudHosts operation middleware
+func (siw *ServerInterfaceWrapper) ListCloudHosts(w http.ResponseWriter, r *http.Request) {
+
+	handler := http.Handler(http.HandlerFunc(func(w http.ResponseWriter, r *http.Request) {
+		siw.Handler.ListCloudHosts(w, r)
+	}))
+
+	for _, middleware := range siw.HandlerMiddlewares {
+		handler = middleware(handler)
+	}
+
+	handler.ServeHTTP(w, r)
+}
+
+// AddCloudHost operation middleware
+func (siw *ServerInterfaceWrapper) AddCloudHost(w http.ResponseWriter, r *http.Request) {
+
+	handler := http.Handler(http.HandlerFunc(func(w http.ResponseWriter, r *http.Request) {
+		siw.Handler.AddCloudHost(w, r)
+	}))
+
+	for _, middleware := range siw.HandlerMiddlewares {
+		handler = middleware(handler)
+	}
+
+	handler.ServeHTTP(w, r)
+}
+
+// CheckCloudHost operation middleware
+func (siw *ServerInterfaceWrapper) CheckCloudHost(w http.ResponseWriter, r *http.Request) {
+
+	var err error
+	_ = err
+
+	// Parameter object where we will unmarshal all parameters from the context
+	var params CheckCloudHostParams
+
+	// ------------- Required query parameter "environmentId" -------------
+
+	err = runtime.BindQueryParameterWithOptions("form", true, true, "environmentId", r.URL.Query(), &params.EnvironmentId, runtime.BindQueryParameterOptions{Type: "string", Format: ""})
+	if err != nil {
+		var requiredError *runtime.RequiredParameterError
+		if errors.As(err, &requiredError) {
+			siw.ErrorHandlerFunc(w, r, &RequiredParamError{ParamName: "environmentId"})
+		} else {
+			siw.ErrorHandlerFunc(w, r, &InvalidParamFormatError{ParamName: "environmentId", Err: err})
+		}
+		return
+	}
+
+	handler := http.Handler(http.HandlerFunc(func(w http.ResponseWriter, r *http.Request) {
+		siw.Handler.CheckCloudHost(w, r, params)
+	}))
+
+	for _, middleware := range siw.HandlerMiddlewares {
+		handler = middleware(handler)
+	}
+
+	handler.ServeHTTP(w, r)
+}
+
+// RemoveCloudHost operation middleware
+func (siw *ServerInterfaceWrapper) RemoveCloudHost(w http.ResponseWriter, r *http.Request) {
+
+	var err error
+	_ = err
+
+	// ------------- Path parameter "envId" -------------
+	var envId EnvId
+
+	err = runtime.BindStyledParameterWithOptions("simple", "envId", chi.URLParam(r, "envId"), &envId, runtime.BindStyledParameterOptions{ParamLocation: runtime.ParamLocationPath, Explode: false, Required: true, Type: "string", Format: "", ValueIsUnescaped: r.URL.RawPath == ""})
+	if err != nil {
+		siw.ErrorHandlerFunc(w, r, &InvalidParamFormatError{ParamName: "envId", Err: err})
+		return
+	}
+
+	handler := http.Handler(http.HandlerFunc(func(w http.ResponseWriter, r *http.Request) {
+		siw.Handler.RemoveCloudHost(w, r, envId)
+	}))
+
+	for _, middleware := range siw.HandlerMiddlewares {
+		handler = middleware(handler)
+	}
+
+	handler.ServeHTTP(w, r)
+}
+
+// UpdateCloudHost operation middleware
+func (siw *ServerInterfaceWrapper) UpdateCloudHost(w http.ResponseWriter, r *http.Request) {
+
+	var err error
+	_ = err
+
+	// ------------- Path parameter "envId" -------------
+	var envId EnvId
+
+	err = runtime.BindStyledParameterWithOptions("simple", "envId", chi.URLParam(r, "envId"), &envId, runtime.BindStyledParameterOptions{ParamLocation: runtime.ParamLocationPath, Explode: false, Required: true, Type: "string", Format: "", ValueIsUnescaped: r.URL.RawPath == ""})
+	if err != nil {
+		siw.ErrorHandlerFunc(w, r, &InvalidParamFormatError{ParamName: "envId", Err: err})
+		return
+	}
+
+	handler := http.Handler(http.HandlerFunc(func(w http.ResponseWriter, r *http.Request) {
+		siw.Handler.UpdateCloudHost(w, r, envId)
+	}))
+
+	for _, middleware := range siw.HandlerMiddlewares {
+		handler = middleware(handler)
+	}
+
+	handler.ServeHTTP(w, r)
+}
+
+// GetCloudSettings operation middleware
+func (siw *ServerInterfaceWrapper) GetCloudSettings(w http.ResponseWriter, r *http.Request) {
+
+	handler := http.Handler(http.HandlerFunc(func(w http.ResponseWriter, r *http.Request) {
+		siw.Handler.GetCloudSettings(w, r)
+	}))
+
+	for _, middleware := range siw.HandlerMiddlewares {
+		handler = middleware(handler)
+	}
+
+	handler.ServeHTTP(w, r)
+}
+
+// UpdateCloudSettings operation middleware
+func (siw *ServerInterfaceWrapper) UpdateCloudSettings(w http.ResponseWriter, r *http.Request) {
+
+	handler := http.Handler(http.HandlerFunc(func(w http.ResponseWriter, r *http.Request) {
+		siw.Handler.UpdateCloudSettings(w, r)
+	}))
+
+	for _, middleware := range siw.HandlerMiddlewares {
+		handler = middleware(handler)
+	}
+
+	handler.ServeHTTP(w, r)
+}
+
 // GetCloudShopLink operation middleware
 func (siw *ServerInterfaceWrapper) GetCloudShopLink(w http.ResponseWriter, r *http.Request) {
 
@@ -31661,6 +32320,39 @@ func (siw *ServerInterfaceWrapper) GetCloudWorkspace(w http.ResponseWriter, r *h
 
 	handler := http.Handler(http.HandlerFunc(func(w http.ResponseWriter, r *http.Request) {
 		siw.Handler.GetCloudWorkspace(w, r)
+	}))
+
+	for _, middleware := range siw.HandlerMiddlewares {
+		handler = middleware(handler)
+	}
+
+	handler.ServeHTTP(w, r)
+}
+
+// CloudAddressAvailable operation middleware
+func (siw *ServerInterfaceWrapper) CloudAddressAvailable(w http.ResponseWriter, r *http.Request) {
+
+	var err error
+	_ = err
+
+	// Parameter object where we will unmarshal all parameters from the context
+	var params CloudAddressAvailableParams
+
+	// ------------- Required query parameter "label" -------------
+
+	err = runtime.BindQueryParameterWithOptions("form", true, true, "label", r.URL.Query(), &params.Label, runtime.BindQueryParameterOptions{Type: "string", Format: ""})
+	if err != nil {
+		var requiredError *runtime.RequiredParameterError
+		if errors.As(err, &requiredError) {
+			siw.ErrorHandlerFunc(w, r, &RequiredParamError{ParamName: "label"})
+		} else {
+			siw.ErrorHandlerFunc(w, r, &InvalidParamFormatError{ParamName: "label", Err: err})
+		}
+		return
+	}
+
+	handler := http.Handler(http.HandlerFunc(func(w http.ResponseWriter, r *http.Request) {
+		siw.Handler.CloudAddressAvailable(w, r, params)
 	}))
 
 	for _, middleware := range siw.HandlerMiddlewares {
@@ -41919,6 +42611,67 @@ func (siw *ServerInterfaceWrapper) UpdateStackApp(w http.ResponseWriter, r *http
 	handler.ServeHTTP(w, r)
 }
 
+// ListCloudStackBackups operation middleware
+func (siw *ServerInterfaceWrapper) ListCloudStackBackups(w http.ResponseWriter, r *http.Request) {
+
+	var err error
+	_ = err
+
+	// ------------- Path parameter "stackId" -------------
+	var stackId StackId
+
+	err = runtime.BindStyledParameterWithOptions("simple", "stackId", chi.URLParam(r, "stackId"), &stackId, runtime.BindStyledParameterOptions{ParamLocation: runtime.ParamLocationPath, Explode: false, Required: true, Type: "string", Format: "", ValueIsUnescaped: r.URL.RawPath == ""})
+	if err != nil {
+		siw.ErrorHandlerFunc(w, r, &InvalidParamFormatError{ParamName: "stackId", Err: err})
+		return
+	}
+
+	handler := http.Handler(http.HandlerFunc(func(w http.ResponseWriter, r *http.Request) {
+		siw.Handler.ListCloudStackBackups(w, r, stackId)
+	}))
+
+	for _, middleware := range siw.HandlerMiddlewares {
+		handler = middleware(handler)
+	}
+
+	handler.ServeHTTP(w, r)
+}
+
+// RestoreCloudStackBackup operation middleware
+func (siw *ServerInterfaceWrapper) RestoreCloudStackBackup(w http.ResponseWriter, r *http.Request) {
+
+	var err error
+	_ = err
+
+	// ------------- Path parameter "stackId" -------------
+	var stackId StackId
+
+	err = runtime.BindStyledParameterWithOptions("simple", "stackId", chi.URLParam(r, "stackId"), &stackId, runtime.BindStyledParameterOptions{ParamLocation: runtime.ParamLocationPath, Explode: false, Required: true, Type: "string", Format: "", ValueIsUnescaped: r.URL.RawPath == ""})
+	if err != nil {
+		siw.ErrorHandlerFunc(w, r, &InvalidParamFormatError{ParamName: "stackId", Err: err})
+		return
+	}
+
+	// ------------- Path parameter "backupId" -------------
+	var backupId string
+
+	err = runtime.BindStyledParameterWithOptions("simple", "backupId", chi.URLParam(r, "backupId"), &backupId, runtime.BindStyledParameterOptions{ParamLocation: runtime.ParamLocationPath, Explode: false, Required: true, Type: "string", Format: "", ValueIsUnescaped: r.URL.RawPath == ""})
+	if err != nil {
+		siw.ErrorHandlerFunc(w, r, &InvalidParamFormatError{ParamName: "backupId", Err: err})
+		return
+	}
+
+	handler := http.Handler(http.HandlerFunc(func(w http.ResponseWriter, r *http.Request) {
+		siw.Handler.RestoreCloudStackBackup(w, r, stackId, backupId)
+	}))
+
+	for _, middleware := range siw.HandlerMiddlewares {
+		handler = middleware(handler)
+	}
+
+	handler.ServeHTTP(w, r)
+}
+
 // DeployStack operation middleware
 func (siw *ServerInterfaceWrapper) DeployStack(w http.ResponseWriter, r *http.Request) {
 
@@ -45769,6 +46522,36 @@ func HandlerWithOptions(si ServerInterface, options ChiServerOptions) http.Handl
 		r.Put(options.BaseURL+"/cloud/workspace/sso/{providerId}/group-mappings", wrapper.ReplaceCloudSsoMappings)
 	})
 	r.Group(func(r chi.Router) {
+		r.Get(options.BaseURL+"/cloud/workspace/address-available", wrapper.CloudAddressAvailable)
+	})
+	r.Group(func(r chi.Router) {
+		r.Get(options.BaseURL+"/cloud/hosts", wrapper.ListCloudHosts)
+	})
+	r.Group(func(r chi.Router) {
+		r.Post(options.BaseURL+"/cloud/hosts", wrapper.AddCloudHost)
+	})
+	r.Group(func(r chi.Router) {
+		r.Get(options.BaseURL+"/cloud/hosts/check", wrapper.CheckCloudHost)
+	})
+	r.Group(func(r chi.Router) {
+		r.Delete(options.BaseURL+"/cloud/hosts/{envId}", wrapper.RemoveCloudHost)
+	})
+	r.Group(func(r chi.Router) {
+		r.Patch(options.BaseURL+"/cloud/hosts/{envId}", wrapper.UpdateCloudHost)
+	})
+	r.Group(func(r chi.Router) {
+		r.Get(options.BaseURL+"/cloud/settings", wrapper.GetCloudSettings)
+	})
+	r.Group(func(r chi.Router) {
+		r.Put(options.BaseURL+"/cloud/settings", wrapper.UpdateCloudSettings)
+	})
+	r.Group(func(r chi.Router) {
+		r.Get(options.BaseURL+"/stacks/{stackId}/cloud-backups", wrapper.ListCloudStackBackups)
+	})
+	r.Group(func(r chi.Router) {
+		r.Post(options.BaseURL+"/stacks/{stackId}/cloud-backups/{backupId}/restore", wrapper.RestoreCloudStackBackup)
+	})
+	r.Group(func(r chi.Router) {
 		r.Get(options.BaseURL+"/cloud/shop-link", wrapper.GetCloudShopLink)
 	})
 	r.Group(func(r chi.Router) {
@@ -49257,6 +50040,153 @@ func (response CloudEmailAvailable200JSONResponse) VisitCloudEmailAvailableRespo
 	return err
 }
 
+type ListCloudHostsRequestObject struct {
+}
+
+type ListCloudHostsResponseObject interface {
+	VisitListCloudHostsResponse(w http.ResponseWriter) error
+}
+
+type ListCloudHosts200JSONResponse CloudHostOverview
+
+func (response ListCloudHosts200JSONResponse) VisitListCloudHostsResponse(w http.ResponseWriter) error {
+
+	var buf bytes.Buffer
+	if err := runtime.JSONMarshalWrite(&buf, response); err != nil {
+		return err
+	}
+	w.Header().Set("Content-Type", "application/json")
+	w.WriteHeader(200)
+	_, err := buf.WriteTo(w)
+	return err
+}
+
+type AddCloudHostRequestObject struct {
+	Body *AddCloudHostJSONRequestBody
+}
+
+type AddCloudHostResponseObject interface {
+	VisitAddCloudHostResponse(w http.ResponseWriter) error
+}
+
+type AddCloudHost201JSONResponse CloudHost
+
+func (response AddCloudHost201JSONResponse) VisitAddCloudHostResponse(w http.ResponseWriter) error {
+
+	var buf bytes.Buffer
+	if err := runtime.JSONMarshalWrite(&buf, response); err != nil {
+		return err
+	}
+	w.Header().Set("Content-Type", "application/json")
+	w.WriteHeader(201)
+	_, err := buf.WriteTo(w)
+	return err
+}
+
+type CheckCloudHostRequestObject struct {
+	Params CheckCloudHostParams
+}
+
+type CheckCloudHostResponseObject interface {
+	VisitCheckCloudHostResponse(w http.ResponseWriter) error
+}
+
+type CheckCloudHost200JSONResponse CloudHostCheck
+
+func (response CheckCloudHost200JSONResponse) VisitCheckCloudHostResponse(w http.ResponseWriter) error {
+
+	var buf bytes.Buffer
+	if err := runtime.JSONMarshalWrite(&buf, response); err != nil {
+		return err
+	}
+	w.Header().Set("Content-Type", "application/json")
+	w.WriteHeader(200)
+	_, err := buf.WriteTo(w)
+	return err
+}
+
+type RemoveCloudHostRequestObject struct {
+	EnvId EnvId `json:"envId"`
+}
+
+type RemoveCloudHostResponseObject interface {
+	VisitRemoveCloudHostResponse(w http.ResponseWriter) error
+}
+
+type RemoveCloudHost204Response struct {
+}
+
+func (response RemoveCloudHost204Response) VisitRemoveCloudHostResponse(w http.ResponseWriter) error {
+	w.WriteHeader(204)
+	return nil
+}
+
+type UpdateCloudHostRequestObject struct {
+	EnvId EnvId `json:"envId"`
+	Body  *UpdateCloudHostJSONRequestBody
+}
+
+type UpdateCloudHostResponseObject interface {
+	VisitUpdateCloudHostResponse(w http.ResponseWriter) error
+}
+
+type UpdateCloudHost200JSONResponse CloudHost
+
+func (response UpdateCloudHost200JSONResponse) VisitUpdateCloudHostResponse(w http.ResponseWriter) error {
+
+	var buf bytes.Buffer
+	if err := runtime.JSONMarshalWrite(&buf, response); err != nil {
+		return err
+	}
+	w.Header().Set("Content-Type", "application/json")
+	w.WriteHeader(200)
+	_, err := buf.WriteTo(w)
+	return err
+}
+
+type GetCloudSettingsRequestObject struct {
+}
+
+type GetCloudSettingsResponseObject interface {
+	VisitGetCloudSettingsResponse(w http.ResponseWriter) error
+}
+
+type GetCloudSettings200JSONResponse CloudSettings
+
+func (response GetCloudSettings200JSONResponse) VisitGetCloudSettingsResponse(w http.ResponseWriter) error {
+
+	var buf bytes.Buffer
+	if err := runtime.JSONMarshalWrite(&buf, response); err != nil {
+		return err
+	}
+	w.Header().Set("Content-Type", "application/json")
+	w.WriteHeader(200)
+	_, err := buf.WriteTo(w)
+	return err
+}
+
+type UpdateCloudSettingsRequestObject struct {
+	Body *UpdateCloudSettingsJSONRequestBody
+}
+
+type UpdateCloudSettingsResponseObject interface {
+	VisitUpdateCloudSettingsResponse(w http.ResponseWriter) error
+}
+
+type UpdateCloudSettings200JSONResponse CloudSettings
+
+func (response UpdateCloudSettings200JSONResponse) VisitUpdateCloudSettingsResponse(w http.ResponseWriter) error {
+
+	var buf bytes.Buffer
+	if err := runtime.JSONMarshalWrite(&buf, response); err != nil {
+		return err
+	}
+	w.Header().Set("Content-Type", "application/json")
+	w.WriteHeader(200)
+	_, err := buf.WriteTo(w)
+	return err
+}
+
 type GetCloudShopLinkRequestObject struct {
 }
 
@@ -49509,6 +50439,28 @@ type GetCloudWorkspaceResponseObject interface {
 type GetCloudWorkspace200JSONResponse CloudWorkspace
 
 func (response GetCloudWorkspace200JSONResponse) VisitGetCloudWorkspaceResponse(w http.ResponseWriter) error {
+
+	var buf bytes.Buffer
+	if err := runtime.JSONMarshalWrite(&buf, response); err != nil {
+		return err
+	}
+	w.Header().Set("Content-Type", "application/json")
+	w.WriteHeader(200)
+	_, err := buf.WriteTo(w)
+	return err
+}
+
+type CloudAddressAvailableRequestObject struct {
+	Params CloudAddressAvailableParams
+}
+
+type CloudAddressAvailableResponseObject interface {
+	VisitCloudAddressAvailableResponse(w http.ResponseWriter) error
+}
+
+type CloudAddressAvailable200JSONResponse CloudAddressAvailability
+
+func (response CloudAddressAvailable200JSONResponse) VisitCloudAddressAvailableResponse(w http.ResponseWriter) error {
 
 	var buf bytes.Buffer
 	if err := runtime.JSONMarshalWrite(&buf, response); err != nil {
@@ -57189,6 +58141,51 @@ func (response UpdateStackApp200JSONResponse) VisitUpdateStackAppResponse(w http
 	return err
 }
 
+type ListCloudStackBackupsRequestObject struct {
+	StackId StackId `json:"stackId"`
+}
+
+type ListCloudStackBackupsResponseObject interface {
+	VisitListCloudStackBackupsResponse(w http.ResponseWriter) error
+}
+
+type ListCloudStackBackups200JSONResponse []CloudStackBackup
+
+func (response ListCloudStackBackups200JSONResponse) VisitListCloudStackBackupsResponse(w http.ResponseWriter) error {
+
+	var buf bytes.Buffer
+	if err := runtime.JSONMarshalWrite(&buf, response); err != nil {
+		return err
+	}
+	w.Header().Set("Content-Type", "application/json")
+	w.WriteHeader(200)
+	_, err := buf.WriteTo(w)
+	return err
+}
+
+type RestoreCloudStackBackupRequestObject struct {
+	StackId  StackId `json:"stackId"`
+	BackupId string  `json:"backupId"`
+}
+
+type RestoreCloudStackBackupResponseObject interface {
+	VisitRestoreCloudStackBackupResponse(w http.ResponseWriter) error
+}
+
+type RestoreCloudStackBackup202JSONResponse StackOperation
+
+func (response RestoreCloudStackBackup202JSONResponse) VisitRestoreCloudStackBackupResponse(w http.ResponseWriter) error {
+
+	var buf bytes.Buffer
+	if err := runtime.JSONMarshalWrite(&buf, response); err != nil {
+		return err
+	}
+	w.Header().Set("Content-Type", "application/json")
+	w.WriteHeader(202)
+	_, err := buf.WriteTo(w)
+	return err
+}
+
 type DeployStackRequestObject struct {
 	StackId StackId `json:"stackId"`
 	Body    *DeployStackJSONRequestBody
@@ -59948,6 +60945,27 @@ type StrictServerInterface interface {
 	// CloudEmailAvailable Whether an e-mail address is free for the administrator of a new cloud tenant (needs `cloud:manage`)
 	// (GET /cloud/email-available)
 	CloudEmailAvailable(ctx context.Context, request CloudEmailAvailableRequestObject) (CloudEmailAvailableResponseObject, error)
+	// ListCloudHosts Hosts of the operator that carry CON10ER Cloud, with their load (platform administrators)
+	// (GET /cloud/hosts)
+	ListCloudHosts(ctx context.Context, request ListCloudHostsRequestObject) (ListCloudHostsResponseObject, error)
+	// AddCloudHost Use an environment for CON10ER Cloud (platform administrators), audited
+	// (POST /cloud/hosts)
+	AddCloudHost(ctx context.Context, request AddCloudHostRequestObject) (AddCloudHostResponseObject, error)
+	// CheckCloudHost Whether an environment can carry CON10ER Cloud, without changing anything (platform administrators)
+	// (GET /cloud/hosts/check)
+	CheckCloudHost(ctx context.Context, request CheckCloudHostRequestObject) (CheckCloudHostResponseObject, error)
+	// RemoveCloudHost Stop using an environment for CON10ER Cloud (platform administrators), audited
+	// (DELETE /cloud/hosts/{envId})
+	RemoveCloudHost(ctx context.Context, request RemoveCloudHostRequestObject) (RemoveCloudHostResponseObject, error)
+	// UpdateCloudHost Change the number of stacks of a cloud host or stop giving it new ones (platform administrators), audited
+	// (PATCH /cloud/hosts/{envId})
+	UpdateCloudHost(ctx context.Context, request UpdateCloudHostRequestObject) (UpdateCloudHostResponseObject, error)
+	// GetCloudSettings Settings of CON10ER Cloud (platform administrators)
+	// (GET /cloud/settings)
+	GetCloudSettings(ctx context.Context, request GetCloudSettingsRequestObject) (GetCloudSettingsResponseObject, error)
+	// UpdateCloudSettings Change the settings of CON10ER Cloud (platform administrators), audited
+	// (PUT /cloud/settings)
+	UpdateCloudSettings(ctx context.Context, request UpdateCloudSettingsRequestObject) (UpdateCloudSettingsResponseObject, error)
 	// GetCloudShopLink Connection of the shop to the cloud API (platform administrators with a sign-in session)
 	// (GET /cloud/shop-link)
 	GetCloudShopLink(ctx context.Context, request GetCloudShopLinkRequestObject) (GetCloudShopLinkResponseObject, error)
@@ -59984,6 +61002,9 @@ type StrictServerInterface interface {
 	// GetCloudWorkspace Plan, limits, usage and state of the active cloud tenant (any signed-in person of the tenant)
 	// (GET /cloud/workspace)
 	GetCloudWorkspace(ctx context.Context, request GetCloudWorkspaceRequestObject) (GetCloudWorkspaceResponseObject, error)
+	// CloudAddressAvailable Whether an address below the app domain is free for a stack of the active cloud tenant
+	// (GET /cloud/workspace/address-available)
+	CloudAddressAvailable(ctx context.Context, request CloudAddressAvailableRequestObject) (CloudAddressAvailableResponseObject, error)
 	// GetCloudSso Sign-in with the company account of the active cloud tenant (needs `user:manage` and `role:manage`)
 	// (GET /cloud/workspace/sso)
 	GetCloudSso(ctx context.Context, request GetCloudSsoRequestObject) (GetCloudSsoResponseObject, error)
@@ -61031,6 +62052,12 @@ type StrictServerInterface interface {
 	// UpdateStackApp Take over the new template version as the draft and deploy it as a new revision (needs `stack:write` and `stack:deploy`), audited
 	// (POST /stacks/{stackId}/app/update)
 	UpdateStackApp(ctx context.Context, request UpdateStackAppRequestObject) (UpdateStackAppResponseObject, error)
+	// ListCloudStackBackups Daily backups of a stack in CON10ER Cloud, the newest first (needs `stack:read`)
+	// (GET /stacks/{stackId}/cloud-backups)
+	ListCloudStackBackups(ctx context.Context, request ListCloudStackBackupsRequestObject) (ListCloudStackBackupsResponseObject, error)
+	// RestoreCloudStackBackup Put the data of a stack back to a daily backup (needs `stack:deploy`), audited
+	// (POST /stacks/{stackId}/cloud-backups/{backupId}/restore)
+	RestoreCloudStackBackup(ctx context.Context, request RestoreCloudStackBackupRequestObject) (RestoreCloudStackBackupResponseObject, error)
 	// DeployStack Deploy the draft (or roll back to a revision); runs in the background
 	// (POST /stacks/{stackId}/deploy)
 	DeployStack(ctx context.Context, request DeployStackRequestObject) (DeployStackResponseObject, error)
@@ -65122,6 +66149,201 @@ func (sh *strictHandler) CloudEmailAvailable(w http.ResponseWriter, r *http.Requ
 	}
 }
 
+// ListCloudHosts operation middleware
+func (sh *strictHandler) ListCloudHosts(w http.ResponseWriter, r *http.Request) {
+	var request ListCloudHostsRequestObject
+
+	handler := func(ctx context.Context, w http.ResponseWriter, r *http.Request, request any) (any, error) {
+		return sh.ssi.ListCloudHosts(ctx, request.(ListCloudHostsRequestObject))
+	}
+	for _, middleware := range sh.middlewares {
+		handler = middleware(handler, "ListCloudHosts")
+	}
+
+	response, err := handler(r.Context(), w, r, request)
+
+	if err != nil {
+		sh.options.ResponseErrorHandlerFunc(w, r, err)
+	} else if validResponse, ok := response.(ListCloudHostsResponseObject); ok {
+		if err := validResponse.VisitListCloudHostsResponse(w); err != nil {
+			sh.options.ResponseErrorHandlerFunc(w, r, err)
+		}
+	} else if response != nil {
+		sh.options.ResponseErrorHandlerFunc(w, r, fmt.Errorf("unexpected response type: %T", response))
+	}
+}
+
+// AddCloudHost operation middleware
+func (sh *strictHandler) AddCloudHost(w http.ResponseWriter, r *http.Request) {
+	var request AddCloudHostRequestObject
+
+	var body AddCloudHostJSONRequestBody
+	if err := runtime.BindJSONBody(r, &body); err != nil {
+		sh.options.RequestErrorHandlerFunc(w, r, fmt.Errorf("can't decode JSON body: %w", err))
+		return
+	}
+	request.Body = &body
+
+	handler := func(ctx context.Context, w http.ResponseWriter, r *http.Request, request any) (any, error) {
+		return sh.ssi.AddCloudHost(ctx, request.(AddCloudHostRequestObject))
+	}
+	for _, middleware := range sh.middlewares {
+		handler = middleware(handler, "AddCloudHost")
+	}
+
+	response, err := handler(r.Context(), w, r, request)
+
+	if err != nil {
+		sh.options.ResponseErrorHandlerFunc(w, r, err)
+	} else if validResponse, ok := response.(AddCloudHostResponseObject); ok {
+		if err := validResponse.VisitAddCloudHostResponse(w); err != nil {
+			sh.options.ResponseErrorHandlerFunc(w, r, err)
+		}
+	} else if response != nil {
+		sh.options.ResponseErrorHandlerFunc(w, r, fmt.Errorf("unexpected response type: %T", response))
+	}
+}
+
+// CheckCloudHost operation middleware
+func (sh *strictHandler) CheckCloudHost(w http.ResponseWriter, r *http.Request, params CheckCloudHostParams) {
+	var request CheckCloudHostRequestObject
+
+	request.Params = params
+
+	handler := func(ctx context.Context, w http.ResponseWriter, r *http.Request, request any) (any, error) {
+		return sh.ssi.CheckCloudHost(ctx, request.(CheckCloudHostRequestObject))
+	}
+	for _, middleware := range sh.middlewares {
+		handler = middleware(handler, "CheckCloudHost")
+	}
+
+	response, err := handler(r.Context(), w, r, request)
+
+	if err != nil {
+		sh.options.ResponseErrorHandlerFunc(w, r, err)
+	} else if validResponse, ok := response.(CheckCloudHostResponseObject); ok {
+		if err := validResponse.VisitCheckCloudHostResponse(w); err != nil {
+			sh.options.ResponseErrorHandlerFunc(w, r, err)
+		}
+	} else if response != nil {
+		sh.options.ResponseErrorHandlerFunc(w, r, fmt.Errorf("unexpected response type: %T", response))
+	}
+}
+
+// RemoveCloudHost operation middleware
+func (sh *strictHandler) RemoveCloudHost(w http.ResponseWriter, r *http.Request, envId EnvId) {
+	var request RemoveCloudHostRequestObject
+
+	request.EnvId = envId
+
+	handler := func(ctx context.Context, w http.ResponseWriter, r *http.Request, request any) (any, error) {
+		return sh.ssi.RemoveCloudHost(ctx, request.(RemoveCloudHostRequestObject))
+	}
+	for _, middleware := range sh.middlewares {
+		handler = middleware(handler, "RemoveCloudHost")
+	}
+
+	response, err := handler(r.Context(), w, r, request)
+
+	if err != nil {
+		sh.options.ResponseErrorHandlerFunc(w, r, err)
+	} else if validResponse, ok := response.(RemoveCloudHostResponseObject); ok {
+		if err := validResponse.VisitRemoveCloudHostResponse(w); err != nil {
+			sh.options.ResponseErrorHandlerFunc(w, r, err)
+		}
+	} else if response != nil {
+		sh.options.ResponseErrorHandlerFunc(w, r, fmt.Errorf("unexpected response type: %T", response))
+	}
+}
+
+// UpdateCloudHost operation middleware
+func (sh *strictHandler) UpdateCloudHost(w http.ResponseWriter, r *http.Request, envId EnvId) {
+	var request UpdateCloudHostRequestObject
+
+	request.EnvId = envId
+
+	var body UpdateCloudHostJSONRequestBody
+	if err := runtime.BindJSONBody(r, &body); err != nil {
+		sh.options.RequestErrorHandlerFunc(w, r, fmt.Errorf("can't decode JSON body: %w", err))
+		return
+	}
+	request.Body = &body
+
+	handler := func(ctx context.Context, w http.ResponseWriter, r *http.Request, request any) (any, error) {
+		return sh.ssi.UpdateCloudHost(ctx, request.(UpdateCloudHostRequestObject))
+	}
+	for _, middleware := range sh.middlewares {
+		handler = middleware(handler, "UpdateCloudHost")
+	}
+
+	response, err := handler(r.Context(), w, r, request)
+
+	if err != nil {
+		sh.options.ResponseErrorHandlerFunc(w, r, err)
+	} else if validResponse, ok := response.(UpdateCloudHostResponseObject); ok {
+		if err := validResponse.VisitUpdateCloudHostResponse(w); err != nil {
+			sh.options.ResponseErrorHandlerFunc(w, r, err)
+		}
+	} else if response != nil {
+		sh.options.ResponseErrorHandlerFunc(w, r, fmt.Errorf("unexpected response type: %T", response))
+	}
+}
+
+// GetCloudSettings operation middleware
+func (sh *strictHandler) GetCloudSettings(w http.ResponseWriter, r *http.Request) {
+	var request GetCloudSettingsRequestObject
+
+	handler := func(ctx context.Context, w http.ResponseWriter, r *http.Request, request any) (any, error) {
+		return sh.ssi.GetCloudSettings(ctx, request.(GetCloudSettingsRequestObject))
+	}
+	for _, middleware := range sh.middlewares {
+		handler = middleware(handler, "GetCloudSettings")
+	}
+
+	response, err := handler(r.Context(), w, r, request)
+
+	if err != nil {
+		sh.options.ResponseErrorHandlerFunc(w, r, err)
+	} else if validResponse, ok := response.(GetCloudSettingsResponseObject); ok {
+		if err := validResponse.VisitGetCloudSettingsResponse(w); err != nil {
+			sh.options.ResponseErrorHandlerFunc(w, r, err)
+		}
+	} else if response != nil {
+		sh.options.ResponseErrorHandlerFunc(w, r, fmt.Errorf("unexpected response type: %T", response))
+	}
+}
+
+// UpdateCloudSettings operation middleware
+func (sh *strictHandler) UpdateCloudSettings(w http.ResponseWriter, r *http.Request) {
+	var request UpdateCloudSettingsRequestObject
+
+	var body UpdateCloudSettingsJSONRequestBody
+	if err := runtime.BindJSONBody(r, &body); err != nil {
+		sh.options.RequestErrorHandlerFunc(w, r, fmt.Errorf("can't decode JSON body: %w", err))
+		return
+	}
+	request.Body = &body
+
+	handler := func(ctx context.Context, w http.ResponseWriter, r *http.Request, request any) (any, error) {
+		return sh.ssi.UpdateCloudSettings(ctx, request.(UpdateCloudSettingsRequestObject))
+	}
+	for _, middleware := range sh.middlewares {
+		handler = middleware(handler, "UpdateCloudSettings")
+	}
+
+	response, err := handler(r.Context(), w, r, request)
+
+	if err != nil {
+		sh.options.ResponseErrorHandlerFunc(w, r, err)
+	} else if validResponse, ok := response.(UpdateCloudSettingsResponseObject); ok {
+		if err := validResponse.VisitUpdateCloudSettingsResponse(w); err != nil {
+			sh.options.ResponseErrorHandlerFunc(w, r, err)
+		}
+	} else if response != nil {
+		sh.options.ResponseErrorHandlerFunc(w, r, fmt.Errorf("unexpected response type: %T", response))
+	}
+}
+
 // GetCloudShopLink operation middleware
 func (sh *strictHandler) GetCloudShopLink(w http.ResponseWriter, r *http.Request) {
 	var request GetCloudShopLinkRequestObject
@@ -65455,6 +66677,32 @@ func (sh *strictHandler) GetCloudWorkspace(w http.ResponseWriter, r *http.Reques
 		sh.options.ResponseErrorHandlerFunc(w, r, err)
 	} else if validResponse, ok := response.(GetCloudWorkspaceResponseObject); ok {
 		if err := validResponse.VisitGetCloudWorkspaceResponse(w); err != nil {
+			sh.options.ResponseErrorHandlerFunc(w, r, err)
+		}
+	} else if response != nil {
+		sh.options.ResponseErrorHandlerFunc(w, r, fmt.Errorf("unexpected response type: %T", response))
+	}
+}
+
+// CloudAddressAvailable operation middleware
+func (sh *strictHandler) CloudAddressAvailable(w http.ResponseWriter, r *http.Request, params CloudAddressAvailableParams) {
+	var request CloudAddressAvailableRequestObject
+
+	request.Params = params
+
+	handler := func(ctx context.Context, w http.ResponseWriter, r *http.Request, request any) (any, error) {
+		return sh.ssi.CloudAddressAvailable(ctx, request.(CloudAddressAvailableRequestObject))
+	}
+	for _, middleware := range sh.middlewares {
+		handler = middleware(handler, "CloudAddressAvailable")
+	}
+
+	response, err := handler(r.Context(), w, r, request)
+
+	if err != nil {
+		sh.options.ResponseErrorHandlerFunc(w, r, err)
+	} else if validResponse, ok := response.(CloudAddressAvailableResponseObject); ok {
+		if err := validResponse.VisitCloudAddressAvailableResponse(w); err != nil {
 			sh.options.ResponseErrorHandlerFunc(w, r, err)
 		}
 	} else if response != nil {
@@ -75337,6 +76585,59 @@ func (sh *strictHandler) UpdateStackApp(w http.ResponseWriter, r *http.Request, 
 		sh.options.ResponseErrorHandlerFunc(w, r, err)
 	} else if validResponse, ok := response.(UpdateStackAppResponseObject); ok {
 		if err := validResponse.VisitUpdateStackAppResponse(w); err != nil {
+			sh.options.ResponseErrorHandlerFunc(w, r, err)
+		}
+	} else if response != nil {
+		sh.options.ResponseErrorHandlerFunc(w, r, fmt.Errorf("unexpected response type: %T", response))
+	}
+}
+
+// ListCloudStackBackups operation middleware
+func (sh *strictHandler) ListCloudStackBackups(w http.ResponseWriter, r *http.Request, stackId StackId) {
+	var request ListCloudStackBackupsRequestObject
+
+	request.StackId = stackId
+
+	handler := func(ctx context.Context, w http.ResponseWriter, r *http.Request, request any) (any, error) {
+		return sh.ssi.ListCloudStackBackups(ctx, request.(ListCloudStackBackupsRequestObject))
+	}
+	for _, middleware := range sh.middlewares {
+		handler = middleware(handler, "ListCloudStackBackups")
+	}
+
+	response, err := handler(r.Context(), w, r, request)
+
+	if err != nil {
+		sh.options.ResponseErrorHandlerFunc(w, r, err)
+	} else if validResponse, ok := response.(ListCloudStackBackupsResponseObject); ok {
+		if err := validResponse.VisitListCloudStackBackupsResponse(w); err != nil {
+			sh.options.ResponseErrorHandlerFunc(w, r, err)
+		}
+	} else if response != nil {
+		sh.options.ResponseErrorHandlerFunc(w, r, fmt.Errorf("unexpected response type: %T", response))
+	}
+}
+
+// RestoreCloudStackBackup operation middleware
+func (sh *strictHandler) RestoreCloudStackBackup(w http.ResponseWriter, r *http.Request, stackId StackId, backupId string) {
+	var request RestoreCloudStackBackupRequestObject
+
+	request.StackId = stackId
+	request.BackupId = backupId
+
+	handler := func(ctx context.Context, w http.ResponseWriter, r *http.Request, request any) (any, error) {
+		return sh.ssi.RestoreCloudStackBackup(ctx, request.(RestoreCloudStackBackupRequestObject))
+	}
+	for _, middleware := range sh.middlewares {
+		handler = middleware(handler, "RestoreCloudStackBackup")
+	}
+
+	response, err := handler(r.Context(), w, r, request)
+
+	if err != nil {
+		sh.options.ResponseErrorHandlerFunc(w, r, err)
+	} else if validResponse, ok := response.(RestoreCloudStackBackupResponseObject); ok {
+		if err := validResponse.VisitRestoreCloudStackBackupResponse(w); err != nil {
 			sh.options.ResponseErrorHandlerFunc(w, r, err)
 		}
 	} else if response != nil {

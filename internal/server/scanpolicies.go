@@ -73,7 +73,7 @@ func policyOrder(a, b store.ScanPolicy) int {
 // describePolicies adds names and usage to policies; only stacks and hosts
 // the caller may see are counted.
 func (h *handlers) describePolicies(ctx context.Context, p *principal, list []store.ScanPolicy) ([]api.ScanPolicy, error) {
-	envs, err := h.opts.Store.ListEnvironments(ctx)
+	envs, err := h.opts.Store.ListHosts(ctx)
 	if err != nil {
 		return nil, err
 	}

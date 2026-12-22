@@ -19,6 +19,33 @@
   ]
  },
  {
+  "id": "addCloudHost",
+  "method": "POST",
+  "path": "/cloud/hosts",
+  "summary": "Use an environment for CON10ER Cloud (platform administrators), audited",
+  "tags": [
+   "cloud"
+  ],
+  "body": {
+   "properties": {
+    "environmentId": {
+     "type": "string"
+    },
+    "maxStacks": {
+     "default": 50,
+     "maximum": 10000,
+     "minimum": 1,
+     "type": "integer"
+    }
+   },
+   "required": [
+    "environmentId"
+   ],
+   "type": "object"
+  },
+  "bodyRequired": true
+ },
+ {
   "id": "addExternalDomain",
   "method": "POST",
   "path": "/external-scan/domains",
@@ -1026,6 +1053,25 @@
   }
  },
  {
+  "id": "checkCloudHost",
+  "method": "GET",
+  "path": "/cloud/hosts/check",
+  "summary": "Whether an environment can carry CON10ER Cloud, without changing anything (platform administrators)",
+  "tags": [
+   "cloud"
+  ],
+  "params": [
+   {
+    "name": "environmentId",
+    "in": "query",
+    "required": true,
+    "schema": {
+     "type": "string"
+    }
+   }
+  ]
+ },
+ {
   "id": "checkDNSZone",
   "method": "POST",
   "path": "/dns/zones/{zoneId}/checks",
@@ -1356,6 +1402,26 @@
      "type": "string"
     },
     "description": "Name of the Compose project (the stack name for managed stacks)"
+   }
+  ]
+ },
+ {
+  "id": "cloudAddressAvailable",
+  "method": "GET",
+  "path": "/cloud/workspace/address-available",
+  "summary": "Whether an address below the app domain is free for a stack of the active cloud tenant",
+  "tags": [
+   "cloud"
+  ],
+  "params": [
+   {
+    "name": "label",
+    "in": "query",
+    "required": true,
+    "schema": {
+     "type": "string"
+    },
+    "description": "The part the customer chooses, e.g. `fotos` for `fotos-lena.con10er.cloud`"
    }
   ]
  },
@@ -2423,7 +2489,8 @@
     "limits": {
      "description": "-1 = unlimited",
      "properties": {
-      "hosts": {
+      "stacks": {
+       "description": "Stacks of the tenant, in CON10ER Cloud and on its own hosts together",
        "minimum": -1,
        "type": "integer"
       },
@@ -2433,7 +2500,7 @@
       }
      },
      "required": [
-      "hosts",
+      "stacks",
       "users"
      ],
      "type": "object"
@@ -4282,6 +4349,10 @@
      "type": "boolean"
     },
     "compose": {
+     "type": "string"
+    },
+    "domain": {
+     "description": "Only in CON10ER Cloud: address of the stack. Missing = `\u003cstack\u003e-\u003cshort name\u003e.\u003capp domain\u003e`\nwith the first deploy, when the operator set an app domain; \"\" = no address.\n",
      "type": "string"
     },
     "env": {
@@ -7290,6 +7361,15 @@
   ]
  },
  {
+  "id": "getCloudSettings",
+  "method": "GET",
+  "path": "/cloud/settings",
+  "summary": "Settings of CON10ER Cloud (platform administrators)",
+  "tags": [
+   "cloud"
+  ]
+ },
+ {
   "id": "getCloudShopLink",
   "method": "GET",
   "path": "/cloud/shop-link",
@@ -9420,10 +9500,11 @@
      "type": "boolean"
     },
     "domain": {
-     "description": "Domain for the app (empty without)",
+     "description": "Domain for the app (empty without). In CON10ER Cloud a missing value takes\n`\u003cstack\u003e-\u003cshort name\u003e.\u003capp domain\u003e` when the operator set an app domain.\n",
      "type": "string"
     },
     "environmentId": {
+     "description": "A host, or `cloud` for CON10ER Cloud (CON10ER picks the place itself)",
      "type": "string"
     },
     "routeLogin": {
@@ -9946,6 +10027,15 @@
   ]
  },
  {
+  "id": "listCloudHosts",
+  "method": "GET",
+  "path": "/cloud/hosts",
+  "summary": "Hosts of the operator that carry CON10ER Cloud, with their load (platform administrators)",
+  "tags": [
+   "cloud"
+  ]
+ },
+ {
   "id": "listCloudSsoMappings",
   "method": "GET",
   "path": "/cloud/workspace/sso/{providerId}/group-mappings",
@@ -9956,6 +10046,25 @@
   "params": [
    {
     "name": "providerId",
+    "in": "path",
+    "required": true,
+    "schema": {
+     "type": "string"
+    }
+   }
+  ]
+ },
+ {
+  "id": "listCloudStackBackups",
+  "method": "GET",
+  "path": "/stacks/{stackId}/cloud-backups",
+  "summary": "Daily backups of a stack in CON10ER Cloud, the newest first (needs `stack:read`)",
+  "tags": [
+   "cloud"
+  ],
+  "params": [
+   {
+    "name": "stackId",
     "in": "path",
     "required": true,
     "schema": {
@@ -12196,10 +12305,11 @@
      "type": "boolean"
     },
     "domain": {
-     "description": "Domain for the app (empty without)",
+     "description": "Domain for the app (empty without). In CON10ER Cloud a missing value takes\n`\u003cstack\u003e-\u003cshort name\u003e.\u003capp domain\u003e` when the operator set an app domain.\n",
      "type": "string"
     },
     "environmentId": {
+     "description": "A host, or `cloud` for CON10ER Cloud (CON10ER picks the place itself)",
      "type": "string"
     },
     "routeLogin": {
@@ -13139,6 +13249,25 @@
   ]
  },
  {
+  "id": "removeCloudHost",
+  "method": "DELETE",
+  "path": "/cloud/hosts/{envId}",
+  "summary": "Stop using an environment for CON10ER Cloud (platform administrators), audited",
+  "tags": [
+   "cloud"
+  ],
+  "params": [
+   {
+    "name": "envId",
+    "in": "path",
+    "required": true,
+    "schema": {
+     "type": "string"
+    }
+   }
+  ]
+ },
+ {
   "id": "removeContainer",
   "method": "DELETE",
   "path": "/environments/{envId}/containers/{containerId}",
@@ -14039,6 +14168,33 @@
    "type": "object"
   },
   "bodyRequired": true
+ },
+ {
+  "id": "restoreCloudStackBackup",
+  "method": "POST",
+  "path": "/stacks/{stackId}/cloud-backups/{backupId}/restore",
+  "summary": "Put the data of a stack back to a daily backup (needs `stack:deploy`), audited",
+  "tags": [
+   "cloud"
+  ],
+  "params": [
+   {
+    "name": "stackId",
+    "in": "path",
+    "required": true,
+    "schema": {
+     "type": "string"
+    }
+   },
+   {
+    "name": "backupId",
+    "in": "path",
+    "required": true,
+    "schema": {
+     "type": "string"
+    }
+   }
+  ]
  },
  {
   "id": "retryProxyCertificate",
@@ -17516,6 +17672,115 @@
   "bodyRequired": true
  },
  {
+  "id": "updateCloudHost",
+  "method": "PATCH",
+  "path": "/cloud/hosts/{envId}",
+  "summary": "Change the number of stacks of a cloud host or stop giving it new ones (platform administrators), audited",
+  "tags": [
+   "cloud"
+  ],
+  "params": [
+   {
+    "name": "envId",
+    "in": "path",
+    "required": true,
+    "schema": {
+     "type": "string"
+    }
+   }
+  ],
+  "body": {
+   "properties": {
+    "drain": {
+     "description": "Take no new stacks; the ones there keep running",
+     "type": "boolean"
+    },
+    "maxStacks": {
+     "maximum": 10000,
+     "minimum": 1,
+     "type": "integer"
+    }
+   },
+   "type": "object"
+  },
+  "bodyRequired": true
+ },
+ {
+  "id": "updateCloudSettings",
+  "method": "PUT",
+  "path": "/cloud/settings",
+  "summary": "Change the settings of CON10ER Cloud (platform administrators), audited",
+  "tags": [
+   "cloud"
+  ],
+  "body": {
+   "description": "Upper limits of every stack in CON10ER Cloud (never shown to customers), addresses and backups",
+   "properties": {
+    "appDomain": {
+     "description": "Domain below which stacks get an address by themselves, e.g. con10er.cloud (\"\" = off). `*.\u003cdomain\u003e` must point to the edge",
+     "type": "string"
+    },
+    "backupKeepDays": {
+     "maximum": 365,
+     "minimum": 1,
+     "type": "integer"
+    },
+    "backupRepositoryId": {
+     "description": "Backup target of the operator for the daily backup (\"\" = no backup)",
+     "type": "string"
+    },
+    "backupTime": {
+     "description": "HH:MM (Europe/Berlin) of the daily backup, default 03:10",
+     "type": "string"
+    },
+    "backupWarning": {
+     "description": "Why there is no backup right now",
+     "readOnly": true,
+     "type": "string"
+    },
+    "cpus": {
+     "description": "CPU cores per container, 0 = none",
+     "format": "double",
+     "minimum": 0,
+     "type": "number"
+    },
+    "diskMb": {
+     "description": "Volumes and writable layers per stack, measured only; 0 = none",
+     "minimum": 0,
+     "type": "integer"
+    },
+    "maxContainers": {
+     "description": "Containers per stack, 0 = none",
+     "minimum": 0,
+     "type": "integer"
+    },
+    "memoryMb": {
+     "description": "Memory per container, 0 = none",
+     "minimum": 0,
+     "type": "integer"
+    },
+    "pids": {
+     "description": "Processes per container, 0 = none",
+     "minimum": 0,
+     "type": "integer"
+    }
+   },
+   "required": [
+    "memoryMb",
+    "cpus",
+    "pids",
+    "maxContainers",
+    "diskMb",
+    "appDomain",
+    "backupRepositoryId",
+    "backupTime",
+    "backupKeepDays"
+   ],
+   "type": "object"
+  },
+  "bodyRequired": true
+ },
+ {
   "id": "updateCloudSsoProvider",
   "method": "PUT",
   "path": "/cloud/workspace/sso/{providerId}",
@@ -17731,7 +17996,8 @@
     "limits": {
      "description": "-1 = unlimited",
      "properties": {
-      "hosts": {
+      "stacks": {
+       "description": "Stacks of the tenant, in CON10ER Cloud and on its own hosts together",
        "minimum": -1,
        "type": "integer"
       },
@@ -17741,7 +18007,7 @@
       }
      },
      "required": [
-      "hosts",
+      "stacks",
       "users"
      ],
      "type": "object"

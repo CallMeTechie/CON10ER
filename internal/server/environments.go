@@ -251,13 +251,13 @@ func (h *handlers) CreateEnvironment(ctx context.Context, req api.CreateEnvironm
 	if req.Body.Connection != nil {
 		conn = *req.Body.Connection
 	}
-	// CON10ER Cloud: hosts come through the agent and count against the plan.
+	// CON10ER Cloud: own hosts come through the agent and need a plan with them.
 	if conn != api.CreateEnvironmentRequestConnectionAgent {
 		if err := h.cloudAgentOnly(ctx); err != nil {
 			return nil, err
 		}
 	}
-	if err := h.cloudCheckHosts(ctx, tenantOfCtx(ctx), true); err != nil {
+	if err := h.cloudCheckOwnHosts(ctx, tenantOfCtx(ctx)); err != nil {
 		return nil, err
 	}
 	if req.Body.Location != nil || req.Body.Labels != nil {

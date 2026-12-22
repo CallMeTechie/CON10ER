@@ -303,7 +303,7 @@ func (h *handlers) fbServerSettings(ctx context.Context, imp *fbImport) fbPlanSe
 		s.Tenants[sec.ID] = sec.Tenant.ID
 	}
 	local := ""
-	if envs, err := h.opts.Store.ListEnvironments(store.Unscoped(ctx)); err == nil {
+	if envs, err := h.opts.Store.ListHosts(store.Unscoped(ctx)); err == nil {
 		for _, e := range envs {
 			if e.Kind == store.EnvironmentLocal {
 				local = e.ID

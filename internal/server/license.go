@@ -148,7 +148,7 @@ func (h *handlers) checkHostLimit(ctx context.Context) error {
 	if n == license.Unlimited {
 		return nil
 	}
-	envs, err := h.opts.Store.ListEnvironments(store.Unscoped(ctx)) // hosts of every tenant count
+	envs, err := h.opts.Store.ListHosts(store.Unscoped(ctx)) // hosts of every tenant count
 	if err != nil {
 		return err
 	}
@@ -238,7 +238,7 @@ func (h *handlers) licenseStatus(ctx context.Context) (api.LicenseStatus, error)
 	if s.Reason != "" {
 		out.Reason = ptr(api.LicenseStatusReason(s.Reason))
 	}
-	envs, err := h.opts.Store.ListEnvironments(store.Unscoped(ctx))
+	envs, err := h.opts.Store.ListHosts(store.Unscoped(ctx))
 	if err != nil {
 		return out, err
 	}

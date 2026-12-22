@@ -26,7 +26,7 @@ type CloudTenant struct {
 	Name             string
 	ExternalRef      string
 	Plan             string
-	LimitHosts       int // -1 = unlimited
+	LimitStacks      int // -1 = unlimited
 	LimitUsers       int // -1 = unlimited
 	LimitsOverridden bool
 	State            string
@@ -43,7 +43,7 @@ type CloudTenant struct {
 	UpdatedAt        time.Time
 }
 
-const cloudColumns = `tenant_id, slug, name, external_ref, plan, limit_hosts, limit_users, limits_overridden, state, state_since,
+const cloudColumns = `tenant_id, slug, name, external_ref, plan, limit_stacks, limit_users, limits_overridden, state, state_since,
 	trial_ends_at, read_only_until, delete_at, admin_user_id, admin_email, reminded_7d_at, reminded_1d_at, trial_noticed_at,
 	created_at, updated_at`
 
@@ -53,7 +53,7 @@ func scanCloud(row interface{ Scan(...any) error }) (CloudTenant, error) {
 		trial, ro, del, r7, r1, noticed sql.NullInt64
 		since, created, updated         int64
 	)
-	err := row.Scan(&c.TenantID, &c.Slug, &c.Name, &c.ExternalRef, &c.Plan, &c.LimitHosts, &c.LimitUsers, &c.LimitsOverridden, &c.State, &since,
+	err := row.Scan(&c.TenantID, &c.Slug, &c.Name, &c.ExternalRef, &c.Plan, &c.LimitStacks, &c.LimitUsers, &c.LimitsOverridden, &c.State, &since,
 		&trial, &ro, &del, &c.AdminUserID, &c.AdminEmail, &r7, &r1, &noticed, &created, &updated)
 	if errors.Is(err, sql.ErrNoRows) {
 		return CloudTenant{}, ErrNotFound
@@ -72,7 +72,7 @@ func scanCloud(row interface{ Scan(...any) error }) (CloudTenant, error) {
 func (d *DB) CreateCloudTenant(ctx context.Context, c CloudTenant) error {
 	_, err := d.ExecContext(ctx, d.q(`INSERT INTO cloud_tenants (`+cloudColumns+`)
 		VALUES (?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?)`),
-		c.TenantID, c.Slug, c.Name, c.ExternalRef, c.Plan, c.LimitHosts, c.LimitUsers, c.LimitsOverridden, c.State, micros(c.StateSince),
+		c.TenantID, c.Slug, c.Name, c.ExternalRef, c.Plan, c.LimitStacks, c.LimitUsers, c.LimitsOverridden, c.State, micros(c.StateSince),
 		nullMicros(c.TrialEndsAt), nullMicros(c.ReadOnlyUntil), nullMicros(c.DeleteAt), c.AdminUserID, c.AdminEmail,
 		nullMicros(c.Reminded7dAt), nullMicros(c.Reminded1dAt), nullMicros(c.TrialNoticedAt), micros(c.CreatedAt), micros(c.UpdatedAt))
 	if isUniqueViolation(err) {
@@ -83,10 +83,10 @@ func (d *DB) CreateCloudTenant(ctx context.Context, c CloudTenant) error {
 
 // UpdateCloudTenant writes every field of c except the IDs and the creation time.
 func (d *DB) UpdateCloudTenant(ctx context.Context, c CloudTenant) error {
-	res, err := d.ExecContext(ctx, d.q(`UPDATE cloud_tenants SET slug = ?, name = ?, plan = ?, limit_hosts = ?, limit_users = ?,
+	res, err := d.ExecContext(ctx, d.q(`UPDATE cloud_tenants SET slug = ?, name = ?, plan = ?, limit_stacks = ?, limit_users = ?,
 		limits_overridden = ?, state = ?, state_since = ?, trial_ends_at = ?, read_only_until = ?, delete_at = ?, admin_user_id = ?, admin_email = ?,
 		reminded_7d_at = ?, reminded_1d_at = ?, trial_noticed_at = ?, updated_at = ? WHERE tenant_id = ?`),
-		c.Slug, c.Name, c.Plan, c.LimitHosts, c.LimitUsers, c.LimitsOverridden, c.State, micros(c.StateSince), nullMicros(c.TrialEndsAt),
+		c.Slug, c.Name, c.Plan, c.LimitStacks, c.LimitUsers, c.LimitsOverridden, c.State, micros(c.StateSince), nullMicros(c.TrialEndsAt),
 		nullMicros(c.ReadOnlyUntil), nullMicros(c.DeleteAt), c.AdminUserID, c.AdminEmail, nullMicros(c.Reminded7dAt),
 		nullMicros(c.Reminded1dAt), nullMicros(c.TrialNoticedAt), micros(c.UpdatedAt), c.TenantID)
 	if err != nil {
@@ -163,7 +163,10 @@ func (d *DB) CloudState(ctx context.Context, tenantID string) (string, error) {
 
 // CloudUsage is what a cloud tenant counts against its limits.
 type CloudUsage struct {
-	// Hosts are connected hosts: agent hosts once enrolled, other hosts always.
+	// Stacks are all stacks of the tenant, CloudStacks those in CON10ER Cloud.
+	Stacks, CloudStacks int
+	// Hosts are connected own hosts: agent hosts once enrolled, other hosts
+	// always; slots in CON10ER Cloud are no hosts.
 	Hosts int
 	// PendingHosts are agent hosts still waiting for their agent.
 	PendingHosts int
@@ -171,14 +174,17 @@ type CloudUsage struct {
 	Users int
 }
 
-// CloudUsageOf counts the hosts and people of a tenant.
+// CloudUsageOf counts the stacks, hosts and people of a tenant.
 func (d *DB) CloudUsageOf(ctx context.Context, tenantID string) (CloudUsage, error) {
 	var u CloudUsage
 	err := d.QueryRowContext(ctx, d.q(`SELECT
-		(SELECT COUNT(*) FROM environments WHERE tenant_id = ? AND (kind <> ? OR COALESCE(agent_cert_serial, '') <> '')),
+		(SELECT COUNT(*) FROM environments WHERE tenant_id = ? AND kind <> ? AND (kind <> ? OR COALESCE(agent_cert_serial, '') <> '')),
 		(SELECT COUNT(*) FROM environments WHERE tenant_id = ? AND kind = ? AND COALESCE(agent_cert_serial, '') = ''),
-		(SELECT COUNT(*) FROM users WHERE tenant_id = ? AND kind = ?)`),
-		tenantID, EnvironmentAgent, tenantID, EnvironmentAgent, tenantID, UserKindUser).Scan(&u.Hosts, &u.PendingHosts, &u.Users)
+		(SELECT COUNT(*) FROM users WHERE tenant_id = ? AND kind = ?),
+		(SELECT COUNT(*) FROM stacks WHERE tenant_id = ?),
+		(SELECT COUNT(*) FROM stacks WHERE tenant_id = ? AND environment_id IN (SELECT env_id FROM cloud_slots))`),
+		tenantID, EnvironmentCloud, EnvironmentAgent, tenantID, EnvironmentAgent, tenantID, UserKindUser, tenantID, tenantID).
+		Scan(&u.Hosts, &u.PendingHosts, &u.Users, &u.Stacks, &u.CloudStacks)
 	return u, err
 }
 

@@ -23,7 +23,7 @@ import (
 // proxyEnvironments returns the hosts that can have a gateway and that the
 // caller may see with perm.
 func (h *handlers) proxyEnvironments(ctx context.Context, p *principal, perm string) ([]store.Environment, error) {
-	envs, err := h.opts.Store.ListEnvironments(ctx)
+	envs, err := h.opts.Store.ListHosts(ctx)
 	if err != nil {
 		return nil, err
 	}

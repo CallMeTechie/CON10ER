@@ -513,7 +513,7 @@ func (h *handlers) GetTenant(ctx context.Context, req api.GetTenantRequestObject
 
 // tenantHosts lists the hosts of the tenant ctx is scoped to.
 func (h *handlers) tenantHosts(ctx context.Context) ([]api.TenantHost, error) {
-	envs, err := h.opts.Store.ListEnvironments(ctx)
+	envs, err := h.opts.Store.ListHosts(ctx)
 	if err != nil {
 		return nil, err
 	}
@@ -758,11 +758,14 @@ func (h *handlers) AssignTenantHost(ctx context.Context, req api.AssignTenantHos
 		return nil, errStatus(http.StatusConflict, "server_engine",
 			"Die Container-Engine des CON10ER-Servers selbst bleibt beim Standard-Mandanten: ein Mandant hätte sonst Zugriff auf den Server.")
 	}
+	if err := h.cloudKeepsHost(uctx, e); err != nil {
+		return nil, err
+	}
 	from := e.TenantID
 	if from != t.ID {
 		err := h.checkHostQuota(uctx, t, 1)
 		if err == nil {
-			err = h.cloudCheckHosts(uctx, t.ID, false)
+			err = h.cloudCheckOwnHosts(uctx, t.ID)
 		}
 		if err != nil {
 			h.audit(ctx, auditEntry{Action: "tenant.host.assign", ResourceType: "environment", ResourceID: e.ID, ResourceName: e.Name,
@@ -770,6 +773,9 @@ func (h *handlers) AssignTenantHost(ctx context.Context, req api.AssignTenantHos
 			return nil, err
 		}
 		removed, err := h.opts.Store.AssignEnvironment(uctx, e.ID, t.ID, time.Now().UTC())
+		if le := (*store.StackLimitError)(nil); errors.As(err, &le) {
+			return nil, errPlanLimit(le.Tenant, "stacks", le.Tenant.LimitStacks, le.Used)
+		}
 		if errors.Is(err, store.ErrForeignReferences) {
 			return nil, errStatus(http.StatusConflict, "foreign_references",
 				"Stacks dieses Hosts nutzen Git-Zugangsdaten oder Backup-Richtlinien nutzen Backup-Ziele des bisherigen Mandanten. Ändere diese zuerst.")

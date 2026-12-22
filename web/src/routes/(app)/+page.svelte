@@ -47,7 +47,7 @@
 	let wsAsked = $state(false);
 	const ws = $derived(cloudAdmin ? workspace.value : undefined);
 	const steps = $derived(
-		ws ? [true, ws.usage.hosts > 0, ws.usage.users > 1, (ws.stacks ?? 0) > 0] : []
+		ws ? [true, ws.usage.ownHosts > 0, ws.usage.users > 1, ws.usage.stacks > 0] : []
 	);
 	const stepsDone = $derived(steps.filter(Boolean).length);
 	let hideSteps = $state(stepsHidden());

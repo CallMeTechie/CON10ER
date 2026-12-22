@@ -413,7 +413,7 @@ func (h *handlers) updateStatus(ctx context.Context) (api.UpdateStatus, error) {
 	out.CanUpdate = out.CannotUpdateReason == nil
 	out.BackupConfigured = h.databaseBackupConfigured(ctx)
 
-	envs, err := h.opts.Store.ListEnvironments(ctx)
+	envs, err := h.opts.Store.ListHosts(ctx)
 	if err != nil {
 		return out, err
 	}

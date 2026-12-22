@@ -16,7 +16,7 @@ export type CloudPlan = S['CloudPlan'];
 export type CloudPlanInfo = S['CloudPlanInfo'];
 export type CloudState = S['CloudTenantState'];
 export type CloudShopLink = S['CloudShopLink'];
-export type LimitResource = 'hosts' | 'users';
+export type LimitResource = 'stacks' | 'users';
 
 export const CLOUD_PLANS: CloudPlan[] = ['start', 'team', 'business'];
 
@@ -114,7 +114,7 @@ export const workspace = new WorkspaceStore();
 /** The dialog "Alle … deines Plans sind belegt" (mounted once in the app layout). */
 class PlanLimitStore {
 	open = $state(false);
-	resource = $state<LimitResource>('hosts');
+	resource = $state<LimitResource>('stacks');
 
 	show(resource: LimitResource) {
 		this.resource = resource;
@@ -127,7 +127,7 @@ class PlanLimitStore {
 	/** Shows the dialog when `err` is a reached plan limit; false for everything else. */
 	handle(err: unknown): boolean {
 		if (!(err instanceof ApiFailure) || err.code !== 'plan_limit' || !meCloud()) return false;
-		this.show(err.detail?.resource === 'users' ? 'users' : 'hosts');
+		this.show(err.detail?.resource === 'users' ? 'users' : 'stacks');
 		return true;
 	}
 }

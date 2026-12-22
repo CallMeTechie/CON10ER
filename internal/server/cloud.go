@@ -25,7 +25,7 @@ import (
 
 // CON10ER Cloud (0.11.0): the shop creates a tenant per cloud subscription
 // through the cloud API (service account with cloud:manage). The plan sets
-// limits (hosts, people) and features (SSO, four-eyes, alerts, audit export)
+// limits (stacks, people) and features (own hosts, SSO, four-eyes, alerts, audit export)
 // of the tenant; the state follows the subscription: trial, active,
 // past_due, suspended (no sign-in), read_only (sign in, look, download a
 // Komplettsicherung) and finally deleted. Everything is behind
@@ -61,16 +61,16 @@ const (
 
 // cloudPlan is the default of a plan.
 type cloudPlan struct {
-	hosts, users int
-	features     api.CloudFeatures
+	stacks, users int
+	features      api.CloudFeatures
 }
 
 var cloudPlanOrder = []string{"start", "team", "business"}
 
 var cloudPlans = map[string]cloudPlan{
-	"start": {hosts: 3, users: 3},
-	"team":  {hosts: 10, users: 10, features: api.CloudFeatures{Sso: true, FourEyes: true, Alerts: true}},
-	"business": {hosts: 30, users: -1, features: api.CloudFeatures{Sso: true, FourEyes: true, Alerts: true, AuditExport: true,
+	"start": {stacks: 3, users: 3},
+	"team":  {stacks: 10, users: 10, features: api.CloudFeatures{OwnHosts: true, Sso: true, FourEyes: true, Alerts: true}},
+	"business": {stacks: 30, users: -1, features: api.CloudFeatures{OwnHosts: true, Sso: true, FourEyes: true, Alerts: true, AuditExport: true,
 		PrioritySupport: true}},
 }
 
@@ -245,29 +245,28 @@ func errPlanFeature(plan, what string) error {
 }
 
 func errPlanLimit(c store.CloudTenant, resource string, limit, used int) error {
-	what := map[string]string{"hosts": "Hosts", "users": "Benutzer"}[resource]
+	what := map[string]string{"stacks": "Stacks", "users": "Benutzer"}[resource]
 	return &httpError{Status: http.StatusForbidden, Code: "plan_limit",
 		Limit: &planLimit{Resource: resource, Limit: limit, Used: used, Plan: c.Plan},
 		Message: fmt.Sprintf("Alle %d %s des Plans %s sind belegt. Bestehendes läuft weiter; für mehr wechsle den Plan im Shop.",
 			limit, what, cloudPlanName(c.Plan))}
 }
 
-// cloudCheckHosts refuses another host above the plan of a cloud tenant.
-// pending counts hosts created but not yet connected: at most the limit of
-// them may wait at once.
-func (h *handlers) cloudCheckHosts(ctx context.Context, tenantID string, pending bool) error {
+// errOwnHosts is the answer to connecting a host without the plan for it.
+func errOwnHosts(plan string) error {
+	return &httpError{Status: http.StatusForbidden, Code: "plan_feature", Limit: &planLimit{Plan: plan},
+		Message: fmt.Sprintf("Eigene Hosts gehören nicht zum Plan %s. Deine Stacks laufen in der CON10ER Cloud; ab dem Plan %s bindest du zusätzlich eigene Hosts an.",
+			cloudPlanName(plan), cloudPlanName("team"))}
+}
+
+// cloudCheckOwnHosts refuses another host of a cloud tenant whose plan has
+// no own hosts. Their number is not limited: stacks on them count like all.
+func (h *handlers) cloudCheckOwnHosts(ctx context.Context, tenantID string) error {
 	c, ok := h.cloudOf(ctx, tenantID)
-	if !ok || c.LimitHosts < 0 {
+	if !ok || cloudFeatures(c.Plan).OwnHosts {
 		return nil
 	}
-	u, err := h.opts.Store.CloudUsageOf(store.Unscoped(ctx), tenantID)
-	if err != nil {
-		return err
-	}
-	if u.Hosts >= c.LimitHosts || (pending && u.Hosts+u.PendingHosts >= max(c.LimitHosts, 1)*2) {
-		return errPlanLimit(c, "hosts", c.LimitHosts, u.Hosts)
-	}
-	return nil
+	return errOwnHosts(c.Plan)
 }
 
 // cloudHoldLimits keeps others from using up a limit of a cloud tenant
@@ -323,14 +322,14 @@ func tenantOfCtx(ctx context.Context) string {
 }
 
 // cloudEnrollCheck is asked by the hub before an agent registers: a host
-// above the plan is turned away (hosts registered before always come back),
-// and read-only or suspended tenants connect nothing. The hub calls done
+// the plan does not include is turned away (hosts registered before always
+// come back), and read-only or suspended tenants connect nothing. The hub calls done
 // when the host is registered.
 func (h *handlers) cloudEnrollCheck(ctx context.Context, e store.Environment) (done func(), err error) {
 	done = h.cloudHoldLimits(ctx, e.TenantID)
 	reason := "tenant_state"
 	if err = h.cloudJobAllowed(ctx, e.ID); err == nil && e.AgentCertSerial == "" {
-		reason, err = "plan_limit", h.cloudCheckHosts(ctx, e.TenantID, false)
+		reason, err = "plan_feature", h.cloudCheckOwnHosts(ctx, e.TenantID)
 	}
 	if err != nil {
 		done()
@@ -480,8 +479,8 @@ func (h *handlers) cloudLoginRefused(ctx context.Context, u store.User) error {
 // toAPICloud describes a cloud tenant with its current usage.
 func (h *handlers) toAPICloud(ctx context.Context, c store.CloudTenant) (api.CloudTenant, error) {
 	out := api.CloudTenant{TenantId: c.TenantID, Slug: c.Slug, Name: c.Name, ExternalRef: c.ExternalRef, Plan: api.CloudPlan(c.Plan),
-		Limits: api.CloudLimits{Hosts: c.LimitHosts, Users: c.LimitUsers}, LimitsOverridden: c.LimitsOverridden,
-		PlanLimits: api.CloudLimits{Hosts: cloudPlans[c.Plan].hosts, Users: cloudPlans[c.Plan].users},
+		Limits: api.CloudLimits{Stacks: c.LimitStacks, Users: c.LimitUsers}, LimitsOverridden: c.LimitsOverridden,
+		PlanLimits: api.CloudLimits{Stacks: cloudPlans[c.Plan].stacks, Users: cloudPlans[c.Plan].users},
 		Features:   cloudFeatures(c.Plan), State: api.CloudTenantState(c.State), StateSince: c.StateSince, TrialEndsAt: c.TrialEndsAt, ReadOnlyUntil: c.ReadOnlyUntil,
 		DeleteAt: c.DeleteAt, CreatedAt: c.CreatedAt, UpdatedAt: c.UpdatedAt,
 		Admin: api.CloudAdmin{UserId: c.AdminUserID, Email: c.AdminEmail, InviteStatus: api.CloudAdminInviteStatusExpired}}
@@ -493,7 +492,7 @@ func (h *handlers) toAPICloud(ctx context.Context, c store.CloudTenant) (api.Clo
 	if err != nil {
 		return out, err
 	}
-	out.Usage = api.CloudUsage{Hosts: u.Hosts, Users: u.Users}
+	out.Usage = api.CloudUsage{Stacks: u.Stacks, Users: u.Users, OwnHosts: u.Hosts}
 	if admin, err := h.opts.Store.GetUser(uctx, c.AdminUserID); err == nil {
 		out.Admin.Email = admin.Email
 		if admin.Email == "" {
@@ -618,7 +617,7 @@ func cloudLimits(l *api.CloudLimits) error {
 	if l == nil {
 		return nil
 	}
-	if l.Hosts < -1 || l.Users < -1 || l.Hosts > 100000 || l.Users > 100000 {
+	if l.Stacks < -1 || l.Users < -1 || l.Stacks > 100000 || l.Users > 100000 {
 		return errStatus(http.StatusUnprocessableEntity, "invalid_limits", "Limits: ganze Zahlen ab 0, -1 = unbegrenzt")
 	}
 	return nil
@@ -715,13 +714,13 @@ func (h *handlers) createCloud(ctx context.Context, p *principal, b api.CloudTen
 		}
 		return 0, nil, err
 	}
-	c := store.CloudTenant{TenantID: t.ID, Slug: slug, Name: name, ExternalRef: ref, Plan: b.Plan, LimitHosts: plan.hosts,
+	c := store.CloudTenant{TenantID: t.ID, Slug: slug, Name: name, ExternalRef: ref, Plan: b.Plan, LimitStacks: plan.stacks,
 		LimitUsers: plan.users, State: store.CloudActive, StateSince: now, AdminEmail: email, CreatedAt: now, UpdatedAt: now}
 	if b.TrialEndsAt != nil {
 		c.State, c.TrialEndsAt = store.CloudTrial, ptr(b.TrialEndsAt.UTC())
 	}
-	if b.Limits != nil && (b.Limits.Hosts != plan.hosts || b.Limits.Users != plan.users) {
-		c.LimitHosts, c.LimitUsers, c.LimitsOverridden = b.Limits.Hosts, b.Limits.Users, true
+	if b.Limits != nil && (b.Limits.Stacks != plan.stacks || b.Limits.Users != plan.users) {
+		c.LimitStacks, c.LimitUsers, c.LimitsOverridden = b.Limits.Stacks, b.Limits.Users, true
 	}
 	undo := func() { _ = h.opts.Store.PurgeTenant(uctx, t.ID, now) }
 	undoAll := func() {
@@ -761,7 +760,7 @@ func (h *handlers) createCloud(ctx context.Context, p *principal, b api.CloudTen
 	}
 	h.audit(ctx, auditEntry{Action: "cloud.tenant.create", ResourceType: "tenant", ResourceID: t.ID, ResourceName: t.Name,
 		Outcome: outcomeSuccess, Details: map[string]any{"slug": slug, "plan": c.Plan, "state": c.State, "externalRef": ref,
-			"admin": email, "limits": map[string]int{"hosts": c.LimitHosts, "users": c.LimitUsers}}})
+			"admin": email, "limits": map[string]int{"stacks": c.LimitStacks, "users": c.LimitUsers}}})
 	if u, err = h.opts.Store.GetUser(uctx, u.ID); err == nil {
 		if err := h.sendInvite(ctx, u); err != nil {
 			h.log.WarnContext(ctx, "cloud invitation failed", "tenant", t.ID, "error", err)
@@ -828,7 +827,7 @@ func (h *handlers) updateCloud(ctx context.Context, p *principal, id string, b a
 		changes["plan"] = map[string]any{"from": c.Plan, "to": *b.Plan}
 		c.Plan = *b.Plan
 		if !c.LimitsOverridden {
-			c.LimitHosts, c.LimitUsers = plan.hosts, plan.users
+			c.LimitStacks, c.LimitUsers = plan.stacks, plan.users
 		}
 	} else if b.Plan != nil {
 		if _, ok := cloudPlans[*b.Plan]; !ok {
@@ -840,11 +839,11 @@ func (h *handlers) updateCloud(ctx context.Context, p *principal, id string, b a
 			return api.CloudTenant{}, err
 		}
 		plan := cloudPlans[c.Plan]
-		changes["limits"] = map[string]any{"from": map[string]int{"hosts": c.LimitHosts, "users": c.LimitUsers},
-			"to": map[string]int{"hosts": b.Limits.Hosts, "users": b.Limits.Users}}
-		c.LimitHosts, c.LimitUsers = b.Limits.Hosts, b.Limits.Users
+		changes["limits"] = map[string]any{"from": map[string]int{"stacks": c.LimitStacks, "users": c.LimitUsers},
+			"to": map[string]int{"stacks": b.Limits.Stacks, "users": b.Limits.Users}}
+		c.LimitStacks, c.LimitUsers = b.Limits.Stacks, b.Limits.Users
 		// Limits equal to the plan's end the override.
-		c.LimitsOverridden = b.Limits.Hosts != plan.hosts || b.Limits.Users != plan.users
+		c.LimitsOverridden = b.Limits.Stacks != plan.stacks || b.Limits.Users != plan.users
 	}
 	setDate := func(name string, cur **time.Time, v *time.Time) {
 		if v == nil {
@@ -1152,7 +1151,7 @@ func cloudPlanInfos() []api.CloudPlanInfo {
 	out := make([]api.CloudPlanInfo, 0, len(cloudPlanOrder))
 	for _, n := range cloudPlanOrder {
 		p := cloudPlans[n]
-		out = append(out, api.CloudPlanInfo{Plan: api.CloudPlan(n), Limits: api.CloudLimits{Hosts: p.hosts, Users: p.users}, Features: p.features})
+		out = append(out, api.CloudPlanInfo{Plan: api.CloudPlan(n), Limits: api.CloudLimits{Stacks: p.stacks, Users: p.users}, Features: p.features})
 	}
 	return out
 }
@@ -1170,15 +1169,16 @@ func (h *handlers) GetCloudWorkspace(ctx context.Context, _ api.GetCloudWorkspac
 	if err != nil {
 		return nil, err
 	}
-	usage, err := h.opts.Store.TenantUsages(uctx)
-	if err != nil {
+	out := api.CloudWorkspace{TenantId: c.TenantID, Name: c.Name, Slug: c.Slug, Plan: api.CloudPlan(c.Plan),
+		State: api.CloudTenantState(c.State), Limits: api.CloudLimits{Stacks: c.LimitStacks, Users: c.LimitUsers},
+		Features: cloudFeatures(c.Plan), Usage: api.CloudUsage{Stacks: u.Stacks, Users: u.Users, OwnHosts: u.Hosts},
+		PendingHosts: ptr(u.PendingHosts), CloudStacks: u.CloudStacks, OwnHostStacks: u.Stacks - u.CloudStacks,
+		TrialEndsAt: c.TrialEndsAt, ReadOnlyUntil: c.ReadOnlyUntil, DeleteAt: c.DeleteAt,
+		UpgradeUrl: h.cloudUpgradeURL(), Plans: cloudPlanInfos(), Notices: []api.CloudStackNotice{}}
+	if err := h.describeCloudPlaces(uctx, c, &out); err != nil {
 		return nil, err
 	}
-	return api.GetCloudWorkspace200JSONResponse{TenantId: c.TenantID, Name: c.Name, Plan: api.CloudPlan(c.Plan),
-		State: api.CloudTenantState(c.State), Limits: api.CloudLimits{Hosts: c.LimitHosts, Users: c.LimitUsers},
-		Features: cloudFeatures(c.Plan), Usage: api.CloudUsage{Hosts: u.Hosts, Users: u.Users}, PendingHosts: ptr(u.PendingHosts),
-		Stacks: ptr(usage[c.TenantID].Stacks), TrialEndsAt: c.TrialEndsAt, ReadOnlyUntil: c.ReadOnlyUntil, DeleteAt: c.DeleteAt,
-		UpgradeUrl: h.cloudUpgradeURL(), Plans: cloudPlanInfos()}, nil
+	return api.GetCloudWorkspace200JSONResponse(out), nil
 }
 
 // meCloud is the cloud part of /auth/me.

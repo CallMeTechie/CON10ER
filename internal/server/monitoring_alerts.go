@@ -103,7 +103,7 @@ func (h *handlers) loadAlertData(ctx context.Context, now time.Time) (alertData,
 	d := alertData{series: map[int64]store.MetricSeries{}, latest: map[int64]store.MetricAgg{}, restarts: map[int64]int64{},
 		diskDays: map[int64]float64{}, hostOf: map[string]int64{}, envByID: map[string]store.Environment{}}
 	var err error
-	if d.envs, err = h.opts.Store.ListEnvironments(ctx); err != nil {
+	if d.envs, err = h.opts.Store.ListHosts(ctx); err != nil {
 		return d, err
 	}
 	var ids, ctrIDs, hostIDs []int64

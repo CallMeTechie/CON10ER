@@ -88,9 +88,19 @@ func scanStack(row interface{ Scan(...any) error }) (Stack, error) {
 	return s, nil
 }
 
-// CreateStack inserts a stack.
+// CreateStack inserts a stack. In CON10ER Cloud it is refused above the plan
+// of the tenant (StackLimitError) and on a full cloud host (ErrCloudFull).
 func (d *DB) CreateStack(ctx context.Context, s Stack) error {
-	_, err := d.ExecContext(ctx, d.q(`INSERT INTO stacks (id, environment_id, name, created_at, created_by, draft_compose, draft_env,
+	return d.InTx(ctx, func(tx *sql.Tx) error {
+		if err := d.CheckStackRoom(ctx, tx, s.EnvironmentID, 1); err != nil {
+			return err
+		}
+		return d.insertStack(ctx, tx, s)
+	})
+}
+
+func (d *DB) insertStack(ctx context.Context, tx *sql.Tx, s Stack) error {
+	_, err := tx.ExecContext(ctx, d.q(`INSERT INTO stacks (id, environment_id, name, created_at, created_by, draft_compose, draft_env,
 		draft_version, draft_updated_at, draft_updated_by) VALUES (?, ?, ?, ?, ?, ?, ?, 1, ?, ?)`),
 		s.ID, s.EnvironmentID, s.Name, micros(s.CreatedAt), s.CreatedBy, s.DraftCompose, s.DraftEnv, micros(s.CreatedAt), s.CreatedBy)
 	if isUniqueViolation(err) {

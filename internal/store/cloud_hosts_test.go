@@ -1,0 +1,300 @@
+package store
+
+import (
+	"context"
+	"database/sql"
+	"errors"
+	"fmt"
+	"strings"
+	"sync"
+	"testing"
+	"time"
+)
+
+func cloudFixture(t *testing.T, db *DB, limit int, tenants ...string) time.Time {
+	t.Helper()
+	ctx := context.Background()
+	now := time.Now().UTC().Truncate(time.Microsecond)
+	for _, id := range tenants {
+		if err := db.CreateTenant(ctx, Tenant{ID: id, Name: "Kunde " + id, Slug: id, Kind: TenantKindCloud, CreatedAt: now, UpdatedAt: now}); err != nil {
+			t.Fatal(err)
+		}
+		if err := db.CreateCloudTenant(ctx, CloudTenant{TenantID: id, Slug: id, Name: "Kunde " + id, ExternalRef: "ref-" + id, Plan: "start",
+			LimitStacks: limit, LimitUsers: 3, State: CloudActive, StateSince: now, CreatedAt: now, UpdatedAt: now}); err != nil {
+			t.Fatal(err)
+		}
+	}
+	return now
+}
+
+func cloudHostFixture(t *testing.T, db *DB, id string, places int) {
+	t.Helper()
+	ctx := context.Background()
+	if err := db.CreateEnvironment(ctx, Environment{ID: id, Name: "Name " + id, Kind: EnvironmentAgent, CreatedAt: time.Now()}); err != nil {
+		t.Fatal(err)
+	}
+	if err := db.AddCloudHost(ctx, CloudHost{EnvID: id, MaxStacks: places, Isolation: CloudIsolationUserns, CreatedAt: time.Now(), CreatedBy: "admin"}); err != nil {
+		t.Fatal(err)
+	}
+}
+
+func TestCloudPrefix(t *testing.T) {
+	a, b := CloudPrefix("tenant-a"), CloudPrefix("tenant-b")
+	if a == b || len(a) != 12 || a[0] != 'c' || !strings.HasSuffix(a, "-") || strings.ToLower(a) != a || a != CloudPrefix("tenant-a") {
+		t.Errorf("prefixes %q, %q", a, b)
+	}
+}
+
+func TestPlaceCloudStack(t *testing.T) {
+	eachDB(t, func(t *testing.T, db *DB) {
+		ctx := context.Background()
+		now := cloudFixture(t, db, -1, "ta", "tb")
+		if _, err := db.PlaceCloudStack(ctx, "ta", []string{"h1"}, 1, now); !errors.Is(err, ErrCloudFull) {
+			t.Fatalf("without a host: %v", err)
+		}
+		cloudHostFixture(t, db, "h1", 4)
+		cloudHostFixture(t, db, "h2", 2)
+		if err := db.AddCloudHost(ctx, CloudHost{EnvID: "h1", MaxStacks: 1, Isolation: "userns", CreatedAt: now}); !errors.Is(err, ErrConflict) {
+			t.Errorf("marking twice: %v", err)
+		}
+		add := func(tenant string, online ...string) string {
+			t.Helper()
+			sl, err := db.PlaceCloudStack(ctx, tenant, online, 1, now)
+			if err != nil {
+				t.Fatal(err)
+			}
+			n := 0
+			_ = db.QueryRowContext(ctx, `SELECT COUNT(*) FROM stacks`).Scan(&n)
+			if err := db.CreateStack(ctx, Stack{ID: fmt.Sprintf("s%d", n), EnvironmentID: sl.EnvID, Name: fmt.Sprintf("s%d", n), CreatedAt: now}); err != nil {
+				t.Fatal(err)
+			}
+			return sl.HostEnvID
+		}
+		// Smallest share: h1 (0/4), then h2 (0/2), then h1 (1/4 < 1/2), h1 (2/4 = 1/2 by ID).
+		for i, want := range []string{"h1", "h2", "h1", "h1"} {
+			if got := add("ta", "h1", "h2"); got != want {
+				t.Errorf("stack %d on %s, want %s", i, got, want)
+			}
+		}
+		// Offline hosts and drained hosts take nothing.
+		if got := add("tb", "h1"); got != "h1" {
+			t.Errorf("placed on the offline host %s", got)
+		}
+		if err := db.UpdateCloudHost(ctx, "h2", 2, true); err != nil {
+			t.Fatal(err)
+		}
+		if _, err := db.PlaceCloudStack(ctx, "tb", []string{"h1", "h2"}, 1, now); !errors.Is(err, ErrCloudFull) {
+			t.Errorf("full and drained: %v", err)
+		}
+		slots, err := db.ListCloudSlots(ctx, "ta")
+		if err != nil || len(slots) != 2 {
+			t.Fatalf("slots of ta: %+v, %v", slots, err)
+		}
+		// Slots are named alike, belong to the customer and are no hosts.
+		envs, err := db.ListEnvironments(WithTenant(ctx, "ta"))
+		if err != nil || len(envs) != 2 {
+			t.Fatalf("environments: %+v, %v", envs, err)
+		}
+		for _, e := range envs {
+			if e.Name != CloudSlotName || e.Kind != EnvironmentCloud || e.DockerHost != "" {
+				t.Errorf("slot = %+v", e)
+			}
+		}
+		if hosts, err := db.ListHosts(WithTenant(ctx, "ta")); err != nil || len(hosts) != 0 {
+			t.Errorf("hosts of a customer: %+v, %v", hosts, err)
+		}
+		u, err := db.CloudUsageOf(ctx, "ta")
+		if err != nil || u.Hosts != 0 || u.Stacks != 4 || u.CloudStacks != 4 {
+			t.Errorf("usage = %+v, %v", u, err)
+		}
+		all, err := db.TenantUsages(ctx)
+		if err != nil || all["ta"].Hosts != 0 || all["ta"].Stacks != 4 {
+			t.Errorf("tenant usage = %+v, %v", all["ta"], err)
+		}
+		hosts, err := db.ListCloudHosts(ctx)
+		if err != nil || len(hosts) != 2 || hosts[0].Stacks != 4 || hosts[0].Tenants != 2 || hosts[1].Stacks != 1 || !hosts[1].Drain {
+			t.Errorf("cloud hosts = %+v, %v", hosts, err)
+		}
+		// Only empty hosts can be removed; empty slots go with them.
+		if _, err := db.RemoveCloudHost(ctx, "h2"); !errors.Is(err, ErrCloudHostInUse) {
+			t.Errorf("removing a used host: %v", err)
+		}
+		if err := db.DeleteEnvironment(ctx, "h2"); err == nil {
+			t.Error("the environment of a cloud host was deleted")
+		}
+		if err := db.DeleteStack(ctx, "s1"); err != nil {
+			t.Fatal(err)
+		}
+		if gone, err := db.RemoveCloudHost(ctx, "h2"); err != nil || len(gone) != 1 {
+			t.Errorf("removing an empty host: %v, %v", gone, err)
+		}
+		if ok, err := db.IsCloudHost(ctx, "h2"); err != nil || ok {
+			t.Errorf("still a cloud host: %v", err)
+		}
+		if _, err := db.GetEnvironment(ctx, "h2"); err != nil {
+			t.Errorf("the environment itself: %v", err)
+		}
+	})
+}
+
+// Parallel stacks never exceed the plan or the places of a host.
+func TestCloudStackLimitsParallel(t *testing.T) {
+	eachDB(t, func(t *testing.T, db *DB) {
+		ctx := context.Background()
+		now := cloudFixture(t, db, 3, "ta", "tb", "tc")
+		cloudHostFixture(t, db, "h1", 5)
+		if err := db.CreateEnvironment(ctx, Environment{ID: "own", Name: "eigen", Kind: EnvironmentAgent, CreatedAt: now, TenantID: "ta"}); err != nil {
+			t.Fatal(err)
+		}
+		var (
+			wg          sync.WaitGroup
+			mu          sync.Mutex
+			limit, full int
+		)
+		for i := range 24 {
+			tenant := []string{"ta", "tb", "tc"}[i%3]
+			wg.Go(func() {
+				env := "own"
+				if tenant != "ta" || i%2 == 0 {
+					sl, err := db.PlaceCloudStack(ctx, tenant, []string{"h1"}, 1, now)
+					if errors.Is(err, ErrCloudFull) {
+						mu.Lock()
+						full++
+						mu.Unlock()
+						return
+					}
+					if err != nil {
+						t.Error(err)
+						return
+					}
+					env = sl.EnvID
+				}
+				err := db.CreateStack(ctx, Stack{ID: fmt.Sprintf("s%d", i), EnvironmentID: env, Name: fmt.Sprintf("s%d", i), CreatedAt: now})
+				var le *StackLimitError
+				mu.Lock()
+				defer mu.Unlock()
+				switch {
+				case errors.As(err, &le):
+					limit++
+					if le.Used != 3 || le.Tenant.LimitStacks != 3 {
+						t.Errorf("limit error = %+v", le)
+					}
+				case errors.Is(err, ErrCloudFull):
+					full++
+				case err != nil:
+					t.Error(err)
+				}
+			})
+		}
+		wg.Wait()
+		for _, tenant := range []string{"ta", "tb", "tc"} {
+			u, err := db.CloudUsageOf(ctx, tenant)
+			if err != nil || u.Stacks > 3 {
+				t.Errorf("%s has %d stacks, %v", tenant, u.Stacks, err)
+			}
+			if sl, _ := db.ListCloudSlots(ctx, tenant); len(sl) > 1 {
+				t.Errorf("%s has %d slots on one host", tenant, len(sl))
+			}
+		}
+		h, err := db.GetCloudHost(ctx, "h1")
+		if err != nil || h.Stacks > 5 {
+			t.Errorf("host carries %d of 5, %v", h.Stacks, err)
+		}
+		if limit+full == 0 {
+			t.Error("nothing was refused")
+		}
+		// A smaller plan leaves what is there and refuses more.
+		c, _ := db.GetCloudTenant(ctx, "ta")
+		c.LimitStacks = 1
+		if err := db.UpdateCloudTenant(ctx, c); err != nil {
+			t.Fatal(err)
+		}
+		if err := db.InTx(ctx, func(tx *sql.Tx) error { return db.CheckTenantStacks(ctx, tx, DefaultTenantID, 1000) }); err != nil {
+			t.Errorf("the default tenant has no plan: %v", err)
+		}
+	})
+}
+
+func TestCloudImagesBackupsNotices(t *testing.T) {
+	eachDB(t, func(t *testing.T, db *DB) {
+		ctx := context.Background()
+		now := cloudFixture(t, db, -1, "ta", "tb")
+		cloudHostFixture(t, db, "h1", 50)
+		a, err := db.PlaceCloudStack(ctx, "ta", []string{"h1"}, 1, now)
+		if err != nil {
+			t.Fatal(err)
+		}
+		b, err := db.PlaceCloudStack(ctx, "tb", []string{"h1"}, 1, now)
+		if err != nil {
+			t.Fatal(err)
+		}
+		for range 2 { // again: the newer image wins
+			if err := db.AddCloudImage(ctx, a.EnvID, "nginx:1", "sha256:abc", now); err != nil {
+				t.Fatal(err)
+			}
+		}
+		for ref, want := range map[string]bool{"nginx:1": true, "sha256:abc": true, "redis:7": false} {
+			if ok, err := db.CloudImageAllowed(ctx, a.EnvID, ref); err != nil || ok != want {
+				t.Errorf("%s allowed = %v, %v", ref, ok, err)
+			}
+		}
+		if ok, _ := db.CloudImageAllowed(ctx, b.EnvID, "nginx:1"); ok {
+			t.Error("the image of another customer is allowed")
+		}
+		if err := db.CreateStack(ctx, Stack{ID: "s1", EnvironmentID: a.EnvID, Name: "fotos", CreatedAt: now}); err != nil {
+			t.Fatal(err)
+		}
+		if first, err := db.SetCloudNotice(ctx, "s1", "memory", 1, 2, now); err != nil || !first {
+			t.Errorf("first notice: %v, %v", first, err)
+		}
+		if first, err := db.SetCloudNotice(ctx, "s1", "memory", 2, 2, now); err != nil || first {
+			t.Errorf("second notice: %v, %v", first, err)
+		}
+		if l, err := db.ListCloudNotices(ctx, "ta"); err != nil || len(l) != 1 || l[0].Value != 2 || l[0].StackName != "fotos" || l[0].TenantName != "Kunde ta" {
+			t.Errorf("notices = %+v, %v", l, err)
+		}
+		if l, _ := db.ListCloudNotices(ctx, "tb"); len(l) != 0 {
+			t.Errorf("notices of another customer: %+v", l)
+		}
+		old := now.Add(-8 * 24 * time.Hour)
+		for i, at := range []time.Time{old, now} {
+			if err := db.AddCloudBackup(ctx, CloudBackup{ID: fmt.Sprint(i), StackID: "s1", TenantID: "ta", RepositoryID: "r1", SnapshotID: "snap",
+				Volumes: []string{"fotos_data"}, Status: CloudBackupOK, CreatedAt: at}); err != nil {
+				t.Fatal(err)
+			}
+		}
+		if l, err := db.ListOldCloudBackups(ctx, now.Add(-7*24*time.Hour)); err != nil || len(l) != 1 || l[0].ID != "0" || l[0].Volumes[0] != "fotos_data" {
+			t.Errorf("old backups = %+v, %v", l, err)
+		}
+		if l, err := db.LastCloudBackups(ctx, "ta"); err != nil || !l["s1"].Equal(now) {
+			t.Errorf("last backups = %v, %v", l, err)
+		}
+		// Deleting the customer leaves the work that is still to do.
+		if err := db.PurgeTenant(ctx, "ta", now); err != nil {
+			t.Fatal(err)
+		}
+		l, err := db.ListCloudCleanups(ctx)
+		if err != nil || len(l) != 2 {
+			t.Fatalf("cleanups = %+v, %v", l, err)
+		}
+		for _, c := range l {
+			if c.TenantID != "ta" || c.Label != "Kunde ta" ||
+				(c.Kind == CloudCleanupObjects && (c.HostEnvID != "h1" || c.Prefix != a.Prefix)) ||
+				(c.Kind == CloudCleanupBackups && c.RepositoryID != "r1") {
+				t.Errorf("cleanup = %+v", c)
+			}
+			if err := db.FailCloudCleanup(ctx, c.ID, "offline", now); err != nil {
+				t.Fatal(err)
+			}
+		}
+		if _, err := db.RemoveCloudHost(ctx, "h1"); !errors.Is(err, ErrCloudHostInUse) {
+			t.Errorf("removing a host with unfinished work: %v", err)
+		}
+		if l, _ = db.ListCloudCleanups(ctx); l[0].Attempts != 1 || l[0].LastError != "offline" || l[0].LastTryAt == nil {
+			t.Errorf("after a try: %+v", l[0])
+		}
+		if err := db.DeleteCloudCleanup(ctx, l[0].ID); err != nil {
+			t.Fatal(err)
+		}
+	})
+}

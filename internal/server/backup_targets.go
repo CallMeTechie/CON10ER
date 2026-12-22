@@ -148,7 +148,7 @@ func (h *handlers) helperEnv(ctx context.Context, requested, repoEnv string) (st
 			return id, nil
 		}
 	}
-	envs, err := h.opts.Store.ListEnvironments(ctx)
+	envs, err := h.opts.Store.ListHosts(ctx)
 	if err != nil {
 		return "", err
 	}

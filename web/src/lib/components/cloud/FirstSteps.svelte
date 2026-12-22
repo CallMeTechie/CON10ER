@@ -59,9 +59,9 @@
 	);
 	const email = $derived(session.user?.email || session.user?.loginName || '');
 	const mfaOn = $derived(session.me?.mfa?.enabled ?? false);
-	const connected = $derived(ws.usage.hosts > 0);
+	const connected = $derived(ws.usage.ownHosts > 0);
 	const team = $derived(ws.usage.users > 1);
-	const app = $derived((ws.stacks ?? 0) > 0);
+	const app = $derived((ws.usage.stacks ?? 0) > 0);
 	const current = $derived(!connected ? 2 : !team ? 3 : !app ? 4 : 0);
 
 	// ---- step 2: the agent of the first server ----
@@ -156,9 +156,9 @@
 	// While waiting for the agent look every few seconds; afterwards now and then.
 	usePolling(async () => {
 		now = Date.now();
-		const before = ws.usage.hosts;
+		const before = ws.usage.ownHosts;
 		await workspace.refresh().catch(() => undefined);
-		if ((workspace.value?.usage.hosts ?? 0) > before) void shellData.refresh();
+		if ((workspace.value?.usage.ownHosts ?? 0) > before) void shellData.refresh();
 	}, 4000);
 
 	// ---- step 3: the team ----
@@ -369,9 +369,9 @@
 					<div class="min-w-0 flex-1" role="status">
 						<h2 class="text-[15px] font-bold max-sm:text-[13px]">{m.cloud_s2_done()}</h2>
 						<p class="mt-0.5 text-[13px] text-ink-muted">
-							{ws.limits.hosts < 0
-								? m.cloud_s2_done_unlimited({ count: ws.usage.hosts })
-								: m.cloud_s2_done_text({ count: ws.usage.hosts, limit: ws.limits.hosts })}
+							{ws.limits.stacks < 0
+								? m.cloud_s2_done_unlimited({ count: ws.usage.ownHosts })
+								: m.cloud_s2_done_text({ count: ws.usage.ownHosts, limit: ws.limits.stacks })}
 						</p>
 					</div>
 					<a
@@ -556,7 +556,7 @@
 					</div>
 					<StatusChip tone={STATE_TONE[ws.state]} label={stateLabel(ws.state)} />
 				</div>
-				<UsageLine label={m.cloud_hosts()} used={ws.usage.hosts} limit={ws.limits.hosts} />
+				<UsageLine label={m.cloud_hosts()} used={ws.usage.ownHosts} limit={ws.limits.stacks} />
 				<UsageLine label={m.cloud_users()} used={ws.usage.users} limit={ws.limits.users} />
 				<p class="flex justify-between text-[13px] max-sm:hidden">
 					<span class="text-ink-muted">{m.cloud_containers()}</span><b>{m.cloud_unlimited()}</b>

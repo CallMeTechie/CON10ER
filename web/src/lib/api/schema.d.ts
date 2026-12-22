@@ -916,10 +916,18 @@ export interface paths {
 			};
 			cookie?: never;
 		};
-		/** Managed stacks and unmanaged Compose projects found on the host */
+		/**
+		 * Managed stacks and unmanaged Compose projects found on the host
+		 * @description `envId` may be `cloud`: the stacks of every place of the active tenant in CON10ER Cloud.
+		 */
 		get: operations['listStacks'];
 		put?: never;
-		/** Create a stack (saved as draft, not deployed) */
+		/**
+		 * Create a stack (saved as draft, not deployed)
+		 * @description `envId` may be `cloud`: CON10ER picks the place in CON10ER Cloud itself (the answer's
+		 *     `environmentId` names it). 503 `cloud_full` when no place is free, 403 `plan_limit` with
+		 *     `resource: stacks` when the plan's stacks are used up (on every host).
+		 */
 		post: operations['createStack'];
 		delete?: never;
 		options?: never;
@@ -5474,7 +5482,9 @@ export interface paths {
 		 * Delete a cloud tenant now with its hosts, people and Komplettsicherungen (needs `cloud:manage`), audited
 		 * @description Normally CON10ER deletes a tenant itself at `deleteAt`. The tenant's rows go, the audit
 		 *     log stays; the cloud tenant remains readable with state `deleted`. Agents of its hosts
-		 *     lose their connection, containers on the hosts keep running.
+		 *     lose their connection, containers on its own hosts keep running. Containers, volumes,
+		 *     networks and backups in CON10ER Cloud are removed; what a cloud host cannot remove now
+		 *     (offline) is tried again until it is gone (`pendingCleanups` of `GET /cloud/hosts`).
 		 */
 		delete: operations['deleteCloudTenant'];
 		options?: never;
@@ -5664,6 +5674,157 @@ export interface paths {
 		 */
 		put: operations['replaceCloudSsoMappings'];
 		post?: never;
+		delete?: never;
+		options?: never;
+		head?: never;
+		patch?: never;
+		trace?: never;
+	};
+	'/cloud/workspace/address-available': {
+		parameters: {
+			query?: never;
+			header?: never;
+			path?: never;
+			cookie?: never;
+		};
+		/**
+		 * Whether an address below the app domain is free for a stack of the active cloud tenant
+		 * @description 404 `not_cloud` when the active tenant is no cloud tenant.
+		 */
+		get: operations['cloudAddressAvailable'];
+		put?: never;
+		post?: never;
+		delete?: never;
+		options?: never;
+		head?: never;
+		patch?: never;
+		trace?: never;
+	};
+	'/cloud/hosts': {
+		parameters: {
+			query?: never;
+			header?: never;
+			path?: never;
+			cookie?: never;
+		};
+		/** Hosts of the operator that carry CON10ER Cloud, with their load (platform administrators) */
+		get: operations['listCloudHosts'];
+		put?: never;
+		/**
+		 * Use an environment for CON10ER Cloud (platform administrators), audited
+		 * @description Checks the host first (see `/cloud/hosts/check`). 422 `cloud_host_unfit` with everything
+		 *     that is missing, 409 `conflict` when it is a cloud host already.
+		 */
+		post: operations['addCloudHost'];
+		delete?: never;
+		options?: never;
+		head?: never;
+		patch?: never;
+		trace?: never;
+	};
+	'/cloud/hosts/check': {
+		parameters: {
+			query?: never;
+			header?: never;
+			path?: never;
+			cookie?: never;
+		};
+		/** Whether an environment can carry CON10ER Cloud, without changing anything (platform administrators) */
+		get: operations['checkCloudHost'];
+		put?: never;
+		post?: never;
+		delete?: never;
+		options?: never;
+		head?: never;
+		patch?: never;
+		trace?: never;
+	};
+	'/cloud/hosts/{envId}': {
+		parameters: {
+			query?: never;
+			header?: never;
+			path: {
+				envId: components['parameters']['EnvId'];
+			};
+			cookie?: never;
+		};
+		get?: never;
+		put?: never;
+		post?: never;
+		/**
+		 * Stop using an environment for CON10ER Cloud (platform administrators), audited
+		 * @description 409 `cloud_host_in_use` while stacks of customers or unfinished removals are on it. The environment itself stays.
+		 */
+		delete: operations['removeCloudHost'];
+		options?: never;
+		head?: never;
+		/** Change the number of stacks of a cloud host or stop giving it new ones (platform administrators), audited */
+		patch: operations['updateCloudHost'];
+		trace?: never;
+	};
+	'/cloud/settings': {
+		parameters: {
+			query?: never;
+			header?: never;
+			path?: never;
+			cookie?: never;
+		};
+		/** Settings of CON10ER Cloud (platform administrators) */
+		get: operations['getCloudSettings'];
+		/**
+		 * Change the settings of CON10ER Cloud (platform administrators), audited
+		 * @description 422 `invalid_settings`, 422 `invalid_app_domain`. Limits per container apply to containers
+		 *     created from then on; running ones get them with their next deploy.
+		 */
+		put: operations['updateCloudSettings'];
+		post?: never;
+		delete?: never;
+		options?: never;
+		head?: never;
+		patch?: never;
+		trace?: never;
+	};
+	'/stacks/{stackId}/cloud-backups': {
+		parameters: {
+			query?: never;
+			header?: never;
+			path: {
+				stackId: components['parameters']['StackId'];
+			};
+			cookie?: never;
+		};
+		/**
+		 * Daily backups of a stack in CON10ER Cloud, the newest first (needs `stack:read`)
+		 * @description 404 `not_cloud` for stacks outside CON10ER Cloud.
+		 */
+		get: operations['listCloudStackBackups'];
+		put?: never;
+		post?: never;
+		delete?: never;
+		options?: never;
+		head?: never;
+		patch?: never;
+		trace?: never;
+	};
+	'/stacks/{stackId}/cloud-backups/{backupId}/restore': {
+		parameters: {
+			query?: never;
+			header?: never;
+			path: {
+				stackId: components['parameters']['StackId'];
+				backupId: string;
+			};
+			cookie?: never;
+		};
+		get?: never;
+		put?: never;
+		/**
+		 * Put the data of a stack back to a daily backup (needs `stack:deploy`), audited
+		 * @description Stops the stack, puts its volumes back to the state of the backup and starts it again. Runs
+		 *     as an operation of the stack (kind `restore`). The Compose file stays as it is. 409
+		 *     `busy` while another operation runs, 410 `backup_gone` when the backup expired.
+		 */
+		post: operations['restoreCloudStackBackup'];
 		delete?: never;
 		options?: never;
 		head?: never;
@@ -8992,7 +9153,7 @@ export interface components {
 			 * @description Only with `plan_limit` (CON10ER Cloud): what reached the limit of the plan
 			 * @enum {string}
 			 */
-			resource?: 'hosts' | 'users';
+			resource?: 'stacks' | 'users';
 			/** @description Only with `plan_limit` */
 			limit?: number;
 			/** @description Only with `plan_limit` */
@@ -9326,10 +9487,12 @@ export interface components {
 			/**
 			 * @description Who holds the connection: local (the built-in engine of this server), socket (a further
 			 *     Unix socket on this server, e.g. Podman), agent (agent tunnel)
-			 *     or tcp (direct Docker API over TCP with TLS)
+			 *     or tcp (direct Docker API over TCP with TLS). cloud is a place of the tenant in
+			 *     CON10ER Cloud: always named "CON10ER Cloud", without any detail of the host behind it.
+			 *     A tenant can have several of them; show them as one
 			 * @enum {string}
 			 */
-			kind: 'local' | 'socket' | 'agent' | 'tcp' | 'kubernetes';
+			kind: 'local' | 'socket' | 'agent' | 'tcp' | 'kubernetes' | 'cloud';
 			/** @enum {string} */
 			status: 'online' | 'offline' | 'pending';
 			runtime?: components['schemas']['EnvironmentRuntime'];
@@ -9367,7 +9530,11 @@ export interface components {
 			 * @enum {string}
 			 */
 			statusCode?:
-				'awaiting_enrollment' | 'agent_disconnected' | 'not_connected' | 'docker_unreachable';
+				| 'awaiting_enrollment'
+				| 'agent_disconnected'
+				| 'not_connected'
+				| 'docker_unreachable'
+				| 'cloud_unreachable';
 			dockerVersion?: string;
 			apiVersion?: string;
 			os?: string;
@@ -9491,6 +9658,11 @@ export interface components {
 		 */
 		StackStatus: 'running' | 'partial' | 'stopped' | 'draft' | 'unmanaged';
 		StackSummary: {
+			/**
+			 * Format: date-time
+			 * @description Newest successful daily backup of a stack in CON10ER Cloud
+			 */
+			lastBackupAt?: string;
 			/** @description Missing for unmanaged Compose projects */
 			id?: string;
 			name: string;
@@ -9545,6 +9717,11 @@ export interface components {
 			env?: string;
 			/** @description Take over an existing Compose project of this name */
 			adopt?: boolean;
+			/**
+			 * @description Only in CON10ER Cloud: address of the stack. Missing = `<stack>-<short name>.<app domain>`
+			 *     with the first deploy, when the operator set an app domain; "" = no address.
+			 */
+			domain?: string;
 		};
 		StackContent: {
 			compose: string;
@@ -9624,7 +9801,16 @@ export interface components {
 		StackOperation: {
 			id: string;
 			/** @enum {string} */
-			kind: 'deploy' | 'rollback' | 'down' | 'stop' | 'start' | 'restart' | 'pull' | 'recreate';
+			kind:
+				| 'deploy'
+				| 'rollback'
+				| 'down'
+				| 'stop'
+				| 'start'
+				| 'restart'
+				| 'pull'
+				| 'recreate'
+				| 'restore';
 			/** @enum {string} */
 			status: 'running' | 'succeeded' | 'failed';
 			revision?: number;
@@ -14275,7 +14461,7 @@ export interface components {
 			cloudEnabled?: boolean;
 		};
 		/**
-		 * @description start 3 hosts / 3 people; team 10 / 10 with SSO, four-eyes, alerts; business 30 / unlimited with audit export and priority support
+		 * @description start 3 stacks / 3 people; team 10 / 10 with own hosts, SSO, four-eyes, alerts; business 30 / unlimited with audit export and priority support
 		 * @enum {string}
 		 */
 		CloudPlan: 'start' | 'team' | 'business';
@@ -14283,10 +14469,13 @@ export interface components {
 		CloudTenantState: 'trial' | 'active' | 'past_due' | 'suspended' | 'read_only' | 'deleted';
 		/** @description -1 = unlimited */
 		CloudLimits: {
-			hosts: number;
+			/** @description Stacks of the tenant, in CON10ER Cloud and on its own hosts together */
+			stacks: number;
 			users: number;
 		};
 		CloudFeatures: {
+			/** @description The tenant may connect its own hosts through the agent (any number) */
+			ownHosts: boolean;
 			sso: boolean;
 			fourEyes: boolean;
 			alerts: boolean;
@@ -14294,8 +14483,10 @@ export interface components {
 			prioritySupport: boolean;
 		};
 		CloudUsage: {
-			/** @description Connected hosts (an agent host counts once its agent registered) */
-			hosts: number;
+			/** @description Stacks of the tenant, in CON10ER Cloud and on its own hosts together */
+			stacks: number;
+			/** @description Connected own hosts (an agent host counts once its agent registered); not limited */
+			ownHosts: number;
 			/** @description People of the tenant (service accounts do not count) */
 			users: number;
 		};
@@ -14439,14 +14630,34 @@ export interface components {
 		CloudWorkspace: {
 			tenantId: string;
 			name: string;
+			slug: string;
 			plan: components['schemas']['CloudPlan'];
 			state: components['schemas']['CloudTenantState'];
 			limits: components['schemas']['CloudLimits'];
 			features: components['schemas']['CloudFeatures'];
 			usage: components['schemas']['CloudUsage'];
-			/** @description Hosts created whose agent has not registered yet */
+			/** @description Own hosts created whose agent has not registered yet */
 			pendingHosts?: number;
-			stacks?: number;
+			/** @description Stacks that run in CON10ER Cloud (part of `usage.stacks`) */
+			cloudStacks: number;
+			/** @description Stacks on own hosts (part of `usage.stacks`) */
+			ownHostStacks: number;
+			/** @description A new stack finds a place in CON10ER Cloud right now */
+			cloudAvailable: boolean;
+			/** @description Domain below which stacks get their address by themselves, e.g. `con10er.cloud`; missing without one */
+			appDomain?: string;
+			/** @description What follows the part the customer chooses, e.g. `-lena.con10er.cloud` */
+			addressSuffix?: string;
+			/** @description Stacks in CON10ER Cloud are backed up every day */
+			backupEnabled: boolean;
+			backupKeepDays?: number;
+			/**
+			 * Format: date-time
+			 * @description Newest successful daily backup of any stack
+			 */
+			lastBackupAt?: string;
+			/** @description Stacks that reached the upper limit of a stack, for a hint */
+			notices: components['schemas']['CloudStackNotice'][];
 			/** Format: date-time */
 			trialEndsAt?: string;
 			/** Format: date-time */
@@ -14457,6 +14668,152 @@ export interface components {
 			upgradeUrl: string;
 			/** @description Every plan with its limits and features, for comparisons */
 			plans: components['schemas']['CloudPlanInfo'][];
+		};
+		CloudStackNotice: {
+			stackId: string;
+			stackName: string;
+			/** @enum {string} */
+			kind: 'memory' | 'cpu' | 'disk' | 'containers';
+			/** @description German sentence without technical figures; translate by `kind` */
+			message: string;
+			/** Format: date-time */
+			since: string;
+		};
+		CloudAddressAvailability: {
+			available: boolean;
+			/** @description The whole address, e.g. `fotos-lena.con10er.cloud` ("" without app domain or with an invalid label) */
+			address: string;
+			/** @enum {string} */
+			reason?: 'invalid' | 'taken' | 'no_app_domain';
+			/** @description A free label when `label` is taken */
+			suggestion?: string;
+		};
+		CloudStackBackup: {
+			id: string;
+			/** Format: date-time */
+			createdAt: string;
+			/** @enum {string} */
+			status: 'ok' | 'failed';
+			/** @description Volumes in the backup */
+			volumes: number;
+			/** @description Why it failed */
+			message?: string;
+		};
+		CloudHostAdd: {
+			environmentId: string;
+			/** @default 50 */
+			maxStacks: number;
+		};
+		CloudHostUpdate: {
+			maxStacks?: number;
+			/** @description Take no new stacks; the ones there keep running */
+			drain?: boolean;
+		};
+		CloudHostCheck: {
+			environmentId: string;
+			ok: boolean;
+			/**
+			 * @description How customers are separated from the host
+			 * @enum {string}
+			 */
+			isolation?: 'userns' | 'runsc';
+			/** @description What is missing, with what to do about it */
+			problems: string[];
+		};
+		CloudHost: {
+			environmentId: string;
+			name: string;
+			/** @enum {string} */
+			status: 'online' | 'offline';
+			stacks: number;
+			maxStacks: number;
+			usedPercent: number;
+			customers: number;
+			drain: boolean;
+			/** @enum {string} */
+			isolation: 'userns' | 'runsc';
+			/** @description Memory in use on the host (only while online) */
+			memoryPercent?: number;
+			/** @description Fullest disk of the host (only while online) */
+			diskPercent?: number;
+			/** @description What the operator should look at */
+			warning?: string;
+		};
+		CloudHostCandidate: {
+			environmentId: string;
+			name: string;
+			/** @enum {string} */
+			status: 'online' | 'offline';
+		};
+		CloudHostOverview: {
+			hosts: components['schemas']['CloudHost'][];
+			/** @description Own agent hosts of the operator that are no cloud host yet (not checked) */
+			candidates: components['schemas']['CloudHostCandidate'][];
+			customers: number;
+			customersByPlan: {
+				[key: string]: number;
+			};
+			/** @description Stacks in CON10ER Cloud */
+			stacks: number;
+			/** @description Places of every host that takes new stacks or has some */
+			maxStacks: number;
+			hostsOnline: number;
+			usedPercent: number;
+			warnings: string[];
+			/** @description Removals of customers that a host has not finished (tried again by themselves) */
+			pendingCleanups: components['schemas']['CloudCleanup'][];
+			/** @description Stacks at their upper limit */
+			notices: components['schemas']['CloudOperatorNotice'][];
+		};
+		CloudCleanup: {
+			hostName: string;
+			/** @description Name of the customer or stack */
+			what: string;
+			/** Format: date-time */
+			since: string;
+			attempts: number;
+			lastError?: string;
+		};
+		CloudOperatorNotice: {
+			tenantName: string;
+			stackName: string;
+			hostName: string;
+			/** @enum {string} */
+			kind: 'memory' | 'cpu' | 'disk' | 'containers';
+			/**
+			 * Format: double
+			 * @description Measured (memory and disk in bytes, cpu in cores)
+			 */
+			value: number;
+			/** Format: double */
+			limit: number;
+			/** Format: date-time */
+			since: string;
+		};
+		/** @description Upper limits of every stack in CON10ER Cloud (never shown to customers), addresses and backups */
+		CloudSettings: {
+			/** @description Memory per container, 0 = none */
+			memoryMb: number;
+			/**
+			 * Format: double
+			 * @description CPU cores per container, 0 = none
+			 */
+			cpus: number;
+			/** @description Processes per container, 0 = none */
+			pids: number;
+			/** @description Containers per stack, 0 = none */
+			maxContainers: number;
+			/** @description Volumes and writable layers per stack, measured only; 0 = none */
+			diskMb: number;
+			/** @description Domain below which stacks get an address by themselves, e.g. con10er.cloud ("" = off). `*.<domain>` must point to the edge */
+			appDomain: string;
+			/** @description Backup target of the operator for the daily backup ("" = no backup) */
+			backupRepositoryId: string;
+			/** @description HH:MM (Europe/Berlin) of the daily backup, default 03:10 */
+			backupTime: string;
+			backupKeepDays: number;
+			/** @description Why there is no backup right now */
+			readonly backupWarning?: string;
 		};
 		CloudSso: {
 			/** @description The plan includes SSO; otherwise providers are shown but cannot be used or changed (only deleted) */
@@ -15124,13 +15481,17 @@ export interface components {
 			compatible: boolean;
 		};
 		AppInstallInput: {
+			/** @description A host, or `cloud` for CON10ER Cloud (CON10ER picks the place itself) */
 			environmentId: string;
 			stackName: string;
 			/** @description Values by parameter name; missing ones take the default, empty passwords are generated */
 			values?: {
 				[key: string]: string;
 			};
-			/** @description Domain for the app (empty without) */
+			/**
+			 * @description Domain for the app (empty without). In CON10ER Cloud a missing value takes
+			 *     `<stack>-<short name>.<app domain>` when the operator set an app domain.
+			 */
 			domain?: string;
 			/** @description Route login in front of the app (default from the template's hint) */
 			routeLogin?: boolean;
@@ -27578,6 +27939,230 @@ export interface operations {
 				};
 				content: {
 					'application/json': components['schemas']['GroupMapping'][];
+				};
+			};
+		};
+	};
+	cloudAddressAvailable: {
+		parameters: {
+			query: {
+				/** @description The part the customer chooses, e.g. `fotos` for `fotos-lena.con10er.cloud` */
+				label: string;
+			};
+			header?: never;
+			path?: never;
+			cookie?: never;
+		};
+		requestBody?: never;
+		responses: {
+			/** @description Answer */
+			200: {
+				headers: {
+					[name: string]: unknown;
+				};
+				content: {
+					'application/json': components['schemas']['CloudAddressAvailability'];
+				};
+			};
+		};
+	};
+	listCloudHosts: {
+		parameters: {
+			query?: never;
+			header?: never;
+			path?: never;
+			cookie?: never;
+		};
+		requestBody?: never;
+		responses: {
+			/** @description Hosts, totals, warnings and environments that could become a cloud host */
+			200: {
+				headers: {
+					[name: string]: unknown;
+				};
+				content: {
+					'application/json': components['schemas']['CloudHostOverview'];
+				};
+			};
+		};
+	};
+	addCloudHost: {
+		parameters: {
+			query?: never;
+			header?: never;
+			path?: never;
+			cookie?: never;
+		};
+		requestBody: {
+			content: {
+				'application/json': components['schemas']['CloudHostAdd'];
+			};
+		};
+		responses: {
+			/** @description Added */
+			201: {
+				headers: {
+					[name: string]: unknown;
+				};
+				content: {
+					'application/json': components['schemas']['CloudHost'];
+				};
+			};
+		};
+	};
+	checkCloudHost: {
+		parameters: {
+			query: {
+				environmentId: string;
+			};
+			header?: never;
+			path?: never;
+			cookie?: never;
+		};
+		requestBody?: never;
+		responses: {
+			/** @description Outcome */
+			200: {
+				headers: {
+					[name: string]: unknown;
+				};
+				content: {
+					'application/json': components['schemas']['CloudHostCheck'];
+				};
+			};
+		};
+	};
+	removeCloudHost: {
+		parameters: {
+			query?: never;
+			header?: never;
+			path: {
+				envId: components['parameters']['EnvId'];
+			};
+			cookie?: never;
+		};
+		requestBody?: never;
+		responses: {
+			/** @description Removed */
+			204: {
+				headers: {
+					[name: string]: unknown;
+				};
+				content?: never;
+			};
+		};
+	};
+	updateCloudHost: {
+		parameters: {
+			query?: never;
+			header?: never;
+			path: {
+				envId: components['parameters']['EnvId'];
+			};
+			cookie?: never;
+		};
+		requestBody: {
+			content: {
+				'application/json': components['schemas']['CloudHostUpdate'];
+			};
+		};
+		responses: {
+			/** @description Updated */
+			200: {
+				headers: {
+					[name: string]: unknown;
+				};
+				content: {
+					'application/json': components['schemas']['CloudHost'];
+				};
+			};
+		};
+	};
+	getCloudSettings: {
+		parameters: {
+			query?: never;
+			header?: never;
+			path?: never;
+			cookie?: never;
+		};
+		requestBody?: never;
+		responses: {
+			/** @description Settings */
+			200: {
+				headers: {
+					[name: string]: unknown;
+				};
+				content: {
+					'application/json': components['schemas']['CloudSettings'];
+				};
+			};
+		};
+	};
+	updateCloudSettings: {
+		parameters: {
+			query?: never;
+			header?: never;
+			path?: never;
+			cookie?: never;
+		};
+		requestBody: {
+			content: {
+				'application/json': components['schemas']['CloudSettings'];
+			};
+		};
+		responses: {
+			/** @description Saved */
+			200: {
+				headers: {
+					[name: string]: unknown;
+				};
+				content: {
+					'application/json': components['schemas']['CloudSettings'];
+				};
+			};
+		};
+	};
+	listCloudStackBackups: {
+		parameters: {
+			query?: never;
+			header?: never;
+			path: {
+				stackId: components['parameters']['StackId'];
+			};
+			cookie?: never;
+		};
+		requestBody?: never;
+		responses: {
+			/** @description Backups */
+			200: {
+				headers: {
+					[name: string]: unknown;
+				};
+				content: {
+					'application/json': components['schemas']['CloudStackBackup'][];
+				};
+			};
+		};
+	};
+	restoreCloudStackBackup: {
+		parameters: {
+			query?: never;
+			header?: never;
+			path: {
+				stackId: components['parameters']['StackId'];
+				backupId: string;
+			};
+			cookie?: never;
+		};
+		requestBody?: never;
+		responses: {
+			/** @description Started */
+			202: {
+				headers: {
+					[name: string]: unknown;
+				};
+				content: {
+					'application/json': components['schemas']['StackOperation'];
 				};
 			};
 		};

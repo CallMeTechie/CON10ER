@@ -639,7 +639,7 @@ func (h *handlers) cleanupHelpers(ctx context.Context, interval time.Duration) {
 }
 
 func (h *handlers) cleanupHelpersOnce(ctx context.Context) {
-	envs, err := h.opts.Store.ListEnvironments(ctx)
+	envs, err := h.opts.Store.ListHosts(ctx)
 	if err != nil {
 		if ctx.Err() == nil {
 			h.log.WarnContext(ctx, "file helper cleanup: listing environments failed", "error", err)

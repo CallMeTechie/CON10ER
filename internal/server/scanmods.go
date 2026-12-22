@@ -346,7 +346,7 @@ func (h *handlers) moduleInfo(ctx context.Context, tenant, module string, now ti
 
 // tenantEnvIDs lists the hosts of a tenant.
 func (h *handlers) tenantEnvIDs(ctx context.Context, tenant string) []string {
-	envs, err := h.opts.Store.ListEnvironments(store.Unscoped(ctx))
+	envs, err := h.opts.Store.ListHosts(store.Unscoped(ctx))
 	out := []string{}
 	if err != nil {
 		return out

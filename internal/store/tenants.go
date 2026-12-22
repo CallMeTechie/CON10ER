@@ -237,7 +237,7 @@ func (d *DB) TenantUsages(ctx context.Context) (map[string]TenantUsage, error) {
 		query string
 		set   func(*TenantUsage, int64)
 	}{
-		{`SELECT tenant_id, COUNT(*) FROM environments GROUP BY tenant_id`, func(u *TenantUsage, n int64) { u.Hosts = int(n) }},
+		{`SELECT tenant_id, COUNT(*) FROM environments WHERE kind <> '` + EnvironmentCloud + `' GROUP BY tenant_id`, func(u *TenantUsage, n int64) { u.Hosts = int(n) }},
 		{`SELECT tenant_id, COUNT(*) FROM stacks GROUP BY tenant_id`, func(u *TenantUsage, n int64) { u.Stacks = int(n) }},
 		{`SELECT tenant_id, COUNT(*) FROM users GROUP BY tenant_id`, func(u *TenantUsage, n int64) { u.Users = int(n) }},
 		{`SELECT tenant_id, COUNT(*) FROM tenant_addresses GROUP BY tenant_id`, func(u *TenantUsage, n int64) { u.Addresses = int(n) }},
@@ -335,8 +335,11 @@ func (d *DB) AssignEnvironment(ctx context.Context, envID, tenantID string, at t
 			envID, tenantID); err != nil {
 			return err
 		}
-		_, err = tx.ExecContext(ctx, d.q(`UPDATE environments SET tenant_id = ?, assigned_at = ? WHERE id = ?`), tenantID, micros(at), envID)
-		return err
+		if _, err = tx.ExecContext(ctx, d.q(`UPDATE environments SET tenant_id = ?, assigned_at = ? WHERE id = ?`), tenantID, micros(at), envID); err != nil {
+			return err
+		}
+		// The stacks that came along must fit the plan of a cloud tenant.
+		return d.CheckTenantStacks(ctx, tx, tenantID, 0)
 	})
 	return removedBindings, err
 }

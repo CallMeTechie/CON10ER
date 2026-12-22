@@ -470,7 +470,7 @@ func (h *handlers) bundleSummary(ctx context.Context) map[string]any {
 		db["state"] = "error"
 	}
 	checks = append(checks, db)
-	if envs, err := h.opts.Store.ListEnvironments(store.Unscoped(ctx)); err == nil && len(envs) > 0 {
+	if envs, err := h.opts.Store.ListHosts(store.Unscoped(ctx)); err == nil && len(envs) > 0 {
 		online := 0
 		for _, e := range envs {
 			if h.describeEnvironment(ctx, e).Status == api.EnvironmentStatusOnline {

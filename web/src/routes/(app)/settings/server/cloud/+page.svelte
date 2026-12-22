@@ -99,7 +99,7 @@
 			.sort();
 		return until[0] ? m.cloud_op_k_ended_sub({ date: formatDate(until[0]) }) : m.cloud_op_none();
 	});
-	const hosts = $derived(tenants.reduce((n, t) => n + t.usage.hosts, 0));
+	const hosts = $derived(tenants.reduce((n, t) => n + t.usage.stacks, 0));
 
 	// Filters
 	let query = $state('');
@@ -138,8 +138,8 @@
 		if (t.limitsOverridden) {
 			const plan = t.planLimits;
 			const n = (v: number) => (v < 0 ? m.cloud_unlimited() : String(v));
-			return t.limits.hosts !== plan.hosts
-				? m.cloud_op_note_limit({ hosts: n(t.limits.hosts), plan: n(plan.hosts) })
+			return t.limits.stacks !== plan.stacks
+				? m.cloud_op_note_limit({ hosts: n(t.limits.stacks), plan: n(plan.stacks) })
 				: m.cloud_op_note_limit_users({ users: n(t.limits.users) });
 		}
 		if (t.admin.inviteStatus === 'sent') return m.cloud_op_note_invite();
@@ -366,7 +366,7 @@
 						</thead>
 						<tbody>
 							{#each shown as t (t.tenantId)}
-								{@const full = t.limits.hosts >= 0 && t.usage.hosts >= t.limits.hosts}
+								{@const full = t.limits.stacks >= 0 && t.usage.stacks >= t.limits.stacks}
 								{@const extra = note(t)}
 								<tr>
 									<th
@@ -395,17 +395,17 @@
 									<td>
 										<span class="flex w-24 flex-col gap-1">
 											<span class="text-xs whitespace-nowrap">
-												<b>{t.usage.hosts}</b> / {t.limits.hosts < 0
+												<b>{t.usage.stacks}</b> / {t.limits.stacks < 0
 													? '∞'
-													: t.limits.hosts}{#if full}{' · ' + m.cloud_op_full()}{/if}
+													: t.limits.stacks}{#if full}{' · ' + m.cloud_op_full()}{/if}
 											</span>
 											<span class="block h-1.5 overflow-hidden rounded-full bg-line-soft">
 												<span
 													class="block h-full rounded-full {full
 														? 'bg-warning-ink'
 														: 'bg-brand-blue'}"
-													style="width:{t.limits.hosts > 0
-														? Math.min(100, Math.max(3, (t.usage.hosts / t.limits.hosts) * 100))
+													style="width:{t.limits.stacks > 0
+														? Math.min(100, Math.max(3, (t.usage.stacks / t.limits.stacks) * 100))
 														: 3}%"
 												></span>
 											</span>

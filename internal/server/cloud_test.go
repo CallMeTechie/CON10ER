@@ -6,6 +6,7 @@ import (
 	"context"
 	"encoding/json"
 	"errors"
+	"fmt"
 	"io"
 	"log/slog"
 	"net"
@@ -240,9 +241,9 @@ func TestCloudCreate(t *testing.T) {
 	b := cloudOrder("acme")
 	b.TrialEndsAt = &trial
 	ct, jana := e.order(t, b)
-	if ct.State != "trial" || ct.TrialEndsAt == nil || !ct.TrialEndsAt.Equal(trial) || ct.Limits.Hosts != 3 || ct.Limits.Users != 3 || ct.PlanLimits != ct.Limits ||
+	if ct.State != "trial" || ct.TrialEndsAt == nil || !ct.TrialEndsAt.Equal(trial) || ct.Limits.Stacks != 3 || ct.Limits.Users != 3 || ct.PlanLimits != ct.Limits ||
 		ct.LimitsOverridden || ct.Features.Sso || ct.Features.FourEyes || ct.Features.Alerts || ct.Features.AuditExport ||
-		ct.Usage.Hosts != 0 || ct.Usage.Users != 1 || ct.Admin.Email != "it@acme.example" || ct.Admin.InviteStatus != "sent" || ct.StateSince.IsZero() {
+		ct.Usage.Stacks != 0 || ct.Usage.Users != 1 || ct.Admin.Email != "it@acme.example" || ct.Admin.InviteStatus != "sent" || ct.StateSince.IsZero() {
 		t.Fatalf("created: %+v", ct)
 	}
 	// The same subscription again: 200 with the tenant, no second mail.
@@ -278,7 +279,7 @@ func TestCloudCreate(t *testing.T) {
 		"slug ends in hyphen":  {func(b *api.CloudTenantCreate) { b.Slug = "beta-" }, 422, "invalid_slug"},
 		"slug starts in digit": {func(b *api.CloudTenantCreate) { b.Slug = "1beta" }, 422, "invalid_slug"},
 		"unknown plan":         {func(b *api.CloudTenantCreate) { b.Plan = "gold" }, 422, "invalid_plan"},
-		"negative limit":       {func(b *api.CloudTenantCreate) { b.Limits = &api.CloudLimits{Hosts: -2, Users: 1} }, 422, "invalid_limits"},
+		"negative limit":       {func(b *api.CloudTenantCreate) { b.Limits = &api.CloudLimits{Stacks: -2, Users: 1} }, 422, "invalid_limits"},
 		"no reference":         {func(b *api.CloudTenantCreate) { b.ExternalRef = " " }, 400, "bad_request"},
 		"bad address":          {func(b *api.CloudTenantCreate) { b.AdminEmail = "nope" }, 400, "bad_request"},
 	} {
@@ -435,66 +436,71 @@ func (e *cloudTest) enrollWith(t *testing.T, token string) error {
 	return err
 }
 
-func TestCloudHostLimit(t *testing.T) {
+// Own hosts are part of the plans Team and Business; their number is not limited.
+func TestCloudOwnHosts(t *testing.T) {
 	e := newCloudTest(t, nil)
 	ct, jana := e.order(t, cloudOrder("acme"))
-	_, other := e.order(t, cloudOrder("beta"))
-	// Hosts may wait for their agent beyond the plan …
+	b := cloudOrder("beta")
+	b.Plan = "team"
+	_, other := e.order(t, b)
+	// The plan Start runs in the CON10ER Cloud only.
+	_, st, er := e.host(t, jana, "h1")
+	if st != 403 || er.Code != "plan_feature" || deref(er.Plan) != "start" || deref(er.UpgradeUrl) != "https://con10er.com/de/konto/cloud" {
+		t.Fatalf("own host on Start: %d %+v", st, er)
+	}
+	// Another tenant is not affected.
+	if _, st, _ := e.host(t, other, "h1-beta"); st != 201 {
+		t.Errorf("host of another tenant: %d", st)
+	}
+	// After the upgrade hosts come without a limit of their own.
+	if up := e.patch(t, ct.TenantId, map[string]any{"plan": "team"}); up.Limits.Stacks != 10 || !up.Features.OwnHosts || !up.Features.Sso {
+		t.Fatalf("upgrade: %+v", up)
+	}
 	var ids []string
-	for _, n := range []string{"h1", "h2", "h3", "h4"} {
+	for _, n := range []string{"h1", "h2"} {
 		id, st, er := e.host(t, jana, n)
 		if st != 201 {
 			t.Fatalf("host %s: %d %+v", n, st, er)
 		}
 		ids = append(ids, id)
 	}
-	for _, id := range ids[:3] {
-		if _, err := e.enroll(t, jana, id); err != nil {
-			t.Fatalf("agent within the plan: %v", err)
+	for i := range 10 {
+		if _, st, er := e.host(t, jana, fmt.Sprintf("more%d", i)); st != 201 {
+			t.Fatalf("host %d of Team: %d %+v", i+3, st, er)
 		}
 	}
-	// … but the agent of the fourth is turned away at registration.
-	token, err := e.enroll(t, jana, ids[3])
-	if err == nil {
-		t.Fatal("a fourth agent registered on a plan with three hosts")
+	if _, err := e.enroll(t, jana, ids[0]); err != nil {
+		t.Fatalf("agent on Team: %v", err)
 	}
-	env4, _ := e.db.GetEnvironment(context.Background(), ids[3])
-	if env4.AgentCertSerial != "" {
+	var en api.Enrollment
+	if st := jana.do("POST", "/environments/"+ids[1]+"/enrollment", nil, &en); st != 201 {
+		t.Fatalf("enrollment: %d", st)
+	}
+	// Going down turns nothing off, but an agent that never registered stays out …
+	if down := e.patch(t, ct.TenantId, map[string]any{"plan": "start"}); down.Usage.OwnHosts != 1 || down.Features.OwnHosts {
+		t.Fatalf("downgrade: %+v", down)
+	}
+	if err := e.enrollWith(t, en.Token); err == nil {
+		t.Fatal("a new agent registered on a plan without own hosts")
+	}
+	env2, _ := e.db.GetEnvironment(context.Background(), ids[1])
+	if env2.AgentCertSerial != "" {
 		t.Fatal("the refused agent has a certificate")
 	}
 	if l := e.audits(t, "agent.enroll"); len(l) == 0 || l[0].Outcome != outcomeDenied || l[0].TenantID != ct.TenantId {
 		t.Errorf("refusal not audited: %+v", l)
 	}
-	// Another host is refused with everything the dialog needs.
-	_, st, er := e.host(t, jana, "h5")
-	if st != 403 || er.Code != "plan_limit" || er.Resource == nil || *er.Resource != "hosts" || deref(er.Limit) != 3 || deref(er.Used) != 3 ||
-		deref(er.Plan) != "start" || deref(er.UpgradeUrl) != "https://con10er.com/de/konto/cloud" {
-		t.Fatalf("fifth host: %d %+v", st, er)
-	}
-	// Hosts registered before always come back (a new token for the same host).
+	// … a host registered before always comes back.
 	if _, err := e.enroll(t, jana, ids[0]); err != nil {
-		t.Errorf("agent registered before: %v", err)
-	}
-	// Another tenant is not affected.
-	if _, st, _ := e.host(t, other, "h1-beta"); st != 201 {
-		t.Errorf("host of another tenant: %d", st)
-	}
-	// After the upgrade the same command works.
-	if up := e.patch(t, ct.TenantId, map[string]any{"plan": "team"}); up.Limits.Hosts != 10 || up.Usage.Hosts != 3 || !up.Features.Sso {
-		t.Fatalf("upgrade: %+v", up)
-	}
-	if err := e.enrollWith(t, token); err != nil {
-		t.Errorf("same command after the upgrade: %v", err)
-	}
-	// Going down again turns nothing off, only new hosts are refused.
-	if down := e.patch(t, ct.TenantId, map[string]any{"plan": "start"}); down.Usage.Hosts != 4 || down.Limits.Hosts != 3 {
-		t.Fatalf("downgrade: %+v", down)
-	}
-	if _, err := e.enroll(t, jana, ids[1]); err != nil {
-		t.Errorf("a host above the plan was turned off: %v", err)
+		t.Errorf("a host registered before was turned off: %v", err)
 	}
 	if _, st, _ := e.host(t, jana, "h6"); st != 403 {
 		t.Errorf("new host after the downgrade: %d", st)
+	}
+	// The same command works after the next upgrade.
+	e.patch(t, ct.TenantId, map[string]any{"plan": "team"})
+	if err := e.enrollWith(t, en.Token); err != nil {
+		t.Errorf("same command after the upgrade: %v", err)
 	}
 	// Only agents: the server never connects into the network of a customer.
 	for _, b := range []map[string]any{{"name": "s", "connection": "socket", "socket": "/var/run/docker.sock"},
@@ -507,50 +513,6 @@ func TestCloudHostLimit(t *testing.T) {
 		if st, code := errCode(t, other, "POST", p, map[string]any{"name": "k", "kubeconfig": "x"}); st != 403 || code != "cloud_agent_only" {
 			t.Errorf("%s: %d %s", p, st, code)
 		}
-	}
-	// The operator cannot push a tenant above its plan by assigning a host.
-	if st, code := errCode(t, e.admin, "PUT", "/tenants/"+ct.TenantId+"/hosts/"+e.envID, nil); st < 400 {
-		t.Errorf("assigning a host above the plan: %d %s", st, code)
-	}
-}
-
-// Parallel registrations cannot pass the check together.
-func TestCloudHostLimitParallel(t *testing.T) {
-	e := newCloudTest(t, nil)
-	b := cloudOrder("acme")
-	b.Limits = &api.CloudLimits{Hosts: 2, Users: 3}
-	ct, jana := e.order(t, b)
-	if !ct.LimitsOverridden {
-		t.Error("own limits not marked as overridden")
-	}
-	var tokens []string
-	for _, n := range []string{"a", "b", "c", "d"} {
-		id, st, _ := e.host(t, jana, n)
-		if st != 201 {
-			t.Fatal(st)
-		}
-		var en api.Enrollment
-		jana.do("POST", "/environments/"+id+"/enrollment", nil, &en)
-		tokens = append(tokens, en.Token)
-	}
-	if _, st, _ := e.host(t, jana, "e"); st != 403 {
-		t.Errorf("more than twice the plan may not wait: %d", st)
-	}
-	var wg sync.WaitGroup
-	ok := make([]bool, len(tokens))
-	for i, tok := range tokens {
-		wg.Add(1)
-		go func() { defer wg.Done(); ok[i] = e.enrollWith(t, tok) == nil }()
-	}
-	wg.Wait()
-	n := 0
-	for _, o := range ok {
-		if o {
-			n++
-		}
-	}
-	if n != 2 {
-		t.Errorf("%d agents registered on a plan with 2 hosts", n)
 	}
 }
 
@@ -591,7 +553,7 @@ func TestCloudUserLimit(t *testing.T) {
 		t.Errorf("SSO on a plan without it: %v", err)
 	}
 	// … and above the limit with it.
-	e.patch(t, ct.TenantId, map[string]any{"plan": "team", "limits": map[string]any{"hosts": 10, "users": 4}})
+	e.patch(t, ct.TenantId, map[string]any{"plan": "team", "limits": map[string]any{"stacks": 10, "users": 4}})
 	if err := signUp("sso1"); err != nil {
 		t.Errorf("SSO sign-up within the plan: %v", err)
 	}
@@ -613,7 +575,7 @@ func TestCloudUserLimit(t *testing.T) {
 		t.Error("a backup with one more person than the plan was accepted")
 	}
 	// -1 is unlimited.
-	if up := e.patch(t, ct.TenantId, map[string]any{"plan": "business", "limits": map[string]any{"hosts": 30, "users": -1}}); up.LimitsOverridden {
+	if up := e.patch(t, ct.TenantId, map[string]any{"plan": "business", "limits": map[string]any{"stacks": 30, "users": -1}}); up.LimitsOverridden {
 		t.Errorf("limits of the plan are no override: %+v", up)
 	}
 	if st, er := invite(jana, "c@acme.example"); st != 201 {
@@ -637,21 +599,21 @@ func TestCloudUpdate(t *testing.T) {
 		"plan":    {map[string]any{"plan": "gold"}, "invalid_plan"},
 		"state":   {map[string]any{"state": "paused"}, "invalid_state"},
 		"deleted": {map[string]any{"state": "deleted"}, "invalid_state"},
-		"limits":  {map[string]any{"limits": map[string]any{"hosts": -5, "users": 1}}, "invalid_limits"},
+		"limits":  {map[string]any{"limits": map[string]any{"stacks": -5, "users": 1}}, "invalid_limits"},
 	} {
 		if st, code := errCode(t, e.shop, "PATCH", path, c.body); st != 422 || code != c.code {
 			t.Errorf("%s: %d %s", name, st, code)
 		}
 	}
 	// Overridden limits survive a plan change; features follow the plan.
-	up := e.patch(t, ct.TenantId, map[string]any{"limits": map[string]any{"hosts": 12, "users": 5}, "reason": "Kulanz bis März"})
-	if !up.LimitsOverridden || up.Limits.Hosts != 12 {
+	up := e.patch(t, ct.TenantId, map[string]any{"limits": map[string]any{"stacks": 12, "users": 5}, "reason": "Kulanz bis März"})
+	if !up.LimitsOverridden || up.Limits.Stacks != 12 {
 		t.Fatalf("override: %+v", up)
 	}
-	if up = e.patch(t, ct.TenantId, map[string]any{"plan": "business"}); up.Limits.Hosts != 12 || !up.Features.AuditExport {
+	if up = e.patch(t, ct.TenantId, map[string]any{"plan": "business"}); up.Limits.Stacks != 12 || !up.Features.AuditExport {
 		t.Errorf("plan change with overridden limits: %+v", up)
 	}
-	if up = e.patch(t, ct.TenantId, map[string]any{"limits": map[string]any{"hosts": 30, "users": -1}}); up.LimitsOverridden {
+	if up = e.patch(t, ct.TenantId, map[string]any{"limits": map[string]any{"stacks": 30, "users": -1}}); up.LimitsOverridden {
 		t.Errorf("override not ended: %+v", up)
 	}
 	if l := e.audits(t, "cloud.tenant.update"); len(l) != 3 || !strings.Contains(l[2].Details, "Kulanz bis März") {
@@ -705,7 +667,10 @@ func TestCloudUpdate(t *testing.T) {
 func TestCloudReadOnly(t *testing.T) {
 	e := newCloudTest(t, nil)
 	ct, jana := e.order(t, cloudOrder("acme"))
-	_, other := e.order(t, cloudOrder("beta"))
+	b := cloudOrder("beta")
+	b.Plan = "team"
+	_, other := e.order(t, b)
+	e.patch(t, ct.TenantId, map[string]any{"plan": "team"}) // own hosts
 	envID, _, _ := e.host(t, jana, "h1")
 	waiting, _, _ := e.host(t, jana, "h2")
 	if _, err := e.enroll(t, jana, envID); err != nil {
@@ -813,6 +778,7 @@ func TestCloudSuspended(t *testing.T) {
 	e := newCloudTest(t, nil)
 	ct, jana := e.order(t, cloudOrder("acme"))
 	_, other := e.order(t, cloudOrder("beta"))
+	e.patch(t, ct.TenantId, map[string]any{"plan": "team"}) // own hosts
 	envID, _, _ := e.host(t, jana, "h1")
 	var tok api.ApiTokenCreated
 	jana.do("POST", "/auth/tokens", map[string]any{"name": "ci"}, &tok)
@@ -910,6 +876,7 @@ func TestCloudLifecycle(t *testing.T) {
 	ctx := context.Background()
 	ct, jana := e.order(t, cloudOrder("acme"))
 	beta, _ := e.order(t, cloudOrder("beta"))
+	e.patch(t, ct.TenantId, map[string]any{"plan": "team"}) // own hosts
 	envID, _, _ := e.host(t, jana, "h1")
 	del := time.Now().Add(30 * 24 * time.Hour).UTC()
 	e.patch(t, ct.TenantId, map[string]any{"state": "read_only", "readOnlyUntil": del, "deleteAt": del})

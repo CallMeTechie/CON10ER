@@ -161,7 +161,7 @@ func delta(cur, prev uint64, secs float64) int64 {
 // containers.
 func (h *handlers) collectMetrics(ctx context.Context, now time.Time) error {
 	ctx = store.Unscoped(ctx)
-	envs, err := h.opts.Store.ListEnvironments(ctx)
+	envs, err := h.opts.Store.ListHosts(ctx)
 	if err != nil {
 		return err
 	}
