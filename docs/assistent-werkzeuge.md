@@ -217,6 +217,13 @@ also genau die der API.
 | Operation | Methode und Pfad | Werkzeug | Stufe | Risiko | Hinweis |
 |---|---|---|---|---|---|
 | `cloudEmailAvailable` | `GET /cloud/email-available` | – | ausgeschlossen | – | Verrät, ob eine Adresse ein Konto hat – nur für die Bestellung im Shop |
+| `checkCloudHost` | `GET /cloud/hosts/check` | – | ausgeschlossen | – | Die Hosts von CON10ER Cloud verwaltet nur ein Mensch beim Betreiber |
+| `removeCloudHost` | `DELETE /cloud/hosts/{envId}` | – | ausgeschlossen | – | Die Hosts von CON10ER Cloud verwaltet nur ein Mensch beim Betreiber |
+| `updateCloudHost` | `PATCH /cloud/hosts/{envId}` | – | ausgeschlossen | – | Die Hosts von CON10ER Cloud verwaltet nur ein Mensch beim Betreiber |
+| `listCloudHosts` | `GET /cloud/hosts` | – | ausgeschlossen | – | Die Hosts von CON10ER Cloud verwaltet nur ein Mensch beim Betreiber |
+| `addCloudHost` | `POST /cloud/hosts` | – | ausgeschlossen | – | Die Hosts von CON10ER Cloud verwaltet nur ein Mensch beim Betreiber |
+| `getCloudSettings` | `GET /cloud/settings` | – | ausgeschlossen | – | Obergrenzen, App-Domain und Backup-Ziel legt nur ein Mensch beim Betreiber fest |
+| `updateCloudSettings` | `PUT /cloud/settings` | – | ausgeschlossen | – | Obergrenzen, App-Domain und Backup-Ziel legt nur ein Mensch beim Betreiber fest |
 | `disconnectCloudShop` | `POST /cloud/shop-link/disconnect` | – | ausgeschlossen | – | Den Shop trennt nur ein Mensch mit frischer Bestätigung, nie ein Assistent |
 | `rotateCloudShopToken` | `POST /cloud/shop-link/rotate` | – | ausgeschlossen | – | Das Token des Shops erneuert nur ein Mensch mit frischer Bestätigung, nie ein Assistent |
 | `getCloudShopLink` | `GET /cloud/shop-link` | – | ausgeschlossen | – | Den Zugang des Shops verwaltet nur ein Mensch in seiner Anmeldesitzung |
@@ -228,6 +235,7 @@ also genau die der API.
 | `updateCloudTenant` | `PATCH /cloud/tenants/{tenantId}` | – | ausgeschlossen | – | Plan, Limits und Sperre eines Kunden ändert nur der Shop oder ein Mensch beim Betreiber |
 | `listCloudTenants` | `GET /cloud/tenants` | – | ausgeschlossen | – | Cloud-Kunden verwaltet der Shop über sein Dienstkonto oder der Betreiber im Browser |
 | `createCloudTenant` | `POST /cloud/tenants` | – | ausgeschlossen | – | Cloud-Mandanten legt nur der Shop nach einer Bestellung an |
+| `cloudAddressAvailable` | `GET /cloud/workspace/address-available` | – | ausgeschlossen | – | Die Adresse wählt der Server beim Anlegen selbst; die Prüfung braucht nur das Formular |
 | `listCloudSsoMappings` | `GET /cloud/workspace/sso/{providerId}/group-mappings` | – | ausgeschlossen | – | Gruppen-Zuordnungen der Firmenanmeldung: nur Menschen |
 | `replaceCloudSsoMappings` | `PUT /cloud/workspace/sso/{providerId}/group-mappings` | – | ausgeschlossen | – | Gruppen-Zuordnungen vergeben Rollen bei der Anmeldung: nur Menschen |
 | `testCloudSsoProvider` | `POST /cloud/workspace/sso/{providerId}/test` | – | ausgeschlossen | – | Verbindungstest der Firmenanmeldung gehört zur Einrichtung: nur Menschen |
@@ -237,6 +245,8 @@ also genau die der API.
 | `getCloudSso` | `GET /cloud/workspace/sso` | – | ausgeschlossen | – | Firmenanmeldung des Cloud-Mandanten steuert die Anmeldung: nur Menschen |
 | `createCloudSsoProvider` | `POST /cloud/workspace/sso` | – | ausgeschlossen | – | Firmenanmeldung steuert die Anmeldung und enthält Secrets: nur Menschen |
 | `getCloudWorkspace` | `GET /cloud/workspace` | – | ausgeschlossen | – | Plan und Nutzung zeigt die Oberfläche; Limits meldet jede abgelehnte Änderung selbst |
+| `restoreCloudStackBackup` | `POST /stacks/{stackId}/cloud-backups/{backupId}/restore` | – | ausgeschlossen | – | Überschreibt Daten eines Stacks; das löst nur ein Mensch aus |
+| `listCloudStackBackups` | `GET /stacks/{stackId}/cloud-backups` | – | ausgeschlossen | – | Gehört zum Zurücksetzen eines Stacks, das nur ein Mensch auslöst |
 
 ### containers
 
@@ -842,4 +852,4 @@ also genau die der API.
 
 ## Summe
 
-599 Operationen: 344 mit Werkzeug, 255 ausgeschlossen. 372 Werkzeuge.
+609 Operationen: 344 mit Werkzeug, 265 ausgeschlossen. 372 Werkzeuge.
