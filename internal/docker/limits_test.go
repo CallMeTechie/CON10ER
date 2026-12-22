@@ -215,7 +215,7 @@ func TestStdCopy(t *testing.T) {
 // and the end of the input still reaches the host.
 func TestTerminalsPassTheLimits(t *testing.T) {
 	const size = maxInUse + 8<<20
-	c := remote(t, func(w http.ResponseWriter, r *http.Request) {
+	c := remote(t, func(w http.ResponseWriter, _ *http.Request) {
 		conn, rw, err := w.(http.Hijacker).Hijack()
 		if err != nil {
 			t.Error(err)

@@ -15,7 +15,7 @@ Alle nennenswerten Änderungen an CON10ER stehen in dieser Datei. Das Format fol
 - **Antworten von Hosts sind begrenzt**, damit ein manipulierter Host den Speicher des Servers nicht füllt. Logs, Archive, Images und Terminals laufen weiter als Strom ohne Grenze. Betroffen: Server mit Hosts, die andere betreiben.
 - **Cookies der Anmeldung gehören über HTTPS fest zum Hostnamen** (`__Host-`), auch beim Routen-Login von Edge. Webseiten auf Nachbar-Domains können sie nicht mehr ersetzen. Bestehende Sitzungen bleiben gültig, HTTP im Heimnetz bleibt unverändert. Betroffen: Server, die fremde Apps unter derselben übergeordneten Domain ausliefern.
 - **Benutzerverwaltung vergibt nur eigene Rechte.** Mit `user:manage` allein ließen sich Konten, Rollen und Gruppen mit mehr Rechten verwalten, als man selbst hat. Das ist jetzt gesperrt, auch für Einladungen, Passwörter, E-Mail-Adressen und API-Tokens. Betroffen: Installationen mit eigenen Rollen oder Tokens, die `user:manage` ohne volle Administratorrechte enthalten.
-- **Kleinere Härtungen:** Falsche Einbinde-Tokens sperren nur noch die eigene Adresse statt aller Hosts; Agents erneuern ihr Zertifikat nur begrenzt oft; zweite Nameserver und der externe Scan „von diesem Server aus“ erreichen für Mandanten keine internen Adressen; häufige Versuche mit schon vergebenen Namen werden abgelehnt.
+- **Kleinere Härtungen:** Falsche Einbinde-Tokens sperren nur noch die eigene Adresse statt aller Hosts; Agents erneuern ihr Zertifikat nur begrenzt oft; zweite Nameserver und der externe Scan „von diesem Server aus“ erreichen für Mandanten keine internen Adressen; häufige Versuche mit schon vergebenen Namen werden abgelehnt; Benachrichtigungsregeln lassen sich nur noch im eigenen Mandanten löschen.
 
 ### Hinzugefügt
 
