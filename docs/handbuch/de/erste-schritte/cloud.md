@@ -53,9 +53,9 @@ Enthält deine Compose-Datei etwas davon, nennt CON10ER vor dem Start alle Stell
 
 ## Tägliche Sicherung {#sicherung}
 
-Jede Nacht sichern wir die Volumes jedes Stacks und bewahren die Sicherungen **7 Tage** auf. Dabei hält CON10ER den Stack für einen Moment an, damit die Daten zusammenpassen.
+Jede Nacht sichern wir die Volumes jedes Stacks und bewahren die Sicherungen **7 Tage** auf. Dabei hält CON10ER den Stack für einen Moment an, damit die Daten zusammenpassen. Klappt die Sicherung einmal länger nicht, bleibt die letzte erfolgreiche erhalten, solange es den Stack gibt.
 
-Mit **Stack zurücksetzen …** wählst du einen Stack und eine Sicherung aus. CON10ER sichert zuerst den jetzigen Stand, spielt dann die Daten ein und startet den Stack wieder. Zurückgesetzt werden die Daten in den Volumes, nicht die Compose-Datei; dafür gibt es die Revisionen des Stacks.
+Mit **Stack zurücksetzen …** wählst du einen Stack und eine Sicherung aus. CON10ER sichert zuerst den jetzigen Stand, spielt dann die Daten ein und startet den Stack wieder. Zurückgesetzt werden die Daten in den Volumes, nicht die Compose-Datei; dafür gibt es die Revisionen des Stacks. Ist gerade nicht genug Speicherplatz frei, sagt CON10ER dir das und ändert nichts. Versuch es dann später noch einmal.
 
 Löschst du einen Stack, bleiben seine Sicherungen bis zum Ende der Aufbewahrung gespeichert, du kommst aber nicht mehr selbst heran. Lade vorher alles herunter, wenn du es noch brauchst.
 

@@ -11593,12 +11593,18 @@ type CloudHostCandidateStatus string
 type CloudHostCheck struct {
 	EnvironmentId string `json:"environmentId"`
 
+	// HintDetails The `hints` with their codes, in the same order
+	HintDetails *[]CloudMessage `json:"hintDetails,omitempty"`
+
 	// Hints What works but should be better (firewall, address ranges, disk), shown before and after marking
 	Hints []string `json:"hints"`
 
 	// Isolation How customers are separated from the host
 	Isolation *CloudHostCheckIsolation `json:"isolation,omitempty"`
 	Ok        bool                     `json:"ok"`
+
+	// ProblemDetails The `problems` with their codes, in the same order
+	ProblemDetails *[]CloudMessage `json:"problemDetails,omitempty"`
 
 	// Problems What is missing, with what to do about it
 	Problems []string `json:"problems"`
@@ -11651,7 +11657,7 @@ type CloudLimits struct {
 // CloudMessage A note for the operator with a code, so that a client can show it in its own language. `text` is the same text
 // as in the field next to it (German). Clients show `text` for codes they do not know.
 type CloudMessage struct {
-	// Code no_host, no_place, nearly_full (percent), no_wildcard (domain), backup_no_target, backup_target_gone, backup_no_host, backup_failed (count), host_offline, host_disk (percent), host_memory (percent), host_no_place
+	// Code no_host, no_place, nearly_full (percent), no_wildcard (domain), backup_no_target, backup_target_gone, backup_no_host, backup_failed (count), host_offline, host_disk (percent), host_memory (percent), measure_failed, host_no_place; from the check of a host check_no_agent, check_tenant, check_offline, check_docker, check_runtime, check_swarm, check_userns, check_isolation, check_networks (count, min), check_disk, check_manual, check_skipped (image), check_create (error), check_start (error), check_docker_api, check_metadata, check_ssh
 	Code string `json:"code"`
 
 	// Params Values of the text

@@ -20,7 +20,25 @@ const MESSAGES: Record<string, (p: Params) => string> = {
 	host_offline: () => m.cloud_w_host_offline(),
 	host_disk: (p) => m.cloud_w_host_disk({ percent: p.percent ?? '' }),
 	host_memory: (p) => m.cloud_w_host_memory({ percent: p.percent ?? '' }),
-	host_no_place: () => m.cloud_w_host_no_place()
+	measure_failed: () => m.cloud_w_measure_failed(),
+	host_no_place: () => m.cloud_w_host_no_place(),
+	check_no_agent: () => m.cloud_c_no_agent(),
+	check_tenant: () => m.cloud_c_tenant(),
+	check_offline: () => m.cloud_c_offline(),
+	check_docker: () => m.cloud_c_docker(),
+	check_runtime: () => m.cloud_c_runtime(),
+	check_swarm: () => m.cloud_c_swarm(),
+	check_userns: () => m.cloud_c_userns(),
+	check_isolation: () => m.cloud_c_isolation({ setting: '"userns-remap": "default"' }),
+	check_networks: (p) => m.cloud_c_networks({ count: p.count ?? '', min: p.min ?? '' }),
+	check_disk: () => m.cloud_c_disk(),
+	check_manual: () => m.cloud_c_manual(),
+	check_skipped: (p) => m.cloud_c_skipped({ image: p.image ?? '' }),
+	check_create: (p) => m.cloud_c_create({ error: p.error ?? '' }),
+	check_start: (p) => m.cloud_c_start({ error: p.error ?? '' }),
+	check_docker_api: () => m.cloud_c_docker_api(),
+	check_metadata: () => m.cloud_c_metadata(),
+	check_ssh: () => m.cloud_c_ssh()
 };
 
 /** Text of a warning; `text` is what an older server sends alone. */
@@ -90,6 +108,10 @@ const NOTICES: Record<string, (p: Params) => OperatorText> = {
 			free: p.free ?? '',
 			total: p.total ?? ''
 		})
+	}),
+	measure: (p) => ({
+		title: m.cloud_on_measure(),
+		text: m.cloud_on_measure_text({ host: p.host ?? '', count: p.count ?? '' })
 	}),
 	storage_full: (p) => ({
 		title: m.cloud_on_storage_full(),

@@ -1340,6 +1340,11 @@ func (h *handlers) RemoveStackDomains(ctx context.Context, req api.RemoveStackDo
 	if err != nil {
 		return nil, err
 	}
+	if isSlot(env) { // a later deploy brings no automatic address back
+		if err := h.opts.Store.SetCloudNoAddress(ctx, s.ID); err != nil {
+			return nil, err
+		}
+	}
 	n := 0
 	for _, r := range rows {
 		if r.Source != "stack" || r.TargetProject != s.Name {

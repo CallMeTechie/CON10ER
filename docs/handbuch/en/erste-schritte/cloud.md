@@ -53,9 +53,9 @@ If your Compose file contains any of this, CON10ER lists every place at once bef
 
 ## Daily backup {#sicherung}
 
-Every night we back up the volumes of every stack and keep the backups for **7 days**. CON10ER pauses the stack for a moment so that the data fit together.
+Every night we back up the volumes of every stack and keep the backups for **7 days**. CON10ER pauses the stack for a moment so that the data fit together. If backups fail for a longer time, the last successful one is kept as long as the stack exists.
 
-With **Reset a stack …** you choose a stack and a backup. CON10ER first backs up the current state, then restores the data and starts the stack again. This restores the data in the volumes, not the Compose file; the revisions of the stack are there for that.
+With **Reset a stack …** you choose a stack and a backup. CON10ER first backs up the current state, then restores the data and starts the stack again. This restores the data in the volumes, not the Compose file; the revisions of the stack are there for that. If there is not enough free storage right now, CON10ER tells you and changes nothing. Try again later then.
 
 If you delete a stack, its backups are kept until their time is up, but you can no longer get at them yourself. Download everything first if you still need it.
 

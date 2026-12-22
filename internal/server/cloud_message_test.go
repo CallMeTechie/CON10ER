@@ -44,6 +44,21 @@ func TestCloudWarningCodes(t *testing.T) {
 	}
 }
 
+// The check of a host names what is missing as text and as code.
+func TestCloudHostCheckCodes(t *testing.T) {
+	e := newCloudTest(t, nil)
+	e.agentEnv("env-cloudhost")
+	for id, code := range map[string]string{"env-cloudhost": "check_offline", e.envID: "check_no_agent"} {
+		var c api.CloudHostCheck
+		if st := e.admin.do("GET", "/cloud/hosts/check?environmentId="+id, nil, &c); st != 200 || c.Ok || c.ProblemDetails == nil || c.HintDetails == nil {
+			t.Fatalf("%s: %d %+v", id, st, c)
+		}
+		if d := *c.ProblemDetails; len(d) != 1 || len(c.Problems) != 1 || d[0].Code != code || d[0].Text != c.Problems[0] {
+			t.Errorf("%s: %+v", id, c)
+		}
+	}
+}
+
 func TestOperatorNoticeParams(t *testing.T) {
 	e := newCloudTest(t, nil)
 	e.h.tellOperators(context.Background(), "orphan:h/p", "Titel", "Text", "stack", "Lena / fotos")
@@ -84,7 +99,7 @@ func TestCloudMessagesTranslated(t *testing.T) {
 			}
 		}
 	}
-	if n < 20 {
+	if n < 40 {
 		t.Errorf("only %d messages found", n)
 	}
 }

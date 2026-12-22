@@ -59,6 +59,8 @@ type Policy struct {
 	// NoPull refuses pulls with this text, "" = allowed. It does not apply
 	// with System.
 	NoPull string
+	// KeepVolumes leaves the anonymous volumes of removed containers.
+	KeepVolumes bool
 	// System is for CON10ER's own helper containers (backup, restore, file
 	// browser, edge proxy). Never set it for requests whose content a customer
 	// writes, such as docker compose. Give the helpers a Proxy of their own.

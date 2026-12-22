@@ -211,7 +211,8 @@ func (d *DB) UpdateNotificationRule(ctx context.Context, r NotificationRule) err
 
 // DeleteNotificationRule removes a rule.
 func (d *DB) DeleteNotificationRule(ctx context.Context, id string) error {
-	res, err := d.ExecContext(ctx, d.q(`DELETE FROM notification_rules WHERE id = ?`), id)
+	cond, args := tenantCond(ctx, "tenant_id")
+	res, err := d.ExecContext(ctx, d.q(`DELETE FROM notification_rules WHERE id = ?`+cond), append([]any{id}, args...)...)
 	if err != nil {
 		return err
 	}

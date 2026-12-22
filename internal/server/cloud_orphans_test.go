@@ -2,6 +2,7 @@ package server
 
 import (
 	"context"
+	"slices"
 	"strings"
 	"testing"
 	"time"
@@ -78,6 +79,9 @@ func TestCloudOrphans(t *testing.T) {
 		if got := host.left(p); len(got) != 3 {
 			t.Errorf("%s lost something: %v", p, got)
 		}
+	}
+	if want := []string{sl.Prefix + "lost-web-1"}; !slices.Equal(host.keptVols, want) {
+		t.Errorf("the anonymous volumes stay only for %v: %v", want, host.keptVols)
 	}
 	told := s.h.cloud.slots.told
 	if told["orphan:env-cloudhost-1/"+sl.Prefix+"lost"].IsZero() || told["orphan_unknown:env-cloudhost-1/cabcdefghij-"].IsZero() {

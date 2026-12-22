@@ -3,8 +3,9 @@
 	import Modal from '../Modal.svelte';
 	import Notice from '../Notice.svelte';
 	import Spinner from '../Spinner.svelte';
-	import { api, call, errorMessage } from '#lib/api/client.ts';
+	import { api, call, errorMessage, ApiFailure } from '#lib/api/client.ts';
 	import type { CloudHost, CloudHostCheck, CloudHostOverview } from '#lib/cloud.svelte.ts';
+	import { cloudMessageText } from '#lib/cloudmessages.ts';
 	import { onOpen } from '#lib/dialog-open.svelte.ts';
 	import { m } from '#lib/i18n.ts';
 	import { toasts } from '#lib/toast.svelte.ts';
@@ -62,7 +63,7 @@
 	});
 
 	const n = $derived(Number(max));
-	const maxOk = $derived(Number.isInteger(n) && n >= 1 && n <= 10000);
+	const maxOk = $derived(Number.isInteger(n) && n >= 1 && n <= 5000);
 
 	async function save() {
 		busy = true;
@@ -85,7 +86,9 @@
 			open = false;
 			ondone();
 		} catch (err) {
-			failure = errorMessage(err);
+			// The check says in the language of the interface what is missing now.
+			if (err instanceof ApiFailure && err.code === 'cloud_host_unfit') again++;
+			else failure = errorMessage(err);
 		} finally {
 			busy = false;
 		}
@@ -137,7 +140,9 @@
 					{:else}
 						<Notice kind="error" title={m.cloud_ch_check_bad()}>
 							<ul class="list-disc pl-5">
-								{#each check.problems as p, i (i)}<li>{p}</li>{/each}
+								{#each check.problems as p, i (i)}<li>
+										{cloudMessageText(check.problemDetails?.[i], p)}
+									</li>{/each}
 							</ul>
 							<button
 								type="button"
@@ -151,7 +156,9 @@
 					{#if check.hints.length}
 						<Notice kind="info" title={m.cloud_ch_hints()}>
 							<ul class="list-disc pl-5">
-								{#each check.hints as h, i (i)}<li>{h}</li>{/each}
+								{#each check.hints as h, i (i)}<li>
+										{cloudMessageText(check.hintDetails?.[i], h)}
+									</li>{/each}
 							</ul>
 						</Notice>
 					{/if}
@@ -164,7 +171,7 @@
 			error={maxOk ? undefined : m.cloud_ch_max_bad()}
 			type="number"
 			min={1}
-			max={10000}
+			max={5000}
 			bind:value={max}
 		/>
 		{#if failure}<Notice kind="error">{failure}</Notice>{/if}

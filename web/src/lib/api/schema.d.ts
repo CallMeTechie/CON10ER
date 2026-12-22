@@ -14745,6 +14745,10 @@ export interface components {
 			problems: string[];
 			/** @description What works but should be better (firewall, address ranges, disk), shown before and after marking */
 			hints: string[];
+			/** @description The `problems` with their codes, in the same order */
+			problemDetails?: components['schemas']['CloudMessage'][];
+			/** @description The `hints` with their codes, in the same order */
+			hintDetails?: components['schemas']['CloudMessage'][];
 		};
 		CloudHost: {
 			environmentId: string;
@@ -14809,7 +14813,7 @@ export interface components {
 		 *     as in the field next to it (German). Clients show `text` for codes they do not know.
 		 */
 		CloudMessage: {
-			/** @description no_host, no_place, nearly_full (percent), no_wildcard (domain), backup_no_target, backup_target_gone, backup_no_host, backup_failed (count), host_offline, host_disk (percent), host_memory (percent), host_no_place */
+			/** @description no_host, no_place, nearly_full (percent), no_wildcard (domain), backup_no_target, backup_target_gone, backup_no_host, backup_failed (count), host_offline, host_disk (percent), host_memory (percent), measure_failed, host_no_place; from the check of a host check_no_agent, check_tenant, check_offline, check_docker, check_runtime, check_swarm, check_userns, check_isolation, check_networks (count, min), check_disk, check_manual, check_skipped (image), check_create (error), check_start (error), check_docker_api, check_metadata, check_ssh */
 			code: string;
 			text: string;
 			/** @description Values of the text */
