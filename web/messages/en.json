@@ -10809,13 +10809,16 @@
 	"cloud_locked_title": "This workspace is locked – its stacks are stopped",
 	"cloud_held": "stopped",
 	"cloud_held_title": "This stack is stopped",
-	"cloud_held_ended": "Your cloud subscription has ended. Your data is still there; you can start the stack again once you resume the subscription.",
-	"cloud_held_locked": "The workspace is locked. The data is still there; starting works again once it is unlocked.",
+	"cloud_held_ended": "Your cloud subscription has ended. Your data is still there. Once you resume the subscription, the stack starts again by itself.",
+	"cloud_held_locked": "The workspace is locked. The data is still there. The stacks start again by themselves once it is unlocked.",
 	"cloud_stacks_held": "Your stacks are stopped.",
 	"cloud_dom_internal": "only reachable inside the stack",
 	"cloud_asst_empty": "Ask the assistant about your stacks, e.g. “Which containers are not running?”. It only suggests changes – nothing runs before you approve it.",
 	"cloud_repos_intro": "Here you can add your own targets for complete backups. We back up your stacks every day anyway.",
 	"cloud_remote_text": "Support looks at your workspace with you – only with your permission.",
 	"cloud_domains_subtitle": "All addresses of your stacks.",
-	"cloud_held_plan": "There is no preview while the stack is stopped."
+	"cloud_held_plan": "There is no preview while the stack is stopped.",
+	"cloud_stacks_resuming": "Your subscription is running again. Your stacks are starting.",
+	"cloud_resuming_title": "This stack is starting again",
+	"cloud_resuming_text": "Your subscription is running again. There is nothing to do; it only takes a moment."
 }

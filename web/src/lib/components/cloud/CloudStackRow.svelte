@@ -10,7 +10,6 @@
 	import AppIcon from '../apps/AppIcon.svelte';
 	import Menu, { type MenuEntry } from '../Menu.svelte';
 	import { api, call, type StackSummary } from '#lib/api/client.ts';
-	import { cloudHeld } from '#lib/cloud.svelte.ts';
 	import { backupWhen } from '#lib/cloudbackup.ts';
 	import { shortAppName } from '#lib/cloudapps.ts';
 	import { m } from '#lib/i18n.ts';
@@ -36,8 +35,9 @@
 			});
 	});
 
-	const held = $derived(!!cloudHeld() && s.status !== 'draft');
-	const busy = $derived(!held && s.lastOperation?.status === 'running');
+	/** CON10ER stopped it: the subscription ended or the workspace is locked. */
+	const held = $derived(s.hold === 'cancelled' || s.hold === 'suspended');
+	const busy = $derived(s.hold === 'resuming' || (!held && s.lastOperation?.status === 'running'));
 	const dot = $derived(
 		busy
 			? 'bg-brand-cyan'
@@ -48,7 +48,7 @@
 					: 'bg-dot-neutral'
 	);
 	const open = $derived(
-		s.domain && s.status !== 'draft' && !held ? `https://${s.domain}` : undefined
+		s.domain && s.status !== 'draft' && !s.hold ? `https://${s.domain}` : undefined
 	);
 </script>
 

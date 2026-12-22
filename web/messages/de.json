@@ -10809,13 +10809,16 @@
 	"cloud_locked_title": "Dieser Arbeitsbereich ist gesperrt – die Stacks sind angehalten",
 	"cloud_held": "angehalten",
 	"cloud_held_title": "Dieser Stack ist angehalten",
-	"cloud_held_ended": "Dein Cloud-Abo ist gekündigt. Deine Daten sind noch da, starten kannst du den Stack erst wieder, wenn du das Abo fortsetzt.",
-	"cloud_held_locked": "Der Arbeitsbereich ist gesperrt. Die Daten sind noch da, starten geht erst wieder nach dem Entsperren.",
+	"cloud_held_ended": "Dein Cloud-Abo ist gekündigt. Deine Daten sind noch da. Setzt du das Abo fort, startet der Stack von selbst wieder.",
+	"cloud_held_locked": "Der Arbeitsbereich ist gesperrt. Die Daten sind noch da. Nach dem Entsperren starten die Stacks von selbst wieder.",
 	"cloud_stacks_held": "Deine Stacks sind angehalten.",
 	"cloud_dom_internal": "nur im Stack erreichbar",
 	"cloud_asst_empty": "Frag den Assistenten nach deinen Stacks, z. B. „Welche Container laufen nicht?“. Änderungen schlägt er nur vor – ausgeführt wird erst nach einer Freigabe.",
 	"cloud_repos_intro": "Hier kannst du eigene Ziele für deine Komplettsicherungen anlegen. Deine Stacks sichern wir ohnehin jeden Tag.",
 	"cloud_remote_text": "Der Support schaut mit dir in deinen Arbeitsbereich – nur mit deiner Freigabe.",
 	"cloud_domains_subtitle": "Alle Adressen deiner Stacks.",
-	"cloud_held_plan": "Solange der Stack angehalten ist, gibt es keine Vorschau."
+	"cloud_held_plan": "Solange der Stack angehalten ist, gibt es keine Vorschau.",
+	"cloud_stacks_resuming": "Dein Abo läuft wieder. Deine Stacks starten gerade.",
+	"cloud_resuming_title": "Dieser Stack startet gerade wieder",
+	"cloud_resuming_text": "Dein Abo läuft wieder. Du musst nichts tun, es dauert nur einen Moment."
 }

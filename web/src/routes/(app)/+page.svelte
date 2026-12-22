@@ -101,7 +101,7 @@
 				stacks.total === 1 ? m.dash_stacks_one() : m.dash_stacks_other({ count: stacks.total })
 			);
 		}
-		if (cloudHeld()) return m.cloud_stacks_held();
+		if (cloudHeld() && shellData.cloudOnly) return m.cloud_stacks_held();
 		const n = attention.length;
 		const tail =
 			n === 0

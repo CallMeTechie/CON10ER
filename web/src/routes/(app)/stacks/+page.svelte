@@ -307,7 +307,8 @@
 	const cloudLine = $derived.by(() => {
 		const list = stacks ?? [];
 		if (!list.length) return m.cloud_stacks_none();
-		if (cloudHeld()) return m.cloud_stacks_held();
+		if (list.some((s) => s.hold === 'resuming')) return m.cloud_stacks_resuming();
+		if (list.some((s) => s.hold)) return m.cloud_stacks_held();
 		const running = list.filter((s) => s.status === 'running').length;
 		const line = m.cloud_stacks_running({ running, total: list.length });
 		return running === list.length && !ws?.notices.length
