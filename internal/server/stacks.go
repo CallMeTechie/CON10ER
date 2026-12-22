@@ -432,7 +432,7 @@ func (h *handlers) CreateStack(ctx context.Context, req api.CreateStackRequestOb
 		if !isSlot(e) {
 			return nil, badRequest("domain gibt es nur für Stacks in der CON10ER Cloud")
 		}
-		if err := h.checkRouteOwner(ctx, e.TenantID, "", []string{domain}); err != nil {
+		if err := h.askRouteOwner(ctx, e.TenantID, domain); err != nil {
 			return nil, err
 		}
 	}

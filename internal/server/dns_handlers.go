@@ -314,6 +314,11 @@ func (h *handlers) CreateDNSZone(ctx context.Context, req api.CreateDNSZoneReque
 		secondaryIPs: b.SecondaryIps, v4: b.TargetIpv4, v6: b.TargetIpv6, secondaryName: b.SecondaryName, dyndns: b.Dyndns, transferTSIG: b.TransferTsig, notifyB: b.Notify}); err != nil {
 		return nil, err
 	}
+	if b.SecondaryIps != nil {
+		if err := checkSecondaries(tenantOfCtx(ctx), z.SecondaryIPs); err != nil {
+			return nil, err
+		}
+	}
 	if z.Mode == store.DNSModeAuthoritative && z.TargetIPv4 == "" && z.TargetIPv6 == "" {
 		// Pin the glue to the address detected now; it can be changed later.
 		v4, v6 := h.publicIPs(ctx, false)
@@ -349,6 +354,11 @@ func (h *handlers) UpdateDNSZone(ctx context.Context, req api.UpdateDNSZoneReque
 	if err := h.applyZoneInput(&z, zoneInput{mode: strPtr(b.Mode), provider: strPtr(b.Provider), token: b.Token, wildcards: b.WildcardNames,
 		secondaryIPs: b.SecondaryIps, v4: b.TargetIpv4, v6: b.TargetIpv6, secondaryName: b.SecondaryName, dyndns: b.Dyndns, transferTSIG: b.TransferTsig, notifyB: b.Notify}); err != nil {
 		return nil, err
+	}
+	if b.SecondaryIps != nil {
+		if err := checkSecondaries(z.TenantID, z.SecondaryIPs); err != nil {
+			return nil, err
+		}
 	}
 	if b.State != nil {
 		z.State = string(*b.State)

@@ -6,6 +6,16 @@ Alle nennenswerten Änderungen an CON10ER stehen in dieser Datei. Das Format fol
 
 ## [Unreleased]
 
+### Sicherheit
+
+- **Einspielen einer Komplettsicherung darf nie mehr als der Benutzer selbst.** Wer als Mandant Sicherungen einspielen durfte, konnte Backup-Ziele und Einstellungen anderer Mandanten berühren und Werte setzen, die die Oberfläche ablehnt. Jetzt bleibt alles im Zielmandanten, jeder Eintrag braucht das passende Recht und besteht dieselben Prüfungen wie von Hand; was nicht geht, steht mit Grund im Bericht. Audit-Einträge aus einer Datei sind als eingespielt gekennzeichnet. Ein Host benutzt nur noch Backup-Ziele seines eigenen Mandanten. Betroffen: Server mit mehreren Mandanten oder mit Benutzern, die das Recht `backup:full-import` haben, ohne Betreiber zu sein. Die Wiederherstellung eines ganzen Servers durch den Betreiber ist unverändert.
+- **Einspielen füllt weder Platte noch Speicher.** Je Mandant bleiben drei Dateien offen, alle Mandanten zusammen belegen höchstens 20 GiB, 512 MiB der Platte bleiben frei. Hochgeladene Dateien eines Mandanten dürfen 128 MiB Konfiguration enthalten (ohne Daten); für den Betreiber und für Sicherungen dieses Servers gilt das nicht.
+- **Git-Verbindungen werden beim Verbinden geprüft**, auch nach Weiterleitungen und bei SSH, ebenso die Schnittstelle des Git-Anbieters. Interne Adressen brauchen weiterhin `CON10ER_GIT_ALLOW_PRIVATE=true`; Metadaten-Adressen sind immer gesperrt. Repositories sind auf 100 MiB (gepackt) und 256 MiB (entpackt) begrenzt, wenige Abrufe laufen zugleich, und Fehlermeldungen wiederholen keine fremden Antworten. Betroffen: Server, auf denen nicht nur der Betreiber Git-Repositories einträgt.
+- **Antworten von Hosts sind begrenzt**, damit ein manipulierter Host den Speicher des Servers nicht füllt. Logs, Archive, Images und Terminals laufen weiter als Strom ohne Grenze. Betroffen: Server mit Hosts, die andere betreiben.
+- **Cookies der Anmeldung gehören über HTTPS fest zum Hostnamen** (`__Host-`), auch beim Routen-Login von Edge. Webseiten auf Nachbar-Domains können sie nicht mehr ersetzen. Bestehende Sitzungen bleiben gültig, HTTP im Heimnetz bleibt unverändert. Betroffen: Server, die fremde Apps unter derselben übergeordneten Domain ausliefern.
+- **Benutzerverwaltung vergibt nur eigene Rechte.** Mit `user:manage` allein ließen sich Konten, Rollen und Gruppen mit mehr Rechten verwalten, als man selbst hat. Das ist jetzt gesperrt, auch für Einladungen, Passwörter, E-Mail-Adressen und API-Tokens. Betroffen: Installationen mit eigenen Rollen oder Tokens, die `user:manage` ohne volle Administratorrechte enthalten.
+- **Kleinere Härtungen:** Falsche Einbinde-Tokens sperren nur noch die eigene Adresse statt aller Hosts; Agents erneuern ihr Zertifikat nur begrenzt oft; zweite Nameserver und der externe Scan „von diesem Server aus“ erreichen für Mandanten keine internen Adressen; häufige Versuche mit schon vergebenen Namen werden abgelehnt; Benachrichtigungsregeln lassen sich nur noch im eigenen Mandanten löschen.
+
 ### Hinzugefügt
 
 - **CON10ER Cloud** (`CON10ER_CLOUD=on`, Standard aus): Ein Shop legt für jedes Abo über die Cloud-Schnittstelle einen Mandanten mit Administrator an und verschickt die Einladung. Pläne Start (3 Stacks, 3 Benutzer), Team (10/10, eigene Server, SSO, Vier-Augen-Freigaben, Alarme) und Business (30/unbegrenzt, Export des Audit-Logs, bevorzugter Support). Limits greifen auf jedem Weg: beim Anlegen, im App-Katalog, bei Git-Stacks, beim Übernehmen, beim Einspielen einer Komplettsicherung und über Assistent und MCP, für Benutzer auch beim Einladen und bei der ersten Anmeldung über SSO; Vorhandenes läuft immer weiter.
@@ -24,10 +34,6 @@ Alle nennenswerten Änderungen an CON10ER stehen in dieser Datei. Das Format fol
 - **Cloud-Hosts halten auch Störer aus:** Beim Stoppen hat ein Container höchstens 120 Sekunden, beim Anhalten durch CON10ER 30, danach beendet CON10ER ihn. Compose-Vorgänge laufen in einer fairen Warteschlange mit fester Obergrenze. Speicherplatz misst CON10ER je Host für sich und meldet dem Betreiber, wenn das scheitert. Die neueste erfolgreiche Sicherung eines Stacks verfällt nicht, solange es ihn gibt.
 - **API:** `/cloud/tenants`, `/cloud/slug-available`, `/cloud/email-available`, `/cloud/workspace`, `/cloud/shop-link`, `/cloud/hosts`, `/cloud/settings`, `/stacks/{id}/cloud-backups`, Ziel `cloud` bei `/environments/{id}/stacks` und der App-Installation, Kopfzeile `Idempotency-Key`; Fehler `plan_limit` und `plan_feature` nennen Plan, Limit und Nutzung; neu sind `cloud_full`, `cloud_compose`, `cloud_not_supported`, `domain_reserved`, `domain_conflict`, `domain_public_suffix`, `storage_full` und `cloud_disk_low`. Warnungen und Hinweise an den Betreiber tragen neben dem Text einen Code mit Werten, die Oberfläche zeigt sie auf Deutsch und Englisch. `PATCH /cloud/tenants/{id}` nimmt auch `externalRef`, wenn ein neues Abo einen gekündigten Mandanten übernimmt (`external_ref_taken`). Berechtigung `cloud:manage` (nur Plattform), Audit-Aktionen `cloud.tenant.*`, `cloud.shop.*`, `audit.export`, Migrationen 00077 (`tenants.kind`, `cloud_tenants`, `cloud_idempotency`) und 00079 (Cloud-Hosts, Plätze, Sicherungen; `limit_hosts` wird `limit_stacks`) und 00080 (angehaltene Container). Das Feld `hold` am Stack sagt, warum CON10ER ihn angehalten hat (`cancelled`, `suspended`, `resuming`). Handbuch: „Erste Schritte in CON10ER Cloud“ und „Cloud-Kunden und Shop-Anbindung“.
 
-### Sicherheit
-
-- Eine Benachrichtigungsregel ließ sich mit ihrer ID auch aus einem anderen Mandanten löschen. CON10ER prüft jetzt den Mandanten.
-
 ### Behoben
 
 - **Fernsupport trennen:** Konnte die Datenbank das Ende einer Freigabe nicht speichern, meldete CON10ER trotzdem Erfolg, und der Server verband sich nach kurzer Zeit wieder mit dem Relay. Jetzt trennt CON10ER den Support immer sofort, sperrt die Freigabe auch über einen Neustart, sagt dir den Fehler (`remote_end_failed`) und versucht es selbst weiter. Das gilt auch beim Ablauf und beim Ausschalten des Fernsupports.
@@ -35,6 +41,8 @@ Alle nennenswerten Änderungen an CON10ER stehen in dieser Datei. Das Format fol
 - Schlägt eine Sicherung oder Wiederherstellung fehl, stehen die Fehlerzeilen von `restic` im Server-Log.
 - Zusatznamen (Aliasse) von Proxy-Hosts prüft CON10ER beim Speichern in derselben Transaktion. Zwei gleichzeitige Anfragen können denselben Namen nicht mehr doppelt vergeben.
 - Die Server-Komplettsicherung enthält jetzt auch die Verknüpfungen von Konten mit Anmeldeanbietern (OIDC/LDAP). Bisher fehlten sie, und betroffene Personen mussten nach dem Einspielen neu verknüpft werden.
+- Wer mehrmals hintereinander „Passwort vergessen?“ nutzte, konnte zuletzt eine E-Mail mit einem schon ersetzten Link bekommen. Die E-Mails gehen jetzt in der Reihenfolge der Links raus.
+- Komplettsicherungen von Stacks, deren Secrets mit dem Tresor verknüpft sind, lassen sich wieder einspielen.
 
 ## [0.10.1] – 2026-12-22
 

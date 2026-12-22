@@ -34,6 +34,7 @@ type fbState struct {
 	// setupRuns lets the person who restored a fresh server follow the
 	// restore with the (then used up) setup token.
 	setupRuns map[string]string
+	spools    map[string]*fbSpool // files to import, by path
 	wg        sync.WaitGroup
 	// now is replaced by tests.
 	now func() time.Time
@@ -42,7 +43,7 @@ type fbState struct {
 }
 
 func (h *handlers) startFullBackup() {
-	h.fb = &fbState{sessions: map[string]*fbImport{}, busy: map[string]string{}, setupRuns: map[string]string{}, now: time.Now,
+	h.fb = &fbState{sessions: map[string]*fbImport{}, busy: map[string]string{}, setupRuns: map[string]string{}, spools: map[string]*fbSpool{}, now: time.Now,
 		forget: h.fbForget}
 	if h.opts.Store == nil {
 		return
@@ -669,7 +670,7 @@ func (h *handlers) fbUpload(ctx context.Context, repoID string, rec store.FullBa
 	if err != nil {
 		return "", fmt.Errorf("backup-Ziel nicht gefunden: %w", err)
 	}
-	envID, err := h.helperEnv(ctx, "", r.EnvironmentID)
+	rctx, envID, err := h.repoHelperEnv(ctx, r)
 	if err != nil {
 		return "", err
 	}
@@ -677,7 +678,7 @@ func (h *handlers) fbUpload(ctx context.Context, repoID string, rec store.FullBa
 	if loc == "" {
 		loc = fbTargetPath("", rec.Name)
 	}
-	rr, err := h.resticOn(ctx, envID, r, nil, []backup.File{{Path: loc, Source: rec.LocalPath}}, nil)
+	rr, err := h.resticOn(rctx, envID, r, nil, []backup.File{{Path: loc, Source: rec.LocalPath}}, nil)
 	if err != nil {
 		return "", errors.New(errMessage(err))
 	}
@@ -784,11 +785,11 @@ func (h *handlers) fbForget(ctx context.Context, f store.FullBackupFile) error {
 	if err != nil {
 		return err
 	}
-	envID, err := h.helperEnv(ctx, "", r.EnvironmentID)
+	rctx, envID, err := h.repoHelperEnv(ctx, r)
 	if err != nil {
 		return err
 	}
-	rr, err := h.resticOn(ctx, envID, r, nil, nil, nil)
+	rr, err := h.resticOn(rctx, envID, r, nil, nil, nil)
 	if err != nil {
 		return err
 	}
@@ -801,11 +802,11 @@ func (h *handlers) fbFetch(ctx context.Context, f store.FullBackupFile, w io.Wri
 	if err != nil {
 		return fmt.Errorf("backup-Ziel nicht gefunden: %w", err)
 	}
-	envID, err := h.helperEnv(ctx, "", r.EnvironmentID)
+	rctx, envID, err := h.repoHelperEnv(ctx, r)
 	if err != nil {
 		return err
 	}
-	rr, err := h.resticOn(ctx, envID, r, nil, nil, nil)
+	rr, err := h.resticOn(rctx, envID, r, nil, nil, nil)
 	if err != nil {
 		return errors.New(errMessage(err))
 	}

@@ -17,6 +17,7 @@ import (
 	"github.com/callmetechie/con10er/internal/dnscheck"
 	"github.com/callmetechie/con10er/internal/dnsprovider"
 	"github.com/callmetechie/con10er/internal/dnsserver"
+	"github.com/callmetechie/con10er/internal/netguard"
 	"github.com/callmetechie/con10er/internal/store"
 )
 
@@ -404,7 +405,7 @@ func (h *handlers) zoneData(ctx context.Context, z store.DNSZone, stored []store
 	for _, s := range z.SecondaryIPs {
 		if ip, err := netip.ParseAddr(s); err == nil {
 			out.TransferFrom = append(out.TransferFrom, netip.PrefixFrom(ip.Unmap(), ip.Unmap().BitLen()))
-			if z.Notify {
+			if z.Notify && secondaryReachable(z.TenantID, ip) {
 				out.Notify = append(out.Notify, ip.Unmap().String())
 			}
 		}
@@ -699,6 +700,26 @@ func validIPList(list []string) ([]string, error) {
 	}
 	slices.Sort(out)
 	return slices.Compact(out), nil
+}
+
+// secondaryReachable reports whether this server may send queries to a
+// second name server. In the network of the server only the operator has any.
+func secondaryReachable(tenant string, ip netip.Addr) bool {
+	if tenant == store.DefaultTenantID {
+		blocked, reason := netguard.Classify(ip, true)
+		return !blocked || reason != "metadata" && reason != "multicast"
+	}
+	blocked, _ := netguard.Classify(ip, false)
+	return !blocked
+}
+
+func checkSecondaries(tenant string, ips []string) error {
+	for _, s := range ips {
+		if ip, err := netip.ParseAddr(s); err != nil || !secondaryReachable(tenant, ip) {
+			return badRequest("secondaryIps: " + s + " ist keine öffentliche Adresse")
+		}
+	}
+	return nil
 }
 
 func validHostName(n string) bool {

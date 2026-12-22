@@ -135,6 +135,7 @@ func (h *handlers) fetchSource(ctx context.Context, s store.AppCatalogSource) (s
 		if err != nil {
 			return err
 		}
+		src.Group = s.TenantID
 		res, files, err := gitsync.FetchTree(ctx, src, s.Path, gitsync.TreeLimits{MaxFiles: appcatalog.MaxFiles, MaxTotal: appcatalog.MaxTotalSize},
 			appcatalog.IsCatalogFile)
 		if err != nil {

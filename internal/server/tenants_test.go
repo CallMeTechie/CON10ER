@@ -236,6 +236,16 @@ func TestTenantIsolation(t *testing.T) {
 	if code := f.adminB.do("POST", "/notification-rules", api.NotificationRuleRequest{ChannelId: ch.Id}, nil); code != 400 && code != 404 {
 		t.Fatalf("B adds a rule to A's channel: %d", code)
 	}
+	var rule api.NotificationRule
+	if code := f.adminA.do("POST", "/notification-rules", api.NotificationRuleRequest{ChannelId: ch.Id, Events: []string{"job.failed"}}, &rule); code != 201 {
+		t.Fatalf("rule: %d", code)
+	}
+	if code := f.adminB.do("DELETE", "/notification-rules/"+rule.Id, nil, nil); code != 404 {
+		t.Errorf("B deletes A's rule: %d", code)
+	}
+	if code := f.adminA.do("DELETE", "/notification-rules/"+rule.Id, nil, nil); code != 204 {
+		t.Errorf("A deletes the own rule: %d", code)
+	}
 
 	// Rows on hosts and other tenant tables, written directly.
 	stack := store.Stack{ID: "st-kw", EnvironmentID: f.hostA, Name: "dms-prod", CreatedAt: now, CreatedBy: "anna", DraftCompose: "services: {}\n"}

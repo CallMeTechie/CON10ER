@@ -124,7 +124,7 @@ Erreichbar sein muss `activ8.dev` (für Weitergaben an den Hersteller auch `con1
 
 | Variable | Standard | Bedeutung |
 |---|---|---|
-| `CON10ER_GIT_ALLOW_PRIVATE` | `false` | Git-Repositories auf Hosts in privaten, Loopback- oder Link-Local-Netzen erlauben (z. B. Gitea im LAN). |
+| `CON10ER_GIT_ALLOW_PRIVATE` | `false` | Git-Repositories und Git-Anbieter auf Hosts in privaten, Loopback- oder Link-Local-Netzen erlauben (z. B. Gitea im LAN). Metadaten-Adressen bleiben gesperrt. |
 | `CON10ER_GIT_POLLING` | `true` | Git-Polling für Stacks mit `pollIntervalSeconds` > 0 ausführen. |
 
 ### CON10ER Cloud

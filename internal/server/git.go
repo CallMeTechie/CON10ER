@@ -169,7 +169,8 @@ func (h *handlers) gitSource(ctx context.Context, g store.StackGit) (gitsync.Sou
 	if err := gitsync.CheckURL(ctx, g.RepoURL, h.opts.GitAllowFile, h.opts.GitAllowPrivate); err != nil {
 		return gitsync.Source{}, err
 	}
-	src := gitsync.Source{URL: g.RepoURL, Ref: g.Ref, Path: g.ComposePath, EnvPath: g.EnvPath}
+	src := gitsync.Source{URL: g.RepoURL, Ref: g.Ref, Path: g.ComposePath, EnvPath: g.EnvPath, AllowPrivate: h.opts.GitAllowPrivate,
+		Group: h.stackTenant(ctx, g.StackID)}
 	if g.CredentialID != "" {
 		c, err := h.opts.Store.GetGitCredential(ctx, g.CredentialID)
 		if err != nil {
@@ -187,6 +188,20 @@ func (h *handlers) gitSource(ctx context.Context, g store.StackGit) (gitsync.Sou
 		release()
 	}
 	return src, nil
+}
+
+// stackTenant returns the tenant of a stack ("" if unknown).
+func (h *handlers) stackTenant(ctx context.Context, stackID string) string {
+	uctx := store.Unscoped(ctx)
+	s, err := h.opts.Store.GetStack(uctx, stackID)
+	if err != nil {
+		return ""
+	}
+	e, err := h.opts.Store.GetEnvironment(uctx, s.EnvironmentID)
+	if err != nil {
+		return ""
+	}
+	return e.TenantID
 }
 
 // recordGitError stores a failed check; a new error is audited.

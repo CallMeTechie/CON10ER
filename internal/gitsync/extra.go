@@ -57,8 +57,8 @@ func PublicAddr(a netip.Addr) bool {
 
 // CheckHost rejects hosts that are, or resolve to, loopback, private,
 // link-local or otherwise non-public addresses unless allowPrivate is set.
-// This is a check before connecting; it does not pin the address that the
-// Git transport dials later.
+// This is an early check with a clear answer; the address is checked again
+// when it is dialed (see guard.go).
 func CheckHost(ctx context.Context, host string, allowPrivate bool) error {
 	if allowPrivate || host == "" {
 		return nil
@@ -110,12 +110,15 @@ func Head(ctx context.Context, s Source) (string, error) {
 	if err != nil {
 		return "", err
 	}
-	ctx, cancel := context.WithTimeout(ctx, time.Minute)
-	defer cancel()
-	rem := git.NewRemote(memory.NewStorage(), &gitconfig.RemoteConfig{Name: "origin", URLs: []string{s.URL}})
-	refs, err := rem.ListContext(ctx, &git.ListOptions{Auth: am, PeelingOption: git.AppendPeeled})
+	ctx, o, end, err := s.begin(ctx, time.Minute, false)
 	if err != nil {
-		return "", cleanErr(err, s)
+		return "", err
+	}
+	defer end()
+	rem := git.NewRemote(memory.NewStorage(), &gitconfig.RemoteConfig{Name: "origin", URLs: []string{s.URL}})
+	refs, err := rem.ListContext(ctx, &git.ListOptions{Auth: am, PeelingOption: git.AppendPeeled, ProxyOptions: o.proxyOptions()})
+	if err != nil {
+		return "", cleanErr(err, o, s)
 	}
 	byName := map[string]*plumbing.Reference{}
 	for _, r := range refs {
@@ -150,6 +153,8 @@ func Head(ctx context.Context, s Source) (string, error) {
 	return "", fmt.Errorf("ref %q not found", s.Ref)
 }
 
+var errHostKey = errors.New("ssh host key does not match the pinned key")
+
 // HostKeyCallback accepts the keys listed in spec (authorized_keys or
 // known_hosts lines; comments and empty lines are ignored).
 func HostKeyCallback(spec string) (ssh.HostKeyCallback, error) {
@@ -163,7 +168,7 @@ func HostKeyCallback(spec string) (ssh.HostKeyCallback, error) {
 				return nil
 			}
 		}
-		return errors.New("ssh host key does not match the pinned key")
+		return errHostKey
 	}, nil
 }
 

@@ -326,6 +326,75 @@ func TestCloudBackupSecretsStay(t *testing.T) {
 	}
 }
 
+// The backups of the cloud run on a host of the operator, with the target of
+// the operator. No other pair of tenants gets the access data of a target.
+func TestCloudBackupTargetTenants(t *testing.T) {
+	s := newStackCloud(t, 10)
+	ctx := store.Unscoped(context.Background())
+	f, operators := s.backups(t)
+	b := cloudOrder("lena")
+	b.Plan = "business"
+	lena, jana := s.order(t, b)
+	_, bob := s.order(t, cloudOrder("bob"))
+	shop, _, _ := s.stack(t, jana, "shop")
+	theirs, _, _ := s.stack(t, bob, "shop")
+	s.hosts["env-cloudhost-1"].add(s.slot(t, shop.EnvironmentId).Prefix, "shop")
+
+	if _, err := s.backupNow(t, shop, operators); err != nil {
+		t.Fatalf("the backup of a customer: %v", err)
+	}
+
+	own := store.BackupRepository{ID: newUUID(), Name: "lena", Kind: "s3", Config: operators.Config, Secrets: operators.Secrets, Password: operators.Password,
+		CreatedBy: "x", CreatedAt: time.Now(), UpdatedAt: time.Now()}
+	if err := s.db.CreateBackupRepository(store.WithTenant(ctx, lena.TenantId), own); err != nil {
+		t.Fatal(err)
+	}
+	host := store.Environment{ID: "env-lena", TenantID: lena.TenantId, Name: "lena-host", Kind: "agent", CreatedAt: time.Now()}
+	if err := s.db.CreateEnvironment(ctx, host); err != nil {
+		t.Fatal(err)
+	}
+	if err := s.h.opts.Docker.AddRemote(host.ID, s.h.cloudHostDial("env-cloudhost-1")); err != nil {
+		t.Fatal(err)
+	}
+	repo := restic.Repository{Kind: restic.KindS3, Endpoint: "http://127.0.0.1:9000", Bucket: "sicherung", Password: "x"}
+	runs := len(f.runs)
+	for _, c := range []struct {
+		name, env, repo string
+		ok              bool
+	}{
+		{"operator's host, operator's target", s.envID, operators.ID, true},
+		{"own host, own target", host.ID, own.ID, true},
+		{"own host, operator's target", host.ID, operators.ID, false},
+		{"operator's host, target of a customer", s.envID, own.ID, false},
+		{"own place, operator's target", shop.EnvironmentId, operators.ID, false},
+		{"own place, own target", shop.EnvironmentId, own.ID, false},
+		{"place of another, own target", theirs.EnvironmentId, own.ID, false},
+	} {
+		_, err := s.h.resticFor(ctx, c.env, c.repo, repo, nil, nil, nil)
+		if (err == nil) != c.ok {
+			t.Errorf("%s: %v", c.name, err)
+		}
+		if err := s.h.repoUsableFrom(ctx, c.repo, c.env); (err == nil) != c.ok {
+			t.Errorf("%s, for a job: %v", c.name, err)
+		}
+	}
+	if len(f.runs) != runs {
+		t.Error("something ran")
+	}
+	// A cloud host never helps with a target, also when no other is there.
+	octx := store.WithTenant(ctx, store.DefaultTenantID)
+	if got, err := s.h.helperEnv(octx, "", ""); err != nil || got != s.envID {
+		t.Errorf("helper: %q %v", got, err)
+	}
+	if _, err := s.h.helperEnv(store.WithTenant(ctx, lena.TenantId), shop.EnvironmentId, ""); err == nil {
+		t.Error("a place helps with a target")
+	}
+	s.h.opts.Docker.Remove(s.envID)
+	if got, err := s.h.helperEnv(octx, "", ""); err == nil {
+		t.Errorf("a helper on %s", got)
+	}
+}
+
 // A broken archive is no backup, and a broken restore says so.
 func TestCloudBackupBroken(t *testing.T) {
 	s := newStackCloud(t, 10)

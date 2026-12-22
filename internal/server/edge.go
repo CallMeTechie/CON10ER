@@ -10,6 +10,7 @@ import (
 	"encoding/json"
 	"errors"
 	"fmt"
+	"io"
 	"net"
 	"net/http"
 	"net/netip"
@@ -1014,11 +1015,11 @@ func (h *handlers) edgeSSO(w http.ResponseWriter, r *http.Request) {
 		u    store.User
 		sess store.Session
 	)
-	c, err := r.Cookie(SessionCookie)
-	if err == nil && c.Value != "" {
-		u, sess, err = h.opts.Auth.Authenticate(ctx, c.Value)
+	token, _ := sessionToken(r, reqFrom(ctx).secure)
+	if token != "" {
+		u, sess, err = h.opts.Auth.Authenticate(ctx, token)
 	}
-	if err != nil || c == nil || c.Value == "" {
+	if err != nil || token == "" {
 		http.Redirect(w, r, "/login?next="+url.QueryEscape("/edge/sso?"+r.URL.RawQuery), http.StatusSeeOther)
 		return
 	}
@@ -1223,7 +1224,7 @@ func (h *handlers) edgePortCheck(ctx context.Context, ip netip.Addr) (bool, stri
 	var body struct {
 		ID string `json:"id"`
 	}
-	_ = json.NewDecoder(res.Body).Decode(&body)
+	_ = json.NewDecoder(io.LimitReader(res.Body, 4<<10)).Decode(&body)
 	_ = res.Body.Close()
 	if body.ID != h.edge.probeID {
 		return false, "Port " + strconv.Itoa(hp) + " antwortet, aber nicht CON10ER Edge"

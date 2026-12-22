@@ -144,7 +144,7 @@ func (h *handlers) serviceAccount(ctx context.Context, id string) (store.User, e
 }
 
 // checkRoleGrant refuses roles with global permissions the caller lacks.
-func (h *handlers) checkRoleGrant(ctx context.Context, p *principal, role string) error {
+func (h *handlers) checkRoleGrant(ctx context.Context, g *auth.Grants, role string) error {
 	r, err := h.opts.Store.GetRole(ctx, role)
 	if isStoreNotFound(err) {
 		return badRequest("Unbekannte Rolle")
@@ -152,10 +152,7 @@ func (h *handlers) checkRoleGrant(ctx context.Context, p *principal, role string
 	if err != nil {
 		return err
 	}
-	if !p.Grants.CoversIn(r.Permissions, false) {
-		return errStatus(http.StatusForbidden, "escalation", "Du kannst keine Berechtigungen vergeben, die du selbst nicht hast")
-	}
-	return nil
+	return checkRoleCovered(g, r.Permissions, "", false)
 }
 
 func (h *handlers) ListServiceAccounts(ctx context.Context, _ api.ListServiceAccountsRequestObject) (api.ListServiceAccountsResponseObject, error) {
@@ -179,7 +176,7 @@ func (h *handlers) CreateServiceAccount(ctx context.Context, req api.CreateServi
 		return nil, err
 	}
 	b := req.Body
-	if err := h.checkRoleGrant(ctx, p, b.Role); err != nil {
+	if err := h.checkRoleGrant(ctx, p.Grants, b.Role); err != nil {
 		return nil, err
 	}
 	u, err := h.opts.Auth.CreateServiceAccount(ctx, b.Name, deref(b.DisplayName), b.Role)
@@ -217,6 +214,9 @@ func (h *handlers) UpdateServiceAccount(ctx context.Context, req api.UpdateServi
 	if err != nil {
 		return nil, err
 	}
+	if err := h.checkAccountCovered(ctx, p, u); err != nil {
+		return nil, err
+	}
 	b := req.Body
 	changes := map[string]any{}
 	if b.DisplayName != nil {
@@ -227,7 +227,7 @@ func (h *handlers) UpdateServiceAccount(ctx context.Context, req api.UpdateServi
 		changes["displayName"] = u.DisplayName
 	}
 	if b.Role != nil && *b.Role != u.Role {
-		if err := h.checkRoleGrant(ctx, p, *b.Role); err != nil {
+		if err := h.checkRoleGrant(ctx, p.Grants, *b.Role); err != nil {
 			return nil, err
 		}
 		changes["role"] = map[string]string{"from": u.Role, "to": *b.Role}
@@ -283,6 +283,9 @@ func (h *handlers) CreateServiceAccountToken(ctx context.Context, req api.Create
 	}
 	u, err := h.serviceAccount(ctx, req.UserId)
 	if err != nil {
+		return nil, err
+	}
+	if err := h.checkAccountCovered(ctx, p, u); err != nil {
 		return nil, err
 	}
 	out, err := h.issueToken(ctx, p, u, *req.Body)

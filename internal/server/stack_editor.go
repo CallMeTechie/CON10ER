@@ -235,7 +235,7 @@ func (h *handlers) GetStackGitWriteback(ctx context.Context, req api.GetStackGit
 	out.ApiAvailable = ok && provider != "" && token != ""
 	if out.ApiAvailable {
 		actx, cancel := context.WithTimeout(ctx, 10*time.Second)
-		acc, err := gitsync.NewProviderClient(provider, ref, token).Access(actx, branch)
+		acc, err := gitsync.NewProviderClient(provider, ref, token, h.opts.GitAllowPrivate).Access(actx, branch)
 		cancel()
 		if err != nil {
 			out.AccessError = ptr(truncate(err.Error(), 300))
@@ -426,7 +426,7 @@ func (h *handlers) WriteStackGitBack(ctx context.Context, req api.WriteStackGitB
 		}
 		body += fmt.Sprintf("Geschrieben mit CON10ER aus dem Stack %s.", s.Name)
 		rctx, cancel := context.WithTimeout(ctx, 20*time.Second)
-		pr, err := gitsync.NewProviderClient(provider, ref, token).OpenRequest(rctx, gitsync.RequestSpec{Title: title, Body: body,
+		pr, err := gitsync.NewProviderClient(provider, ref, token, h.opts.GitAllowPrivate).OpenRequest(rctx, gitsync.RequestSpec{Title: title, Body: body,
 			Head: res.Branch, Base: branch, Draft: r.Draft})
 		cancel()
 		if err != nil {

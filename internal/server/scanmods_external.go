@@ -16,6 +16,7 @@ import (
 	"github.com/callmetechie/con10er/internal/api"
 	"github.com/callmetechie/con10er/internal/auth"
 	"github.com/callmetechie/con10er/internal/extscan"
+	"github.com/callmetechie/con10er/internal/netguard"
 	"github.com/callmetechie/con10er/internal/scanmods"
 	"github.com/callmetechie/con10er/internal/store"
 	"github.com/callmetechie/con10er/internal/version"
@@ -523,9 +524,14 @@ func (h *handlers) startExternalScans(ctx context.Context, tenant string, domain
 }
 
 // externalRunner returns the runner of the operator's choice.
-func (h *handlers) externalRunner(ctx context.Context, mode string) (extscan.ScanRunner, error) {
+func (h *handlers) externalRunner(ctx context.Context, tenant, mode string) (extscan.ScanRunner, error) {
 	o := h.extOpts()
 	if mode == extscan.ModeLocal {
+		if o.Checker == nil {
+			// Domains of tenants must not lead into the network of the server.
+			d := &netguard.Dialer{Policy: netguard.Policy{AllowPrivate: tenant == store.DefaultTenantID}}
+			return extscan.Local{Checker: &extscan.Checker{Dial: d.DialContext}}, nil
+		}
 		return extscan.Local{Checker: o.Checker}, nil
 	}
 	l, err := h.vendorLicense(ctx)
@@ -554,7 +560,7 @@ func (h *handlers) runExternal(ctx context.Context, tenant string, runs []store.
 	}
 	tok, _ := h.extVerifyToken(ctx)
 	var res extscan.Response
-	runner, err := h.externalRunner(ctx, runs[0].Mode)
+	runner, err := h.externalRunner(ctx, tenant, runs[0].Mode)
 	if err == nil {
 		sctx, cancel := context.WithTimeout(ctx, 10*time.Minute)
 		res, err = runner.Scan(sctx, extscan.Request{Domains: domains, Ports: extscan.DefaultPorts, VerifyToken: tok})

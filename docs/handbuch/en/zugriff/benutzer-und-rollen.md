@@ -70,5 +70,7 @@ If someone should only work on one host, give them the **Viewer** role globally 
 
 Under **Settings › Tenant › Users & roles › Groups** you group users and bind roles to the whole group. With OIDC or LDAP groups can be filled automatically on every sign-in.
 
+Nobody grants more than they have themselves: with `user:manage` you only manage accounts, roles and groups whose permissions you all hold too. This applies to roles, groups, invitations, passwords, e-mail addresses and API tokens. Otherwise CON10ER tells you that you cannot grant permissions you do not have.
+
 > [!TIP]
 > Grant as little as possible. Work with an operator account day to day yourself and use the administrator account only for administration.

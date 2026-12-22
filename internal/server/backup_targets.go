@@ -142,8 +142,12 @@ func (h *handlers) GenerateBackupSSHKey(ctx context.Context, req api.GenerateBac
 func (h *handlers) helperEnv(ctx context.Context, requested, repoEnv string) (string, error) {
 	for _, id := range []string{requested, repoEnv} {
 		if id != "" {
-			if _, _, err := h.engine(ctx, id); err != nil {
+			_, e, err := h.engine(ctx, id)
+			if err != nil {
 				return "", err
+			}
+			if isSlot(e) {
+				return "", errTargetInCloud
 			}
 			return id, nil
 		}
@@ -161,7 +165,15 @@ func (h *handlers) helperEnv(ctx context.Context, requested, repoEnv string) (st
 		}
 		return 0
 	})
+	shared, err := h.cloudHostIDs(ctx)
+	if err != nil {
+		return "", err
+	}
 	for _, e := range envs {
+		// Access data of a target never go to a host with the stacks of others.
+		if shared[e.ID] {
+			continue
+		}
 		if _, err := h.opts.Docker.Get(e.ID); err == nil {
 			return e.ID, nil
 		}

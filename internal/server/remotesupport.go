@@ -997,7 +997,7 @@ func (h *handlers) tunnelHandler(c *rsConn) http.Handler {
 		if cs := r.Cookies(); len(cs) > 0 {
 			r.Header.Del("Cookie")
 			for _, ck := range cs {
-				if ck.Name != SessionCookie && !strings.HasPrefix(ck.Name, "con10er_") {
+				if ck.Name != SessionCookie && !strings.HasPrefix(strings.TrimPrefix(ck.Name, hostPrefix), "con10er_") {
 					r.AddCookie(ck)
 				}
 			}

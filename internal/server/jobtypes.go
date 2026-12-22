@@ -12,7 +12,6 @@ import (
 	"strings"
 	"time"
 
-	"github.com/moby/moby/api/pkg/stdcopy"
 	"github.com/moby/moby/client"
 
 	"github.com/callmetechie/con10er/internal/api"
@@ -649,7 +648,7 @@ func (h *handlers) runExec(ctx context.Context, run *jobs.Run) (any, error) {
 	defer stop()
 	out := &tailBuffer{limit: execMaxOutput}
 	w := io.MultiWriter(run.Log(), out)
-	if _, err := stdcopy.StdCopy(w, w, att.Reader); err != nil && ctx.Err() == nil {
+	if _, err := docker.StdCopy(w, w, att.Reader); err != nil && ctx.Err() == nil {
 		return nil, fmt.Errorf("ausgabe lesen: %w", err)
 	}
 	if ctx.Err() != nil {

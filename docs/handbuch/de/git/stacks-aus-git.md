@@ -38,3 +38,8 @@ Liegt deine `compose.yaml` in einem Git-Repository, kann CON10ER sie von dort ho
 ## Private Netze {#private-netze}
 
 Repositories in privaten Netzen (etwa ein Gitea im Heimnetz) sind zum Schutz gesperrt. Erlaube sie mit `CON10ER_GIT_ALLOW_PRIVATE=true`.
+Die Einstellung gilt auch für die Schnittstelle deines Git-Anbieters (Pull Requests) und für Weiterleitungen. Metadaten-Adressen von Cloud-Anbietern bleiben immer gesperrt.
+
+## Grenzen {#grenzen}
+
+CON10ER lädt Repositories bis 100 MiB (gepackt, ohne ältere Commits) und 256 MiB (entpackt). Größere passen nicht: Lege die Compose-Dateien in ein eigenes Repository. Es laufen höchstens vier Abrufe zugleich, zwei je Mandant; weitere warten kurz.
