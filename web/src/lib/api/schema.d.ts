@@ -7812,7 +7812,11 @@ export interface paths {
 		get?: never;
 		put?: never;
 		post?: never;
-		/** Withdraw a grant and disconnect the support at once ("Sofort trennen"), audited */
+		/**
+		 * Withdraw a grant and disconnect the support at once ("Sofort trennen"), audited
+		 * @description The support is out in any case. 503 `remote_end_failed` says that the end could not be stored: repeat the request.
+		 *     CON10ER also tries again by itself and does not connect the grant any more, not even after a restart.
+		 */
 		delete: operations['endRemoteSupportGrant'];
 		options?: never;
 		head?: never;
@@ -14745,6 +14749,10 @@ export interface components {
 			problems: string[];
 			/** @description What works but should be better (firewall, address ranges, disk), shown before and after marking */
 			hints: string[];
+			/** @description The `problems` with their codes, in the same order */
+			problemDetails?: components['schemas']['CloudMessage'][];
+			/** @description The `hints` with their codes, in the same order */
+			hintDetails?: components['schemas']['CloudMessage'][];
 		};
 		CloudHost: {
 			environmentId: string;
@@ -14764,6 +14772,8 @@ export interface components {
 			diskPercent?: number;
 			/** @description What the operator should look at */
 			warning?: string;
+			/** @description `warning` with its code */
+			warningDetail?: components['schemas']['CloudMessage'];
 		};
 		CloudHostCandidate: {
 			environmentId: string;
@@ -14786,6 +14796,8 @@ export interface components {
 			hostsOnline: number;
 			usedPercent: number;
 			warnings: string[];
+			/** @description The `warnings` with their codes, in the same order */
+			warningDetails?: components['schemas']['CloudMessage'][];
 			/** @description Removals of customers that a host has not finished (tried again by themselves) */
 			pendingCleanups: components['schemas']['CloudCleanup'][];
 			/** @description Stacks at their upper limit */
@@ -14799,6 +14811,19 @@ export interface components {
 			since: string;
 			attempts: number;
 			lastError?: string;
+		};
+		/**
+		 * @description A note for the operator with a code, so that a client can show it in its own language. `text` is the same text
+		 *     as in the field next to it (German). Clients show `text` for codes they do not know.
+		 */
+		CloudMessage: {
+			/** @description no_host, no_place, nearly_full (percent), no_wildcard (domain), backup_no_target, backup_target_gone, backup_no_host, backup_failed (count), host_offline, host_disk (percent), host_memory (percent), measure_failed, host_no_place; from the check of a host check_no_agent, check_tenant, check_offline, check_docker, check_runtime, check_swarm, check_userns, check_isolation, check_networks (count, min), check_disk, check_manual, check_skipped (image), check_create (error), check_start (error), check_docker_api, check_metadata, check_ssh */
+			code: string;
+			text: string;
+			/** @description Values of the text */
+			params: {
+				[key: string]: string;
+			};
 		};
 		CloudOperatorNotice: {
 			tenantName: string;
@@ -14842,6 +14867,8 @@ export interface components {
 			backupKeepDays: number;
 			/** @description Why there is no backup right now */
 			readonly backupWarning?: string;
+			/** @description `backupWarning` with its code */
+			readonly backupWarningDetail?: components['schemas']['CloudMessage'];
 			/** @description Domains that a tenant may use, with everything below them, although another tenant has a domain above or below. Without the field a change keeps what is stored */
 			domainGrants?: components['schemas']['CloudDomainGrant'][];
 		};
@@ -17124,6 +17151,8 @@ export interface components {
 			code?: string;
 			/** @enum {string} */
 			status: 'connecting' | 'waiting' | 'connected' | 'ended' | 'error';
+			/** @description The support is disconnected and the grant closed, but the database has not stored the end yet; CON10ER tries again */
+			endUnsaved?: boolean;
 			relayError?: string;
 			/** @enum {string} */
 			mode: 'read' | 'write';

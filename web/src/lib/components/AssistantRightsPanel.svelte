@@ -1,4 +1,5 @@
 <script lang="ts">
+	import { pickable } from '#lib/cloudenv.ts';
 	import { Save } from '@lucide/svelte';
 	import Notice from './Notice.svelte';
 	import Spinner from './Spinner.svelte';
@@ -31,7 +32,7 @@
 			access = s.access;
 			chosen = [...s.environmentIds];
 			limit = s.environmentIds.length > 0;
-			hosts = envs;
+			hosts = pickable(envs);
 			loaded = true;
 		} catch (err) {
 			failure = errorMessage(err);

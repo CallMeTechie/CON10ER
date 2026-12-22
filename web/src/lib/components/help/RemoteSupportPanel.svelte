@@ -5,7 +5,7 @@
 	import Notice from '../Notice.svelte';
 	import Spinner from '../Spinner.svelte';
 	import LevelBadge from '../settings/LevelBadge.svelte';
-	import { api, call, errorMessage } from '#lib/api/client.ts';
+	import { api, call, errorMessage, ApiFailure } from '#lib/api/client.ts';
 	import { m } from '#lib/i18n.ts';
 	import { usePolling } from '#lib/polling.svelte.ts';
 	import {
@@ -109,10 +109,12 @@
 			);
 			toasts.success(g.connectedSince ? m.rs06_disconnected() : m.rs06_withdrawn());
 			confirmOpen = false;
-			await refresh();
 		} catch (err) {
-			toasts.error(m.rs06_end_failed(), errorMessage(err));
+			const out = err instanceof ApiFailure && err.code === 'remote_end_failed';
+			toasts.error(out ? m.rs06_end_unsaved_title() : m.rs06_end_failed(), errorMessage(err));
 		} finally {
+			// Also after an error: the support is out, only the end may not be stored yet.
+			await refresh();
 			busy = false;
 		}
 	}
@@ -367,6 +369,8 @@
 									{m.sr06_code_send({ number: ticket })}
 								</button>
 							{/if}
+						{:else if current.endUnsaved}
+							<span class="text-[13px] text-danger-strong">{m.rs06_end_unsaved_box()}</span>
 						{:else if current.status === 'error'}
 							<span class="text-[13px] text-danger-strong">
 								{m.rs06_relay_error({ host: state_.relayHost })}

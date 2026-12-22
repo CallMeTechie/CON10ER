@@ -1,4 +1,7 @@
 <script lang="ts">
+	import { meCloud } from '#lib/cloud.svelte.ts';
+	import { shellData } from '#lib/shell.svelte.ts';
+	import { ownHosts } from '#lib/cloudenv.ts';
 	import { goto } from '$app/navigation';
 	import { page } from '$app/state';
 	import {
@@ -57,6 +60,14 @@
 			? initialTab
 			: 'policies'
 	);
+	/**
+	 * CON10ER Cloud backs up its stacks itself: without own hosts only the full backup and its
+	 * targets are left.
+	 */
+	const cloudOnly = $derived(shellData.cloudOnly);
+	$effect(() => {
+		if (cloudOnly && (tab === 'policies' || tab === 'snapshots')) tab = 'complete';
+	});
 	function onTab(id: string) {
 		const url = new URL(page.url.href);
 		if (id === 'policies') url.searchParams.delete('tab');
@@ -76,8 +87,12 @@
 
 	const tabs = $derived<TabItem[]>([
 		{ id: 'repositories', label: m.backup_tab_repositories(), count: repositories?.length },
-		{ id: 'policies', label: m.backup_tab_policies(), count: policies?.length },
-		{ id: 'snapshots', label: m.backup_tab_snapshots(), count: overview?.snapshots },
+		...(cloudOnly
+			? []
+			: [
+					{ id: 'policies', label: m.backup_tab_policies(), count: policies?.length },
+					{ id: 'snapshots', label: m.backup_tab_snapshots(), count: overview?.snapshots }
+				]),
 		{ id: 'complete', label: m.fb_tab() }
 	]);
 
@@ -113,7 +128,9 @@
 	});
 
 	/** Hosts the user may create policies on. */
-	const policyHosts = $derived(environments.filter((e) => session.canEnv('backup:manage', e.id)));
+	const policyHosts = $derived(
+		ownHosts(environments).filter((e) => session.canEnv('backup:manage', e.id))
+	);
 
 	// ----- Selection: the policy whose snapshots are shown -----
 	let selectedId = $state('');
@@ -476,7 +493,9 @@
 	<div class="flex flex-wrap items-end justify-between gap-4 @main-xl:flex-nowrap">
 		<div class="min-w-0">
 			<h1 class="font-display text-[28px] leading-tight font-bold">{m.nav_backups()}</h1>
-			<p class="mt-1.5 text-sm text-ink-muted">{m.bkp2_subtitle()}</p>
+			<p class="mt-1.5 text-sm text-ink-muted">
+				{cloudOnly ? m.cloud_backups_subtitle() : m.bkp2_subtitle()}
+			</p>
 		</div>
 		<div class="flex flex-none gap-2">
 			{#if canManageRepos}
@@ -488,7 +507,7 @@
 					{m.bkp2_add_target()}
 				</button>
 			{/if}
-			{#if canManagePolicies}
+			{#if canManagePolicies && !cloudOnly}
 				<button
 					type="button"
 					class="btn btn-primary h-10"
@@ -508,7 +527,14 @@
 	<!-- The tabs sit at the same place on every tab, right under the title. -->
 	<Tabs items={tabs} bind:value={tab} prefix="bk" label={m.backup_sections()} onchange={onTab} />
 
-	{#if tab !== 'complete'}
+	{#if meCloud()}
+		<Notice kind="info">
+			{m.cloud_backup_note()}
+			<a href="/stacks" class="font-semibold text-brand-blue underline">{m.cloud_to_stacks()}</a>
+		</Notice>
+	{/if}
+
+	{#if tab !== 'complete' && !cloudOnly}
 		<section aria-label={m.bkp2_kpis()} class="grid gap-4 sm:grid-cols-2 @main-xl:grid-cols-4">
 			<div class="bkp2-kpi">
 				<span class="bkp2-kpi-label">{m.backup_tab_policies()}</span>
@@ -765,7 +791,9 @@
 			tabindex="0"
 			class="flex min-w-0 flex-col gap-3"
 		>
-			<p class="text-sm text-ink-muted">{m.backup_repos_intro()}</p>
+			<p class="text-sm text-ink-muted">
+				{cloudOnly ? m.cloud_repos_intro() : m.backup_repos_intro()}
+			</p>
 			<div class="card relative overflow-x-auto">
 				{#if !repositories}
 					{#if !failure}<div class="p-6"><Spinner label={m.common_loading()} /></div>{/if}

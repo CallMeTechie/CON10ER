@@ -1,4 +1,5 @@
 <script lang="ts">
+	import { pickable } from '#lib/cloudenv.ts';
 	import { Bell, Pencil, Plus, Send, Trash2 } from '@lucide/svelte';
 	import ConfirmDialog from '#lib/components/ConfirmDialog.svelte';
 	import NotificationChannelDialog from '#lib/components/NotificationChannelDialog.svelte';
@@ -423,7 +424,7 @@
 	channelId={ruleChannel}
 	channels={channels ?? []}
 	{events}
-	{environments}
+	environments={pickable(environments)}
 	onsaved={() => {
 		toasts.success(ruleTarget ? m.notify_rule_saved() : m.notify_rule_created());
 		void load();

@@ -1,7 +1,9 @@
 <script lang="ts">
+	import { shellData } from '#lib/shell.svelte.ts';
 	import { goto } from '$app/navigation';
 	import { page } from '$app/state';
 	import { Eraser, FolderOpen, Trash2 } from '@lucide/svelte';
+	import EnvOffline from '#lib/components/EnvOffline.svelte';
 	import HostPicker from '#lib/components/HostPicker.svelte';
 	import Notice from '#lib/components/Notice.svelte';
 	import PageHeader from '#lib/components/PageHeader.svelte';
@@ -19,7 +21,13 @@
 		type VolumeSummary
 	} from '#lib/api/client.ts';
 	import { useBreadcrumbs } from '#lib/breadcrumbs.svelte.ts';
-	import { envStatusReason, selectedEnvId } from '#lib/environments.ts';
+	import {
+		CLOUD_ID,
+		fromEnvironments,
+		shownEnvironment,
+		type OnEnvironment
+	} from '#lib/cloudenv.ts';
+	import { selectedEnvId } from '#lib/environments.ts';
 	import { usePolling } from '#lib/polling.svelte.ts';
 	import { session } from '#lib/session.svelte.ts';
 	import { stackHref } from '#lib/stacks.ts';
@@ -29,17 +37,20 @@
 	useBreadcrumbs(() => [{ label: m.nav_volumes() }]);
 
 	let environments = $state<Environment[] | undefined>();
-	let volumes = $state<VolumeSummary[] | undefined>();
+	let volumes = $state<OnEnvironment<VolumeSummary>[] | undefined>();
 	let stacks = $state<StackSummary[]>([]);
 	let failure = $state('');
 	let query = $state('');
 	let unusedOnly = $state(false);
 	let pruneOpen = $state(false);
 	let removeOpen = $state(false);
-	let removeTarget = $state<VolumeSummary | undefined>();
+	let removeTarget = $state<OnEnvironment<VolumeSummary> | undefined>();
 
 	const envId = $derived(selectedEnvId(environments, page.url.searchParams.get('env')));
-	const env = $derived(environments?.find((e) => e.id === envId));
+	const env = $derived(shownEnvironment(environments ?? [], envId));
+	/** Every place in CON10ER Cloud, or the one host. */
+	const get = <T extends object>(f: (id: string) => Promise<T[]>) =>
+		fromEnvironments(environments, envId, f);
 	const canManage = $derived(session.can('volume:manage'));
 	const canBrowse = $derived(!!envId && session.canEnv('file:read', envId));
 	const online = $derived(env?.status === 'online');
@@ -53,11 +64,13 @@
 				return;
 			}
 			const [list, st] = await Promise.all([
-				call(api.GET('/environments/{envId}/volumes', { params: { path: { envId } } })),
+				get((envId) =>
+					call(api.GET('/environments/{envId}/volumes', { params: { path: { envId } } }))
+				),
 				session.can('stack:read')
-					? call(api.GET('/environments/{envId}/stacks', { params: { path: { envId } } })).catch(
-							() => []
-						)
+					? get((envId) =>
+							call(api.GET('/environments/{envId}/stacks', { params: { path: { envId } } }))
+						).catch(() => [])
 					: Promise.resolve([])
 			]);
 			volumes = list;
@@ -99,7 +112,7 @@
 		if (!target) return;
 		await call(
 			api.DELETE('/environments/{envId}/volumes/{volumeName}', {
-				params: { path: { envId, volumeName: target.name }, query: { force } }
+				params: { path: { envId: target.environmentId, volumeName: target.name }, query: { force } }
 			})
 		);
 		toasts.success(m.volume_removed({ name: target.name }));
@@ -117,7 +130,7 @@
 			: undefined}
 	>
 		{#snippet actions()}
-			{#if canManage}
+			{#if canManage && envId !== CLOUD_ID}
 				<button
 					type="button"
 					class="btn btn-secondary"
@@ -144,24 +157,21 @@
 	</div>
 
 	{#if env && env.status !== 'online'}
-		<Notice kind="warning" title={m.containers_host_not_online({ name: env.name })}>
-			{envStatusReason(env)}
-			<a href="/hosts" class="ml-1 font-semibold text-brand-blue underline">
-				{m.containers_to_hosts()}
-			</a>
-		</Notice>
+		<EnvOffline {env} />
 	{/if}
 
 	{#if failure}
 		<Notice kind="error" title={m.volumes_load_failed()}>{failure}</Notice>
 	{/if}
 
-	<div class="card overflow-x-auto">
+	<div class="card relative overflow-x-auto">
 		{#if !volumes}
 			<div class="p-6"><Spinner label={m.common_loading()} /></div>
 		{:else}
 			<table class="data-table min-w-[820px]">
-				<caption class="sr-only">{m.volumes_table_caption()}</caption>
+				<caption class="sr-only">
+					{shellData.cloudOnly ? m.nav_volumes() : m.volumes_table_caption()}
+				</caption>
 				<thead>
 					<tr>
 						<th scope="col">{m.col_name()}</th>
@@ -174,15 +184,20 @@
 					</tr>
 				</thead>
 				<tbody>
-					{#each visible as v (v.name)}
+					{#each visible as v (v.environmentId + v.name)}
 						<tr>
 							<td class="max-w-96">
 								<span class="block truncate font-mono text-[13px] font-semibold" title={v.name}>
 									{v.name}
 								</span>
-								<span class="block truncate font-mono text-xs text-ink-faint" title={v.mountpoint}>
-									{v.mountpoint}
-								</span>
+								{#if envId !== CLOUD_ID}
+									<span
+										class="block truncate font-mono text-xs text-ink-faint"
+										title={v.mountpoint}
+									>
+										{v.mountpoint}
+									</span>
+								{/if}
 							</td>
 							<td>{v.driver}</td>
 							<td>
@@ -217,7 +232,9 @@
 							<td class="w-24 text-right whitespace-nowrap">
 								{#if canBrowse && online}
 									<a
-										href="/volumes/{encodeURIComponent(envId)}/{encodeURIComponent(v.name)}"
+										href="/volumes/{encodeURIComponent(v.environmentId)}/{encodeURIComponent(
+											v.name
+										)}"
 										class="btn-ghost inline-grid size-8 place-items-center rounded-md text-brand-blue"
 										aria-label={m.volume_browse_label({ name: v.name })}
 										title={m.volume_browse()}

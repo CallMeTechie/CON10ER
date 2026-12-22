@@ -1,4 +1,5 @@
 <script lang="ts">
+	import { meCloud } from '#lib/cloud.svelte.ts';
 	import {
 		Archive,
 		Bell,
@@ -151,7 +152,9 @@
 			<h2 id="fb-hero-title" class="font-display text-xl font-bold">
 				{m.fb_hero_title({ name: tenant?.name ?? '' })}
 			</h2>
-			<p class="text-sm leading-relaxed text-ink-muted">{m.fb_hero_text()}</p>
+			<p class="text-sm leading-relaxed text-ink-muted">
+				{meCloud() ? m.cloud_fb_hero_text() : m.fb_hero_text()}
+			</p>
 			{#if !overview.key.configured && canExport}
 				<Notice kind="warning" title={m.fb_no_key_title()}>
 					{m.fb_no_key_text()}
@@ -370,17 +373,22 @@
 				{/each}
 			</ul>
 			<div class="flex flex-col gap-1 text-[13px]">
-				<b>{m.fb_not_in_title()}</b>
-				<p class="text-ink-muted">
-					{m.fb_not_in_text()}
-					{#if isPlatformAdmin()}
-						<a href="/settings/server/backup" class="font-semibold text-lv-server hover:underline">
-							{m.fb_server_backup()}
-						</a>.
-					{:else}
-						<span class="font-semibold text-lv-server">{m.fb_server_backup()}</span>.
-					{/if}
-				</p>
+				{#if !meCloud()}
+					<b>{m.fb_not_in_title()}</b>
+					<p class="text-ink-muted">
+						{m.fb_not_in_text()}
+						{#if isPlatformAdmin()}
+							<a
+								href="/settings/server/backup"
+								class="font-semibold text-lv-server hover:underline"
+							>
+								{m.fb_server_backup()}
+							</a>.
+						{:else}
+							<span class="font-semibold text-lv-server">{m.fb_server_backup()}</span>.
+						{/if}
+					</p>
+				{/if}
 				<b class="mt-2">{m.fb_data_title()}</b>
 				<p class="text-ink-muted">{m.fb_data_text()}</p>
 			</div>

@@ -11,7 +11,7 @@
  * of a borrowed view and of remote support later, see `LEVELS`.
  */
 import { m } from '#lib/i18n.ts';
-import { cloudOperator, companyLoginAdmin, customers } from '#lib/cloud.svelte.ts';
+import { cloudHosts, cloudOperator, companyLoginAdmin, customers } from '#lib/cloud.svelte.ts';
 import { canAnywhere } from '#lib/git.ts';
 import { session } from '#lib/session.svelte.ts';
 import { updateHint } from '#lib/sysupdate.svelte.ts';
@@ -129,6 +129,7 @@ export const SETTINGS = {
 	tenantAudit: `${S}/tenant/audit`,
 	tenants: `${S}/server/tenants`,
 	cloud: `${S}/server/cloud`,
+	cloudHosts: `${S}/server/cloud-hosts`,
 	login: `${S}/server/login`,
 	mail: `${S}/server/mail`,
 	tls: `${S}/server/tls`,
@@ -282,6 +283,12 @@ export const settingsGroups: SettingsGroup[] = [
 				href: SETTINGS.cloud,
 				label: m.cloud_op_title,
 				aside: () => String(customers.count ?? ''),
+				visible: () => isPlatformAdmin() && cloudOperator()
+			},
+			{
+				href: SETTINGS.cloudHosts,
+				label: m.cloud_ch_title,
+				aside: () => String(cloudHosts.count ?? ''),
 				visible: () => isPlatformAdmin() && cloudOperator()
 			},
 			{

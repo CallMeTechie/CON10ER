@@ -10,6 +10,7 @@
 		stackId,
 		name,
 		deployed,
+		cloud = false,
 		ondeleted
 	}: {
 		open?: boolean;
@@ -17,6 +18,8 @@
 		name: string;
 		/** The stack has containers on the host. */
 		deployed: boolean;
+		/** In CON10ER Cloud the data goes with the stack, unless the person says otherwise. */
+		cloud?: boolean;
 		ondeleted: () => void;
 	} = $props();
 
@@ -28,7 +31,7 @@
 	$effect(() => {
 		if (open) {
 			down = true;
-			volumes = false;
+			volumes = cloud;
 			failure = '';
 		}
 	});

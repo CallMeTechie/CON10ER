@@ -99,7 +99,7 @@
 			.sort();
 		return until[0] ? m.cloud_op_k_ended_sub({ date: formatDate(until[0]) }) : m.cloud_op_none();
 	});
-	const hosts = $derived(tenants.reduce((n, t) => n + t.usage.stacks, 0));
+	const stacks = $derived(tenants.reduce((n, t) => n + t.usage.stacks, 0));
 
 	// Filters
 	let query = $state('');
@@ -135,11 +135,12 @@
 	function note(t: CloudTenant): string {
 		if (t.state === 'read_only' && (t.readOnlyUntil ?? t.deleteAt))
 			return m.cloud_op_note_ro({ date: formatDate(t.readOnlyUntil ?? t.deleteAt) });
+		if (t.storageFull) return m.cloud_op_note_storage();
 		if (t.limitsOverridden) {
 			const plan = t.planLimits;
 			const n = (v: number) => (v < 0 ? m.cloud_unlimited() : String(v));
 			return t.limits.stacks !== plan.stacks
-				? m.cloud_op_note_limit({ hosts: n(t.limits.stacks), plan: n(plan.stacks) })
+				? m.cloud_op_note_limit({ stacks: n(t.limits.stacks), plan: n(plan.stacks) })
 				: m.cloud_op_note_limit_users({ users: n(t.limits.users) });
 		}
 		if (t.admin.inviteStatus === 'sent') return m.cloud_op_note_invite();
@@ -305,7 +306,7 @@
 				due.length ? 'text-warning-ink' : 'text-ink-muted'
 			)}
 			{@render kpi(m.cloud_op_k_ended(), ended.length, endedSub, 'text-ink-muted')}
-			{@render kpi(m.cloud_op_k_hosts(), hosts, m.cloud_op_k_hosts_sub(), 'text-ink')}
+			{@render kpi(m.cloud_op_k_stacks(), stacks, m.cloud_op_k_stacks_sub(), 'text-ink')}
 		</section>
 
 		{#if tenants.length}
@@ -360,7 +361,7 @@
 								<th scope="col">{m.cloud_op_col_tenant()}</th>
 								<th scope="col">{m.cloud_op_col_plan()}</th>
 								<th scope="col">{m.cloud_op_col_state()}</th>
-								<th scope="col">{m.cloud_op_col_hosts()}</th>
+								<th scope="col">{m.cloud_op_col_stacks()}</th>
 								<th scope="col"><span class="sr-only">{m.col_actions()}</span></th>
 							</tr>
 						</thead>

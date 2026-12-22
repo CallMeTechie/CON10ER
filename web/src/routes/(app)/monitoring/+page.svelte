@@ -1,5 +1,7 @@
 <script lang="ts">
 	import { goto } from '$app/navigation';
+	import { meCloud } from '#lib/cloud.svelte.ts';
+	import { ownHosts } from '#lib/cloudenv.ts';
 	import { ChevronDown } from '@lucide/svelte';
 	import { page } from '$app/state';
 	import ChartCard from '#lib/components/monitoring/ChartCard.svelte';
@@ -41,9 +43,14 @@
 
 	async function loadEnvs() {
 		try {
-			envs = (await call(api.GET('/environments'))).filter((e) =>
+			envs = ownHosts(await call(api.GET('/environments'))).filter((e) =>
 				session.canEnv('environment:read', e.id)
 			);
+			if (!envs.length && meCloud()) {
+				// CON10ER Cloud has no host figures; checks and status pages are there.
+				await goto('/monitoring/uptime', { replace: true });
+				return;
+			}
 			if (!envId || !envs.some((e) => e.id === envId)) {
 				envId =
 					envs.find((e) => e.id === environmentSelection.id)?.id ??

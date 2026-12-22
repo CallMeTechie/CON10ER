@@ -93,6 +93,9 @@ func vendorVaultPermissions(mode string) []string {
 type rsState struct {
 	mu    sync.Mutex
 	conns map[string]*rsConn // open relay connections by grant ID
+	// closed are the grants ended in this run; unsaved those whose end the database has not stored.
+	closed  map[string]bool
+	unsaved map[string]unsavedEnd
 
 	reachMu sync.Mutex
 	reachAt time.Time
@@ -102,6 +105,7 @@ type rsState struct {
 // rsConn is the outbound connection of one grant.
 type rsConn struct {
 	grantID string
+	grant   store.SupportGrant // as it was when the connection started
 	cancel  context.CancelFunc
 	done    chan struct{}
 
@@ -184,7 +188,7 @@ func (h *handlers) remoteAvailable() bool {
 }
 
 func (h *handlers) startRemoteSupport() {
-	h.rs = &rsState{conns: map[string]*rsConn{}}
+	h.rs = &rsState{conns: map[string]*rsConn{}, closed: map[string]bool{}, unsaved: map[string]unsavedEnd{}}
 	if h.opts.Store == nil || h.opts.RemoteSupport.NoLoop {
 		return
 	}
@@ -226,21 +230,34 @@ func (h *handlers) endStaleVendorViews(ctx context.Context) {
 	}
 }
 
-// sweepGrants ends expired grants and (re)connects open ones without a connection.
+// sweepGrants stores ends that failed before, ends expired grants and
+// (re)connects open ones without a connection.
 func (h *handlers) sweepGrants(ctx context.Context, connect bool) {
+	h.retryEnds(ctx)
 	uctx := store.Unscoped(ctx)
 	open, err := h.opts.Store.OpenSupportGrants(uctx)
 	if err != nil {
+		h.log.WarnContext(ctx, "reading the support grants failed", "error", err)
 		return
 	}
+	unsaved := h.unsavedEnds()
 	now := time.Now()
 	for _, g := range open {
+		if slices.ContainsFunc(unsaved, func(u unsavedEnd) bool { return u.grant.ID == g.ID }) {
+			continue // tried above
+		}
+		if h.grantClosed(g.ID) {
+			// Ended before a restart, but not stored then.
+			ender, reason := h.storedEnd(ctx, g.ID)
+			_ = h.endGrant(ctx, g, ender, reason)
+			continue
+		}
 		if !g.Open(now) {
-			h.endGrant(ctx, g, nil, "expired")
+			_ = h.endGrant(ctx, g, nil, "expired") // logged, tried again
 			continue
 		}
 		if !h.supportRules(ctx).VendorEnabled || !h.remoteAvailable() {
-			h.endGrant(ctx, g, nil, "disabled")
+			_ = h.endGrant(ctx, g, nil, "disabled")
 			continue
 		}
 		if connect {
@@ -345,7 +362,9 @@ func (h *handlers) toAPIGrant(ctx context.Context, g store.SupportGrant, open bo
 		return out
 	}
 	out.Status = api.RemoteSupportGrantStatusConnecting
-	if c := h.remoteConn(g.ID); c != nil {
+	if h.grantClosed(g.ID) {
+		out.Status, out.EndUnsaved = api.RemoteSupportGrantStatusError, ptr(true)
+	} else if c := h.remoteConn(g.ID); c != nil {
 		code, status, errText := c.snapshot()
 		out.Status = api.RemoteSupportGrantStatus(status)
 		out.Code = nonEmpty(code)
@@ -446,6 +465,9 @@ func (h *handlers) CreateRemoteSupportGrant(ctx context.Context, req api.CreateR
 				"expiresAt": g.ExpiresAt, "relay": h.relayHost()}})
 	}
 	c := h.connectGrant(g)
+	if c == nil { // withdrawn in the same moment
+		return nil, errStatus(http.StatusConflict, "conflict", "Die Freigabe ist schon beendet")
+	}
 	// The code usually arrives within a moment; the page asks again otherwise.
 	select {
 	case <-c.registered():
@@ -464,8 +486,16 @@ func (h *handlers) EndRemoteSupportGrant(ctx context.Context, req api.EndRemoteS
 		return nil, errRemoteInView
 	}
 	g, err := h.opts.Store.GetSupportGrant(store.Unscoped(ctx), req.GrantId)
-	if err != nil {
+	if errors.Is(err, store.ErrNotFound) {
 		return nil, errStatus(http.StatusNotFound, "not_found", "Freigabe nicht gefunden")
+	}
+	if err != nil {
+		// The connection knows its grant, so the support is out all the same.
+		c := h.remoteConn(req.GrantId)
+		if c == nil {
+			return nil, err
+		}
+		g = c.grant
 	}
 	if !p.Grants.PlatformAdmin() {
 		// Tenant administrators end the grants of their tenant, even when they may no longer grant.
@@ -478,7 +508,9 @@ func (h *handlers) EndRemoteSupportGrant(ctx context.Context, req api.EndRemoteS
 			return nil, errStatus(http.StatusNotFound, "not_found", "Freigabe nicht gefunden")
 		}
 	}
-	h.endGrant(ctx, g, &p.User, "revoked")
+	if err := h.endGrant(ctx, g, &p.User, "revoked"); err != nil {
+		return nil, errRemoteEndFailed
+	}
 	return api.EndRemoteSupportGrant204Response{}, nil
 }
 
@@ -553,15 +585,19 @@ func (c *rsConn) registered() <-chan struct{} {
 	return ch
 }
 
-// connectGrant starts the outbound connection of a grant (once).
+// connectGrant starts the outbound connection of a grant (once); nil when
+// the grant has ended.
 func (h *handlers) connectGrant(g store.SupportGrant) *rsConn {
 	h.rs.mu.Lock()
 	defer h.rs.mu.Unlock()
+	if h.grantClosedLocked(g.ID) {
+		return nil
+	}
 	if c := h.rs.conns[g.ID]; c != nil {
 		return c
 	}
 	ctx, cancel := context.WithDeadline(h.bg, g.ExpiresAt)
-	c := &rsConn{grantID: g.ID, cancel: cancel, done: make(chan struct{}), status: "connecting", vendors: map[string]*vendorLink{}}
+	c := &rsConn{grantID: g.ID, grant: g, cancel: cancel, done: make(chan struct{}), status: "connecting", vendors: map[string]*vendorLink{}}
 	h.rs.conns[g.ID] = c
 	h.loops.Add(1)
 	go func() {
@@ -575,8 +611,12 @@ func (h *handlers) connectGrant(g store.SupportGrant) *rsConn {
 		h.rs.mu.Unlock()
 		// Expiry ends the grant; a cancel came from endGrant.
 		if errors.Is(ctx.Err(), context.DeadlineExceeded) {
-			if cur, err := h.opts.Store.GetSupportGrant(store.Unscoped(h.bg), g.ID); err == nil && cur.EndedAt == nil {
-				h.endGrant(h.bg, cur, nil, "expired")
+			cur, err := h.opts.Store.GetSupportGrant(store.Unscoped(h.bg), g.ID)
+			if err != nil {
+				cur = g
+			}
+			if cur.EndedAt == nil {
+				_ = h.endGrant(h.bg, cur, nil, "expired") // logged, tried again
 			}
 		}
 	}()
@@ -754,7 +794,7 @@ func (h *handlers) vendorConnect(ctx context.Context, c *rsConn, m supportlink.M
 		return reject("code", "Der Code passt nicht zu dieser Freigabe")
 	}
 	g, err := h.opts.Store.GetSupportGrant(uctx, c.grantID)
-	if err != nil || !g.Open(now) || !h.supportRules(ctx).VendorEnabled {
+	if err != nil || !g.Open(now) || h.grantClosed(g.ID) || !h.supportRules(ctx).VendorEnabled {
 		return reject("grant", "Die Freigabe ist beendet")
 	}
 	if err := h.opts.Store.UseSupportToken(uctx, cl.Jti, time.Unix(cl.Exp, 0), now); err != nil {
@@ -808,6 +848,9 @@ func (h *handlers) vendorConnect(ctx context.Context, c *rsConn, m supportlink.M
 	c.mu.Lock()
 	c.vendors[vl.secret] = vl
 	c.mu.Unlock()
+	if h.grantClosed(g.ID) {
+		return h.refuseClosed(ctx, vl, v)
+	}
 	for _, t := range g.TenantIDs {
 		h.audit(actx, auditEntry{Action: "support.remote.connect", ResourceType: "support_grant", ResourceID: g.ID,
 			ResourceName: "Fernsupport", Outcome: outcomeSuccess, TenantID: t, Details: map[string]any{"viewId": v.ID,
@@ -865,42 +908,6 @@ func (h *handlers) vendorViewEnded(ctx context.Context, v store.ViewSession, rea
 		h.log.WarnContext(ctx, "recording the support time failed", "error", err)
 	}
 	h.remoteEvent(ctx, grantID, "disconnect", map[string]string{"vendor": v.OperatorName, "text": reason})
-}
-
-// endGrant ends a grant: the support views end, the relay connection closes.
-func (h *handlers) endGrant(ctx context.Context, g store.SupportGrant, ender *store.User, reason string) {
-	by := "system"
-	if ender != nil {
-		by = ender.ID
-	}
-	uctx := store.Unscoped(context.WithoutCancel(ctx))
-	ok, err := h.opts.Store.EndSupportGrant(uctx, g.ID, time.Now().UTC(), reason, by)
-	if err != nil {
-		h.log.ErrorContext(ctx, "ending a support grant failed", "grant", g.ID, "error", err)
-	}
-	if views, err := h.opts.Store.VendorViews(uctx, g.ID); err == nil {
-		for _, v := range views {
-			if v.EndedAt == nil {
-				h.finishView(ctx, v, ender, reason)
-			}
-		}
-	}
-	if c := h.remoteConn(g.ID); c != nil {
-		// Closes the multiplexer at once: every stream of the support ends with it.
-		c.cancel()
-	}
-	if !ok {
-		return
-	}
-	actx := withActor(context.WithoutCancel(ctx), actor{Type: "system", Name: "system"})
-	if ender != nil {
-		actx = context.WithValue(context.WithoutCancel(ctx), ctxPrincipal, &principal{User: *ender})
-	}
-	for _, t := range g.TenantIDs {
-		h.audit(actx, auditEntry{Action: "support.remote.end", ResourceType: "support_grant", ResourceID: g.ID, ResourceName: "Fernsupport",
-			Outcome: outcomeSuccess, TenantID: t, Details: map[string]any{"reason": reason, "vendor": g.VendorEmail}})
-	}
-	h.remoteEvent(ctx, g.ID, "disconnect", map[string]string{"text": reason})
 }
 
 // remoteEvent adds an entry to the live log of a grant.
@@ -1054,7 +1061,7 @@ func (h *handlers) vendorViewGrants(ctx context.Context, v store.ViewSession) (*
 	if err != nil {
 		return nil, store.User{}, err
 	}
-	if !grant.Open(time.Now()) || !slices.Contains(grant.TenantIDs, work) {
+	if !grant.Open(time.Now()) || h.grantClosed(grant.ID) || !slices.Contains(grant.TenantIDs, work) {
 		return nil, store.User{}, errors.New("grant no longer covers the tenant")
 	}
 	t, err := h.opts.Store.GetTenant(uctx, work)

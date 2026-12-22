@@ -98,6 +98,8 @@ const hosts: NavItem = {
 	href: '/hosts',
 	icon: Server,
 	permission: 'environment:read',
+	// A customer of CON10ER Cloud whose plan has no own hosts never hears of any.
+	visible: () => shellData.showHosts,
 	count: () => shellData.counts.hosts
 };
 
@@ -267,6 +269,8 @@ export const secondaryNav: NavItem[] = [
 		href: '/scans',
 		icon: ShieldCheck,
 		envPermission: 'scan:read',
+		// Stacks in CON10ER Cloud are not scanned; the entry comes with the first own host.
+		visible: () => !shellData.cloudOnly,
 		dockerOnly: true,
 		alert: () => shellData.counts.critical,
 		alertLabel: (count) => m.shell_critical_badge({ count })

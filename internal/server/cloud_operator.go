@@ -9,6 +9,7 @@ import (
 	"net/http"
 	"regexp"
 	"slices"
+	"strconv"
 	"strings"
 	"time"
 
@@ -47,69 +48,69 @@ func (h *handlers) requireCloudOperator(ctx context.Context) (*principal, error)
 // cloudCheck is the outcome of the check of a host.
 type cloudCheck struct {
 	isolation       string
-	problems, hints []string
+	problems, hints []api.CloudMessage
 }
 
 // checkCloudHost looks at everything that can be seen from here.
 func (h *handlers) checkCloudHost(ctx context.Context, e store.Environment) cloudCheck {
-	var out cloudCheck
-	problem := func(s string) { out.problems = append(out.problems, s) }
-	hint := func(s string) { out.hints = append(out.hints, s) }
+	out := cloudCheck{problems: []api.CloudMessage{}, hints: []api.CloudMessage{}}
+	problem := func(m api.CloudMessage) { out.problems = append(out.problems, m) }
+	hint := func(m api.CloudMessage) { out.hints = append(out.hints, m) }
 	if e.Kind != store.EnvironmentAgent {
-		problem("Nur Hosts mit CON10ER-Agent kommen infrage, nie der Server von CON10ER selbst. Installiere den Agent auf einem eigenen Host.")
+		problem(cloudMessage("check_no_agent", "Nur Hosts mit CON10ER-Agent kommen infrage, nie der Server von CON10ER selbst. Installiere den Agent auf einem eigenen Host."))
 		return out
 	}
 	if e.TenantID != store.DefaultTenantID {
-		problem("Der Host gehört einem Mandanten. Ordne ihn zuerst dem Betreiber zu.")
+		problem(cloudMessage("check_tenant", "Der Host gehört einem Mandanten. Ordne ihn zuerst dem Betreiber zu."))
 		return out
 	}
 	if !h.cloudHostOnline(e.ID) {
-		problem("Der Agent ist nicht verbunden.")
+		problem(cloudMessage("check_offline", "Der Agent ist nicht verbunden."))
 		return out
 	}
 	c, err := h.opts.Docker.Get(e.ID)
 	if err != nil {
-		problem("Der Agent ist nicht verbunden.")
+		problem(cloudMessage("check_offline", "Der Agent ist nicht verbunden."))
 		return out
 	}
 	ictx, cancel := context.WithTimeout(ctx, 10*time.Second)
 	defer cancel()
 	res, err := c.Info(ictx, client.InfoOptions{})
 	if err != nil {
-		problem("Docker auf dem Host antwortet nicht.")
+		problem(cloudMessage("check_docker", "Docker auf dem Host antwortet nicht."))
 		return out
 	}
 	i := res.Info
 	if i.OSType != "linux" || strings.Contains(strings.ToLower(i.OperatingSystem), "podman") || e.Runtime == "podman" {
-		problem("Der Host braucht Docker unter Linux (kein Podman, kein Windows).")
+		problem(cloudMessage("check_runtime", "Der Host braucht Docker unter Linux (kein Podman, kein Windows)."))
 	}
 	if i.Swarm.LocalNodeState != "" && i.Swarm.LocalNodeState != swarm.LocalNodeStateInactive {
-		problem("Der Host gehört zu einem Swarm. Verlasse ihn mit „docker swarm leave“.")
+		problem(cloudMessage("check_swarm", "Der Host gehört zu einem Swarm. Verlasse ihn mit „docker swarm leave“."))
 	}
 	switch _, runsc := i.Runtimes[store.CloudIsolationRunsc]; {
 	case runsc:
 		out.isolation = store.CloudIsolationRunsc
 	case slices.ContainsFunc(i.SecurityOptions, func(s string) bool { return strings.HasPrefix(s, "name=userns") }):
 		out.isolation = store.CloudIsolationUserns
-		hint("Die Kunden sind über userns-remap vom Host getrennt. Stärker ist gVisor (runsc), siehe docs/cloud-hosts.md.")
+		hint(cloudMessage("check_userns", "Die Kunden sind über userns-remap vom Host getrennt. Stärker ist gVisor (runsc), siehe docs/cloud-hosts.md."))
 	default:
-		problem("Kunden sind auf diesem Host nicht vom Host getrennt. Installiere gVisor (Runtime runsc) oder trage in /etc/docker/daemon.json " +
-			"„\"userns-remap\": \"default\"“ ein und starte Docker neu. Anleitung: docs/cloud-hosts.md")
+		problem(cloudMessage("check_isolation", "Kunden sind auf diesem Host nicht vom Host getrennt. Installiere gVisor (Runtime runsc) oder trage in /etc/docker/daemon.json "+
+			"„\"userns-remap\": \"default\"“ ein und starte Docker neu. Anleitung: docs/cloud-hosts.md"))
 	}
 	if n := networkCapacity(i.DefaultAddressPools); n < cloudMinNetworks {
-		problem(fmt.Sprintf("Docker kann hier nur etwa %d Netze anlegen, ein einziger Kunde könnte sie alle belegen. Trage in /etc/docker/daemon.json "+
-			"default-address-pools mit mindestens %d Netzen ein und starte Docker neu, siehe docs/cloud-hosts.md.", n, cloudMinNetworks))
+		problem(cloudMessage("check_networks", fmt.Sprintf("Docker kann hier nur etwa %d Netze anlegen, ein einziger Kunde könnte sie alle belegen. Trage in /etc/docker/daemon.json "+
+			"default-address-pools mit mindestens %d Netzen ein und starte Docker neu, siehe docs/cloud-hosts.md.", n, cloudMinNetworks), "count", strconv.Itoa(n), "min", strconv.Itoa(cloudMinNetworks)))
 	}
 	if h.opts.Hub != nil && h.opts.Hub.Online(e.ID) {
 		if st, err := h.opts.Hub.HostStats(ctx, e.ID); err == nil && st.DiskTotalBytes > 0 && st.DiskTotalBytes-min(st.DiskUsedBytes, st.DiskTotalBytes) < cloudMinFreeDisk {
-			hint("Auf dem Host sind weniger als 20 GB Speicherplatz frei.")
+			hint(cloudMessage("check_disk", "Auf dem Host sind weniger als 20 GB Speicherplatz frei."))
 		}
 	}
 	if len(out.problems) == 0 {
 		problems, hints := h.probeCloudHost(ctx, e.ID, c, out.isolation)
 		out.problems, out.hints = append(out.problems, problems...), append(out.hints, hints...)
 	}
-	hint("Nicht von hier prüfbar: Sperre ausgehende E-Mails (Port 25) und Verbindungen des Docker-Dienstes in dein internes Netz, siehe docs/cloud-hosts.md.")
+	hint(cloudMessage("check_manual", "Nicht von hier prüfbar: Sperre ausgehende E-Mails (Port 25) und Verbindungen des Docker-Dienstes in dein internes Netz, siehe docs/cloud-hosts.md."))
 	return out
 }
 
@@ -132,10 +133,11 @@ const cloudProbeLabel = "cloud-probe"
 
 // probeCloudHost starts a small container like the ones of customers: does
 // the isolation work, and what of the host can it reach?
-func (h *handlers) probeCloudHost(ctx context.Context, envID string, c *client.Client, isolation string) (problems, hints []string) {
+func (h *handlers) probeCloudHost(ctx context.Context, envID string, c *client.Client, isolation string) (problems, hints []api.CloudMessage) {
 	ctx, cancel := context.WithTimeout(ctx, 90*time.Second)
 	defer cancel()
-	skipped := []string{"Die Firewall ließ sich nicht prüfen: das Hilfs-Image " + h.opts.Files.HelperImage + " fehlt auf dem Host."}
+	skipped := []api.CloudMessage{cloudMessage("check_skipped", "Die Firewall ließ sich nicht prüfen: das Hilfs-Image "+h.opts.Files.HelperImage+" fehlt auf dem Host.",
+		"image", h.opts.Files.HelperImage)}
 	if err := h.ensureHelperImage(ctx, envID, c); err != nil {
 		return nil, skipped
 	}
@@ -154,7 +156,8 @@ echo done`
 		HostConfig: hc,
 	})
 	if err != nil {
-		return []string{"Ein Test-Container ließ sich nicht anlegen: " + cleanDockerMessage(err)}, nil
+		msg := cleanDockerMessage(err)
+		return []api.CloudMessage{cloudMessage("check_create", "Ein Test-Container ließ sich nicht anlegen: "+msg, "error", msg)}, nil
 	}
 	defer func() {
 		rctx, cancel := context.WithTimeout(context.WithoutCancel(ctx), 30*time.Second)
@@ -162,7 +165,8 @@ echo done`
 		_, _ = c.ContainerRemove(rctx, res.ID, client.ContainerRemoveOptions{Force: true})
 	}()
 	if _, err := c.ContainerStart(ctx, res.ID, client.ContainerStartOptions{}); err != nil {
-		return []string{"Ein Test-Container startet nicht: " + cleanDockerMessage(err)}, nil
+		msg := cleanDockerMessage(err)
+		return []api.CloudMessage{cloudMessage("check_start", "Ein Test-Container startet nicht: "+msg, "error", msg)}, nil
 	}
 	wait := c.ContainerWait(ctx, res.ID, client.ContainerWaitOptions{})
 	select {
@@ -182,14 +186,14 @@ echo done`
 		return nil, skipped
 	}
 	if strings.Contains(text, "open docker") {
-		problems = append(problems, "Container erreichen die Docker-Schnittstelle dieses Hosts über das Netz (Port 2375 oder 2376). Schalte sie ab.")
+		problems = append(problems, cloudMessage("check_docker_api", "Container erreichen die Docker-Schnittstelle dieses Hosts über das Netz (Port 2375 oder 2376). Schalte sie ab."))
 	}
 	if strings.Contains(text, "open metadata") {
-		problems = append(problems, "Container erreichen die Metadaten-Adresse deines Anbieters (169.254.169.254) und damit womöglich Zugangsdaten. "+
-			"Sperre sie in der Kette DOCKER-USER, siehe docs/cloud-hosts.md.")
+		problems = append(problems, cloudMessage("check_metadata", "Container erreichen die Metadaten-Adresse deines Anbieters (169.254.169.254) und damit womöglich Zugangsdaten. "+
+			"Sperre sie in der Kette DOCKER-USER, siehe docs/cloud-hosts.md."))
 	}
 	if strings.Contains(text, "open host") {
-		hints = append(hints, "Container erreichen den SSH-Port dieses Hosts. Sperre den Weg von Containern zum Host in der Kette INPUT.")
+		hints = append(hints, cloudMessage("check_ssh", "Container erreichen den SSH-Port dieses Hosts. Sperre den Weg von Containern zum Host in der Kette INPUT."))
 	}
 	return problems, hints
 }
@@ -214,8 +218,8 @@ func (h *handlers) CheckCloudHost(ctx context.Context, req api.CheckCloudHostReq
 		return nil, err
 	}
 	chk := h.checkCloudHost(ctx, e)
-	out := api.CheckCloudHost200JSONResponse{EnvironmentId: e.ID, Ok: len(chk.problems) == 0, Problems: append([]string{}, chk.problems...),
-		Hints: append([]string{}, chk.hints...)}
+	out := api.CheckCloudHost200JSONResponse{EnvironmentId: e.ID, Ok: len(chk.problems) == 0, Problems: cloudTexts(chk.problems),
+		Hints: cloudTexts(chk.hints), ProblemDetails: &chk.problems, HintDetails: &chk.hints}
 	if chk.isolation != "" {
 		out.Isolation = ptr(api.CloudHostCheckIsolation(chk.isolation))
 	}
@@ -254,7 +258,7 @@ func (h *handlers) AddCloudHost(ctx context.Context, req api.AddCloudHostRequest
 	}
 	chk := h.checkCloudHost(ctx, e)
 	if len(chk.problems) > 0 {
-		return nil, errStatus(http.StatusUnprocessableEntity, "cloud_host_unfit", strings.Join(chk.problems, "\n"))
+		return nil, errStatus(http.StatusUnprocessableEntity, "cloud_host_unfit", strings.Join(cloudTexts(chk.problems), "\n"))
 	}
 	err = h.opts.Store.AddCloudHost(uctx, store.CloudHost{EnvID: e.ID, MaxStacks: places, Isolation: chk.isolation, CreatedAt: time.Now(), CreatedBy: p.User.Username})
 	if errors.Is(err, store.ErrConflict) {
@@ -356,8 +360,9 @@ func percent(used, total float64) int {
 func (h *handlers) toAPICloudHost(ctx context.Context, c store.CloudHost) api.CloudHost {
 	out := api.CloudHost{EnvironmentId: c.EnvID, Name: c.Name, MaxStacks: c.MaxStacks, Drain: c.Drain, Stacks: c.Stacks, Customers: c.Tenants,
 		Isolation: api.CloudHostIsolation(c.Isolation), Status: api.CloudHostStatusOffline, UsedPercent: percent(float64(c.Stacks), float64(c.MaxStacks))}
+	warn := func(m api.CloudMessage) { out.Warning, out.WarningDetail = &m.Text, &m }
 	if !h.cloudHostOnline(c.EnvID) {
-		out.Warning = ptr("Der Agent ist nicht verbunden. Stacks von Kunden auf diesem Host lassen sich gerade nicht bedienen.")
+		warn(cloudMessage("host_offline", "Der Agent ist nicht verbunden. Stacks von Kunden auf diesem Host lassen sich gerade nicht bedienen."))
 		return out
 	}
 	out.Status = api.CloudHostStatusOnline
@@ -371,13 +376,13 @@ func (h *handlers) toAPICloudHost(ctx context.Context, c store.CloudHost) api.Cl
 	}
 	switch {
 	case deref(out.DiskPercent) >= 85:
-		out.Warning = ptr(fmt.Sprintf("Der Speicherplatz ist zu %d %% belegt.", *out.DiskPercent))
+		warn(cloudMessage("host_disk", fmt.Sprintf("Der Speicherplatz ist zu %d %% belegt.", *out.DiskPercent), "percent", strconv.Itoa(*out.DiskPercent)))
 	case deref(out.MemoryPercent) >= 90:
-		out.Warning = ptr(fmt.Sprintf("Der Arbeitsspeicher ist zu %d %% belegt.", *out.MemoryPercent))
+		warn(cloudMessage("host_memory", fmt.Sprintf("Der Arbeitsspeicher ist zu %d %% belegt.", *out.MemoryPercent), "percent", strconv.Itoa(*out.MemoryPercent)))
 	case h.measureFails(c.EnvID):
-		out.Warning = ptr("Der Speicherplatz der Kunden lässt sich hier zurzeit nicht messen. Ihre Speichergrenzen beruhen auf älteren Werten.")
+		warn(cloudMessage("measure_failed", "Der Speicherplatz der Kunden lässt sich hier zurzeit nicht messen. Ihre Speichergrenzen beruhen auf älteren Werten."))
 	case out.UsedPercent >= 100:
-		out.Warning = ptr("Alle Plätze sind belegt.")
+		warn(cloudMessage("host_no_place", "Alle Plätze sind belegt."))
 	}
 	return out
 }
@@ -469,34 +474,66 @@ func (h *handlers) ListCloudHosts(ctx context.Context, _ api.ListCloudHostsReque
 	if err != nil {
 		return nil, err
 	}
+	details := []api.CloudMessage{}
+	warn := func(m api.CloudMessage) {
+		out.Warnings, details = append(out.Warnings, m.Text), append(details, m)
+	}
 	switch {
 	case len(hosts) == 0:
-		out.Warnings = append(out.Warnings, "Es gibt noch keinen Host für die CON10ER Cloud. Kunden können keine Stacks anlegen.")
+		warn(cloudMessage("no_host", "Es gibt noch keinen Host für die CON10ER Cloud. Kunden können keine Stacks anlegen."))
 	case open == 0:
-		out.Warnings = append(out.Warnings, "Kein Platz frei: Kunden können gerade keine neuen Stacks in der CON10ER Cloud anlegen.")
+		warn(cloudMessage("no_place", "Kein Platz frei: Kunden können gerade keine neuen Stacks in der CON10ER Cloud anlegen."))
 	case out.UsedPercent >= cloudFullPercent:
-		out.Warnings = append(out.Warnings, fmt.Sprintf("%d %% der Plätze sind belegt. Plane einen weiteren Host ein.", out.UsedPercent))
+		warn(cloudMessage("nearly_full", fmt.Sprintf("%d %% der Plätze sind belegt. Plane einen weiteren Host ein.", out.UsedPercent), "percent", strconv.Itoa(out.UsedPercent)))
 	}
 	if d := set.AppDomain; d != "" && !slices.ContainsFunc(h.edgeWildcards(store.Unscoped(ctx)), func(w edge.Wildcard) bool { return w.Domain == d }) {
-		out.Warnings = append(out.Warnings, "Für *."+d+" gibt es kein Wildcard-Zertifikat. Jede Kunden-Adresse braucht dann ein eigenes, "+
-			"und Let's Encrypt stellt je Domain nur 50 pro Woche aus. Richte es unter DNS & Zertifikate ein.")
+		warn(cloudMessage("no_wildcard", "Für *."+d+" gibt es kein Wildcard-Zertifikat. Jede Kunden-Adresse braucht dann ein eigenes, "+
+			"und Let's Encrypt stellt je Domain nur 50 pro Woche aus. Richte es unter DNS & Zertifikate ein.", "domain", d))
 	}
-	if w := h.cloudBackupWarning(ctx, set); w != "" {
-		out.Warnings = append(out.Warnings, w)
+	if w := h.cloudBackupWarning(ctx, set); w != nil {
+		warn(*w)
 	}
+	out.WarningDetails = &details
 	return api.ListCloudHosts200JSONResponse(out), nil
 }
 
 // ---- settings ----
+
+// cloudMessage is a note for the operator with a code. params are pairs of
+// name and value.
+func cloudMessage(code, text string, params ...string) api.CloudMessage {
+	return api.CloudMessage{Code: code, Text: text, Params: pairs(params)}
+}
+
+func cloudTexts(ms []api.CloudMessage) []string {
+	out := []string{}
+	for _, m := range ms {
+		out = append(out, m.Text)
+	}
+	return out
+}
+
+func pairs(kv []string) map[string]string {
+	m := map[string]string{}
+	for i := 0; i+1 < len(kv); i += 2 {
+		m[kv[i]] = kv[i+1]
+	}
+	return m
+}
 
 func (h *handlers) toAPICloudSettings(ctx context.Context, c cloudConfig) api.CloudSettings {
 	grants := []api.CloudDomainGrant{}
 	for _, g := range c.DomainGrants {
 		grants = append(grants, api.CloudDomainGrant{Domain: g.Domain, TenantId: g.TenantID})
 	}
+	var backup *string
+	detail := h.cloudBackupWarning(ctx, c)
+	if detail != nil {
+		backup = &detail.Text
+	}
 	return api.CloudSettings{MemoryMb: c.MemoryMb, Cpus: c.Cpus, Pids: c.Pids, MaxContainers: c.MaxContainers, DiskMb: c.DiskMb, TenantDiskMb: ptr(c.TenantDiskMb), AppDomain: c.AppDomain,
 		BackupRepositoryId: c.BackupRepositoryID, BackupTime: c.BackupTime, BackupKeepDays: c.BackupKeepDays,
-		BackupWarning: nonEmpty(h.cloudBackupWarning(ctx, c)), DomainGrants: &grants}
+		BackupWarning: backup, BackupWarningDetail: detail, DomainGrants: &grants}
 }
 
 func (h *handlers) GetCloudSettings(ctx context.Context, _ api.GetCloudSettingsRequestObject) (api.GetCloudSettingsResponseObject, error) {

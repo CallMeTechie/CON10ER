@@ -1,14 +1,17 @@
 <script lang="ts">
 	import { goto } from '$app/navigation';
-	import { ListChecks } from '@lucide/svelte';
-	import FirstSteps from '#lib/components/cloud/FirstSteps.svelte';
+	import CloudNotices from '#lib/components/cloud/CloudNotices.svelte';
+	import CloudStart from '#lib/components/cloud/CloudStart.svelte';
+	import PlanCard from '#lib/components/cloud/PlanCard.svelte';
+	import { backupWhen } from '#lib/cloudbackup.ts';
 	import CreateStackDialog from '#lib/components/CreateStackDialog.svelte';
 	import Notice from '#lib/components/Notice.svelte';
 	import Spinner from '#lib/components/Spinner.svelte';
 	import ActivityList from '#lib/components/dashboard/ActivityList.svelte';
 	import AttentionList from '#lib/components/dashboard/AttentionList.svelte';
 	import LoadChart from '#lib/components/dashboard/LoadChart.svelte';
-	import { meCloud, setStepsHidden, stepsHidden, workspace } from '#lib/cloud.svelte.ts';
+	import { shellData } from '#lib/shell.svelte.ts';
+	import { cloudHeld, mayStart, meCloud, workspace } from '#lib/cloud.svelte.ts';
 	import { errorMessage } from '#lib/api/client.ts';
 	import { useBreadcrumbs } from '#lib/breadcrumbs.svelte.ts';
 	import {
@@ -29,35 +32,23 @@
 	import { session } from '#lib/session.svelte.ts';
 	import { formatBytes, formatRelative, m } from '#lib/i18n.ts';
 
-	// CON10ER Cloud (0.11.0): administrators of a new workspace start with the first steps. They
-	// can leave them for the dashboard and come back until everything is done.
-	const cloudAdmin = $derived(
-		!!meCloud() &&
-			['trial', 'active', 'past_due'].includes(meCloud()?.state ?? '') &&
-			session.can('environment:manage') &&
-			session.can('user:manage')
+	// CON10ER Cloud: a workspace without a stack starts with choosing an app.
+	const cloudTenant = $derived(!!meCloud());
+	const starting = $derived(
+		['trial', 'active', 'past_due'].includes(meCloud()?.state ?? '') &&
+			session.can('environment:read')
 	);
 	$effect(() => {
-		if (!cloudAdmin) return;
+		if (!cloudTenant) return;
 		void workspace
 			.refresh()
 			.catch(() => undefined)
 			.finally(() => (wsAsked = true));
 	});
 	let wsAsked = $state(false);
-	const ws = $derived(cloudAdmin ? workspace.value : undefined);
-	const steps = $derived(
-		ws ? [true, ws.usage.ownHosts > 0, ws.usage.users > 1, ws.usage.stacks > 0] : []
-	);
-	const stepsDone = $derived(steps.filter(Boolean).length);
-	let hideSteps = $state(stepsHidden());
-	const showSteps = $derived(!!ws && stepsDone < steps.length && !hideSteps);
-	function setHidden(hidden: boolean) {
-		hideSteps = hidden;
-		setStepsHidden(hidden);
-	}
-
-	useBreadcrumbs(() => [{ label: showSteps ? m.cloud_welcome_crumb() : m.nav_dashboard() }]);
+	const ws = $derived(cloudTenant ? workspace.value : undefined);
+	const showStart = $derived(!!ws && starting && ws.usage.stacks === 0);
+	useBreadcrumbs(() => [{ label: showStart ? m.cloud_welcome_crumb() : m.nav_dashboard() }]);
 
 	let data = $state<DashboardData | undefined>();
 	let failure = $state('');
@@ -91,13 +82,17 @@
 	const containers = $derived(data ? containerCounts(data.hosts) : undefined);
 	const stacks = $derived(data ? stackCounts(data.hosts, updates) : undefined);
 	const hosts = $derived(data ? hostCounts(data.hosts) : undefined);
+	/** Own hosts have load and state to show; CON10ER Cloud has neither. */
+	const withHosts = $derived(!cloudTenant || (hosts?.total ?? 0) > 0);
 	const attention = $derived(data ? attentionItems(data, updates) : undefined);
 	const nextBackup = $derived(nextBackupRun(data?.schedules));
 
 	const summary = $derived.by(() => {
 		if (!hosts || !containers || !attention) return '';
 		const parts = [
-			hosts.total === 1 ? m.dash_hosts_one() : m.dash_hosts_other({ count: hosts.total }),
+			...(withHosts
+				? [hosts.total === 1 ? m.dash_hosts_one() : m.dash_hosts_other({ count: hosts.total })]
+				: []),
 			containers.total === 1
 				? m.dash_containers_one()
 				: m.dash_containers_other({ count: containers.total })
@@ -107,6 +102,7 @@
 				stacks.total === 1 ? m.dash_stacks_one() : m.dash_stacks_other({ count: stacks.total })
 			);
 		}
+		if (cloudHeld() && shellData.cloudOnly) return m.cloud_stacks_held();
 		const n = attention.length;
 		const tail =
 			n === 0
@@ -184,7 +180,7 @@
 </script>
 
 <svelte:head>
-	<title>{showSteps ? m.cloud_welcome_crumb() : m.nav_dashboard()} · CON10ER</title>
+	<title>{showStart ? m.cloud_welcome_crumb() : m.nav_dashboard()} · CON10ER</title>
 </svelte:head>
 
 {#snippet dotLabel(cls: string, text: string)}
@@ -204,9 +200,9 @@
 	</h2>
 {/snippet}
 
-{#if ws && showSteps}
-	<FirstSteps {ws} done={stepsDone} total={steps.length} onclose={() => setHidden(true)} />
-{:else if cloudAdmin && !ws && !wsAsked}
+{#if ws && showStart}
+	<CloudStart {ws} />
+{:else if cloudTenant && !ws && !wsAsked}
 	<Spinner label={m.common_loading()} />
 {:else}
 	<div class="flex flex-col gap-6">
@@ -215,13 +211,11 @@
 				<h1 class="font-display text-[30px] leading-tight font-bold break-words">{greeting}</h1>
 				<p class="mt-1.5 min-h-[1.5em] text-[15px] text-ink-muted">{summary}</p>
 			</div>
-			{#if ws && stepsDone < steps.length}
-				<button type="button" class="btn btn-secondary" onclick={() => setHidden(false)}>
-					<ListChecks class="size-4" aria-hidden="true" />
-					{m.cloud_steps_open({ done: stepsDone, total: steps.length })}
-				</button>
-			{/if}
-			{#if stackTargets.length > 0}
+			{#if cloudTenant}
+				{#if mayStart()}
+					<a href="/apps" class="btn btn-primary">{m.cloud_new()}</a>
+				{/if}
+			{:else if stackTargets.length > 0}
 				<div class="flex flex-wrap gap-2.5">
 					{#if gitTargets.length > 0}
 						<button type="button" class="btn btn-secondary" onclick={() => newStack(true)}>
@@ -239,10 +233,17 @@
 			<Notice kind="error" title={m.dash_failed()}>{failure}</Notice>
 		{/if}
 
+		<CloudNotices {ws} />
+
 		{#if !data && !failure}
 			<Spinner label={m.common_loading()} />
 		{:else if data && containers && hosts}
-			<section aria-label={m.dash_kpis()} class="grid gap-4 sm:grid-cols-2 @main-xl:grid-cols-4">
+			<section
+				aria-label={m.dash_kpis()}
+				class="grid gap-4 sm:grid-cols-2 {withHosts
+					? '@main-xl:grid-cols-4'
+					: '@main-xl:grid-cols-3'}"
+			>
 				<div class="card flex flex-col gap-3 p-5">
 					{@render tileHead(m.dash_kpi_containers(), containers.total)}
 					{#if containers.total > 0}
@@ -328,28 +329,47 @@
 					</div>
 				{/if}
 
-				<div class="card flex flex-col gap-3 p-5">
-					{@render tileHead(m.dash_kpi_hosts(), hosts.total)}
-					{#if hosts.total > 0}
-						<div
-							class="flex flex-wrap gap-x-3.5 gap-y-1.5 text-xs font-semibold tracking-[0.03em] uppercase"
-						>
-							{@render dotLabel('bg-dot-ok', m.dash_hosts_online({ count: hosts.online }))}
-							{#if hosts.offline > 0 || hosts.pending === 0}
-								{@render dotLabel(
-									hosts.offline > 0 ? 'bg-status-danger' : 'bg-dot-neutral',
-									m.dash_hosts_offline({ count: hosts.offline })
-								)}
-							{/if}
-							{#if hosts.pending > 0}
-								{@render dotLabel('bg-brand-cyan', m.dash_hosts_pending({ count: hosts.pending }))}
-							{/if}
-						</div>
-					{/if}
-					<p class="text-[13px] text-ink-muted">{hostLine}</p>
-				</div>
+				{#if withHosts}
+					<div class="card flex flex-col gap-3 p-5">
+						{@render tileHead(m.dash_kpi_hosts(), hosts.total)}
+						{#if hosts.total > 0}
+							<div
+								class="flex flex-wrap gap-x-3.5 gap-y-1.5 text-xs font-semibold tracking-[0.03em] uppercase"
+							>
+								{@render dotLabel('bg-dot-ok', m.dash_hosts_online({ count: hosts.online }))}
+								{#if hosts.offline > 0 || hosts.pending === 0}
+									{@render dotLabel(
+										hosts.offline > 0 ? 'bg-status-danger' : 'bg-dot-neutral',
+										m.dash_hosts_offline({ count: hosts.offline })
+									)}
+								{/if}
+								{#if hosts.pending > 0}
+									{@render dotLabel(
+										'bg-brand-cyan',
+										m.dash_hosts_pending({ count: hosts.pending })
+									)}
+								{/if}
+							</div>
+						{/if}
+						<p class="text-[13px] text-ink-muted">{hostLine}</p>
+					</div>
+				{/if}
 
-				{#if data.backups}
+				{#if ws && (!withHosts || (ws.cloudStacks > 0 && !data.backups?.repositories.length))}
+					<div class="card flex flex-col gap-3 p-5">
+						{@render tileHead(m.dash_kpi_backups(), undefined)}
+						<p class="text-[13px] text-ink-muted">
+							{!ws.backupEnabled
+								? m.cloud_backup_off()
+								: ws.lastBackupAt
+									? m.cloud_backup_last({ when: backupWhen(ws.lastBackupAt, true) })
+									: m.cloud_backup_first()}
+						</p>
+						<a href="/stacks" class="text-[13px] font-semibold text-brand-blue hover:underline">
+							{m.cloud_to_stacks()}
+						</a>
+					</div>
+				{:else if data.backups}
 					<div class="card flex flex-col gap-3 p-5">
 						{@render tileHead(m.dash_kpi_backups(), undefined)}
 						{#if data.backups.repositories.length === 0}
@@ -378,7 +398,7 @@
 			</section>
 
 			<section class="grid gap-6 @main-lg:grid-cols-[minmax(0,2fr)_minmax(0,1fr)]">
-				<LoadChart />
+				{#if withHosts}<LoadChart />{:else if ws}<PlanCard {ws} />{/if}
 				<AttentionList items={attention} />
 			</section>
 

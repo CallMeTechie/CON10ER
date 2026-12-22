@@ -309,7 +309,9 @@ func TestCloudHostNetworks(t *testing.T) {
 		t.Fatal(err)
 	}
 	few := func() bool {
-		return slices.ContainsFunc(s.h.checkCloudHost(context.Background(), e).problems, func(p string) bool { return strings.Contains(p, "31 Netze") })
+		return slices.ContainsFunc(s.h.checkCloudHost(context.Background(), e).problems, func(p api.CloudMessage) bool {
+			return p.Code == "check_networks" && p.Params["count"] == "31" && p.Params["min"] == "256" && strings.Contains(p.Text, "31 Netze")
+		})
 	}
 	if !few() {
 		t.Errorf("only the pools of Docker: %v", s.h.checkCloudHost(context.Background(), e).problems)

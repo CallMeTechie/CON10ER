@@ -7,6 +7,7 @@
 	import CertificatesInfo from '#lib/components/gatecontrol/CertificatesInfo.svelte';
 	import WildcardAside from '#lib/components/wildcard/WildcardAside.svelte';
 	import { api, call } from '#lib/api/client.ts';
+	import { meCloud } from '#lib/cloud.svelte.ts';
 	import { useBreadcrumbs } from '#lib/breadcrumbs.svelte.ts';
 	import { canAnywhere } from '#lib/git.ts';
 	import { m } from '#lib/i18n.ts';
@@ -38,9 +39,12 @@
 <svelte:head><title>{m.px_tab_dns()} · {m.px_title()} · CON10ER</title></svelte:head>
 
 <div class="flex flex-col gap-[18px]">
-	<PageHeader title={m.px_title()} subtitle={m.px_dns_subtitle()}>
+	<PageHeader
+		title={m.px_title()}
+		subtitle={meCloud() ? m.cloud_dns_subtitle() : m.px_dns_subtitle()}
+	>
 		{#snippet actions()}
-			{#if session.can('dns:manage')}
+			{#if session.can('dns:manage') && !meCloud()}
 				<a href="/domains/dns/new" class="btn btn-primary">
 					<Plus class="size-4" aria-hidden="true" />{m.dns_setup_guided()}
 				</a>
@@ -49,7 +53,7 @@
 	</PageHeader>
 	<DomainsNav />
 
-	<div class="grid items-start gap-4 @main-xl:grid-cols-[minmax(0,1fr)_410px]">
+	<div class="grid items-start gap-4 {meCloud() ? '' : '@main-xl:grid-cols-[minmax(0,1fr)_410px]'}">
 		<div class="flex min-w-0 flex-col gap-4">
 			{#if session.can('dns:read')}
 				<DnsZonesColumn />
@@ -57,10 +61,12 @@
 				<p class="card p-5 text-sm text-ink-muted">{m.dns_forbidden()}</p>
 			{/if}
 		</div>
-		<aside class="flex flex-col gap-4" aria-label={m.dns_aside_label()}>
-			{#if session.can('dns:read')}<WildcardAside />{/if}
-			{#if settings}<CertificatesInfo {settings} {uiUrl} />{/if}
-			<DnsWayHint />
-		</aside>
+		{#if !meCloud()}
+			<aside class="flex flex-col gap-4" aria-label={m.dns_aside_label()}>
+				{#if session.can('dns:read')}<WildcardAside />{/if}
+				{#if settings}<CertificatesInfo {settings} {uiUrl} />{/if}
+				<DnsWayHint />
+			</aside>
+		{/if}
 	</div>
 </div>

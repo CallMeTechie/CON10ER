@@ -6,8 +6,25 @@
 	import CreateStackDialog from '#lib/components/CreateStackDialog.svelte';
 	import Menu, { type MenuEntry } from '#lib/components/Menu.svelte';
 	import StackGroupDialog from '#lib/components/StackGroupDialog.svelte';
+	import BackupCard from '#lib/components/cloud/BackupCard.svelte';
+	import CloudNotices from '#lib/components/cloud/CloudNotices.svelte';
+	import CloudStackRow from '#lib/components/cloud/CloudStackRow.svelte';
+	import PlanCard from '#lib/components/cloud/PlanCard.svelte';
+	import ResetStackDialog from '#lib/components/cloud/ResetStackDialog.svelte';
+	import DeleteStackDialog from '#lib/components/DeleteStackDialog.svelte';
+	import {
+		cloudHeld,
+		limitReached,
+		mayStart,
+		meCloud,
+		planLimit,
+		workspace
+	} from '#lib/cloud.svelte.ts';
+	import { CLOUD_ID, fromEnvironments, shownEnvironment, shownId } from '#lib/cloudenv.ts';
+	import { shellData } from '#lib/shell.svelte.ts';
 	import DomainWizard from '#lib/components/domains/DomainWizard.svelte';
 	import { canInEnvironment } from '#lib/git.ts';
+	import EnvOffline from '#lib/components/EnvOffline.svelte';
 	import HostPicker from '#lib/components/HostPicker.svelte';
 	import Notice from '#lib/components/Notice.svelte';
 	import PageHeader from '#lib/components/PageHeader.svelte';
@@ -32,7 +49,7 @@
 	} from '#lib/stack-groups.ts';
 	import { toasts } from '#lib/toast.svelte.ts';
 	import { useBreadcrumbs } from '#lib/breadcrumbs.svelte.ts';
-	import { envStatusReason, selectedEnvId } from '#lib/environments.ts';
+	import { selectedEnvId } from '#lib/environments.ts';
 	import { usePolling } from '#lib/polling.svelte.ts';
 	import { session } from '#lib/session.svelte.ts';
 	import {
@@ -55,8 +72,11 @@
 	let adoptName = $state<string | undefined>();
 
 	const envId = $derived(selectedEnvId(environments, page.url.searchParams.get('env')));
-	const env = $derived(environments?.find((e) => e.id === envId));
-	const canWrite = $derived(session.can('stack:write'));
+	const env = $derived(shownEnvironment(environments ?? [], envId));
+	/** The stacks in CON10ER Cloud, from all places. */
+	const cloud = $derived(envId === CLOUD_ID);
+	const ws = $derived(workspace.value);
+	const canWrite = $derived(session.can('stack:write') && !cloudHeld());
 	const canDomains = $derived(
 		!!envId &&
 			canInEnvironment('proxy:manage', envId) &&
@@ -81,7 +101,14 @@
 				failure = '';
 				return;
 			}
-			stacks = await call(api.GET('/environments/{envId}/stacks', { params: { path: { envId } } }));
+			stacks =
+				envId === CLOUD_ID && !meCloud()
+					? // All tenants together (operator): there is no workspace to ask.
+						await fromEnvironments(environments, envId, (id) =>
+							call(api.GET('/environments/{envId}/stacks', { params: { path: { envId: id } } }))
+						)
+					: await call(api.GET('/environments/{envId}/stacks', { params: { path: { envId } } }));
+			if (meCloud()) void workspace.refresh().catch(() => undefined);
 			try {
 				groups = await call(api.GET('/stack-groups'));
 			} catch {
@@ -109,6 +136,7 @@
 	let groupDialogOpen = $state(false);
 	let groupDialogMode = $state<'assign' | 'rename'>('assign');
 	let groupDialogProject = $state('');
+	let groupDialogEnv = $state('');
 	let groupDialogGroup = $state<StackGroupRef | undefined>();
 	let dissolveTarget = $state<StackGroupRef | undefined>();
 	let dissolveOpen = $state(false);
@@ -134,7 +162,7 @@
 	});
 
 	const sections = $derived.by(() => {
-		if (!grouped) return [{ key: '', group: undefined, stacks: visible }];
+		if (!grouped) return visible.length ? [{ key: '', group: undefined, stacks: visible }] : [];
 		const map = new Map<string, { key: string; group?: StackGroupRef; stacks: StackSummary[] }>();
 		for (const g of hostGroups) map.set(g.id, { key: g.id, group: g, stacks: [] });
 		const rest = { key: NO_GROUP, group: undefined, stacks: [] as StackSummary[] };
@@ -145,7 +173,9 @@
 	/** Members of a group on other hosts. */
 	function elsewhere(id: string): number {
 		return (
-			groups.find((g) => g.id === id)?.members.filter((x) => x.environmentId !== envId).length ?? 0
+			groups
+				.find((g) => g.id === id)
+				?.members.filter((x) => shownId(environments, x.environmentId) !== envId).length ?? 0
 		);
 	}
 
@@ -160,6 +190,7 @@
 	function assignGroup(s: StackSummary) {
 		groupDialogMode = 'assign';
 		groupDialogProject = s.name;
+		groupDialogEnv = s.environmentId;
 		groupDialogGroup = s.group;
 		groupDialogOpen = true;
 	}
@@ -175,7 +206,7 @@
 		try {
 			await call(
 				api.DELETE('/environments/{envId}/compose-projects/{project}/group', {
-					params: { path: { envId, project: s.name } }
+					params: { path: { envId: s.environmentId, project: s.name } }
 				})
 			);
 			toasts.success(m.sg_removed({ name: s.name }));
@@ -228,19 +259,78 @@
 	const managedCount = $derived((stacks ?? []).filter((s) => s.managed).length);
 	const unmanagedCount = $derived((stacks ?? []).length - managedCount);
 
-	function create() {
+	function create(tab?: string) {
+		if (ws && meCloud() && limitReached(ws, 'stacks')) {
+			planLimit.show('stacks');
+			return;
+		}
 		adoptName = undefined;
+		createTab = tab;
 		createOpen = true;
 	}
+	let createTab = $state<string | undefined>();
+
+	// CON10ER Cloud: reset from the daily backup and delete, right from the list.
+	let resetOpen = $state(false);
+	let resetId = $state('');
+	let deleteOpen = $state(false);
+	let deleteTarget = $state<StackSummary | undefined>();
+
+	function cloudItems(s: StackSummary): MenuEntry[] {
+		const id = s.id;
+		if (!id) return [];
+		const items: MenuEntry[] = [{ label: m.app_open_stack(), href: stackHref(id) }];
+		if (canWrite) items.push(...rowGroupItems(s));
+		if (session.can('stack:deploy') && !cloudHeld()) {
+			items.push('separator');
+			if (ws?.backupEnabled)
+				items.push({
+					label: m.cloud_reset_open(),
+					disabled: !s.lastBackupAt,
+					hint: s.lastBackupAt ? undefined : m.cloud_reset_none(),
+					onselect: () => {
+						resetId = id;
+						resetOpen = true;
+					}
+				});
+			items.push({
+				label: m.stack_delete_ellipsis(),
+				danger: true,
+				onselect: () => {
+					deleteTarget = s;
+					deleteOpen = true;
+				}
+			});
+		}
+		return items;
+	}
+	const cloudLine = $derived.by(() => {
+		const list = stacks ?? [];
+		if (!list.length) return m.cloud_stacks_none();
+		if (list.some((s) => s.hold === 'resuming')) return m.cloud_stacks_resuming();
+		if (list.some((s) => s.hold)) return m.cloud_stacks_held();
+		const running = list.filter((s) => s.status === 'running').length;
+		const line = m.cloud_stacks_running({ running, total: list.length });
+		return running === list.length && !ws?.notices.length
+			? `${line}, ${m.cloud_all_fine()}`
+			: `${line}.`;
+	});
+	/** With few stacks there is nothing to search. */
+	const showTools = $derived(
+		!cloud || grouped || (stacks?.length ?? 0) > 6 || !shellData.cloudOnly
+	);
 
 	// ?new=1 (e.g. "Container starten" on the container list) opens the create dialog once.
 	let newHandled = false;
 	$effect(() => {
-		if (newHandled || !env || page.url.searchParams.get('new') !== '1') return;
+		if (newHandled || !env || (meCloud() && !ws) || page.url.searchParams.get('new') !== '1')
+			return;
 		newHandled = true;
-		if (canWrite && env.status === 'online') create();
+		if (canWrite && env.status === 'online')
+			create(page.url.searchParams.get('source') === 'git' ? 'git' : undefined);
 		const url = new URL(page.url.href);
 		url.searchParams.delete('new');
+		url.searchParams.delete('source');
 		void goto(url, { replace: true, reset: false });
 	});
 
@@ -255,18 +345,26 @@
 <div class="flex flex-col gap-5">
 	<PageHeader
 		title={m.nav_stacks()}
-		subtitle={stacks
-			? m.stacks_subtitle({ count: managedCount, host: env?.name ?? '' }) +
-				(unmanagedCount ? ` · ${m.v041_unmanaged_more({ count: unmanagedCount })}` : '')
-			: undefined}
+		subtitle={cloud && stacks && meCloud()
+			? cloudLine
+			: stacks
+				? m.stacks_subtitle({ count: managedCount, host: env?.name ?? '' }) +
+					(unmanagedCount ? ` · ${m.v041_unmanaged_more({ count: unmanagedCount })}` : '')
+				: undefined}
 	>
 		{#snippet actions()}
-			{#if canWrite}
+			{#if cloud && meCloud()}
+				{#if mayStart()}
+					<a href="/apps" class="btn btn-primary">
+						<Plus class="size-4" aria-hidden="true" />{m.cloud_new()}
+					</a>
+				{/if}
+			{:else if canWrite && !cloud}
 				<button
 					type="button"
 					class="btn btn-primary"
 					disabled={!env || env.status !== 'online'}
-					onclick={create}
+					onclick={() => create()}
 				>
 					<Plus class="size-4" aria-hidden="true" />{m.stack_new()}
 				</button>
@@ -274,56 +372,63 @@
 		{/snippet}
 	</PageHeader>
 
-	<div class="flex flex-wrap items-center gap-3">
-		<HostPicker {environments} value={envId} onpick={pickEnv} />
-		<SearchField
-			bind:value={query}
-			label={m.stacks_filter_label()}
-			placeholder={m.stacks_filter_placeholder()}
-		/>
-		{#if grouped}
-			<select
-				class="h-10 cursor-pointer rounded-lg border border-line bg-card px-3 text-[13px] font-medium text-ink [field-sizing:content]"
-				aria-label={m.sg_filter_label()}
-				bind:value={groupFilter}
-			>
-				<option value="">{m.sg_filter_all()}</option>
-				{#each hostGroups as g (g.id)}
-					<option value={g.id}>{m.sg_filter({ name: g.name })}</option>
-				{/each}
-				<option value={NO_GROUP}>{m.sg_filter({ name: m.sg_none() })}</option>
-			</select>
-		{/if}
-	</div>
+	{#if showTools}
+		<div class="flex flex-wrap items-center gap-3">
+			<HostPicker {environments} value={envId} onpick={pickEnv} />
+			<SearchField
+				bind:value={query}
+				label={m.stacks_filter_label()}
+				placeholder={m.stacks_filter_placeholder()}
+			/>
+			{#if grouped}
+				<select
+					class="h-10 cursor-pointer rounded-lg border border-line bg-card px-3 text-[13px] font-medium text-ink [field-sizing:content]"
+					aria-label={m.sg_filter_label()}
+					bind:value={groupFilter}
+				>
+					<option value="">{m.sg_filter_all()}</option>
+					{#each hostGroups as g (g.id)}
+						<option value={g.id}>{m.sg_filter({ name: g.name })}</option>
+					{/each}
+					<option value={NO_GROUP}>{m.sg_filter({ name: m.sg_none() })}</option>
+				</select>
+			{/if}
+		</div>
+	{/if}
+
+	{#if cloud}<CloudNotices {ws} />{/if}
 
 	{#if env && env.status !== 'online'}
-		<Notice kind="warning" title={m.containers_host_not_online({ name: env.name })}>
-			{envStatusReason(env)}
-			<a href="/hosts" class="ml-1 font-semibold text-brand-blue underline">
-				{m.containers_to_hosts()}
-			</a>
-		</Notice>
+		<EnvOffline {env} />
 	{/if}
 
 	{#if failure}
 		<Notice kind="error" title={m.stacks_load_failed()}>{failure}</Notice>
 	{/if}
 
-	<div class="card overflow-x-auto">
+	<div class="card relative overflow-x-auto">
 		{#if !stacks}
 			<div class="p-6"><Spinner label={m.common_loading()} /></div>
 		{:else}
-			<table class="data-table min-w-[900px]">
-				<caption class="sr-only">{m.stacks_table_caption()}</caption>
+			<table class="data-table {cloud ? 'sm:min-w-[720px]' : 'min-w-[900px]'}">
+				<caption class="sr-only">{cloud ? m.nav_stacks() : m.stacks_table_caption()}</caption>
 				<thead>
 					<tr>
-						<th scope="col">{m.col_name()}</th>
-						<th scope="col">{m.col_state()}</th>
-						<th scope="col">{m.stacks_col_containers()}</th>
-						<th scope="col" class="hidden 2xl:table-cell">{m.stacks_col_revision()}</th>
-						<th scope="col">{m.stacks_col_deployed()}</th>
-						<th scope="col">{m.stacks_col_last_operation()}</th>
-						<th scope="col">{m.dom_col_domain()}</th>
+						{#if cloud}
+							<th scope="col">{m.col_stack()}</th>
+							<th scope="col" class="max-sm:hidden">{m.cloud_address()}</th>
+							<th scope="col">{m.col_state()}</th>
+							<th scope="col" class="max-sm:hidden">{m.nav_containers()}</th>
+							<th scope="col" class="max-sm:hidden">{m.cloud_col_backup()}</th>
+						{:else}
+							<th scope="col">{m.col_name()}</th>
+							<th scope="col">{m.col_state()}</th>
+							<th scope="col">{m.stacks_col_containers()}</th>
+							<th scope="col" class="hidden 2xl:table-cell">{m.stacks_col_revision()}</th>
+							<th scope="col">{m.stacks_col_deployed()}</th>
+							<th scope="col">{m.stacks_col_last_operation()}</th>
+							<th scope="col">{m.dom_col_domain()}</th>
+						{/if}
 						<th scope="col"><span class="sr-only">{m.col_actions()}</span></th>
 					</tr>
 				</thead>
@@ -336,7 +441,7 @@
 							<tr class="bg-page">
 								<th
 									scope="colgroup"
-									colspan="8"
+									colspan={cloud ? 6 : 8}
 									class="py-2 text-left text-xs font-semibold text-ink-muted"
 								>
 									<div class="flex items-center gap-2">
@@ -379,29 +484,62 @@
 						{/if}
 						{#if open}
 							{#each sec.stacks as s (s.id ?? `unmanaged:${s.name}`)}
-								{@render row(s)}
+								{#if cloud}
+									<CloudStackRow stack={s} items={cloudItems(s)} />
+								{:else}
+									{@render row(s)}
+								{/if}
 							{/each}
 						{/if}
 					</tbody>
 				{:else}
 					<tbody>
 						<tr>
-							<td colspan="8" class="py-10 text-center text-ink-muted">
-								{stacks.length === 0 ? m.stacks_empty() : m.stacks_no_match()}
+							<td colspan={cloud ? 6 : 8} class="py-10 text-center text-ink-muted">
+								{stacks.length > 0
+									? m.stacks_no_match()
+									: cloud
+										? m.cloud_stacks_none()
+										: m.stacks_empty()}
 							</td>
 						</tr>
 					</tbody>
 				{/each}
 			</table>
-			<div
-				class="flex flex-wrap justify-between gap-2 border-t border-line px-4 py-3 text-[13px] text-ink-muted"
-			>
-				<span>{m.containers_shown({ shown: visible.length, total: stacks.length })}</span>
-				<span>{m.containers_auto_refresh()}</span>
-			</div>
+			{#if !cloud}
+				<div
+					class="flex flex-wrap justify-between gap-2 border-t border-line px-4 py-3 text-[13px] text-ink-muted"
+				>
+					<span>{m.containers_shown({ shown: visible.length, total: stacks.length })}</span>
+					<span>{m.containers_auto_refresh()}</span>
+				</div>
+			{/if}
 		{/if}
 	</div>
+
+	{#if cloud && ws}
+		<div class="grid gap-4 @main-lg:grid-cols-2">
+			<PlanCard {ws} />
+			<BackupCard {ws} stacks={stacks ?? []} />
+		</div>
+	{/if}
 </div>
+
+<ResetStackDialog
+	bind:open={resetOpen}
+	stacks={(stacks ?? []).flatMap((s) => (s.id === resetId ? [{ id: s.id, name: s.name }] : []))}
+	stackId={resetId}
+/>
+{#if deleteTarget?.id}
+	<DeleteStackDialog
+		bind:open={deleteOpen}
+		stackId={deleteTarget.id}
+		name={deleteTarget.name}
+		deployed={deleteTarget.services.total > 0}
+		cloud
+		ondeleted={refresh}
+	/>
+{/if}
 
 {#if env && wizardStack?.id}
 	<DomainWizard
@@ -416,7 +554,7 @@
 <StackGroupDialog
 	bind:open={groupDialogOpen}
 	mode={groupDialogMode}
-	envId={envId ?? ''}
+	envId={groupDialogEnv || envId}
 	project={groupDialogProject}
 	group={groupDialogGroup}
 	{groups}
@@ -434,7 +572,13 @@
 />
 
 {#if env}
-	<CreateStackDialog bind:open={createOpen} {envId} hostName={env.name} {adoptName} />
+	<CreateStackDialog
+		bind:open={createOpen}
+		{envId}
+		hostName={env.name}
+		{adoptName}
+		openTab={createTab}
+	/>
 {/if}
 
 {#snippet row(s: StackSummary)}

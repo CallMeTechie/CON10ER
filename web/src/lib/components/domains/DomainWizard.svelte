@@ -9,6 +9,7 @@
 	import { api, call, errorMessage } from '#lib/api/client.ts';
 	import { onOpen } from '#lib/dialog-open.svelte.ts';
 	import { modeLabel } from '#lib/gatecontrol.ts';
+	import { shellData } from '#lib/shell.svelte.ts';
 	import { m } from '#lib/i18n.ts';
 	import { session } from '#lib/session.svelte.ts';
 	import { toasts } from '#lib/toast.svelte.ts';
@@ -326,19 +327,21 @@
 						autocomplete="off"
 					/>
 				</label>
-				<label class="flex flex-col gap-1.5">
-					<span class="text-xs font-semibold">{itext('dom_proxy_host')}</span>
-					<span class="sel">
-						<select disabled>
-							<option>
-								{hostName}{viaGC && proposal?.gateway?.mode
-									? ` · ${modeLabel(proposal.gateway.mode)}`
-									: ''}
-							</option>
-						</select>
-						<ChevronDown class="size-3.5 text-ink-muted" aria-hidden="true" />
-					</span>
-				</label>
+				{#if !shellData.cloudOnly}
+					<label class="flex flex-col gap-1.5">
+						<span class="text-xs font-semibold">{itext('dom_proxy_host')}</span>
+						<span class="sel">
+							<select disabled>
+								<option>
+									{hostName}{viaGC && proposal?.gateway?.mode
+										? ` · ${modeLabel(proposal.gateway.mode)}`
+										: ''}
+								</option>
+							</select>
+							<ChevronDown class="size-3.5 text-ink-muted" aria-hidden="true" />
+						</span>
+					</label>
+				{/if}
 			</div>
 			{#if proposal?.domain}
 				<div class="flex flex-wrap items-center gap-2 text-xs">

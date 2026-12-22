@@ -177,7 +177,8 @@ func (h *handlers) checkRouteOwner(ctx context.Context, tenantID, routeID string
 	if errors.Is(err, errDomainConflict) {
 		h.tellOperators(ctx, "domain_conflict:"+tenantID, "Zwei Mandanten möchten dieselbe Domain nutzen",
 			"„"+strings.Join(names, ", ")+"“ von "+h.cloudTenantName(ctx, tenantID)+" überschneidet sich mit der Domain eines anderen Mandanten. "+
-				"Unter Einstellungen › Server › Cloud-Hosts lässt sie sich für einen Mandanten freigeben.")
+				"Unter Einstellungen › Server › Cloud-Hosts lässt sie sich für einen Mandanten freigeben.",
+			"domains", strings.Join(names, ", "), "tenant", h.cloudTenantName(ctx, tenantID))
 	}
 	return err
 }

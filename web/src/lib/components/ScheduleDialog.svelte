@@ -1,4 +1,5 @@
 <script lang="ts">
+	import { isCloud, pickable } from '#lib/cloudenv.ts';
 	import { untrack } from 'svelte';
 	import CronField from './CronField.svelte';
 	import JobTargetForm from './JobTargetForm.svelte';
@@ -53,9 +54,15 @@
 	let failure = $state('');
 
 	const editing = $derived(!!schedule);
-	const hosts = $derived((environments ?? []).filter((e) => session.canEnv('job:manage', e.id)));
+	const hosts = $derived(pickable(environments).filter((e) => session.canEnv('job:manage', e.id)));
+	/** Jobs CON10ER Cloud runs; scans, pruning and own backups are for hosts. */
+	const CLOUD_JOBS = ['image_update_check', 'git_sync', 'stack_update', 'container_exec'];
+	const inCloud = $derived(isCloud(environments?.find((e) => e.id === envId)));
 	const types = $derived(
-		(jobTypes ?? []).filter((t) => envId && (editing || canStartJobType(t, envId)))
+		(jobTypes ?? []).filter(
+			(t) =>
+				envId && (editing || canStartJobType(t, envId)) && (!inCloud || CLOUD_JOBS.includes(t.name))
+		)
 	);
 	const info = $derived(types.find((t) => t.name === type));
 

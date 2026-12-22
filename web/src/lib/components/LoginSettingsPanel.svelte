@@ -223,7 +223,7 @@
 		{/if}
 		{#if failure}<Notice kind="error" title={m.idp_load_failed()}>{failure}</Notice>{/if}
 
-		<div class="card overflow-x-auto">
+		<div class="card relative overflow-x-auto">
 			{#if !providers}
 				<div class="p-6"><Spinner label={m.common_loading()} /></div>
 			{:else}

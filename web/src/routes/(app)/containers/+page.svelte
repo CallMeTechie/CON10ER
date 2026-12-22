@@ -1,10 +1,12 @@
 <script lang="ts">
+	import { cloudHeld } from '#lib/cloud.svelte.ts';
 	import { goto } from '$app/navigation';
-	import { environmentSelection } from '#lib/shell.svelte.ts';
+	import { environmentSelection, shellData } from '#lib/shell.svelte.ts';
 	import { page } from '$app/state';
 	import { Lock, Search } from '@lucide/svelte';
 	import ConfirmDialog from '#lib/components/ConfirmDialog.svelte';
 	import ContainerActionsMenu from '#lib/components/ContainerActionsMenu.svelte';
+	import EnvOffline from '#lib/components/EnvOffline.svelte';
 	import Menu, { type MenuEntry } from '#lib/components/Menu.svelte';
 	import Notice from '#lib/components/Notice.svelte';
 	import PruneDialog from '#lib/components/PruneDialog.svelte';
@@ -34,7 +36,14 @@
 		stateTone,
 		type StateFilter
 	} from '#lib/containers.ts';
-	import { envStatusReason } from '#lib/environments.ts';
+	import {
+		CLOUD_ID,
+		isCloud,
+		offers,
+		ownHosts,
+		shownEnvironments,
+		shownId
+	} from '#lib/cloudenv.ts';
 	import { hasFeature } from '#lib/runtimes.ts';
 	import { usePolling } from '#lib/polling.svelte.ts';
 	import { session } from '#lib/session.svelte.ts';
@@ -79,11 +88,21 @@
 	let pruneOpen = $state(false);
 
 	/** Host filter: ?env= (links from other pages), else the host chosen in the sidebar. */
-	const hostFilter = $derived(page.url.searchParams.get('env') ?? environmentSelection.id);
+	const hostFilter = $derived(
+		shownId(environments, page.url.searchParams.get('env') ?? environmentSelection.id)
+	);
+	/** The host of a row as people see it: every place in CON10ER Cloud counts as one. */
+	const hostId = (e: Environment) => (isCloud(e) ? CLOUD_ID : e.id);
 	// Only hosts with containers (Docker, Podman, Swarm); Kubernetes clusters have their own pages.
 	const withContainers = $derived((environments ?? []).filter((e) => hasFeature(e, 'containers')));
 	const online = $derived(withContainers.filter((e) => e.status === 'online'));
-	const offline = $derived(withContainers.filter((e) => e.status !== 'online'));
+	const shownEnvs = $derived(shownEnvironments(withContainers));
+	const onlineShown = $derived(shownEnvs.filter((e) => e.status === 'online'));
+	const offline = $derived(shownEnvs.filter((e) => e.status !== 'online'));
+	/** CPU and memory belong to hosts; the columns only show with one. */
+	const withStats = $derived(online.some((e) => offers(e, 'host_stats')));
+	const cloudOnly = $derived(shellData.cloudOnly);
+	const columns = $derived(8 - (withStats ? 0 : 2) - (cloudOnly ? 2 : 0));
 
 	function readGroup(): Group {
 		const v =
@@ -164,7 +183,9 @@
 
 	/** CPU and memory of running containers, sampled by the server. */
 	async function loadUsage() {
-		const envs = online.filter((e) => (byEnv[e.id] ?? []).some((c) => c.state === 'running'));
+		const envs = online.filter(
+			(e) => offers(e, 'host_stats') && (byEnv[e.id] ?? []).some((c) => c.state === 'running')
+		);
 		const next: Record<string, ContainerUsage> = {};
 		await Promise.all(
 			envs.map(async (e) => {
@@ -218,7 +239,7 @@
 		const q = query.trim().toLowerCase();
 		return rows.filter(
 			({ env, c }) =>
-				(!hostFilter || env.id === hostFilter) &&
+				(!hostFilter || hostId(env) === hostFilter) &&
 				(!stackFilter || (stackFilter === NO_STACK ? !c.stack : c.stack === stackFilter)) &&
 				(!q ||
 					c.name.toLowerCase().includes(q) ||
@@ -240,7 +261,11 @@
 	const visible = $derived(scoped.filter((r) => matchesState(r.c, stateFilter)));
 
 	const stackNames = $derived(
-		[...new Set(rows.filter((r) => !hostFilter || r.env.id === hostFilter).map((r) => r.c.stack))]
+		[
+			...new Set(
+				rows.filter((r) => !hostFilter || hostId(r.env) === hostFilter).map((r) => r.c.stack)
+			)
+		]
 			.filter((s): s is string => !!s)
 			.sort((a, b) => a.localeCompare(b))
 	);
@@ -285,14 +310,14 @@
 				// Stacks of several hosts can share a name: the host is part of the key.
 				stacks: byKey(g.rows, (r) => {
 					const [k, l] = stackKey(r);
-					return [`${r.env.id}/${k}`, multiHost && r.c.stack ? `${l} · ${r.env.name}` : l];
+					return [`${hostId(r.env)}/${k}`, multiHost && r.c.stack ? `${l} · ${r.env.name}` : l];
 				})
 			}));
 		}
-		return byKey(sorted, (r) => (group === 'host' ? [r.env.id, r.env.name] : stackKey(r)));
+		return byKey(sorted, (r) => (group === 'host' ? [hostId(r.env), r.env.name] : stackKey(r)));
 	});
 
-	const multiHost = $derived(online.length > 1);
+	const multiHost = $derived(onlineShown.length > 1);
 
 	// Selection
 	const selectedVisible = $derived(visible.filter((r) => selected.has(r.key)));
@@ -309,9 +334,11 @@
 		selected = next;
 	}
 
-	const canRemove = $derived(session.can('container:remove'));
+	const canRemove = $derived(session.can('container:remove') && !cloudHeld());
 	const bulkActions = $derived(
-		(['start', 'restart', 'stop'] as const).filter((a) => session.can(actionPermission[a]))
+		(['start', 'restart', 'stop'] as const).filter(
+			(a) => session.can(actionPermission[a]) && !cloudHeld()
+		)
 	);
 	/** Selection only makes sense when the user may run at least one bulk action. */
 	const selectable = $derived(bulkActions.length > 0 || canRemove);
@@ -429,7 +456,10 @@
 	const canPrune = $derived(
 		session.can('image:manage') || session.can('network:manage') || session.can('volume:manage')
 	);
-	const pruneHosts = $derived(hostFilter ? online.filter((e) => e.id === hostFilter) : online);
+	// Nobody cleans up on a host they do not see.
+	const pruneHosts = $derived(
+		ownHosts(hostFilter ? online.filter((e) => hostId(e) === hostFilter) : online)
+	);
 	const pruneItems = $derived<MenuEntry[]>(
 		pruneHosts.map((e) => ({ label: e.name, onselect: () => openPrune(e) }))
 	);
@@ -439,7 +469,9 @@
 	}
 	const canCreate = $derived(session.can('stack:write'));
 	const createHref = $derived(
-		`/stacks?${new URLSearchParams({ ...(hostFilter ? { env: hostFilter } : {}), new: '1' })}`
+		cloudOnly
+			? '/apps'
+			: `/stacks?${new URLSearchParams({ ...(hostFilter ? { env: hostFilter } : {}), new: '1' })}`
 	);
 
 	// Cell formatting
@@ -465,9 +497,9 @@
 			<h1 class="font-display text-[30px] leading-tight font-bold">{m.nav_containers()}</h1>
 			{#if loaded}
 				<p class="mt-1.5 text-[15px] text-ink-muted">
-					{online.length === 1
-						? m.containers_subtitle({ count: rows.length, host: online[0]?.name ?? '' })
-						: m.ctr_list_subtitle({ count: rows.length, hosts: online.length })}
+					{onlineShown.length === 1
+						? m.containers_subtitle({ count: rows.length, host: onlineShown[0]?.name ?? '' })
+						: m.ctr_list_subtitle({ count: rows.length, hosts: onlineShown.length })}
 				</p>
 			{/if}
 		</div>
@@ -489,8 +521,10 @@
 					{#snippet trigger()}{m.ctr_list_prune()}{/snippet}
 				</Menu>
 			{/if}
-			{#if canCreate && online.length > 0}
-				<a href={createHref} class="btn btn-primary h-10">{m.ctr_list_create()}</a>
+			{#if canCreate && onlineShown.length > 0}
+				<a href={createHref} class="btn btn-primary h-10">
+					{cloudOnly ? m.cloud_new() : m.ctr_list_create()}
+				</a>
 			{/if}
 		</div>
 	</div>
@@ -526,7 +560,7 @@
 				{/if}
 			{/each}
 		</div>
-		{#if (environments?.length ?? 0) > 1}
+		{#if shownEnvs.length > 1}
 			<select
 				class={selectClass}
 				aria-label={m.containers_host()}
@@ -534,7 +568,7 @@
 				onchange={(e) => pickHost(e.currentTarget.value)}
 			>
 				<option value="">{m.ctr_list_host_all()}</option>
-				{#each online as e (e.id)}
+				{#each onlineShown as e (e.id)}
 					<option value={e.id}>{m.ctr_list_host({ name: e.name })}</option>
 				{/each}
 			</select>
@@ -549,7 +583,9 @@
 		<select class={selectClass} aria-label={m.ctr_list_group_label()} bind:value={group}>
 			<option value="stack">{m.ctr_list_group({ by: m.col_stack() })}</option>
 			<option value="group">{m.ctr_list_group({ by: m.sg_dialog_field() })}</option>
-			<option value="host">{m.ctr_list_group({ by: m.containers_host() })}</option>
+			{#if !cloudOnly}
+				<option value="host">{m.ctr_list_group({ by: m.containers_host() })}</option>
+			{/if}
 			<option value="none">{m.ctr_list_group({ by: m.ctr_list_group_none() })}</option>
 		</select>
 	</div>
@@ -611,12 +647,7 @@
 
 	{#each offline as e (e.id)}
 		{#if !hostFilter || hostFilter === e.id}
-			<Notice kind="warning" title={m.containers_host_not_online({ name: e.name })}>
-				{envStatusReason(e)}
-				<a href="/hosts" class="ml-1 font-semibold text-brand-blue underline">
-					{m.containers_to_hosts()}
-				</a>
-			</Notice>
+			<EnvOffline env={e} />
 		{/if}
 	{/each}
 
@@ -632,12 +663,12 @@
 		</Notice>
 	{/each}
 
-	<div class="card overflow-x-auto">
+	<div class="card relative overflow-x-auto">
 		{#if !loaded}
 			<div class="p-6"><Spinner label={m.common_loading()} /></div>
 		{:else}
-			<table class="data-table min-w-[980px]">
-				<caption class="sr-only">{m.ctr_list_caption()}</caption>
+			<table class="data-table {cloudOnly ? 'min-w-[640px]' : 'min-w-[980px]'}">
+				<caption class="sr-only">{cloudOnly ? m.nav_containers() : m.ctr_list_caption()}</caption>
 				<thead>
 					<tr>
 						{#if selectable}
@@ -655,11 +686,13 @@
 						{/if}
 						<th scope="col">{m.col_name()}</th>
 						<th scope="col">{m.col_stack()}</th>
-						<th scope="col">{m.containers_host()}</th>
+						{#if !cloudOnly}<th scope="col">{m.containers_host()}</th>{/if}
 						<th scope="col" class="w-[130px]">{m.col_state()}</th>
-						<th scope="col" class="w-[90px]">{m.stats_cpu()}</th>
-						<th scope="col" class="w-[110px]">{m.ctr_kpi_memory()}</th>
-						<th scope="col">{m.col_ports()}</th>
+						{#if withStats}
+							<th scope="col" class="w-[90px]">{m.stats_cpu()}</th>
+							<th scope="col" class="w-[110px]">{m.ctr_kpi_memory()}</th>
+						{/if}
+						{#if !cloudOnly}<th scope="col">{m.col_ports()}</th>{/if}
 						<th scope="col" class="w-12"><span class="sr-only">{m.col_actions()}</span></th>
 					</tr>
 				</thead>
@@ -669,7 +702,7 @@
 							<tr class="bg-page">
 								<th
 									scope="colgroup"
-									colspan={selectable ? 9 : 8}
+									colspan={selectable ? columns + 1 : columns}
 									class="py-2 text-left text-xs font-semibold text-ink"
 								>
 									{g.label}
@@ -682,7 +715,7 @@
 								<tr class="bg-page/60">
 									<th
 										scope="colgroup"
-										colspan={selectable ? 9 : 8}
+										colspan={selectable ? columns + 1 : columns}
 										class="py-1.5 pl-8 text-left text-xs font-semibold text-ink-muted"
 									>
 										{st.label}
@@ -697,7 +730,7 @@
 							<tr class="bg-page">
 								<th
 									scope="colgroup"
-									colspan={selectable ? 9 : 8}
+									colspan={selectable ? columns + 1 : columns}
 									class="py-2 text-left text-xs font-semibold text-ink-muted"
 								>
 									{g.label}
@@ -714,7 +747,10 @@
 				{:else}
 					<tbody>
 						<tr>
-							<td colspan={selectable ? 9 : 8} class="py-10 text-center text-ink-muted">
+							<td
+								colspan={selectable ? columns + 1 : columns}
+								class="py-10 text-center text-ink-muted"
+							>
 								{rows.length === 0
 									? multiHost || online.length === 0
 										? m.ctr_list_empty()
@@ -806,18 +842,22 @@
 				{c.stack ?? '–'}
 			{/if}
 		</td>
-		<td class="whitespace-nowrap text-ink-muted">{r.env.name}</td>
+		{#if !cloudOnly}<td class="whitespace-nowrap text-ink-muted">{r.env.name}</td>{/if}
 		<td title={c.status}>
 			<StatusChip tone={rowTone(c)} label={rowLabel(c)} />
 		</td>
-		<td class="tabular-nums">{u ? pct(u.cpuPercent) : '–'}</td>
-		<td class="tabular-nums">{u ? formatBytes(u.memoryUsedBytes) : '–'}</td>
-		<td class="font-mono text-xs text-ink-muted">
-			{#if ports.length === 0}–{:else}
-				{ports.slice(0, 2).join(', ')}{#if ports.length > 2}
-					<span title={ports.join(', ')}> +{ports.length - 2}</span>{/if}
-			{/if}
-		</td>
+		{#if withStats}
+			<td class="tabular-nums">{u ? pct(u.cpuPercent) : '–'}</td>
+			<td class="tabular-nums">{u ? formatBytes(u.memoryUsedBytes) : '–'}</td>
+		{/if}
+		{#if !cloudOnly}
+			<td class="font-mono text-xs text-ink-muted">
+				{#if ports.length === 0}–{:else}
+					{ports.slice(0, 2).join(', ')}{#if ports.length > 2}
+						<span title={ports.join(', ')}> +{ports.length - 2}</span>{/if}
+				{/if}
+			</td>
+		{/if}
 		<td class="text-right">
 			<ContainerActionsMenu
 				envId={r.env.id}

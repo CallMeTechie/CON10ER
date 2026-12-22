@@ -2,11 +2,12 @@
 	import { BookOpen, BookText } from '@lucide/svelte';
 	import HelpCard from './HelpCard.svelte';
 	import { handbookHref, loadHandbookIndex, type HandbookIndex } from '#lib/handbook.ts';
+	import { meCloud } from '#lib/cloud.svelte.ts';
 	import { m } from '#lib/i18n.ts';
 
 	// The articles people ask for most, with their titles from the handbook itself.
 	const FEATURED = [
-		'hosts/docker',
+		meCloud() ? 'erste-schritte/cloud' : 'hosts/docker',
 		'backups/grundlagen',
 		'backups/wiederherstellen',
 		'zugriff/benutzer-und-rollen',

@@ -26,7 +26,7 @@ Tokens beginnen mit `c10t_` und werden im Header mitgeschickt:
 curl -H "Authorization: Bearer c10t_…" https://con10er.example.com/api/v1/environments
 ```
 
-Wie du ein Token sicher auf einem Server ablegst und damit deployst, zeigt Schritt für Schritt [API-Token für Automatisierung anlegen und sicher auf dem Server ablegen](hb:zugriff/api-token-automatisierung).
+Wie du ein Token sicher auf einem Server ablegst und damit deployst, zeigt Schritt für Schritt [API-Token für Automatisierung anlegen und sicher ablegen](hb:zugriff/api-token-automatisierung).
 
 ## Tokens verwalten {#verwalten}
 

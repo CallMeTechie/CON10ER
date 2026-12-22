@@ -22,10 +22,12 @@
 		type HostLabelSummary
 	} from '#lib/api/client.ts';
 	import { envRuntime, runtimeLabel, validLabel } from '#lib/hostlabels.ts';
+	import { ownHosts } from '#lib/cloudenv.ts';
+	import OwnHosts from '#lib/components/cloud/OwnHosts.svelte';
 	import { badgeKind } from '#lib/runtimes.ts';
 	import { hostFilter } from '#lib/shell.svelte.ts';
 	import { olderVersion } from '#lib/agentcommand.ts';
-	import { limitReached, meCloud, planLimit, planName, workspace } from '#lib/cloud.svelte.ts';
+	import { meCloud, workspace } from '#lib/cloud.svelte.ts';
 	import { useBreadcrumbs } from '#lib/breadcrumbs.svelte.ts';
 	import { useHostStats } from '#lib/hoststats.svelte.ts';
 	import { usePolling } from '#lib/polling.svelte.ts';
@@ -62,7 +64,6 @@
 		void environments?.length;
 		if (meCloud()) void workspace.refresh().catch(() => undefined);
 	});
-	const hostsFull = $derived(!!meCloud() && !workspace.value?.features.ownHosts);
 	// The column "Eingang" (M30): how GateControl or CON10ER Edge reaches each host.
 	$effect(() => {
 		if (canAnywhere('proxy:read')) void ingress.load(true);
@@ -128,7 +129,8 @@
 
 	async function load() {
 		try {
-			const list = await call(api.GET('/environments'));
+			// Places in CON10ER Cloud are no hosts anybody manages here.
+			const list = ownHosts(await call(api.GET('/environments')));
 			// By name, this server (local) last as in the design.
 			environments = list.sort(
 				(a, b) =>
@@ -421,263 +423,265 @@
 
 <svelte:head><title>{m.nav_hosts()} · CON10ER</title></svelte:head>
 
-<div class="flex flex-col gap-5">
-	<PageHeader title={m.nav_hosts()} subtitle={environments ? summary : undefined}>
-		{#snippet actions()}
-			{#if canManage && !(view === 'list' && platformHosts)}
-				{#if hostsFull && workspace.value}
-					<!-- CON10ER Cloud: the plan is used up; the dialog explains the way on. -->
-					<span
-						class="self-center rounded-full bg-chip-warn px-2.5 py-1 text-[11px] font-semibold tracking-wide text-warning-ink uppercase"
-					>
-						{m.cloud_lim_badge_hosts({
-							used: workspace.value.usage.stacks,
-							limit: workspace.value.limits.stacks,
-							plan: planName(workspace.value.plan)
-						})}
-					</span>
-					<button type="button" class="btn btn-primary" onclick={() => planLimit.show('stacks')}>
-						<Plus class="size-4" aria-hidden="true" />
-						{m.hosts_add()}
-					</button>
-				{:else}
+{#if meCloud()}
+	<OwnHosts
+		ws={workspace.value}
+		hosts={environments}
+		{stackCounts}
+		{failure}
+		{canManage}
+		onenroll={openEnroll}
+		onrename={openScanSettings}
+		ondelete={openDelete}
+		onhostshell={toggleHostShell}
+	/>
+{:else}
+	<div class="flex flex-col gap-5">
+		<PageHeader title={m.nav_hosts()} subtitle={environments ? summary : undefined}>
+			{#snippet actions()}
+				{#if canManage && !(view === 'list' && platformHosts)}
 					<a href="/hosts/new" class="btn btn-primary">
 						<Plus class="size-4" aria-hidden="true" />
 						{m.hosts_add()}
 					</a>
 				{/if}
-			{/if}
-		{/snippet}
-	</PageHeader>
+			{/snippet}
+		</PageHeader>
 
-	{#if failure}
-		<Notice kind="error" title={m.hosts_load_failed()}>{failure}</Notice>
-	{/if}
+		{#if failure}
+			<Notice kind="error" title={m.hosts_load_failed()}>{failure}</Notice>
+		{/if}
 
-	{#if !environments && !failure}
-		<Spinner label={m.common_loading()} />
-	{:else if environments && environments.length === 0}
-		<div class="card p-6 text-sm text-ink-muted">{m.dashboard_no_hosts()}</div>
-	{:else if environments}
-		<div
-			class="grid items-start gap-4 {editTarget
-				? '@main-xl:grid-cols-[minmax(0,1fr)_460px]'
-				: 'grid-cols-1'}"
-		>
-			<div class="flex min-w-0 flex-col gap-4">
-				<section
-					aria-label={m.host2_filter_region()}
-					class="flex flex-col {filterCard
-						? 'gap-2.5 rounded-xl border border-line bg-card px-3.5 py-3'
-						: 'gap-2'}"
-					onfocusout={(e) => {
-						const next = e.relatedTarget as Node | null;
-						if (!next || !e.currentTarget.contains(next)) filterFocus = false;
-					}}
-				>
-					<div class="flex flex-wrap items-center gap-2">
-						<label
-							class="flex min-h-[38px] flex-[1_1_320px] items-center gap-2 rounded-lg border border-line-strong bg-card px-2.5 focus-within:border-brand-blue"
-						>
-							<Funnel class="size-[15px] shrink-0 text-ink-faint" aria-hidden="true" />
-							{#each hostFilter.labels as l (l)}
-								<span
-									class="inline-flex shrink-0 items-center gap-1.5 rounded-md bg-brand-blue px-2 py-[3px] font-mono text-xs text-white"
-								>
-									{l}
-									<button
-										type="button"
-										class="grid"
-										aria-label={m.host2_filter_remove({ label: l })}
-										onclick={() => removeFilterLabel(l)}
-									>
-										<X class="size-2.5" strokeWidth={3} aria-hidden="true" />
-									</button>
-								</span>
-							{/each}
-							<input
-								class="min-w-0 flex-1 border-0 bg-transparent text-[13px] outline-none"
-								placeholder={m.host2_filter_placeholder()}
-								aria-label={m.host2_filter_label()}
-								bind:value={filterText}
-								onkeydown={onFilterKey}
-								onfocus={() => (filterFocus = true)}
-							/>
-						</label>
-						<Menu label={locationText} items={locationItems} align="start" triggerClass={dropClass}>
-							{#snippet trigger()}
-								{locationText}
-								<ChevronDown class="size-3 text-ink-muted" strokeWidth={2.4} aria-hidden="true" />
-							{/snippet}
-						</Menu>
-						<Menu label={runtimeText} items={runtimeItems} align="start" triggerClass={dropClass}>
-							{#snippet trigger()}
-								{runtimeText}
-								<ChevronDown class="size-3 text-ink-muted" strokeWidth={2.4} aria-hidden="true" />
-							{/snippet}
-						</Menu>
-						{#if !editTarget}
-							<div
-								role="group"
-								aria-label={m.rt_view_label()}
-								class="inline-flex gap-0.5 rounded-[9px] bg-[#e9edf3] p-[3px]"
+		{#if !environments && !failure}
+			<Spinner label={m.common_loading()} />
+		{:else if environments && environments.length === 0}
+			<div class="card p-6 text-sm text-ink-muted">{m.dashboard_no_hosts()}</div>
+		{:else if environments}
+			<div
+				class="grid items-start gap-4 {editTarget
+					? '@main-xl:grid-cols-[minmax(0,1fr)_460px]'
+					: 'grid-cols-1'}"
+			>
+				<div class="flex min-w-0 flex-col gap-4">
+					<section
+						aria-label={m.host2_filter_region()}
+						class="flex flex-col {filterCard
+							? 'gap-2.5 rounded-xl border border-line bg-card px-3.5 py-3'
+							: 'gap-2'}"
+						onfocusout={(e) => {
+							const next = e.relatedTarget as Node | null;
+							if (!next || !e.currentTarget.contains(next)) filterFocus = false;
+						}}
+					>
+						<div class="flex flex-wrap items-center gap-2">
+							<label
+								class="flex min-h-[38px] flex-[1_1_320px] items-center gap-2 rounded-lg border border-line-strong bg-card px-2.5 focus-within:border-brand-blue"
 							>
-								<button
-									type="button"
-									aria-pressed={view === 'cards'}
-									class="h-[30px] rounded-[7px] px-3 text-[13px] {view === 'cards'
-										? 'bg-card font-semibold text-ink shadow-[0_1px_2px_rgba(16,24,40,.12)]'
-										: 'font-medium text-ink-muted'}"
-									onclick={() => setView('cards')}
-								>
-									{m.rt_view_cards()}
-								</button>
-								<button
-									type="button"
-									aria-pressed={view === 'list'}
-									class="h-[30px] rounded-[7px] px-3 text-[13px] {view === 'list'
-										? 'bg-card font-semibold text-ink shadow-[0_1px_2px_rgba(16,24,40,.12)]'
-										: 'font-medium text-ink-muted'}"
-									onclick={() => setView('list')}
-								>
-									{m.rt_view_list()}
-								</button>
-							</div>
-						{/if}
-					</div>
-					{#if filterCard || filterFocus}
-						<span class="text-[13px]">
-							<Toggle
-								checked={hostFilter.sidebar}
-								label={m.host2_filter_sidebar()}
-								showLabel
-								onchange={(on) => {
-									hostFilter.sidebar = on;
-									hostFilter.save();
-								}}
-							/>
-						</span>
-						{#if frequent.length}
-							<div class="flex flex-wrap items-center gap-1.5 text-xs text-ink-muted">
-								<span>{m.host2_filter_frequent()}</span>
-								{#each frequent as l (l)}
-									<button
-										type="button"
-										class="h-[26px] rounded-md border border-line bg-card px-[9px] font-mono text-xs text-ink hover:border-brand-blue"
-										onclick={() => addFilterLabel(l)}
+								<Funnel class="size-[15px] shrink-0 text-ink-faint" aria-hidden="true" />
+								{#each hostFilter.labels as l (l)}
+									<span
+										class="inline-flex shrink-0 items-center gap-1.5 rounded-md bg-brand-blue px-2 py-[3px] font-mono text-xs text-white"
 									>
 										{l}
-									</button>
+										<button
+											type="button"
+											class="grid"
+											aria-label={m.host2_filter_remove({ label: l })}
+											onclick={() => removeFilterLabel(l)}
+										>
+											<X class="size-2.5" strokeWidth={3} aria-hidden="true" />
+										</button>
+									</span>
 								{/each}
-							</div>
+								<input
+									class="min-w-0 flex-1 border-0 bg-transparent text-[13px] outline-none"
+									placeholder={m.host2_filter_placeholder()}
+									aria-label={m.host2_filter_label()}
+									bind:value={filterText}
+									onkeydown={onFilterKey}
+									onfocus={() => (filterFocus = true)}
+								/>
+							</label>
+							<Menu
+								label={locationText}
+								items={locationItems}
+								align="start"
+								triggerClass={dropClass}
+							>
+								{#snippet trigger()}
+									{locationText}
+									<ChevronDown class="size-3 text-ink-muted" strokeWidth={2.4} aria-hidden="true" />
+								{/snippet}
+							</Menu>
+							<Menu label={runtimeText} items={runtimeItems} align="start" triggerClass={dropClass}>
+								{#snippet trigger()}
+									{runtimeText}
+									<ChevronDown class="size-3 text-ink-muted" strokeWidth={2.4} aria-hidden="true" />
+								{/snippet}
+							</Menu>
+							{#if !editTarget}
+								<div
+									role="group"
+									aria-label={m.rt_view_label()}
+									class="inline-flex gap-0.5 rounded-[9px] bg-[#e9edf3] p-[3px]"
+								>
+									<button
+										type="button"
+										aria-pressed={view === 'cards'}
+										class="h-[30px] rounded-[7px] px-3 text-[13px] {view === 'cards'
+											? 'bg-card font-semibold text-ink shadow-[0_1px_2px_rgba(16,24,40,.12)]'
+											: 'font-medium text-ink-muted'}"
+										onclick={() => setView('cards')}
+									>
+										{m.rt_view_cards()}
+									</button>
+									<button
+										type="button"
+										aria-pressed={view === 'list'}
+										class="h-[30px] rounded-[7px] px-3 text-[13px] {view === 'list'
+											? 'bg-card font-semibold text-ink shadow-[0_1px_2px_rgba(16,24,40,.12)]'
+											: 'font-medium text-ink-muted'}"
+										onclick={() => setView('list')}
+									>
+										{m.rt_view_list()}
+									</button>
+								</div>
+							{/if}
+						</div>
+						{#if filterCard || filterFocus}
+							<span class="text-[13px]">
+								<Toggle
+									checked={hostFilter.sidebar}
+									label={m.host2_filter_sidebar()}
+									showLabel
+									onchange={(on) => {
+										hostFilter.sidebar = on;
+										hostFilter.save();
+									}}
+								/>
+							</span>
+							{#if frequent.length}
+								<div class="flex flex-wrap items-center gap-1.5 text-xs text-ink-muted">
+									<span>{m.host2_filter_frequent()}</span>
+									{#each frequent as l (l)}
+										<button
+											type="button"
+											class="h-[26px] rounded-md border border-line bg-card px-[9px] font-mono text-xs text-ink hover:border-brand-blue"
+											onclick={() => addFilterLabel(l)}
+										>
+											{l}
+										</button>
+									{/each}
+								</div>
+							{/if}
 						{/if}
-					{/if}
-				</section>
+					</section>
 
-				{#if view === 'list' && platformHosts}
-					<HostPlatformTable
-						environments={shown}
-						ingressHosts={platformHosts}
-						{modeText}
-						{showTenants}
-						{canManage}
-						onenroll={openEnroll}
-						onrename={openEdit}
-						onscansettings={openScanSettings}
-						ondelete={openDelete}
-						onhostshell={toggleHostShell}
-					/>
-				{:else if view === 'list'}
-					<HostTable
-						environments={shown}
-						{stackCounts}
-						updateAvailable={agentUpdate}
-						{canManage}
-						onenroll={openEnroll}
-						onrename={openEdit}
-						onscansettings={openScanSettings}
-						ondelete={openDelete}
-						onhostshell={toggleHostShell}
-						{ingressHosts}
-					/>
-				{:else}
-					<div
-						class="grid gap-4 {editTarget
-							? 'grid-cols-[repeat(auto-fill,minmax(260px,1fr))]'
-							: 'grid-cols-[repeat(auto-fill,minmax(280px,1fr))]'}"
-					>
-						{#each shown as env (env.id)}
-							<HostCard
-								{env}
-								{canManage}
-								selected={env.id === editId}
-								compact={!!editTarget}
-								stats={hostStats.state.stats[env.id]}
-								statsFailed={hostStats.state.failed[env.id]}
-								stackCount={stackCounts[env.id]}
-								updateAvailable={agentUpdate(env)}
-								onenroll={() => openEnroll(env)}
-								onrename={() => openEdit(env)}
-								onscansettings={() => openScanSettings(env)}
-								ondelete={() => openDelete(env)}
-								onhostshell={(on) => toggleHostShell(env, on)}
-							/>
-						{/each}
-					</div>
-				{/if}
-				{#if platformHosts && !editTarget}
-					{@const hasClusters = shown.some(
-						(e) => (e.runtime === 'kubernetes' || e.runtime === 'swarm') && platformHosts?.[e.id]
-					)}
-					<div
-						class="grid items-start gap-4 {hasClusters
-							? '@main-xl:grid-cols-[minmax(0,1fr)_300px]'
-							: ''}"
-					>
-						{#if hasClusters}
-							<div class="min-w-0">
-								<PlatformCards environments={shown} ingressHosts={platformHosts} {routes} />
-							</div>
-						{/if}
-						<LiveHelp
-							row={!hasClusters}
-							text={m.plat_help_text()}
-							bullets={[m.plat_help_b1(), m.plat_help_b2(), m.plat_help_b3()]}
-							handbook="hosts/plattformen"
-							handbookLabel={m.plat_help_link()}
-							question={aiExample.q}
-							answer={aiExample.a}
-							prompt={aiExample.q}
+					{#if view === 'list' && platformHosts}
+						<HostPlatformTable
+							environments={shown}
+							ingressHosts={platformHosts}
+							{modeText}
+							{showTenants}
+							{canManage}
+							onenroll={openEnroll}
+							onrename={openEdit}
+							onscansettings={openScanSettings}
+							ondelete={openDelete}
+							onhostshell={toggleHostShell}
 						/>
-					</div>
-				{/if}
-				{#if hiddenCount > 0}
-					<p class="text-[13px] text-ink-muted">
-						{hiddenCount === 1 ? m.host2_hidden_one() : m.host2_hidden({ count: hiddenCount })} ·
-						<button
-							type="button"
-							class="font-semibold text-brand-blue hover:underline"
-							onclick={resetFilter}
+					{:else if view === 'list'}
+						<HostTable
+							environments={shown}
+							{stackCounts}
+							updateAvailable={agentUpdate}
+							{canManage}
+							onenroll={openEnroll}
+							onrename={openEdit}
+							onscansettings={openScanSettings}
+							ondelete={openDelete}
+							onhostshell={toggleHostShell}
+							{ingressHosts}
+						/>
+					{:else}
+						<div
+							class="grid gap-4 {editTarget
+								? 'grid-cols-[repeat(auto-fill,minmax(260px,1fr))]'
+								: 'grid-cols-[repeat(auto-fill,minmax(280px,1fr))]'}"
 						>
-							{m.common_reset_filter()}
-						</button>
-					</p>
+							{#each shown as env (env.id)}
+								<HostCard
+									{env}
+									{canManage}
+									selected={env.id === editId}
+									compact={!!editTarget}
+									stats={hostStats.state.stats[env.id]}
+									statsFailed={hostStats.state.failed[env.id]}
+									stackCount={stackCounts[env.id]}
+									updateAvailable={agentUpdate(env)}
+									onenroll={() => openEnroll(env)}
+									onrename={() => openEdit(env)}
+									onscansettings={() => openScanSettings(env)}
+									ondelete={() => openDelete(env)}
+									onhostshell={(on) => toggleHostShell(env, on)}
+								/>
+							{/each}
+						</div>
+					{/if}
+					{#if platformHosts && !editTarget}
+						{@const hasClusters = shown.some(
+							(e) => (e.runtime === 'kubernetes' || e.runtime === 'swarm') && platformHosts?.[e.id]
+						)}
+						<div
+							class="grid items-start gap-4 {hasClusters
+								? '@main-xl:grid-cols-[minmax(0,1fr)_300px]'
+								: ''}"
+						>
+							{#if hasClusters}
+								<div class="min-w-0">
+									<PlatformCards environments={shown} ingressHosts={platformHosts} {routes} />
+								</div>
+							{/if}
+							<LiveHelp
+								row={!hasClusters}
+								text={m.plat_help_text()}
+								bullets={[m.plat_help_b1(), m.plat_help_b2(), m.plat_help_b3()]}
+								handbook="hosts/plattformen"
+								handbookLabel={m.plat_help_link()}
+								question={aiExample.q}
+								answer={aiExample.a}
+								prompt={aiExample.q}
+							/>
+						</div>
+					{/if}
+					{#if hiddenCount > 0}
+						<p class="text-[13px] text-ink-muted">
+							{hiddenCount === 1 ? m.host2_hidden_one() : m.host2_hidden({ count: hiddenCount })} ·
+							<button
+								type="button"
+								class="font-semibold text-brand-blue hover:underline"
+								onclick={resetFilter}
+							>
+								{m.common_reset_filter()}
+							</button>
+						</p>
+					{/if}
+				</div>
+				{#if editTarget}
+					<HostEditPanel
+						env={editTarget}
+						summary={labelSummary}
+						onclose={() => (editId = '')}
+						onsaved={() => {
+							editId = '';
+							void refresh();
+						}}
+					/>
 				{/if}
 			</div>
-			{#if editTarget}
-				<HostEditPanel
-					env={editTarget}
-					summary={labelSummary}
-					onclose={() => (editId = '')}
-					onsaved={() => {
-						editId = '';
-						void refresh();
-					}}
-				/>
-			{/if}
-		</div>
-	{/if}
-</div>
+		{/if}
+	</div>
+{/if}
 
 <ConfirmDialog
 	bind:open={shellOpen}

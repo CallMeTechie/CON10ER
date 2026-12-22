@@ -1,5 +1,5 @@
 ---
-title: API-Token für Automatisierung anlegen und sicher auf dem Server ablegen
+title: API-Token für Automatisierung anlegen und sicher ablegen
 summary: Schritt für Schritt – ein Token mit der Vorlage Server-Automatik anlegen, auf dem Server in einer geschützten Datei ablegen, damit deployen und ihn später erneuern oder widerrufen.
 order: 22
 related: [zugriff/dienstkonten-und-tokens, mcp/rest-api, zugriff/audit-log, zugriff/mein-konto]

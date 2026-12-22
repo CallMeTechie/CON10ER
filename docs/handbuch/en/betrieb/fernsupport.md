@@ -35,7 +35,7 @@ While support is connected, the top of the page says **Support is connected** wi
 
 ## Disconnect {#trennen}
 
-**Disconnect now** ends the connection that very moment, open logs and terminals included. **Withdraw grant** makes the code invalid before anyone uses it. When the time is up the same happens on its own. Under **Earlier grants** you find every old grant with its duration and the matching part of the audit log.
+**Disconnect now** ends the connection that very moment, open logs and terminals included. **Withdraw grant** makes the code invalid before anyone uses it. When the time is up the same happens on its own. If CON10ER cannot store the end, for example because the database does not answer right now, support is out all the same: you get a message and can try again, and CON10ER also catches up by itself. Under **Earlier grants** you find every old grant with its duration and the matching part of the audit log.
 
 ## What support can never do {#grenzen}
 

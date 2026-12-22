@@ -94,6 +94,7 @@ func (h *handlers) UpdateSupportAccess(ctx context.Context, req api.UpdateSuppor
 		Outcome: outcomeSuccess, Details: map[string]any{"from": before, "to": r}})
 	if before.VendorEnabled && !r.VendorEnabled && h.rs != nil {
 		// Switching Fernsupport off disconnects every grant at once.
+		h.remoteOff(ctx)
 		h.sweepGrants(ctx, false)
 	}
 	return api.UpdateSupportAccess200JSONResponse(r), nil

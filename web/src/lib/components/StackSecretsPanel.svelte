@@ -431,7 +431,7 @@
 		onsave={saveExpected}
 	/>
 
-	<section class="card overflow-x-auto">
+	<section class="card relative overflow-x-auto">
 		{#if !secrets}
 			<div class="p-6"><Spinner label={m.common_loading()} /></div>
 		{:else}

@@ -1,4 +1,5 @@
 <script lang="ts">
+	import { ownHosts } from '#lib/cloudenv.ts';
 	import HelpButton from './HelpButton.svelte';
 	import Notice from './Notice.svelte';
 	import ScanExceptionDialog from './ScanExceptionDialog.svelte';
@@ -113,7 +114,7 @@
 		editFailure = '';
 		try {
 			labelSummary = await call(api.GET('/host-labels'));
-			const envs = await call(api.GET('/environments'));
+			const envs = ownHosts(await call(api.GET('/environments')));
 			const lists = await Promise.all(
 				envs
 					.filter((e) => e.status === 'online' && session.canEnv('stack:read', e.id))

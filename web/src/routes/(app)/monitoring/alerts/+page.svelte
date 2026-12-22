@@ -1,4 +1,5 @@
 <script lang="ts">
+	import { ownHosts } from '#lib/cloudenv.ts';
 	import { Plus } from '@lucide/svelte';
 	import EditionBadge from '#lib/components/EditionBadge.svelte';
 	import AlertRuleEditor from '#lib/components/monitoring/AlertRuleEditor.svelte';
@@ -8,6 +9,7 @@
 	import LiveHelp from '#lib/components/tenants/LiveHelp.svelte';
 	import { api, call, errorMessage } from '#lib/api/client.ts';
 	import { useBreadcrumbs } from '#lib/breadcrumbs.svelte.ts';
+	import { shellData } from '#lib/shell.svelte.ts';
 	import { m } from '#lib/i18n.ts';
 	import { licenseInfo } from '#lib/license.svelte.ts';
 	import {
@@ -51,7 +53,7 @@
 		void licenseInfo.refresh();
 		call(api.GET('/environments'))
 			.then(async (envs) => {
-				hosts = envs.map((e) => ({ id: e.id, name: e.name }));
+				hosts = ownHosts(envs).map((e) => ({ id: e.id, name: e.name }));
 				const names = new Set<string>();
 				await Promise.all(
 					envs
@@ -212,7 +214,7 @@
 		handbook="monitoring/alarmregeln"
 		handbookLabel={m.mon_rules_help_link()}
 		question={m.mon_rules_ai_q()}
-		answer={m.mon_rules_ai_a()}
+		answer={shellData.cloudOnly ? undefined : m.mon_rules_ai_a()}
 		prompt={m.mon_rules_ai_q()}
 	/>
 </div>

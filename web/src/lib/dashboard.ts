@@ -3,6 +3,7 @@
  * endpoints. Every request is only made with the matching permission; whatever fails or
  * is not allowed is left out instead of failing the page.
  */
+import { isCloud, offers } from '#lib/cloudenv.ts';
 import {
 	api,
 	call,
@@ -83,7 +84,7 @@ export async function loadDashboard(): Promise<DashboardData> {
 				canEnv('stack:read', env.id)
 					? maybe(call(api.GET('/environments/{envId}/stacks', path)))
 					: undefined,
-				canEnv('scan:read', env.id)
+				canEnv('scan:read', env.id) && offers(env, 'scans')
 					? maybe(call(api.GET('/environments/{envId}/scans/latest', path)))
 					: undefined,
 				canEnv('image:read', env.id)
@@ -284,8 +285,9 @@ export interface HostCounts {
 }
 
 export function hostCounts(hosts: HostData[]): HostCounts {
-	const out: HostCounts = { total: hosts.length, online: 0, offline: 0, pending: 0 };
-	for (const { env } of hosts) {
+	const own = hosts.filter((h) => !isCloud(h.env));
+	const out: HostCounts = { total: own.length, online: 0, offline: 0, pending: 0 };
+	for (const { env } of own) {
 		if (env.status === 'online') out.online++;
 		else if (env.status === 'pending') out.pending++;
 		else {
@@ -331,9 +333,19 @@ export function attentionItems(data: DashboardData, updates: StackUpdate[]): Att
 	const envName = (id: string) => data.hosts.find((h) => h.env.id === id)?.env.name ?? id;
 	const assistant = session.can('assistant:use');
 
+	// CON10ER Cloud: nothing to do but to know it, however many places are affected.
+	if (data.hosts.some(({ env }) => isCloud(env) && env.status !== 'online'))
+		items.push({
+			key: 'cloud',
+			tone: 'warn',
+			title: m.cloud_err_offline(),
+			text: m.cloud_offline_text(),
+			links: []
+		});
+
 	// Hosts that are not reachable.
 	for (const { env } of data.hosts) {
-		if (env.status === 'online') continue;
+		if (env.status === 'online' || isCloud(env)) continue;
 		const hostLink = { href: `/hosts/${encodeURIComponent(env.id)}`, label: m.dash_open_host() };
 		if (env.status === 'pending') {
 			items.push({

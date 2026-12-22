@@ -53,6 +53,7 @@
 		type Scope
 	} from '#lib/fullbackup.ts';
 	import { toasts } from '#lib/toast.svelte.ts';
+	import { meCloud } from '#lib/cloud.svelte.ts';
 	import { formatDateTime, m } from '#lib/i18n.ts';
 
 	let {
@@ -385,7 +386,9 @@
 		if (c.type === 'route_owner') return m.fb_c_route({ owner: c.owner ?? '' });
 		if (c.type === 'volume_exists') return m.fb_c_volume();
 		return c.owner === 'other_tenant' || !c.owner
-			? m.fb_c_taken_other()
+			? meCloud()
+				? m.cloud_fb_taken_other()
+				: m.fb_c_taken_other()
 			: m.fb_c_taken({ owner: c.owner });
 	}
 
@@ -810,7 +813,9 @@
 								</button>
 							{:else}
 								<b>{m.fb_drop()}</b>
-								<span class="text-xs text-ink-muted">{m.fb_drop_hint()}</span>
+								<span class="text-xs text-ink-muted">
+									{meCloud() ? m.cloud_fb_drop_hint() : m.fb_drop_hint()}
+								</span>
 							{/if}
 						</label>
 					{:else}
@@ -923,7 +928,9 @@
 									{(h.problems ?? []).join('; ')}
 								</Notice>{/if}
 							{#if !h.compatible}<Notice kind="error" title={m.fb_update_first()}>
-									{m.fb_update_first_text({ file: h.con10er })}
+									{meCloud()
+										? m.cloud_fb_update_first_text({ file: h.con10er })
+										: m.fb_update_first_text({ file: h.con10er })}
 								</Notice>{/if}
 						</div>
 					{/if}
@@ -1028,7 +1035,9 @@
 						{:else}
 							<li class="flex gap-2">
 								<Check class="mt-0.5 size-4 flex-none text-success-ink" aria-hidden="true" /><span>
-									{m.fb_can_own({ name: targetName })}
+									{meCloud()
+										? m.cloud_fb_can_own({ name: targetName })
+										: m.fb_can_own({ name: targetName })}
 								</span>
 							</li>
 							<li class="flex gap-2">
@@ -1043,7 +1052,7 @@
 							</li>
 							<li class="flex gap-2">
 								<X class="mt-0.5 size-4 flex-none text-danger-ink" aria-hidden="true" /><span>
-									{m.fb_cannot()}
+									{meCloud() ? m.cloud_fb_cannot() : m.fb_cannot()}
 								</span>
 							</li>
 						{/if}
@@ -1055,7 +1064,9 @@
 				</section>
 				<section class="card flex flex-col gap-2 p-5 text-sm">
 					<h2 class="font-display text-base font-bold">{m.fb_newer_file()}</h2>
-					<p class="text-ink-muted">{m.fb_newer_file_text()}</p>
+					<p class="text-ink-muted">
+						{meCloud() ? m.cloud_fb_newer_file_text() : m.fb_newer_file_text()}
+					</p>
 				</section>
 			</div>
 		</div>
@@ -1532,7 +1543,9 @@
 								replan({ startStacks: (e.currentTarget as HTMLInputElement).checked })}
 						/>{m.fb_start_stacks()}
 					</label>
-					<p class="text-xs text-ink-muted">{m.fb_map_note()}</p>
+					<p class="text-xs text-ink-muted">
+						{meCloud() ? m.cloud_fb_map_note() : m.fb_map_note()}
+					</p>
 				</section>
 
 				<section class="card flex flex-col gap-1.5 p-5 text-[13px]">
@@ -1808,7 +1821,7 @@
 		{/if}
 	{:else if imp && imp.status === 'preview' && !plan}
 		<Notice kind="warning" title={m.fb_expired_title()}>
-			{m.fb_expired_text()}
+			{meCloud() ? m.cloud_fb_expired_text() : m.fb_expired_text()}
 			<a href={`/backups/import${q}`} class="font-semibold text-brand-blue hover:underline">
 				{m.fb_open_again()}
 			</a>

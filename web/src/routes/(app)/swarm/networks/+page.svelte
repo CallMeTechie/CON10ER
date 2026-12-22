@@ -135,7 +135,7 @@
 	<SwarmGate {environments} {env} {failure} />
 
 	{#if ready && networks}
-		<div class="card overflow-x-auto rounded-xl">
+		<div class="card relative overflow-x-auto rounded-xl">
 			<table class="data-table min-w-[900px]">
 				<caption class="sr-only">{m.swarm_networks_caption()}</caption>
 				<thead>

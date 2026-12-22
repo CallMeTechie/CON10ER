@@ -157,7 +157,7 @@
 			}
 		];
 		const hosts: Entry[] = session.can('environment:read')
-			? (shellData.environments ?? []).map((e) => ({
+			? (shellData.cloudOnly ? [] : shellData.shown).map((e) => ({
 					key: `host:${e.id}`,
 					group: 'hosts',
 					label: e.name,

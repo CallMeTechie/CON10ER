@@ -1,8 +1,9 @@
 <script lang="ts">
 	import { goto } from '$app/navigation';
 	import { page } from '$app/state';
-	import { Check, ChevronDown, Server } from '@lucide/svelte';
+	import { Check, ChevronDown, Cloud, Server } from '@lucide/svelte';
 	import Menu, { type MenuEntry } from './Menu.svelte';
+	import { isCloud, ownHosts, shownId } from '#lib/cloudenv.ts';
 	import { envStatusLabel } from '#lib/environments.ts';
 	import { filterSummary } from '#lib/hostlabels.ts';
 	import { environmentSelection, hostFilter, isEnvPage, shellData } from '#lib/shell.svelte.ts';
@@ -12,15 +13,23 @@
 
 	let { onnavigate }: { onnavigate?: () => void } = $props();
 
-	const allEnvs = $derived(shellData.environments ?? []);
+	const allEnvs = $derived(shellData.shown);
+	const ownCount = $derived(ownHosts(allEnvs).length);
+	const hasCloud = $derived(ownCount < allEnvs.length);
 	// "auch in der Seitenleiste" on the hosts page: only hosts matching the label filter.
 	const filtered = $derived(hostFilter.sidebarActive);
 	const envs = $derived(filtered ? allEnvs.filter((e) => hostFilter.matchesSidebar(e)) : allEnvs);
-	const current = $derived(allEnvs.find((e) => e.id === environmentSelection.id));
+	const current = $derived(
+		allEnvs.find((e) => e.id === shownId(shellData.environments, environmentSelection.id))
+	);
 	const allLabel = $derived(
 		filtered
 			? m.host2_sidebar_count({ shown: envs.length, total: allEnvs.length })
-			: m.shell_env_all_count({ count: allEnvs.length })
+			: hasCloud
+				? ownCount === 1
+					? m.cloud_env_and_host()
+					: m.cloud_env_and_hosts({ count: ownCount })
+				: m.shell_env_all_count({ count: allEnvs.length })
 	);
 	const value = $derived(current ? current.name : allLabel);
 
@@ -61,7 +70,7 @@
 		'separator',
 		...envs.map((e) => ({
 			label: e.status === 'online' ? e.name : `${e.name} (${envStatusLabel(e)})`,
-			icon: e.id === current?.id ? Check : Server,
+			icon: e.id === current?.id ? Check : isCloud(e) ? Cloud : Server,
 			onselect: () => pick(e.id)
 		}))
 	]);
@@ -81,7 +90,7 @@
 			</span>
 			<span class="flex min-w-0 items-center gap-1.5 leading-4">
 				<span class="truncate">{value}</span>
-				{#if current}
+				{#if current && !isCloud(current)}
 					<span
 						class="shrink-0 rounded bg-nav-line px-1.5 py-px text-[10px] font-semibold tracking-[.04em] text-[#A5E3F8]"
 					>

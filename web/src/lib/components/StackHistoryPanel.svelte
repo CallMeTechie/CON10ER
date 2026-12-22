@@ -184,7 +184,7 @@
 		<h2 id="revisions-heading" class="font-display text-lg font-semibold">
 			{m.history_revisions()}
 		</h2>
-		<div class="card overflow-x-auto">
+		<div class="card relative overflow-x-auto">
 			{#if !revisions}
 				<div class="p-6"><Spinner label={m.common_loading()} /></div>
 			{:else}
@@ -279,7 +279,7 @@
 		<h2 id="operations-heading" class="font-display text-lg font-semibold">
 			{m.history_operations()}
 		</h2>
-		<div class="card overflow-x-auto">
+		<div class="card relative overflow-x-auto">
 			{#if !operations}
 				<div class="p-6"><Spinner label={m.common_loading()} /></div>
 			{:else}

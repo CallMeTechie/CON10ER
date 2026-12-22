@@ -6,6 +6,7 @@ import (
 	"errors"
 	"fmt"
 	"slices"
+	"strconv"
 	"strings"
 	"sync"
 	"sync/atomic"
@@ -448,7 +449,8 @@ func (h *handlers) cloudMeasure(ctx context.Context) {
 			if times+1 >= cloudMeasureTellAfter {
 				h.tellOperators(ctx, "measure:"+host.EnvID, "Der Speicherplatz auf einem Cloud-Host lässt sich nicht messen",
 					fmt.Sprintf("Auf %s ist das Messen %d-mal hintereinander gescheitert oder dauert zu lange, zum Beispiel wegen sehr vieler kleiner Dateien. "+
-						"Die Speichergrenzen der Kunden beruhen dort auf älteren Werten. CON10ER versucht es weiter, Einzelheiten stehen im Protokoll des Servers.", host.Name, times+1))
+						"Die Speichergrenzen der Kunden beruhen dort auf älteren Werten. CON10ER versucht es weiter, Einzelheiten stehen im Protokoll des Servers.", host.Name, times+1),
+					"host", host.Name, "count", strconv.Itoa(times+1))
 			}
 		}()
 	}
@@ -623,5 +625,6 @@ func (h *handlers) atLimit(ctx context.Context, sl store.CloudSlot, s store.Stac
 		name = c.Name
 	}
 	h.tellOperators(ctx, "stack_limit:"+s.ID+":"+kind, "Ein Stack hat die Obergrenze erreicht",
-		fmt.Sprintf("%s, Stack „%s“: %s %.1f von %.1f (MB, Kerne oder Container).", name, s.Name, kind, value, limit))
+		fmt.Sprintf("%s, Stack „%s“: %s %.1f von %.1f (MB, Kerne oder Container).", name, s.Name, kind, value, limit),
+		"tenant", name, "stack", s.Name, "kind", kind, "value", fmt.Sprintf("%.1f", value), "limit", fmt.Sprintf("%.1f", limit))
 }

@@ -388,7 +388,7 @@
 						</label>
 					{/if}
 				</div>
-				<div class="card overflow-x-auto">
+				<div class="card relative overflow-x-auto">
 					<table class="data-table min-w-[1000px]">
 						<caption class="sr-only">{m.scans_findings()}</caption>
 						<thead>

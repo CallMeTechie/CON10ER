@@ -109,7 +109,7 @@
 	<SwarmGate {environments} {env} {failure} />
 
 	{#if ready && nodes}
-		<div class="card overflow-x-auto rounded-xl">
+		<div class="card relative overflow-x-auto rounded-xl">
 			<table class="data-table min-w-[960px]">
 				<caption class="sr-only">{m.swarm_nodes_caption()}</caption>
 				<thead>

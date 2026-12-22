@@ -214,8 +214,9 @@ const operatorNoticeEvery = 6 * time.Hour
 
 // tellOperators puts a notice in the inbox of the platform administrators
 // and sends it to the notification channels of the operator. key repeats at
-// most every operatorNoticeEvery.
-func (h *handlers) tellOperators(ctx context.Context, key, title, body string) {
+// most every operatorNoticeEvery. params are pairs of name and value for
+// clients that show the notice in another language.
+func (h *handlers) tellOperators(ctx context.Context, key, title, body string, params ...string) {
 	st := &h.cloud.slots
 	st.mu.Lock()
 	if time.Since(st.told[key]) < operatorNoticeEvery {
@@ -235,7 +236,7 @@ func (h *handlers) tellOperators(ctx context.Context, key, title, body string) {
 		h.log.WarnContext(ctx, "cloud notice", "error", err)
 	}
 	for _, u := range admins {
-		h.notice(octx, u, store.DefaultTenantID, noticeCloud, key, map[string]any{"event": event, "title": title, "message": body})
+		h.notice(octx, u, store.DefaultTenantID, noticeCloud, key, map[string]any{"event": event, "title": title, "message": body, "params": pairs(params)})
 	}
 	h.notify(octx, "", message{event: "cloud." + event, severity: "warning", title: title, body: body, link: "/cloud"})
 }

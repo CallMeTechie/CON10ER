@@ -102,7 +102,7 @@
 	{#if !data}
 		{#if !failure}<Spinner label={m.common_loading()} />{/if}
 	{:else}
-		<section class="card overflow-x-auto">
+		<section class="card relative overflow-x-auto">
 			<table class="data-table min-w-[820px]">
 				<caption class="sr-only">{m.vb06_s_sub_tenants()}</caption>
 				<thead>

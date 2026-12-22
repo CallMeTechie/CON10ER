@@ -5,6 +5,7 @@
  */
 import type { components } from './api/schema';
 import { api, call } from '#lib/api/client.ts';
+import { meCloud } from '#lib/cloud.svelte.ts';
 import { getLocale } from '#lib/i18n.ts';
 
 type Schemas = components['schemas'];
@@ -38,7 +39,46 @@ export function loadHandbookIndex(): Promise<HandbookIndex> {
 		p.catch(() => indexCache.delete(lang));
 		indexCache.set(lang, p);
 	}
-	return p;
+	return meCloud() ? p.then(forCustomers) : p;
+}
+
+/** About an installation or hosts of one's own: most customers of CON10ER Cloud have none. */
+const SELF_HOSTED = new Set([
+	'erste-schritte/ueberblick',
+	'erste-schritte/installation',
+	'erste-schritte/erste-anmeldung',
+	'erste-schritte/erster-stack',
+	'hosts/docker',
+	'backups/con10er-datenbank',
+	'domains/oberflaeche',
+	'domains/eingang',
+	'domains/edge',
+	'domains/wildcard-zertifikate'
+]);
+const SELF_HOSTED_CHAPTERS = new Set([
+	'hosts',
+	'kubernetes',
+	'swarm',
+	'gatecontrol',
+	'dns',
+	'mandanten',
+	'lizenz',
+	'betrieb'
+]);
+
+/** The same handbook; what is about an installation or hosts of one's own comes last. */
+function forCustomers(index: HandbookIndex): HandbookIndex {
+	const last = <T extends { slug: string }>(list: T[], own: Set<string>) => [
+		...list.filter((x) => !own.has(x.slug)),
+		...list.filter((x) => own.has(x.slug))
+	];
+	return {
+		...index,
+		chapters: last(index.chapters, SELF_HOSTED_CHAPTERS).map((c) => ({
+			...c,
+			articles: last(c.articles, SELF_HOSTED)
+		}))
+	};
 }
 
 const articleCache = new Map<string, Promise<HandbookArticle>>();

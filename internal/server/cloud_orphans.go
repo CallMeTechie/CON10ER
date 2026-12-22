@@ -158,7 +158,7 @@ func (h *handlers) projectKnown(ctx context.Context, hostEnvID string, sl *store
 func (h *handlers) dropOrphan(ctx context.Context, hostEnvID string, sl *store.CloudSlot, prefix, name string) error {
 	if sl == nil {
 		h.tellOperators(ctx, "orphan_unknown:"+hostEnvID+"/"+prefix, "Container ohne Kunden auf einem Cloud-Host",
-			"Das Compose-Projekt „"+prefix+name+"“ gehört zu keinem Kunden dieses CON10ER-Servers. CON10ER lässt es unangetastet.")
+			"Das Compose-Projekt „"+prefix+name+"“ gehört zu keinem Kunden dieses CON10ER-Servers. CON10ER lässt es unangetastet.", "project", prefix+name)
 		return nil
 	}
 	done, err := h.cloud.keep.places.lock(ctx, placeKey(hostEnvID, prefix)) // no new stack takes the name now
@@ -176,7 +176,7 @@ func (h *handlers) dropOrphan(ctx context.Context, hostEnvID string, sl *store.C
 	}
 	h.log.WarnContext(ctx, "cloud orphan, removing its containers", "tenant", sl.TenantID, "host", hostEnvID, "project", prefix+name)
 	h.tellOperators(ctx, "orphan:"+hostEnvID+"/"+prefix+name, "Container ohne Stack auf einem Cloud-Host",
-		"Zu „"+label+"“ gibt es keinen Stack mehr. CON10ER entfernt die Container und Netze, alle Volumes bleiben.")
+		"Zu „"+label+"“ gibt es keinen Stack mehr. CON10ER entfernt die Container und Netze, alle Volumes bleiben.", "stack", label)
 	h.kickCloudCleanups()
 	return nil
 }

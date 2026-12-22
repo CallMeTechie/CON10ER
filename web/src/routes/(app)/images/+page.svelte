@@ -1,7 +1,9 @@
 <script lang="ts">
+	import { shellData } from '#lib/shell.svelte.ts';
 	import { goto } from '$app/navigation';
 	import { page } from '$app/state';
 	import { Download, Eraser, ShieldAlert, Trash2 } from '@lucide/svelte';
+	import EnvOffline from '#lib/components/EnvOffline.svelte';
 	import HostPicker from '#lib/components/HostPicker.svelte';
 	import ImageUpdateBadge from '#lib/components/ImageUpdateBadge.svelte';
 	import ImageUpdateCheckButton from '#lib/components/ImageUpdateCheckButton.svelte';
@@ -16,7 +18,8 @@
 	import Spinner from '#lib/components/Spinner.svelte';
 	import { api, call, errorMessage, type Environment, type ImageSummary } from '#lib/api/client.ts';
 	import { useBreadcrumbs } from '#lib/breadcrumbs.svelte.ts';
-	import { envStatusReason, selectedEnvId } from '#lib/environments.ts';
+	import { fromEnvironments, isCloud, realEnvironments, shownEnvironment } from '#lib/cloudenv.ts';
+	import { selectedEnvId } from '#lib/environments.ts';
 	import {
 		findImageUpdate,
 		jobHref,
@@ -46,11 +49,13 @@
 	let scanning = $state<Record<string, string>>({});
 
 	const envId = $derived(selectedEnvId(environments, page.url.searchParams.get('env')));
-	const env = $derived(environments?.find((e) => e.id === envId));
-	const canManage = $derived(session.can('image:manage'));
+	const env = $derived(shownEnvironment(environments ?? [], envId));
+	// CON10ER Cloud keeps the images of the stacks itself: they are only shown there.
+	const cloud = $derived(isCloud(env));
+	const canManage = $derived(session.can('image:manage') && !cloud);
 	const online = $derived(env?.status === 'online');
-	const canScanRead = $derived(!!envId && session.canEnv('scan:read', envId));
-	const canScanRun = $derived(!!envId && session.canEnv('scan:run', envId));
+	const canScanRead = $derived(!cloud && !!envId && session.canEnv('scan:read', envId));
+	const canScanRun = $derived(!cloud && !!envId && session.canEnv('scan:run', envId));
 
 	async function load() {
 		try {
@@ -62,13 +67,18 @@
 			}
 			const path = { params: { path: { envId } } };
 			const [list, scans, upd] = await Promise.all([
-				call(api.GET('/environments/{envId}/images', path)),
+				fromEnvironments(environments, envId, (id) =>
+					call(api.GET('/environments/{envId}/images', { params: { path: { envId: id } } }))
+				),
 				canScanRead
 					? call(api.GET('/environments/{envId}/scans/latest', path)).catch(() => undefined)
 					: Promise.resolve(undefined),
-				call(api.GET('/environments/{envId}/image-updates', path)).catch(() => undefined)
+				fromEnvironments(environments, envId, (id) =>
+					call(api.GET('/environments/{envId}/image-updates', { params: { path: { envId: id } } }))
+				).catch(() => undefined)
 			]);
-			images = list;
+			// Stacks in several places may use the same image.
+			images = [...new Map(list.map((i) => [i.id, i])).values()];
 			latestScans = scans;
 			updates = upd;
 			failure = '';
@@ -174,7 +184,11 @@
 			: undefined}
 	>
 		{#snippet actions()}
-			<ImageUpdateCheckButton {envId} disabled={!online} onchecked={() => refresh()} />
+			<ImageUpdateCheckButton
+				envId={realEnvironments(environments, envId).map((e) => e.id)}
+				disabled={!online}
+				onchecked={() => refresh()}
+			/>
 			{#if canManage}
 				<button
 					type="button"
@@ -210,24 +224,21 @@
 	</div>
 
 	{#if env && env.status !== 'online'}
-		<Notice kind="warning" title={m.containers_host_not_online({ name: env.name })}>
-			{envStatusReason(env)}
-			<a href="/hosts" class="ml-1 font-semibold text-brand-blue underline">
-				{m.containers_to_hosts()}
-			</a>
-		</Notice>
+		<EnvOffline {env} />
 	{/if}
 
 	{#if failure}
 		<Notice kind="error" title={m.images_load_failed()}>{failure}</Notice>
 	{/if}
 
-	<div class="card overflow-x-auto">
+	<div class="card relative overflow-x-auto">
 		{#if !images}
 			<div class="p-6"><Spinner label={m.common_loading()} /></div>
 		{:else}
 			<table class="data-table min-w-[1080px]">
-				<caption class="sr-only">{m.images_table_caption()}</caption>
+				<caption class="sr-only">
+					{shellData.cloudOnly ? m.nav_images() : m.images_table_caption()}
+				</caption>
 				<thead>
 					<tr>
 						<th scope="col">{m.images_col_tags()}</th>
@@ -338,7 +349,11 @@
 					{:else}
 						<tr>
 							<td colspan={canScanRead ? 8 : 7} class="py-10 text-center text-ink-muted">
-								{images.length === 0 ? m.images_empty() : m.images_no_match()}
+								{images.length === 0
+									? isCloud(env)
+										? m.cloud_images_none()
+										: m.images_empty()
+									: m.images_no_match()}
 							</td>
 						</tr>
 					{/each}
@@ -354,7 +369,7 @@
 	</div>
 </div>
 
-{#if env}
+{#if env && !cloud}
 	<PullImageDialog bind:open={pullOpen} {envId} hostName={env.name} onpulled={() => refresh()} />
 	<PruneDialog
 		bind:open={pruneOpen}

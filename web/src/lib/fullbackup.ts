@@ -4,6 +4,7 @@
  * helpers format files, plans and reports.
  */
 import type { components } from './api/schema';
+import { meCloud } from '#lib/cloud.svelte.ts';
 import { formatBytes, formatNumber, getLocale, m } from '#lib/i18n.ts';
 
 type Schemas = components['schemas'];
@@ -290,7 +291,9 @@ export function itemDetail(it: FullBackupPlanItem): string {
 		case 'env_unmapped':
 			return m.fb_reason_env_unmapped();
 		case 'taken':
-			return m.fb_reason_taken();
+			return meCloud() ? m.cloud_fb_reason_taken() : m.fb_reason_taken();
+		case 'cloud_not_supported':
+			return m.fb_reason_cloud();
 		case 'kept':
 			return m.fb_reason_kept();
 		case 'exists':

@@ -24,9 +24,10 @@ Schaltest du CON10ER Cloud später wieder aus, bleiben Limits und Sperren besteh
 
 ## Cloud-Hosts {#cloud-hosts}
 
-Die Stacks deiner Kunden laufen auf **Cloud-Hosts**: eigenen Linux-Hosts von dir, die du wie gewohnt über den Agent anbindest und dann in die CON10ER Cloud aufnimmst. Kunden sehen nie, auf welchem Host etwas läuft, und auch keine Auslastung.
+Die Stacks deiner Kunden laufen auf **Cloud-Hosts**: eigenen Linux-Hosts von dir, die du wie gewohnt über den Agent anbindest und dann in die CON10ER Cloud aufnimmst. Du verwaltest sie unter **Einstellungen › Server › Cloud-Hosts**: Dort siehst du je Host Stacks, Kunden und Auslastung und stellst die Obergrenzen ein. Kunden sehen nie, auf welchem Host etwas läuft, und auch keine Auslastung.
 
 - **Vorbereiten:** Die Kunden müssen vom Host getrennt sein (gVisor oder `userns-remap`), und eine Firewall muss den Weg ins interne Netz sperren. CON10ER prüft das bei der Aufnahme, so weit es geht. Die vollständige Anleitung steht in `docs/cloud-hosts.md`.
+- **Aufnehmen:** **Host hinzufügen** und den Host wählen. Die Vorprüfung sagt dir, was noch fehlt; erst wenn sie grün ist, kannst du ihn aufnehmen.
 - **Plätze:** Jeder Host nimmt höchstens so viele Stacks auf, wie du einstellst (Standard 50). Neue Stacks gehen auf den Host mit dem kleinsten Anteil belegter Plätze. Sind alle voll oder offline, lesen Kunden, dass gerade kein Platz frei ist, und du bekommst einen Hinweis.
 - **Keine neuen Stacks:** nimmt einen Host aus der Verteilung. Vorhandene Stacks bleiben dort.
 - **Entfernen:** geht erst, wenn kein Stack und keine offene Löschung mehr auf dem Host liegt.
@@ -36,10 +37,10 @@ Cloud-Hosts und die Einstellungen dazu ändern nur Plattform-Administratoren, ni
 ## Obergrenzen, Adressen und Sicherung {#obergrenzen}
 
 - **Obergrenzen** gelten für jeden Stack aller Kunden: Arbeitsspeicher, CPU und Prozesse je Container, Container je Stack und Speicherplatz. CON10ER misst jede Stunde. Stößt ein Stack an eine Grenze, bekommt der Kunde einen Hinweis ohne Zahlen, und du siehst die Messwerte. Neue Werte gelten für einen Container, sobald sein Stack neu deployt wird. Der Standard von 3072 MB je Container reicht für alle Apps im Katalog; die Summe der Obergrenzen darf größer sein als der Arbeitsspeicher des Hosts. Worauf du dabei achten musst, steht in `docs/cloud-hosts.md`.
-- **Speicherplatz je Kunde** (Standard 50 GB): Zählt Volumes, Container und geladene Images auf allen Cloud-Hosts. Darüber lehnt CON10ER neue Images, Deploys und Stacks ab, bis der Kunde aufgeräumt hat. Was läuft, läuft weiter. Ein fast voller Host bekommt keine neuen Stacks, und du wirst gewarnt.
-- **Domains:** Benutzt ein Kunde oder du selbst eine Domain, bekommt kein anderer Kunde eine darunter oder darüber. Ausnahmen trägst du in den Einstellungen der Cloud-Hosts unter **Freigegebene Domains** ein.
+- **Speicherplatz je Kunde** (Standard 50 GB): Zählt Volumes, Container und geladene Images auf allen Cloud-Hosts. Darüber lehnt CON10ER neue Images, Deploys und Stacks ab, bis der Kunde aufgeräumt hat. Was läuft, läuft weiter. Ein fast voller Host bekommt keine neuen Stacks, und du wirst gewarnt. Lässt sich ein Host mehrmals hintereinander nicht messen, meldet CON10ER es dir; bis dahin gelten die letzten Werte.
+- **Domains:** Benutzt ein Kunde oder du selbst eine Domain, bekommt kein anderer Kunde eine darunter oder darüber. Ausnahmen trägst du in den Einstellungen der Cloud-Hosts unter **Freigegebene Domains** ein. Wildcards und DNS-Zonen direkt auf einer öffentlichen Endung wie `co.uk` bekommt kein Kunde, auch nicht mit Freigabe.
 - **App-Domain:** Neue Stacks bekommen eine Adresse wie `blog-acme.con10er.cloud`. Du brauchst einen DNS-Eintrag `*.<App-Domain>` auf CON10ER Edge und ein Wildcard-Zertifikat. Kein Kunde kann Adressen eines anderen übernehmen.
-- **Backup-Ziel:** CON10ER sichert jede Nacht die Volumes aller Stacks und behält sie 7 Tage. Jeder Kunde hat dort ein eigenes Repository mit eigenem Passwort. Das Ziel (S3, SFTP oder REST) muss nur dein CON10ER-Server erreichen, die Zugangsdaten kommen nie auf einen Cloud-Host. Ohne Ziel gibt es keine Sicherung.
+- **Backup-Ziel:** CON10ER sichert jede Nacht die Volumes aller Stacks und behält sie 7 Tage. Die neueste erfolgreiche Sicherung eines Stacks bleibt auch danach, solange es den Stack gibt. Jeder Kunde hat dort ein eigenes Repository mit eigenem Passwort. Das Ziel (S3, SFTP oder REST) muss nur dein CON10ER-Server erreichen, die Zugangsdaten kommen nie auf einen Cloud-Host. Ohne Ziel gibt es keine Sicherung.
 
 ## Shop verbinden {#shop-verbinden}
 
@@ -103,7 +104,7 @@ Bei **gesperrt** und **gekündigt** hält CON10ER alle Container des Kunden auf 
 - Die Adressen antworten mit einer neutralen Seite „Gerade nicht verfügbar“, ohne Grund.
 - Auch ein Neustart des Hosts startet die Container nicht. Dafür setzt CON10ER ihre Neustart-Regel so lange auf `no`.
 - Ist ein Host ohne Verbindung, holt CON10ER das Anhalten oder Starten nach, sobald er zurück ist.
-- Container auf den eigenen Servern des Kunden laufen weiter.
+- Container auf den eigenen Hosts des Kunden laufen weiter.
 
 Wird der Kunde wieder aktiv, starten genau die Container, die CON10ER angehalten hat, mit ihrer alten Neustart-Regel. Was der Kunde vorher selbst gestoppt hatte, bleibt gestoppt. Klappt das Anhalten oder Starten mehrmals nicht, bekommst du einen Hinweis im Eingang.
 

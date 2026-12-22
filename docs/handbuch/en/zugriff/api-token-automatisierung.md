@@ -1,5 +1,5 @@
 ---
-title: Create an API token for automation and store it safely on the server
+title: Create an API token for automation and store it safely
 summary: Step by step – create a token with the Server automation template, keep it in a protected file on the server, deploy with it, and later renew or revoke it.
 order: 22
 related: [zugriff/dienstkonten-und-tokens, mcp/rest-api, zugriff/audit-log, zugriff/mein-konto]

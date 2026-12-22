@@ -4,6 +4,8 @@
  */
 import { api, call, type Environment } from '#lib/api/client.ts';
 import type { AssistantStatus } from '#lib/approvals.svelte.ts';
+import { meCloud, workspace } from '#lib/cloud.svelte.ts';
+import { CLOUD_ID, isCloud, offers, ownHosts, shownEnvironments } from '#lib/cloudenv.ts';
 import { envMatchesFilter, type HostFilterValue } from '#lib/hostlabels.ts';
 import { session } from '#lib/session.svelte.ts';
 
@@ -178,11 +180,29 @@ class ShellData {
 	/** Vault entries that expire soon or expired (dot at Tresor). */
 	vaultAttention = $state<number | undefined>();
 
+	/** The environments as people choose them: CON10ER Cloud is one entry. */
+	get shown(): Environment[] {
+		return shownEnvironments(this.environments ?? []);
+	}
+
+	/**
+	 * Whether there is nothing to choose between: a customer of CON10ER Cloud without own
+	 * hosts sees neither the switcher nor the hosts.
+	 */
+	get cloudOnly(): boolean {
+		return !!meCloud() && !ownHosts(this.environments).length;
+	}
+
+	/** Whether "Hosts" belongs into the navigation. */
+	get showHosts(): boolean {
+		return !this.cloudOnly || (workspace.value?.features.ownHosts ?? false);
+	}
+
 	/** Hosts the current selection covers. */
 	scope(): Environment[] {
 		const envs = this.environments ?? [];
 		const id = environmentSelection.id;
-		const one = id ? envs.filter((e) => e.id === id) : [];
+		const one = id ? envs.filter((e) => (id === CLOUD_ID ? isCloud(e) : e.id === id)) : [];
 		return one.length ? one : envs;
 	}
 
@@ -192,7 +212,7 @@ class ShellData {
 		const sum = (f: (e: Environment) => number | undefined) =>
 			scope.reduce((n, e) => n + (f(e) ?? 0), 0);
 		return {
-			hosts: this.environments.length,
+			hosts: ownHosts(this.environments).length,
 			containers: sum((e) => e.containers?.total),
 			stacks: sum((e) => this.stacksByEnv[e.id]),
 			unmanagedStacks: sum((e) => this.unmanagedByEnv[e.id]),
@@ -210,6 +230,7 @@ class ShellData {
 
 	async refresh(): Promise<void> {
 		if (!session.me) return;
+		if (meCloud()) void workspace.refresh().catch(() => undefined);
 		let envs: Environment[];
 		try {
 			envs = await call(api.GET('/environments'));
@@ -288,7 +309,7 @@ class ShellData {
 					}
 				}),
 			...envs
-				.filter((e) => session.canEnv('scan:read', e.id))
+				.filter((e) => offers(e, 'scans') && session.canEnv('scan:read', e.id))
 				.map(async (e) => {
 					try {
 						const list = await call(

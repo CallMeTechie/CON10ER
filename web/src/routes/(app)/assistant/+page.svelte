@@ -1,4 +1,5 @@
 <script lang="ts">
+	import { shellData } from '#lib/shell.svelte.ts';
 	import { goto } from '$app/navigation';
 	import { page } from '$app/state';
 	import {
@@ -616,7 +617,7 @@
 					class="m-auto flex max-w-md flex-col items-center gap-2 text-center text-sm text-ink-muted"
 				>
 					<Sparkles class="size-8 text-brand-blue" aria-hidden="true" />
-					<p>{m.asst_empty()}</p>
+					<p>{shellData.cloudOnly ? m.cloud_asst_empty() : m.asst_empty()}</p>
 				</div>
 			{:else}
 				{#each turns as turn (turn.key)}

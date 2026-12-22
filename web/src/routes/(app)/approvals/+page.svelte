@@ -92,7 +92,7 @@
 		{#if failure}
 			<Notice kind="error" title={m.approval_load_failed()}>{failure}</Notice>
 		{/if}
-		<div class="card overflow-x-auto">
+		<div class="card relative overflow-x-auto">
 			{#if !items}
 				{#if !failure}<div class="p-6"><Spinner label={m.common_loading()} /></div>{/if}
 			{:else if items.length === 0}

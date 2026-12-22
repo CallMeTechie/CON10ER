@@ -1,4 +1,6 @@
 <script lang="ts">
+	import { shellData } from '#lib/shell.svelte.ts';
+	import { pickable } from '#lib/cloudenv.ts';
 	import { goto } from '$app/navigation';
 	import { page } from '$app/state';
 	import { EllipsisVertical, ListChecks, Pencil, Play, Plus, Trash2 } from '@lucide/svelte';
@@ -207,7 +209,7 @@
 			<JobsList />
 		</div>
 	{:else}
-		{#if (environments?.length ?? 0) > 1}
+		{#if pickable(environments).length > 1}
 			<label class="flex items-center gap-2 text-sm">
 				<span class="font-medium">{m.containers_host()}</span>
 				<select
@@ -216,7 +218,7 @@
 					onchange={(e) => pickEnv(e.currentTarget.value)}
 				>
 					<option value="">{m.jobs_filter_all_hosts()}</option>
-					{#each environments ?? [] as e (e.id)}
+					{#each pickable(environments) as e (e.id)}
 						<option value={e.id}>{e.name}</option>
 					{/each}
 				</select>
@@ -227,7 +229,7 @@
 			<Notice kind="error" title={m.schedules_load_failed()}>{failure}</Notice>
 		{/if}
 
-		<div class="card overflow-x-auto">
+		<div class="card relative overflow-x-auto">
 			{#if !items}
 				{#if !failure}<div class="p-6"><Spinner label={m.common_loading()} /></div>{/if}
 			{:else}
@@ -237,7 +239,7 @@
 						<tr>
 							<th scope="col">{m.col_name()}</th>
 							<th scope="col">{m.jobs_col_type()}</th>
-							<th scope="col">{m.jobs_col_host()}</th>
+							{#if !shellData.cloudOnly}<th scope="col">{m.jobs_col_host()}</th>{/if}
 							<th scope="col">{m.schedules_col_when()}</th>
 							<th scope="col">{m.schedules_col_next()}</th>
 							<th scope="col">{m.schedules_col_last()}</th>
@@ -258,7 +260,9 @@
 									</a>
 								</td>
 								<td class="whitespace-nowrap">{jobTypeLabel(s.jobType)}</td>
-								<td class="whitespace-nowrap">{envName(s.environmentId)}</td>
+								{#if !shellData.cloudOnly}
+									<td class="whitespace-nowrap">{envName(s.environmentId)}</td>
+								{/if}
 								<td class="max-w-72">
 									<div>{s.description}</div>
 									<div class="font-mono text-xs text-ink-faint">

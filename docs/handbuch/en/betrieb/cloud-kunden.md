@@ -24,9 +24,10 @@ If you switch CON10ER Cloud off again later, limits and suspensions of existing 
 
 ## Cloud hosts {#cloud-hosts}
 
-The stacks of your customers run on **cloud hosts**: Linux hosts of yours that you connect through the agent as usual and then add to CON10ER Cloud. Customers never see on which host something runs, nor how busy it is.
+The stacks of your customers run on **cloud hosts**: Linux hosts of yours that you connect through the agent as usual and then add to CON10ER Cloud. You manage them under **Settings › Server › Cloud hosts**: there you see stacks, customers and load per host and set the upper limits. Customers never see on which host something runs, nor how busy it is.
 
 - **Preparing:** customers have to be separated from the host (gVisor or `userns-remap`), and a firewall has to block the way into your internal network. CON10ER checks this as far as it can when you add the host. The full guide is in `docs/cloud-hosts.md` (German).
+- **Adding:** **Add host** and choose the host. The check tells you what is missing; you can add it only once the check passes.
 - **Places:** every host takes at most as many stacks as you set (50 by default). New stacks go to the host with the smallest share of places in use. If all are full or offline, customers read that there is no place right now, and you get a notice.
 - **No new stacks:** takes a host out of the distribution. Existing stacks stay there.
 - **Removing:** works only when no stack and no pending removal is left on the host.
@@ -36,10 +37,10 @@ Only platform administrators change cloud hosts and their settings, not the shop
 ## Upper limits, addresses and backup {#obergrenzen}
 
 - **Upper limits** apply to every stack of all customers: memory, CPU and processes per container, containers per stack and disk space. CON10ER measures every hour. When a stack hits a limit, the customer gets a notice without figures, and you see the measured values. New values apply to a container once its stack is deployed again. The default of 3072 MB per container is enough for every app in the catalog; the limits together may exceed the memory of the host. `docs/cloud-hosts.md` explains what to watch then.
-- **Disk space per customer** (default 50 GB): counts volumes, containers and pulled images on all cloud hosts. Above it CON10ER refuses new images, deployments and stacks until the customer has made room. What runs keeps running. A host that is nearly full gets no new stacks, and you are warned.
-- **Domains:** if a customer or you yourself use a domain, no other customer gets one below or above it. You enter exceptions in the settings of the cloud hosts under **Allowed domains**.
+- **Disk space per customer** (default 50 GB): counts volumes, containers and pulled images on all cloud hosts. Above it CON10ER refuses new images, deployments and stacks until the customer has made room. What runs keeps running. A host that is nearly full gets no new stacks, and you are warned. If a host cannot be measured several times in a row, CON10ER tells you; until then the last values apply.
+- **Domains:** if a customer or you yourself use a domain, no other customer gets one below or above it. You enter exceptions in the settings of the cloud hosts under **Allowed domains**. No customer gets wildcards or DNS zones directly on a public suffix such as `co.uk`, not even with an exception.
 - **App domain:** new stacks get an address such as `blog-acme.con10er.cloud`. You need a DNS record `*.<app domain>` pointing to CON10ER Edge and a wildcard certificate. No customer can take over the address of another.
-- **Backup target:** CON10ER backs up the volumes of all stacks every night and keeps them for 7 days. Every customer has a repository of their own there, with a password of its own. Only your CON10ER server has to reach the target (S3, SFTP or REST); its credentials never go to a cloud host. Without a target there is no backup.
+- **Backup target:** CON10ER backs up the volumes of all stacks every night and keeps them for 7 days. The newest successful backup of a stack stays after that too, as long as the stack exists. Every customer has a repository of their own there, with a password of its own. Only your CON10ER server has to reach the target (S3, SFTP or REST); its credentials never go to a cloud host. Without a target there is no backup.
 
 ## Connecting the shop {#shop-verbinden}
 
@@ -103,7 +104,7 @@ In the states **suspended** and **cancelled** CON10ER stops all containers of th
 - The addresses answer with a neutral page that says the site is unavailable, without a reason.
 - A restart of the host does not start the containers either. For this CON10ER sets their restart policy to `no` in the meantime.
 - If a host has no connection, CON10ER stops or starts the containers as soon as it is back.
-- Containers on the customer's own servers keep running.
+- Containers on the customer's own hosts keep running.
 
 When the customer is active again, exactly the containers that CON10ER stopped start, with their old restart policy. What the customer had stopped before stays stopped. If stopping or starting fails several times you get a notice in the inbox.
 
