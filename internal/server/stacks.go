@@ -860,16 +860,6 @@ func (h *handlers) deploy(ctx context.Context, s store.Stack, e store.Environmen
 				portNotes = append(portNotes, is.Text())
 			}
 		}
-		if s.ActiveRevision == nil {
-			ds := s
-			ds.DraftCompose, ds.DraftEnv = d.compose, d.env
-			if addr, err := h.autoAddress(ctx, ds, e); err != nil {
-				h.log.WarnContext(ctx, "automatic address", "stack", s.ID, "error", err)
-				portNotes = append(portNotes, "Die automatische Adresse ließ sich nicht einrichten. Unter Domains kannst du sie selbst anlegen.")
-			} else if addr != "" {
-				portNotes = append(portNotes, "Adresse: https://"+addr)
-			}
-		}
 	}
 	proj := h.project(ctx, s.EnvironmentID, compose.Project{Name: s.Name, Compose: d.compose, Env: d.env, Secrets: sec})
 	images, err := h.stackImages(ctx, proj)
@@ -901,6 +891,17 @@ func (h *handlers) deploy(ctx context.Context, s store.Stack, e store.Environmen
 		if d.before != nil {
 			if err := d.before(bctx, log); err != nil {
 				return nil, err
+			}
+		}
+		if isSlot(e) && s.ActiveRevision == nil {
+			// Not earlier: only now nobody deletes the stack meanwhile.
+			ds := s
+			ds.DraftCompose, ds.DraftEnv = d.compose, d.env
+			if addr, err := h.autoAddress(pctx, ds, e); err != nil {
+				h.log.WarnContext(pctx, "automatic address", "stack", s.ID, "error", err)
+				portNotes = append(portNotes, "Die automatische Adresse ließ sich nicht einrichten. Unter Domains kannst du sie selbst anlegen.")
+			} else if addr != "" {
+				portNotes = append(portNotes, "Adresse: https://"+addr)
 			}
 		}
 		for _, l := range portNotes {

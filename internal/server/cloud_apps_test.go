@@ -142,9 +142,83 @@ func TestCloudApps(t *testing.T) {
 	if rt, n := route(r.StackId); n != 1 || rt.TargetPort != 1880 || !rt.RouteLogin {
 		t.Errorf("node-red: %d %+v", n, rt)
 	}
+	// Without its first address (none was free, or no app domain yet) the
+	// first deploy gives it one, with the same login. One that the customer
+	// took away does not come back.
+	r, st = install(team, "stirling-pdf", "pdf")
+	if rt, n := route(r.StackId); n != 1 || !rt.RouteLogin {
+		t.Errorf("stirling-pdf: %d %+v", n, rt)
+	}
+	env, err := s.db.GetEnvironment(ctx, st.EnvironmentID)
+	if err != nil {
+		t.Fatal(err)
+	}
+	rs, err := s.db.ListProxyRoutes(ctx, env.ID)
+	if err != nil {
+		t.Fatal(err)
+	}
+	for _, x := range rs {
+		if x.TargetProject == "pdf" {
+			if err := s.db.DeleteProxyRoute(ctx, x.ID); err != nil {
+				t.Fatal(err)
+			}
+		}
+	}
+	if err := s.db.DeleteStackDomain(ctx, r.StackId); err != nil {
+		t.Fatal(err)
+	}
+	tctx := store.WithTenant(context.Background(), env.TenantID)
+	if a, err := s.h.autoAddress(tctx, st, env); err != nil || a != "pdf-team.apps.example.net" {
+		t.Fatalf("address: %q %v", a, err)
+	}
+	if rt, n := route(r.StackId); n != 1 || !rt.RouteLogin || rt.TargetPort != 8080 {
+		t.Errorf("stirling-pdf again: %d %+v", n, rt)
+	}
+	if code := team.do("DELETE", "/stacks/"+r.StackId+"/domains", nil, nil); code != 204 {
+		t.Fatalf("remove the address: %d", code)
+	}
+	if a, err := s.h.autoAddress(tctx, st, env); err != nil || a != "" {
+		t.Errorf("the removed address is back: %q %v", a, err)
+	}
 	// Two web services, one name below the app domain.
 	r, _ = install(team, "matrix-synapse", "chat")
 	if rt, n := route(r.StackId); n != 1 || rt.TargetService != "synapse" {
 		t.Errorf("matrix: %d %+v", n, rt)
+	}
+}
+
+// A deploy that does not start leaves no address behind: the stack may be
+// about to go.
+func TestCloudAddressNeedsTheTurn(t *testing.T) {
+	if testCompose(t) == nil {
+		t.Skip("docker compose is missing")
+	}
+	s := newStackCloud(t, 20)
+	ctx := store.Unscoped(context.Background())
+	set := defaultCloudConfig()
+	set.AppDomain = "apps.example.net"
+	if err := s.h.saveCloudSettings(ctx, set); err != nil {
+		t.Fatal(err)
+	}
+	_, lena := s.order(t, cloudOrder("lena"))
+	var st api.StackDetail
+	if code := lena.do("POST", "/environments/cloud/stacks", api.CreateStackRequest{Name: "shop",
+		Compose: "services:\n  web:\n    image: nginx\n    expose: [\"8080\"]\n"}, &st); code != 201 {
+		t.Fatalf("stack: %d", code)
+	}
+	s.h.ops.start(*st.Id, "delete")
+	if code := lena.do("POST", "/stacks/"+*st.Id+"/deploy", map[string]any{}, nil); code != 409 {
+		t.Fatalf("deploy: %d", code)
+	}
+	if rs, err := s.db.ListProxyRoutes(ctx, ""); err != nil || len(rs) != 0 {
+		t.Errorf("routes: %+v %v", rs, err)
+	}
+	s.h.ops.done(*st.Id)
+	if code, body := lena.keyed("POST", "/stacks/"+*st.Id+"/deploy", map[string]any{}, ""); code != 202 {
+		t.Fatalf("deploy: %d %s", code, body)
+	}
+	waitFor(t, func() bool { return !s.h.ops.busy(*st.Id) })
+	if rs, err := s.db.ListProxyRoutes(ctx, ""); err != nil || len(rs) != 1 || rs[0].Hostname != "shop-lena.apps.example.net" {
+		t.Errorf("routes: %+v %v", rs, err)
 	}
 }
