@@ -310,6 +310,10 @@ func (h *handlers) resumeSlot(ctx context.Context, raw *client.Client, sl store.
 	if err != nil {
 		return err
 	}
+	have, err := h.opts.Store.ListStacks(ctx, sl.EnvID)
+	if err != nil {
+		return err
+	}
 	var (
 		mu     sync.Mutex
 		stacks = map[string][]heldContainer{}
@@ -317,6 +321,10 @@ func (h *handlers) resumeSlot(ctx context.Context, raw *client.Client, sl store.
 	err = each(records, func(r store.CloudHold) error {
 		if err := still(); err != nil {
 			return err
+		}
+		// Of a deleted stack only the removal is still to come.
+		if !slices.ContainsFunc(have, func(s store.Stack) bool { return s.Name == r.Project }) {
+			return h.opts.Store.DeleteCloudHold(ctx, r.EnvID, r.ContainerID)
 		}
 		res, err := raw.ContainerInspect(ctx, r.ContainerID, client.ContainerInspectOptions{})
 		if docker.IsNotFound(err) {
