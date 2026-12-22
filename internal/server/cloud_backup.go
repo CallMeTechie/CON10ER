@@ -145,6 +145,13 @@ func (h *handlers) backupDueStacks(ctx context.Context, repo store.BackupReposit
 			}
 		}
 	}
+	if len(byHost) > 0 && repo.InitializedAt == nil {
+		if err := h.initCloudRepo(ctx, repo); err != nil {
+			h.tellOperators(ctx, "backup_failed:init", "CON10ER Cloud ohne Sicherung",
+				"Das Backup-Ziel „"+repo.Name+"“ ließ sich nicht einrichten. Einzelheiten stehen im Protokoll des Servers.")
+			return err
+		}
+	}
 	var (
 		wg     sync.WaitGroup
 		mu     sync.Mutex
@@ -177,6 +184,21 @@ func (h *handlers) backupDueStacks(ctx context.Context, repo store.BackupReposit
 			fmt.Sprintf("Bei %d Stacks hat die tägliche Sicherung nicht geklappt. Einzelheiten stehen im Protokoll des Servers.", failed))
 	}
 	return nil
+}
+
+// initCloudRepo makes the target usable, if nobody did it yet.
+func (h *handlers) initCloudRepo(ctx context.Context, r store.BackupRepository) error {
+	rr, err := h.operatorRestic(ctx, r.ID)
+	if err != nil {
+		return err
+	}
+	ictx, cancel := context.WithTimeout(ctx, backupSyncTimeout)
+	defer cancel()
+	id, err := rr.runner.Init(ictx, rr.repo)
+	if err != nil && !errors.Is(err, restic.ErrRepoExists) {
+		return errors.New(rr.repo.Redactor().Redact(err.Error()))
+	}
+	return h.opts.Store.MarkBackupRepositoryInitialized(ctx, r.ID, id, time.Now().UTC())
 }
 
 // cloudRestic prepares restic in a slot. It runs in a helper container that

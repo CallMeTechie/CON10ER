@@ -18,6 +18,7 @@ import (
 	"github.com/moby/moby/client"
 
 	"github.com/callmetechie/con10er/internal/api"
+	"github.com/callmetechie/con10er/internal/edge"
 	"github.com/callmetechie/con10er/internal/files"
 	"github.com/callmetechie/con10er/internal/routes"
 	"github.com/callmetechie/con10er/internal/store"
@@ -472,6 +473,10 @@ func (h *handlers) ListCloudHosts(ctx context.Context, _ api.ListCloudHostsReque
 		out.Warnings = append(out.Warnings, "Kein Platz frei: Kunden können gerade keine neuen Stacks in der CON10ER Cloud anlegen.")
 	case out.UsedPercent >= cloudFullPercent:
 		out.Warnings = append(out.Warnings, fmt.Sprintf("%d %% der Plätze sind belegt. Plane einen weiteren Host ein.", out.UsedPercent))
+	}
+	if d := set.AppDomain; d != "" && !slices.ContainsFunc(h.edgeWildcards(store.Unscoped(ctx)), func(w edge.Wildcard) bool { return w.Domain == d }) {
+		out.Warnings = append(out.Warnings, "Für *."+d+" gibt es kein Wildcard-Zertifikat. Jede Kunden-Adresse braucht dann ein eigenes, "+
+			"und Let's Encrypt stellt je Domain nur 50 pro Woche aus. Richte es unter DNS & Zertifikate ein.")
 	}
 	if w := h.cloudBackupWarning(ctx, set); w != "" {
 		out.Warnings = append(out.Warnings, w)

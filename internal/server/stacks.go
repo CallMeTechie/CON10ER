@@ -439,6 +439,9 @@ func (h *handlers) CreateStack(ctx context.Context, req api.CreateStackRequestOb
 		}
 	} else {
 		if cs, err := h.projectContainers(ctx, e.ID, b.Name); err == nil && len(cs) > 0 {
+			if isSlot(e) {
+				return nil, errStackExists(e)
+			}
 			return nil, errStatus(http.StatusConflict, "project_exists",
 				"Auf dem Host läuft bereits ein Compose-Projekt mit diesem Namen – zum Übernehmen „adopt“ verwenden")
 		}

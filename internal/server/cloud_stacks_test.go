@@ -95,7 +95,7 @@ func (d *dockerHost) ServeHTTP(w http.ResponseWriter, r *http.Request) {
 	_ = json.Unmarshal([]byte(r.URL.Query().Get("filters")), &flt)
 	match := func(project string) bool {
 		for l := range flt.Label {
-			if k, v, _ := strings.Cut(l, "="); k == "com.docker.compose.project" && v != project {
+			if k, v, ok := strings.Cut(l, "="); ok && k == "com.docker.compose.project" && v != project {
 				return false
 			}
 		}

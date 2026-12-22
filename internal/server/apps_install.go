@@ -506,6 +506,9 @@ func (h *handlers) InstallApp(ctx context.Context, req api.InstallAppRequestObje
 		return nil, err
 	}
 	if cs, err := h.projectContainers(ctx, p.env.ID, p.stackName); err == nil && len(cs) > 0 {
+		if isSlot(p.env) {
+			return nil, errStackExists(p.env)
+		}
 		return nil, errStatus(http.StatusConflict, "project_exists", "Auf dem Host läuft bereits ein Compose-Projekt mit diesem Namen")
 	}
 
