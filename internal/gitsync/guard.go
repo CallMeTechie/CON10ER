@@ -352,7 +352,7 @@ type countedConn struct {
 func (c *countedConn) Read(p []byte) (int, error) {
 	n, err := c.Conn.Read(p)
 	if terr := c.o.take(n); terr != nil {
-		_ = c.Conn.Close()
+		_ = c.Close()
 		return 0, terr
 	}
 	return n, err

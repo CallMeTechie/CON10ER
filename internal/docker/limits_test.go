@@ -210,3 +210,37 @@ func TestStdCopy(t *testing.T) {
 		t.Fatal("unknown stream accepted")
 	}
 }
+
+// A terminal on a remote host is one upgraded connection: it has no limit,
+// and the end of the input still reaches the host.
+func TestTerminalsPassTheLimits(t *testing.T) {
+	const size = maxInUse + 8<<20
+	c := remote(t, func(w http.ResponseWriter, r *http.Request) {
+		conn, rw, err := w.(http.Hijacker).Hijack()
+		if err != nil {
+			t.Error(err)
+			return
+		}
+		defer func() { _ = conn.Close() }()
+		_, _ = io.WriteString(conn, "HTTP/1.1 101 UPGRADED\r\nContent-Type: application/vnd.docker.raw-stream\r\nConnection: Upgrade\r\nUpgrade: tcp\r\n\r\n")
+		in, _ := io.ReadAll(rw) // until the client closes its side
+		if string(in) != "ls\n" {
+			t.Errorf("input %q", in)
+		}
+		flood(conn, "x", size)
+	})
+	att, err := c.ContainerAttach(context.Background(), "x", client.ContainerAttachOptions{Stream: true, Stdin: true, Stdout: true})
+	if err != nil {
+		t.Fatal(err)
+	}
+	defer att.Close()
+	if _, err := io.WriteString(att.Conn, "ls\n"); err != nil {
+		t.Fatal(err)
+	}
+	if err := att.CloseWrite(); err != nil {
+		t.Fatal(err)
+	}
+	if n, err := io.Copy(io.Discard, att.Reader); err != nil || n < size {
+		t.Fatalf("%d bytes: %v", n, err)
+	}
+}
