@@ -130,4 +130,3 @@ func (h *handlers) routableEnvironments(ctx context.Context, p *principal, perm 
 	}
 	return envs, nil
 }
-

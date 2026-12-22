@@ -5,7 +5,7 @@ order: 110
 related: [mandanten/ueberblick, mandanten/ansicht-uebernehmen, zugriff/audit-log, betrieb/konfiguration]
 open_in: /settings/server/cloud
 open_in_label: Cloud customers
-keywords: [cloud, cloud customers, shop, connect the shop, CON10ER_CLOUD, CON10ER_CLOUD_TOKEN, "cloud:manage", limits, suspend, trial, deletion]
+keywords: [cloud, cloud customers, shop, connect the shop, CON10ER_CLOUD, CON10ER_CLOUD_TOKEN, "cloud:manage", limits, suspend, trial, deletion, cloud hosts, upper limits, app domain, backup]
 questions: How do I connect the shop to CON10ER?|How do I renew the shop's token without an outage?|How do I change the limit of a customer?|What is removed when a customer is deleted?
 updated: 0.11.0
 ---
@@ -17,9 +17,27 @@ With **CON10ER Cloud** a shop sells workspaces on your server. Every customer is
 Set `CON10ER_CLOUD=on` and restart CON10ER. Without the switch the page is missing and the API answers 404. You also need:
 
 - **e-mail delivery** (Settings › Server › E-mail delivery) – without it no invitations go out and orders are refused,
-- a licence that allows enough **tenants**.
+- a licence that allows enough **tenants**,
+- at least one [cloud host](#cloud-hosts), otherwise customers cannot create stacks.
 
 If you switch CON10ER Cloud off again later, limits and suspensions of existing customers stay in force. Only the API, reminders and deletions pause.
+
+## Cloud hosts {#cloud-hosts}
+
+The stacks of your customers run on **cloud hosts**: Linux hosts of yours that you connect through the agent as usual and then add to CON10ER Cloud. Customers never see on which host something runs, nor how busy it is.
+
+- **Preparing:** customers have to be separated from the host (gVisor or `userns-remap`), and a firewall has to block the way into your internal network. CON10ER checks this as far as it can when you add the host. The full guide is in `docs/cloud-hosts.md` (German).
+- **Places:** every host takes at most as many stacks as you set (50 by default). New stacks go to the host with the smallest share of places in use. If all are full or offline, customers read that there is no place right now, and you get a notice.
+- **No new stacks:** takes a host out of the distribution. Existing stacks stay there.
+- **Removing:** works only when no stack and no pending removal is left on the host.
+
+Only platform administrators change cloud hosts and their settings, not the shop.
+
+## Upper limits, addresses and backup {#obergrenzen}
+
+- **Upper limits** apply to every stack of all customers: memory, CPU and processes per container, containers per stack and disk space. CON10ER measures every hour. When a stack hits a limit, the customer gets a notice without figures, and you see the measured values. Disk space is not enforced. New values apply to a container once its stack is deployed again.
+- **App domain:** new stacks get an address such as `blog-acme.con10er.cloud`. You need a DNS record `*.<app domain>` pointing to CON10ER Edge and a wildcard certificate. No customer can take over the address of another.
+- **Backup target:** CON10ER backs up the volumes of all stacks every night and keeps them for 7 days. Every cloud host has to reach the target (S3, SFTP or REST). Without a target there is no backup.
 
 ## Connecting the shop {#shop-verbinden}
 
@@ -65,7 +83,7 @@ Only a **platform administrator in their sign-in session** can connect, renew an
 
 ## Changing limits {#limits}
 
-**Change limits …** overrides hosts and users of the plan, e.g. as a goodwill gesture. The reason goes into the audit log. Your own limits stay when the plan changes; **Back to the plan** ends them. Features such as SSO or four-eyes approvals always follow the plan.
+**Change limits …** overrides stacks and users of the plan, e.g. as a goodwill gesture. The reason goes into the audit log. Your own limits stay when the plan changes; **Back to the plan** ends them. Features such as SSO or four-eyes approvals always follow the plan.
 
 ## Company sign-in of customers {#sso}
 
@@ -81,7 +99,9 @@ Deleting a tenant removes its providers and links. The full backup of the server
 
 A cancelled customer is deleted automatically on the deletion date. Its administrators get an e-mail 7 days and 1 day before. CON10ER checks once an hour.
 
-Removed are hosts, stacks, users, vault, schedules, domains and everything else that belongs to the tenant, plus terminal recordings and its **full backups** – on the server and on its backup targets. If CON10ER cannot reach a backup target, it deletes the tenant anyway and names the files left behind in the entry `cloud.tenant.delete` of your audit log.
+On the cloud hosts CON10ER removes all containers, volumes and networks of the customer and then its daily backups. If a host or the backup target cannot be reached right now, CON10ER catches up as soon as it can. Until then the removal is listed in the overview of the cloud hosts.
+
+Also removed are hosts, stacks, users, vault, schedules, domains and everything else that belongs to the tenant, plus terminal recordings and its **full backups** – on the server and on its backup targets. If CON10ER cannot reach a backup target, it deletes the tenant anyway and names the files left behind in the entry `cloud.tenant.delete` of your audit log.
 
 What stays:
 
