@@ -137,8 +137,6 @@ type cloudService struct {
 	Ulimits    map[string]json.RawMessage `json:"ulimits"`
 	Labels     map[string]string          `json:"labels"`
 	Deploy     *struct {
-		Mode      string `json:"mode"`
-		Replicas  *int   `json:"replicas"`
 		Resources struct {
 			Reservations struct {
 				Devices []json.RawMessage `json:"devices"`
@@ -306,7 +304,7 @@ type cloudObject struct {
 }
 
 // cloudProblems checks the output of "docker compose config --format json".
-func cloudProblems(raw []byte, limit int) ([]Issue, error) {
+func cloudProblems(raw []byte) ([]Issue, error) {
 	var cfg struct {
 		Services map[string]cloudService `json:"services"`
 		Volumes  map[string]cloudObject  `json:"volumes"`
@@ -321,21 +319,12 @@ func cloudProblems(raw []byte, limit int) ([]Issue, error) {
 	bad := func(format string, args ...any) {
 		out = append(out, Issue{Severity: "error", Message: fmt.Sprintf(format, args...)})
 	}
-	containers := 0
 	for _, name := range sortedKeys(cfg.Services) {
 		s := cfg.Services[name]
-		n := 1
-		if s.Deploy != nil && s.Deploy.Replicas != nil {
-			n = *s.Deploy.Replicas
-		}
-		containers += n
 		for _, is := range s.problems() {
 			is.Service = name
 			out = append(out, is)
 		}
-	}
-	if limit > 0 && containers > limit {
-		bad("der Stack hat %d Container, in der CON10ER Cloud sind höchstens %d je Stack möglich", containers, limit)
 	}
 	for _, name := range sortedKeys(cfg.Volumes) {
 		if v := cfg.Volumes[name]; v.Driver != "" && v.Driver != "local" || len(v.DriverOpts) > 0 {

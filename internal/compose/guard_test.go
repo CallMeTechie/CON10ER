@@ -278,7 +278,7 @@ secrets: {s: {external: true}}
 		all += is.Text() + "\n"
 	}
 	for _, want := range []string{"privileged", "network_mode: host", "pid: host", "ipc: host", "SYS_ADMIN", "apparmor", "Ziel /e", "Ziel /c", "Docker-Socket",
-		"Ziel /s", "host-gateway", "rtprio", "io.con10er.role", "syslog", "oom_score_adj", "8 Container", "feste Adressen", "Volume vol", "mindestens zwei Zeichen", "IP-Bereiche", "secrets.s",
+		"Ziel /s", "host-gateway", "rtprio", "io.con10er.role", "syslog", "oom_score_adj", "mehr als 5 Container", "feste Adressen", "Volume vol", "mindestens zwei Zeichen", "IP-Bereiche", "secrets.s",
 		"Dienst a, Zeile 5: privileged"} {
 		if !strings.Contains(all, want) {
 			t.Errorf("%q is missing in\n%s", want, all)
