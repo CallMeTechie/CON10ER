@@ -76,7 +76,7 @@ func (h *handlers) ensureAssistantAccount(ctx context.Context, p *principal, kin
 	} else if !isStoreNotFound(err) {
 		return store.User{}, err
 	}
-	if err := h.checkRoleGrant(ctx, p, auth.RoleAssistant); err != nil {
+	if err := h.checkRoleGrant(ctx, p.Grants, auth.RoleAssistant); err != nil {
 		return store.User{}, err
 	}
 	base := accountSlug(displayName)

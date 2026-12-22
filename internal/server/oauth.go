@@ -437,7 +437,7 @@ func (h *handlers) ApproveOAuthRequest(ctx context.Context, req api.ApproveOAuth
 	var sa store.User
 	switch name := strings.TrimSpace(deref(b.NewServiceAccountName)); {
 	case name != "":
-		if err := h.checkRoleGrant(ctx, p, auth.RoleAssistant); err != nil {
+		if err := h.checkRoleGrant(ctx, p.Grants, auth.RoleAssistant); err != nil {
 			return nil, err
 		}
 		u, err := h.opts.Auth.CreateServiceAccount(ctx, name, "", auth.RoleAssistant)

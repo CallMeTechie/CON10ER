@@ -550,6 +550,9 @@ func (h *handlers) ReplaceGroupMappings(ctx context.Context, req api.ReplaceGrou
 				}
 				return nil, err
 			}
+			if err := h.checkGroupCovered(ctx, pr.Grants, m.LocalGroup); err != nil {
+				return nil, err
+			}
 		}
 		list = append(list, m)
 	}
@@ -727,6 +730,9 @@ func (h *handlers) LinkUserIdentity(ctx context.Context, req api.LinkUserIdentit
 		if isStoreNotFound(err) {
 			return nil, badRequest("Anmeldeanbieter nicht gefunden")
 		}
+		return nil, err
+	}
+	if err := h.checkAccountCovered(ctx, pr, u); err != nil {
 		return nil, err
 	}
 	ext := strings.TrimSpace(req.Body.ExternalId)
