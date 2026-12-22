@@ -10539,7 +10539,7 @@
 	"cloud_audit_export_plan": "Der Export gehört zum Plan Cloud Business",
 	"cloud_idp_plan_feature": "Die Anmeldung über euren Anbieter gehört nicht zum Plan dieses Arbeitsbereichs. Melde dich mit E-Mail-Adresse und Passwort an.",
 	"cloud_idp_plan_limit": "Alle Benutzer des Plans sind belegt. Ein Administrator muss zuerst Platz schaffen oder den Plan wechseln.",
-	"cloud_idp_suspended": "Dieser Mandant ist gesperrt. Wende dich an den Betreiber.",
+	"cloud_idp_suspended": "Dieser Arbeitsbereich ist gesperrt, meist wegen einer offenen Zahlung. Bezahle sie im Kundenbereich des Shops, dann läuft er wieder. Sonst hilft dir der Support.",
 	"v110_obj_audit_export": "das Audit-Log als CSV-Datei",
 	"v110_obj_shop_password": "dem Passwort für die Shop-Anbindung",
 	"v110_obj_shop_link": "den Shop (Stack {name})",

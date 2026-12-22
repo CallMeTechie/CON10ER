@@ -540,7 +540,9 @@
 {/if}
 
 <h1 class="sr-only">{m.ai_chat_title()}</h1>
-<div class="grid items-start gap-5 @main-xl:grid-cols-[minmax(0,1.7fr)_minmax(300px,1fr)]">
+<div
+	class="grid grid-cols-1 items-start gap-5 @main-xl:grid-cols-[minmax(0,1.7fr)_minmax(300px,1fr)]"
+>
 	<section
 		class="card flex h-[calc(100dvh-9.5rem)] min-h-[560px] flex-col"
 		aria-label={m.ai_chat_messages()}

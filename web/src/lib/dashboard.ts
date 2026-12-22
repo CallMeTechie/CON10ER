@@ -14,6 +14,7 @@ import {
 import type { components } from './api/schema';
 import type { BackupPolicy, BackupRepository } from '#lib/backups.ts';
 import { isProblem } from '#lib/containers.ts';
+import { heldBy } from '#lib/held.ts';
 import type { Job, ImageUpdate, ScanRun, Schedule } from '#lib/jobs.ts';
 import { session, type Permission } from '#lib/session.svelte.ts';
 import { getLocale, m } from '#lib/i18n.ts';
@@ -170,9 +171,10 @@ export function containerCounts(hosts: HostData[]): ContainerCounts {
 	const c = { total: 0, running: 0, stopped: 0, failing: 0 };
 	for (const h of hosts) {
 		if (h.containers) {
+			const held = heldBy(h.stacks);
 			for (const x of h.containers) {
 				c.total++;
-				if (isProblem(x)) c.failing++;
+				if (isProblem(x) && !held(x)) c.failing++;
 				else if (x.state === 'running') c.running++;
 				else c.stopped++;
 			}
@@ -371,7 +373,10 @@ export function attentionItems(data: DashboardData, updates: StackUpdate[]): Att
 	}
 
 	// Containers that crashed or are unhealthy.
-	const failing = data.hosts.flatMap((h) => (h.containers ?? []).filter(isProblem));
+	const failing = data.hosts.flatMap((h) => {
+		const held = heldBy(h.stacks);
+		return (h.containers ?? []).filter((c) => isProblem(c) && !held(c));
+	});
 	if (failing.length > 0) {
 		items.push({
 			key: 'containers',

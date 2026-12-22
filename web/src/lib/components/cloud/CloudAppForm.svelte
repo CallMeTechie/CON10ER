@@ -446,7 +446,13 @@
 	{/if}
 </form>
 
-<AppResultDialog bind:open={resultOpen} {name} {result} />
+<!-- The app is started; closing the dialog leads to its stack like the button in it. -->
+<AppResultDialog
+	bind:open={resultOpen}
+	{name}
+	{result}
+	onclose={() => void goto(`/stacks/${result?.stackId}`)}
+/>
 
 {#snippet buttons()}
 	{#if look === 'page'}

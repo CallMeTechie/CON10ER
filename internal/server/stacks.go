@@ -207,6 +207,35 @@ func countStates(cs []container.Summary) api.ContainerCounts {
 	return n
 }
 
+// stackCounts counts the containers of a stack by state, without those that
+// did their only job and ended (finishedJobs).
+func stackCounts(cs []container.Summary) api.ContainerCounts {
+	done := finishedJobs(cs)
+	return countStates(slices.DeleteFunc(slices.Clone(cs), func(c container.Summary) bool { return done[c.ID] }))
+}
+
+// finishedJobs are the containers that ended with code 0 while another service
+// of their project waits for exactly that (`service_completed_successfully`,
+// e.g. a container that prepares a volume): they are done, not stopped.
+func finishedJobs(cs []container.Summary) map[string]bool {
+	jobs := map[string]bool{}
+	for _, c := range cs {
+		for d := range strings.SplitSeq(c.Labels[composeDependsLabel], ",") {
+			if svc, cond, _ := strings.Cut(d, ":"); strings.HasPrefix(cond, "service_completed_successfully") {
+				jobs[c.Labels[docker.ComposeProjectLabel]+"/"+svc] = true
+			}
+		}
+	}
+	done := map[string]bool{}
+	for _, c := range cs {
+		if c.State == container.StateExited && strings.HasPrefix(c.Status, "Exited (0)") &&
+			jobs[c.Labels[docker.ComposeProjectLabel]+"/"+c.Labels[composeServiceLabel]] {
+			done[c.ID] = true
+		}
+	}
+	return done
+}
+
 func stackStatus(managed, deployed bool, n api.ContainerCounts) api.StackStatus {
 	switch {
 	case !managed:
@@ -234,7 +263,7 @@ func toAPIOperation(o store.StackOperation) api.StackOperation {
 }
 
 func (h *handlers) summary(ctx context.Context, s store.Stack, cs []container.Summary) api.StackSummary {
-	n := countStates(cs)
+	n := stackCounts(cs)
 	out := api.StackSummary{Id: ptr(s.ID), Name: s.Name, EnvironmentId: s.EnvironmentID, Managed: true,
 		Status: stackStatus(true, s.ActiveRevision != nil, n), Services: n, DeployedAt: s.DeployedAt, UpdatedAt: ptr(s.DraftUpdatedAt)}
 	if s.ActiveRevision != nil {
@@ -305,7 +334,7 @@ func (h *handlers) ListStacks(ctx context.Context, req api.ListStacksRequestObje
 		delete(byProject, s.Name)
 	}
 	for p, cs := range byProject {
-		n := countStates(cs)
+		n := stackCounts(cs)
 		sum := api.StackSummary{Name: p, EnvironmentId: req.EnvId, Managed: false, Status: api.StackStatusUnmanaged, Services: n}
 		if selfProject(cs) {
 			sum.Self = ptr(true)

@@ -262,7 +262,7 @@
 
 		<div class="grid gap-6 @main-xl:grid-cols-2">
 			<!-- TOTP -->
-			<section class="card flex flex-col p-6" aria-labelledby="sec-totp">
+			<section class="card flex min-w-0 flex-col p-6" aria-labelledby="sec-totp">
 				<div class="flex items-start gap-3">
 					<span
 						class="grid size-10 shrink-0 place-items-center rounded-lg bg-select text-brand-blue"
@@ -306,7 +306,7 @@
 			</section>
 
 			<!-- Recovery codes -->
-			<section class="card flex flex-col p-6" aria-labelledby="sec-recovery">
+			<section class="card flex min-w-0 flex-col p-6" aria-labelledby="sec-recovery">
 				<div class="flex items-start gap-3">
 					<span
 						class="grid size-10 shrink-0 place-items-center rounded-lg bg-select text-brand-blue"
