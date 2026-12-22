@@ -17,6 +17,7 @@ import (
 	"github.com/callmetechie/con10er/internal/agent"
 	"github.com/callmetechie/con10er/internal/api"
 	"github.com/callmetechie/con10er/internal/auth"
+	"github.com/callmetechie/con10er/internal/docker"
 	"github.com/callmetechie/con10er/internal/selfupdate"
 	"github.com/callmetechie/con10er/internal/store"
 	"github.com/callmetechie/con10er/internal/tunnel"
@@ -149,7 +150,7 @@ func pullImage(ctx context.Context, dc *client.Client, image string) error {
 		return err
 	}
 	defer func() { _ = rc.Close() }()
-	for msg, err := range rc.JSONMessages(pctx) {
+	for msg, err := range docker.Progress(pctx, rc) {
 		if err != nil {
 			return err
 		}

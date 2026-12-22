@@ -20,11 +20,11 @@ import (
 	"time"
 
 	cerrdefs "github.com/containerd/errdefs"
-	"github.com/moby/moby/api/pkg/stdcopy"
 	"github.com/moby/moby/api/types/container"
 	"github.com/moby/moby/api/types/mount"
 	"github.com/moby/moby/client"
 
+	"github.com/callmetechie/con10er/internal/docker"
 	"github.com/callmetechie/con10er/internal/restic"
 )
 
@@ -126,7 +126,7 @@ func EnsureImage(ctx context.Context, c *client.Client, ref string) error {
 		return fmt.Errorf("pull %s: %w", ref, err)
 	}
 	defer func() { _ = resp.Close() }()
-	if err := resp.Wait(ctx); err != nil {
+	if err := docker.WaitPull(ctx, resp); err != nil {
 		return fmt.Errorf("pull %s: %w", ref, err)
 	}
 	return nil
@@ -301,7 +301,7 @@ func (e *ContainerExecutor) Execute(ctx context.Context, cmd restic.Command) (in
 		if stderr == nil {
 			stderr = io.Discard
 		}
-		_, _ = stdcopy.StdCopy(stdout, stderr, att.Reader)
+		_, _ = docker.StdCopy(stdout, stderr, att.Reader)
 		close(copied)
 	}()
 	// drain waits until all output was passed on, so nothing is written

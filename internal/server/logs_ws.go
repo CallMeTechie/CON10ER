@@ -14,10 +14,10 @@ import (
 
 	"github.com/coder/websocket"
 	"github.com/go-chi/chi/v5"
-	"github.com/moby/moby/api/pkg/stdcopy"
 	"github.com/moby/moby/client"
 
 	"github.com/callmetechie/con10er/internal/auth"
+	"github.com/callmetechie/con10er/internal/docker"
 )
 
 const (
@@ -101,7 +101,7 @@ func (h *handlers) streamLogs(w http.ResponseWriter, r *http.Request) {
 		if insp.Container.Config != nil && insp.Container.Config.Tty {
 			_, _ = io.Copy(stdout, rc)
 		} else {
-			_, _ = stdcopy.StdCopy(stdout, stderr, rc)
+			_, _ = docker.StdCopy(stdout, stderr, rc)
 		}
 		stdout.flush()
 		stderr.flush()
