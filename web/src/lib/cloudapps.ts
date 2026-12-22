@@ -11,10 +11,15 @@ const START: Record<string, () => string> = {
 	vaultwarden: m.cloud_app_vaultwarden,
 	'paperless-ngx': m.cloud_app_paperless,
 	wordpress: m.cloud_app_wordpress,
-	jellyfin: m.cloud_app_jellyfin
+	vikunja: m.cloud_app_vikunja
 };
 
-const isStart = (a: AppSummary) => a.sourceId === 'official' && a.id in START;
+const isStart = (a: AppSummary) => a.sourceId === 'official' && a.id in START && !ownHostsOnly(a);
+
+/** Whether the app runs on own hosts only, not in CON10ER Cloud. */
+export function ownHostsOnly(a: Pick<AppSummary, 'cloud'>): boolean {
+	return a.cloud?.supported === false;
+}
 
 /** Short text of an app: the one for the start page or the one of the template. */
 export function shortAppText(a: AppSummary): string {
@@ -30,18 +35,23 @@ export function shortAppName(a: Pick<AppSummary, 'name'>): string {
 export function startApps(apps: AppSummary[]): AppSummary[] {
 	const ids = Object.keys(START);
 	const own = apps.filter(isStart).sort((a, b) => ids.indexOf(a.id) - ids.indexOf(b.id));
-	return own.length ? own : apps.slice(0, 6);
+	return own.length ? own : apps.filter((a) => !ownHostsOnly(a)).slice(0, 6);
 }
 
 /** The apps of the start page first, the others in the order of the catalog. */
 export function startAppsFirst(apps: AppSummary[]): AppSummary[] {
 	const ids = Object.keys(START);
-	const rank = (a: AppSummary) => (isStart(a) ? ids.indexOf(a.id) : ids.length);
+	const rank = (a: AppSummary) =>
+		isStart(a) ? ids.indexOf(a.id) : ids.length + (ownHostsOnly(a) ? 1 : 0);
 	return [...apps].sort((a, b) => rank(a) - rank(b));
 }
 
 /** Names of the start page that also read well as an address; else the one of the template. */
-const NAMES: Record<string, string> = { vaultwarden: 'tresor', 'paperless-ngx': 'papier' };
+const NAMES: Record<string, string> = {
+	vaultwarden: 'tresor',
+	'paperless-ngx': 'papier',
+	vikunja: 'aufgaben'
+};
 
 /** Name (and first part of the address) a stack of this app gets in CON10ER Cloud. */
 export function cloudStackName(a: AppSummary, fallback: string): string {

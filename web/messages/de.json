@@ -10625,7 +10625,7 @@
 	"cloud_app_vaultwarden": "Passwörter für die Familie",
 	"cloud_app_paperless": "Dokumente scannen und finden",
 	"cloud_app_wordpress": "Website oder Blog",
-	"cloud_app_jellyfin": "Eigene Filme und Musik",
+	"cloud_app_vikunja": "Aufgaben für die Familie",
 	"cloud_your_plan": "Dein Plan · {plan}",
 	"cloud_more_stacks": "Mehr Stacks",
 	"cloud_manage_plan": "Plan verwalten",
@@ -10821,5 +10821,9 @@
 	"cloud_stacks_resuming": "Dein Abo läuft wieder. Deine Stacks starten gerade.",
 	"cloud_resuming_title": "Dieser Stack startet gerade wieder",
 	"cloud_resuming_text": "Dein Abo läuft wieder. Du musst nichts tun, es dauert nur einen Moment.",
-	"cloud_backups_subtitle": "Alles aus deinem Arbeitsbereich in einer Datei – zum Herunterladen und Mitnehmen."
+	"cloud_backups_subtitle": "Alles aus deinem Arbeitsbereich in einer Datei – zum Herunterladen und Mitnehmen.",
+	"cloud_app_own_only": "Nur auf eigenen Hosts",
+	"cloud_app_own_title": "{name} läuft nur auf eigenen Hosts",
+	"cloud_app_own_team": "Eigene Hosts gibt es ab Cloud Team.",
+	"cloud_where_not": "Für diese App nicht möglich."
 }

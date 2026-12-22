@@ -27,6 +27,7 @@
 		addressLabel,
 		cloudStackName,
 		freeName,
+		ownHostsOnly,
 		shortAppName,
 		shortAppText
 	} from '#lib/cloudapps.ts';
@@ -82,6 +83,12 @@
 		)
 	);
 	const cloud = $derived(target === CLOUD_ID);
+	/** The app runs on own hosts only; the reason comes with the catalog. */
+	const ownOnly = $derived(ownHostsOnly(app));
+	const online = $derived(hosts.find((h) => h.status === 'online')?.id ?? '');
+	$effect(() => {
+		if (ownOnly && (target === CLOUD_ID || !target)) target = online;
+	});
 	const appParams = $derived({
 		path: { appId: app.id },
 		query: { sourceId: app.sourceId }
@@ -118,15 +125,19 @@
 				p.group !== 'resources' &&
 				p.type !== 'password' &&
 				p.type !== 'volume' &&
-				!(cloud && p.type === 'hostport')
+				!(cloud && (p.cloudHidden || p.type === 'hostport'))
 		)
 	);
 
 	function input(): AppInstallInput {
+		// What CON10ER Cloud settles itself is not sent along.
+		const hidden = new Set(
+			cloud ? (detail?.parameters ?? []).filter((p) => p.cloudHidden).map((p) => p.name) : []
+		);
 		const body: AppInstallInput = {
 			environmentId: target,
 			stackName: stackName.trim(),
-			values: { ...values },
+			values: Object.fromEntries(Object.entries(values).filter(([k]) => !hidden.has(k))),
 			deploy: true
 		};
 		if (hasAddress && addressReady && (cloud || domain)) body.domain = domain;
@@ -139,7 +150,7 @@
 	$effect(() => {
 		// Checked again whenever something changes.
 		void [JSON.stringify(values), stackName, target, domain, addressReady];
-		if (!detail) return;
+		if (!detail || !target || (ownOnly && cloud)) return;
 		const mine = ++seq;
 		previewing = true;
 		const t = setTimeout(async () => {
@@ -219,6 +230,7 @@
 				!preview?.valid ||
 				noRoom ||
 				unfit ||
+				(ownOnly && (cloud || !target)) ||
 				(hasAddress && !addressReady) ||
 				!mayStart())
 	);
@@ -265,7 +277,7 @@
 	{/each}
 
 	<div class={look === 'start' ? 'flex flex-col gap-2.5 @main-lg:flex-row' : 'contents'}>
-		{#if hasAddress}
+		{#if hasAddress && target}
 			<div class={look === 'start' ? 'min-w-0 flex-1' : 'contents'}>
 				{#key `${app.sourceId}/${app.id}/${cloud}`}
 					<AddressField
@@ -289,7 +301,12 @@
 	{#if hosts.length}
 		<fieldset class="flex flex-col gap-2">
 			<legend class="mb-1.5 text-[13px] font-semibold">{m.cloud_where()}</legend>
-			{@render place(CLOUD_ID, m.cloud_brand(), m.cloud_where_cloud(), false)}
+			{@render place(
+				CLOUD_ID,
+				m.cloud_brand(),
+				ownOnly ? m.cloud_where_not() : m.cloud_where_cloud(),
+				ownOnly
+			)}
 			{#each hosts as h (h.id)}
 				{@render place(
 					h.id,
@@ -382,7 +399,28 @@
 		</details>
 	{/if}
 
-	{#if unfit}
+	{#if ownOnly}
+		<Notice kind="info" title={m.cloud_app_own_title({ name })}>
+			{appText(app.cloud?.reason)}
+			{#if !hosts.length}
+				{#if ws.features.ownHosts}
+					<a href="/hosts/new" class="font-semibold text-brand-blue underline">
+						{m.cloud_hosts_add()}
+					</a>
+				{:else}
+					{m.cloud_app_own_team()}
+					<a
+						href={ws.upgradeUrl}
+						target="_blank"
+						rel="noopener"
+						class="font-semibold text-brand-blue underline"
+					>
+						{m.cloud_plans_view()}
+					</a>
+				{/if}
+			{/if}
+		</Notice>
+	{:else if unfit}
 		<Notice kind="warning" title={m.cloud_app_unfit({ name })}>
 			{ws.features.ownHosts ? m.cloud_app_unfit_own() : m.cloud_app_unfit_text()}
 		</Notice>

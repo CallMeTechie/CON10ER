@@ -1,7 +1,8 @@
 <script lang="ts">
+	import { Server } from '@lucide/svelte';
 	import AppIcon from '../apps/AppIcon.svelte';
 	import type { AppSummary } from '#lib/apps.ts';
-	import { shortAppName, shortAppText } from '#lib/cloudapps.ts';
+	import { ownHostsOnly, shortAppName, shortAppText } from '#lib/cloudapps.ts';
 	import { m } from '#lib/i18n.ts';
 
 	/** App with one button; `row` is the line of the list on small windows. */
@@ -52,6 +53,13 @@
 				<span class="line-clamp-2 min-h-8 text-xs leading-4 text-ink-muted">
 					{shortAppText(app)}
 				</span>
+				{#if ownHostsOnly(app)}
+					<span
+						class="mt-1 inline-flex w-fit items-center gap-1 rounded-full bg-page px-2 py-0.5 text-[11px] font-semibold text-ink-muted"
+					>
+						<Server class="size-3" aria-hidden="true" />{m.cloud_app_own_only()}
+					</span>
+				{/if}
 			</span>
 		</div>
 		<button
