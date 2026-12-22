@@ -12,6 +12,9 @@ gateway=10.230.0.1
 mirror=${CLOUD_TEST_MIRROR:-mirror.gcr.io}
 sock=$dir/docker.sock
 mkdir -p "$dir"
+# The daemon's remapped users have to get through to their data below it;
+# mktemp allows root alone. The socket stays with root.
+chmod 711 "$dir"
 
 cleanup() {
 	status=$?
@@ -48,7 +51,7 @@ cat >"$dir/daemon.json" <<EOF
 }
 EOF
 dockerd --config-file "$dir/daemon.json" --data-root "$dir/data" --exec-root "$dir/exec" --pidfile "$dir/pid" \
-	-H "unix://$sock" --userns-remap=default --bridge="$bridge" >"$dir/dockerd.log" 2>&1 &
+	-H "unix://$sock" --group root --userns-remap=default --bridge="$bridge" >"$dir/dockerd.log" 2>&1 &
 for _ in $(seq 1 60); do
 	docker -H "unix://$sock" info >/dev/null 2>&1 && break
 	sleep 1
