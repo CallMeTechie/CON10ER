@@ -332,7 +332,7 @@
 				href={handbookHref('erste-schritte/cloud#ersteinrichtung')}
 				class="font-semibold text-brand-blue underline"
 			>
-				{m.cloud_login_link()}
+				{m.appsetup_more()}
 			</a>
 		</Notice>
 	{:else if hasAddress && cloud && !ownOnly && preview?.domain?.routeLogin}

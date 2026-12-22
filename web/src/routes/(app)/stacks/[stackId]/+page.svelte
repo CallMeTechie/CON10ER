@@ -232,7 +232,7 @@
 	// In CON10ER Cloud a stack opens with its address, elsewhere with its file.
 	let tab = $state(tabIdsList.includes(wantedTab) ? wantedTab : meCloud() ? 'overview' : 'compose');
 	/** A stack that was never started has nothing to open yet, only a file to write. */
-	const written = $derived(!!stack && stack.activeRevision == null && !stack.busy && !activeOp);
+	const written = $derived(stack?.status === 'draft' && !stack.busy && !activeOp);
 	const hasOverview = $derived(cloud && !written);
 	const firstTab = $derived(hasOverview ? 'overview' : 'compose');
 	$effect(() => {
@@ -507,6 +507,31 @@
 	}
 </script>
 
+{#snippet entryCard(look: 'page' | 'setup')}
+	{#if stack && environment && !stack.hold}
+		<StackEntryCard
+			{look}
+			{stackId}
+			stackName={stack.name}
+			environmentId={envId}
+			reload={`${stack.status}/${activeOp?.status}/${stack.domain}/${historyKey}`}
+			ondomains={canDomainsManage ? () => showTab('domains') : undefined}
+			onedit={() => showTab('compose')}
+		/>
+	{/if}
+{/snippet}
+
+{#snippet operation()}
+	{#if activeOp}
+		<OperationView
+			{stackId}
+			operation={activeOp}
+			onfinished={finished}
+			onclose={() => (activeOp = undefined)}
+		/>
+	{/if}
+{/snippet}
+
 <svelte:head><title>{stack?.name ?? m.nav_stacks()} · CON10ER</title></svelte:head>
 <svelte:window onkeydown={onKeydown} />
 
@@ -758,29 +783,27 @@
 			</Notice>
 		{/if}
 
-		{#if environment && !stack.hold}
-			<!-- The way to the app; while its first setup is open, also above the other tabs. -->
-			<StackEntryCard
-				look={hasOverview && tab === 'overview' ? 'page' : 'setup'}
-				{stackId}
-				stackName={stack.name}
-				environmentId={envId}
-				reload={`${stack.status}/${activeOp?.status}/${stack.domain}/${historyKey}`}
-				ondomains={canDomainsManage ? () => showTab('domains') : undefined}
-				onedit={() => showTab('compose')}
-			/>
-		{/if}
-
-		{#if activeOp}
-			<OperationView
-				{stackId}
-				operation={activeOp}
-				onfinished={finished}
-				onclose={() => (activeOp = undefined)}
-			/>
+		{#if tab !== 'overview'}
+			<!-- An open first setup shows above every tab. -->
+			{@render entryCard('setup')}
+			{@render operation()}
 		{/if}
 
 		<Tabs items={tabs} bind:value={tab} prefix="st" label={m.stk_views()} onchange={onTab} />
+
+		{#if tab === 'overview'}
+			{@const ids = tabIds('st', 'overview')}
+			<div
+				id={ids.panel}
+				role="tabpanel"
+				aria-labelledby={ids.tab}
+				tabindex="-1"
+				class="flex flex-col gap-[18px]"
+			>
+				{@render entryCard('page')}
+				{@render operation()}
+			</div>
+		{/if}
 
 		<!-- The editor stays mounted so unsaved text, undo history and cursor survive tab changes. -->
 		<div

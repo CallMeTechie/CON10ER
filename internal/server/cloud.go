@@ -439,7 +439,7 @@ func cloudAlwaysAllowed(path string) bool {
 
 // cloudReadOnlyAllowed are the changes a read-only tenant may still make:
 // its own account (password, second factor, sessions, sign-out) and a
-// Komplettsicherung to download.
+// Komplettsicherung to download and check.
 func cloudReadOnlyAllowed(method, path string) bool {
 	path = cloudPath(path)
 	switch {
@@ -449,6 +449,9 @@ func cloudReadOnlyAllowed(method, path string) bool {
 		return true
 	case strings.HasPrefix(path, "/full-backups/key"):
 		return true
+	case method == http.MethodPost && strings.HasPrefix(path, "/full-backups/files/"):
+		// Whether the file is good; it reads, the test restore as well.
+		return strings.HasSuffix(path, "/check") || strings.HasSuffix(path, "/test-restore")
 	}
 	return false
 }

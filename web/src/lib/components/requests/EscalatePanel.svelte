@@ -4,6 +4,7 @@
 	import Modal from '../Modal.svelte';
 	import Notice from '../Notice.svelte';
 	import { api, call, errorMessage } from '#lib/api/client.ts';
+	import { meCloud } from '#lib/cloud.svelte.ts';
 	import { m } from '#lib/i18n.ts';
 	import { planName, type SupportRequest, type VendorSupport } from '#lib/supportrequests.ts';
 
@@ -85,7 +86,7 @@
 		}
 	}
 	const plan = $derived(planName(vendor.plan, vendor.edition));
-	const by = $derived(r.providerName ?? m.sr06_operator());
+	const by = $derived(r.providerName ?? (meCloud() ? m.cloud_sr06_operator() : m.sr06_operator()));
 	const lower = $derived(
 		[
 			...new Set(history.filter((x) => x.level !== 'server').map((x) => x.authorName.split(' ')[0]))

@@ -6,6 +6,7 @@
 	import Notice from '../Notice.svelte';
 	import { api, call, errorMessage } from '#lib/api/client.ts';
 	import type { components } from '../../api/schema';
+	import { meCloud } from '#lib/cloud.svelte.ts';
 	import { formatBytes, m } from '#lib/i18n.ts';
 	import { LEVELS } from '#lib/settings-nav.ts';
 	import {
@@ -172,7 +173,9 @@
 				{first.level === 'tenant'
 					? m.sr06_admins_of({ tenant: first.name })
 					: first.level === 'server'
-						? m.sr06_operator()
+						? meCloud()
+							? m.cloud_sr06_operator()
+							: m.sr06_operator()
 						: first.name}
 			</span>
 			{#if first.people.length}

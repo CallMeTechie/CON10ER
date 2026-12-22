@@ -1,5 +1,6 @@
 <script lang="ts">
 	import { ArrowRight, Check, Download, Eye, Headset, Info, Package } from '@lucide/svelte';
+	import { meCloud } from '#lib/cloud.svelte.ts';
 	import { formatBytes, m } from '#lib/i18n.ts';
 	import {
 		avatarClass,
@@ -41,7 +42,7 @@
 	function orgOf(level: SupportRequestMessage['level']): string {
 		if (level === 'tenant') return r.tenantName;
 		if (level === 'provider') return r.providerName ?? m.sr06_level_provider();
-		return m.sr06_operator();
+		return meCloud() ? m.cloud_sr06_operator() : m.sr06_operator();
 	}
 	function sub(msg: SupportRequestMessage): string {
 		switch (msg.kind) {
@@ -55,7 +56,12 @@
 		}
 		const role = roleLine(shown(msg), r);
 		if (msg.event === 'forwarded') {
-			const target = msg.targetLevel === 'server' ? m.sr06_operator() : (msg.target ?? '');
+			const target =
+				msg.targetLevel === 'server'
+					? meCloud()
+						? m.cloud_sr06_operator()
+						: m.sr06_operator()
+					: (msg.target ?? '');
 			return `${role} → ${m.sr06_forwarded_to({ target })}`;
 		}
 		if (msg.event === 'returned')

@@ -192,7 +192,9 @@
 							<dd class="font-mono break-all select-all">{entry.firstLogin.password}</dd>
 						</dl>
 					{/if}
-					{#if canDecide}
+					{#if entry.state === 'starting'}
+						<!-- Nothing to set up yet. -->
+					{:else if canDecide}
 						<p>{m.appsetup_after()}</p>
 						<div class="flex flex-wrap gap-2 pt-0.5">
 							<button
@@ -219,7 +221,7 @@
 						href={handbookHref('erste-schritte/cloud#ersteinrichtung')}
 						class="self-start text-[13px] font-semibold text-brand-blue underline"
 					>
-						{m.cloud_login_link()}
+						{m.appsetup_more()}
 					</a>
 				</div>
 			</div>
