@@ -119,7 +119,7 @@ func TestProviderClients(t *testing.T) {
 			f := &fakeProvider{t: t, auth: c.auth, routes: c.routes, received: map[string]map[string]any{}}
 			srv := httptest.NewServer(f)
 			defer srv.Close()
-			pc := NewProviderClient(c.p, RepoRef{WebBase: "https://example.invalid", Host: "example.invalid", Path: "acme/infra"}, "tok")
+			pc := NewProviderClient(c.p, RepoRef{WebBase: "https://example.invalid", Host: "example.invalid", Path: "acme/infra"}, "tok", true)
 			pc.Base = srv.URL
 			acc, err := pc.Access(ctx, "")
 			if err != nil {
@@ -168,7 +168,7 @@ func TestProviderClientNoRedirect(t *testing.T) {
 		http.Redirect(w, r, other.URL+"/steal", http.StatusFound)
 	}))
 	defer srv.Close()
-	pc := NewProviderClient(ProviderGitLab, RepoRef{WebBase: srv.URL, Host: "x", Path: "a/b"}, "secret-token")
+	pc := NewProviderClient(ProviderGitLab, RepoRef{WebBase: srv.URL, Host: "x", Path: "a/b"}, "secret-token", true)
 	pc.Base = srv.URL
 	if _, err := pc.Access(context.Background(), "main"); err == nil {
 		t.Fatal("redirect answer accepted")

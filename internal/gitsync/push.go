@@ -80,17 +80,20 @@ func Push(ctx context.Context, p PushSpec) (PushResult, error) {
 	if err != nil {
 		return out, err
 	}
-	ctx, cancel := context.WithTimeout(ctx, 3*time.Minute)
-	defer cancel()
+	ctx, o, end, err := p.Source.begin(ctx, 3*time.Minute, true)
+	if err != nil {
+		return out, err
+	}
+	defer end()
 
-	opts := &git.CloneOptions{URL: p.Source.URL, Auth: am, Depth: 1, SingleBranch: true, Tags: git.NoTags}
+	opts := &git.CloneOptions{URL: p.Source.URL, Auth: am, Depth: 1, SingleBranch: true, Tags: git.NoTags, ProxyOptions: o.proxyOptions()}
 	if p.Source.Ref != "" {
 		opts.ReferenceName = plumbing.NewBranchReferenceName(p.Source.Ref)
 	}
 	fs := memfs.New()
-	repo, err := git.CloneContext(ctx, memory.NewStorage(), fs, opts)
+	repo, err := git.CloneContext(ctx, newObjects(o), fs, opts)
 	if err != nil {
-		return out, cleanErr(err, p.Source)
+		return out, cleanErr(err, o, p.Source)
 	}
 	head, err := repo.Head()
 	if err != nil {
@@ -106,9 +109,9 @@ func Push(ctx context.Context, p PushSpec) (PushResult, error) {
 	target := plumbing.NewBranchReferenceName(out.BaseBranch)
 	if p.Branch != "" {
 		target = plumbing.NewBranchReferenceName(p.Branch)
-		exists, err := remoteHasBranch(ctx, repo, am, target)
+		exists, err := remoteHasBranch(ctx, repo, o, am, target)
 		if err != nil {
-			return out, cleanErr(err, p.Source)
+			return out, cleanErr(err, o, p.Source)
 		}
 		if exists {
 			return out, fmt.Errorf("%w: %s", ErrBranchExists, p.Branch)
@@ -182,9 +185,9 @@ func Push(ctx context.Context, p PushSpec) (PushResult, error) {
 		}
 	}
 	spec := gitconfig.RefSpec(target.String() + ":" + target.String())
-	err = repo.PushContext(ctx, &git.PushOptions{RemoteName: "origin", Auth: am, RefSpecs: []gitconfig.RefSpec{spec}})
+	err = repo.PushContext(ctx, &git.PushOptions{RemoteName: "origin", Auth: am, RefSpecs: []gitconfig.RefSpec{spec}, ProxyOptions: o.proxyOptions()})
 	if err != nil {
-		return out, pushErr(err, p.Source)
+		return out, pushErr(err, o, p.Source)
 	}
 	return out, nil
 }
@@ -200,12 +203,15 @@ func Branch(ctx context.Context, s Source) (name, commit string, err error) {
 	if err != nil {
 		return "", "", err
 	}
-	ctx, cancel := context.WithTimeout(ctx, time.Minute)
-	defer cancel()
-	rem := git.NewRemote(memory.NewStorage(), &gitconfig.RemoteConfig{Name: "origin", URLs: []string{s.URL}})
-	refs, err := rem.ListContext(ctx, &git.ListOptions{Auth: am})
+	ctx, o, end, err := s.begin(ctx, time.Minute, false)
 	if err != nil {
-		return "", "", cleanErr(err, s)
+		return "", "", err
+	}
+	defer end()
+	rem := git.NewRemote(memory.NewStorage(), &gitconfig.RemoteConfig{Name: "origin", URLs: []string{s.URL}})
+	refs, err := rem.ListContext(ctx, &git.ListOptions{Auth: am, ProxyOptions: o.proxyOptions()})
+	if err != nil {
+		return "", "", cleanErr(err, o, s)
 	}
 	byName := map[plumbing.ReferenceName]*plumbing.Reference{}
 	for _, r := range refs {
@@ -226,12 +232,12 @@ func Branch(ctx context.Context, s Source) (name, commit string, err error) {
 	return want.Short(), r.Hash().String(), nil
 }
 
-func remoteHasBranch(ctx context.Context, repo *git.Repository, am transport.AuthMethod, name plumbing.ReferenceName) (bool, error) {
+func remoteHasBranch(ctx context.Context, repo *git.Repository, o *op, am transport.AuthMethod, name plumbing.ReferenceName) (bool, error) {
 	rem, err := repo.Remote("origin")
 	if err != nil {
 		return false, err
 	}
-	refs, err := rem.ListContext(ctx, &git.ListOptions{Auth: am})
+	refs, err := rem.ListContext(ctx, &git.ListOptions{Auth: am, ProxyOptions: o.proxyOptions()})
 	if err != nil {
 		return false, err
 	}
@@ -263,16 +269,16 @@ func readWorktreeFile(fs billy.Filesystem, name string) (string, error) {
 }
 
 // pushErr maps refusals of the remote to ErrRejected and hides credentials.
-func pushErr(err error, s Source) error {
+func pushErr(err error, o *op, s Source) error {
 	msg := strings.ToLower(err.Error())
 	switch {
 	case errors.Is(err, git.ErrNonFastForwardUpdate), strings.Contains(msg, "non-fast-forward"):
 		return fmt.Errorf("%w", ErrHeadMoved)
 	case strings.Contains(msg, "protected"), strings.Contains(msg, "rejected"), strings.Contains(msg, "denied"),
 		strings.Contains(msg, "hook declined"), errors.Is(err, transport.ErrAuthorizationFailed):
-		return fmt.Errorf("%w: %s", ErrRejected, cleanErr(err, s).Error())
+		return ErrRejected
 	}
-	return cleanErr(err, s)
+	return cleanErr(err, o, s)
 }
 
 func shortHash(h string) string {
