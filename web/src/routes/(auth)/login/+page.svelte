@@ -1,5 +1,5 @@
 <script lang="ts">
-	import { KeyRound, Lock, LogIn, Mail } from '@lucide/svelte';
+	import { Building2, KeyRound, Lock, LogIn, Mail } from '@lucide/svelte';
 	import { onMount, tick } from 'svelte';
 	import { goto } from '$app/navigation';
 	import { page } from '$app/state';
@@ -35,6 +35,12 @@
 	/** Where the username/password form signs in: '' is the local account, else an LDAP provider. */
 	let directory = $state('');
 
+	/** Sign-in with the company account of a cloud tenant (only with CON10ER Cloud). */
+	let companyOpen = $state(false);
+	let companyFailure = $state('');
+	let slug = $state('');
+	const SLUG_KEY = 'con10er.login.company';
+
 	const oidcProviders = $derived(providers.filter((p) => p.kind === 'oidc'));
 	const ldapProviders = $derived(providers.filter((p) => p.kind === 'ldap'));
 	const next = $derived(safeNext(page.url.searchParams.get('next')));
@@ -53,7 +59,11 @@
 
 	onMount(() => {
 		const code = page.url.searchParams.get('error');
-		if (code) failure = idpLoginError(code);
+		if (code === 'sso_unavailable') {
+			companyFailure = idpLoginError(code);
+			companyOpen = true;
+		} else if (code) failure = idpLoginError(code);
+		slug = localStorage.getItem(SLUG_KEY) ?? '';
 		// Back from an identity provider whose account needs a second factor.
 		if (page.url.searchParams.get('mfa') === '1') {
 			call(api.GET('/auth/login/pending'))
@@ -68,6 +78,27 @@
 			})
 			.catch(() => (providers = []));
 	});
+
+	async function openCompany() {
+		companyOpen = !companyOpen;
+		companyFailure = '';
+		if (!companyOpen) return;
+		await tick();
+		document.querySelector<HTMLInputElement>('input[name="company"]')?.focus();
+	}
+
+	function companyLogin(e: SubmitEvent) {
+		e.preventDefault();
+		const name = slug.trim().toLowerCase();
+		if (!name) return;
+		try {
+			localStorage.setItem(SLUG_KEY, name);
+		} catch {
+			// Without storage the short name is not remembered.
+		}
+		const q = next === '/' ? '' : `?next=${encodeURIComponent(next)}`;
+		window.location.assign(`/sso/${encodeURIComponent(name)}${q}`);
+	}
 
 	function pickDirectory(id: string) {
 		directory = id;
@@ -282,4 +313,35 @@
 		{passkeyBusy ? m.login_passkey_waiting() : m.login_passkey()}
 	</button>
 	<p class="mt-2 text-center text-xs text-ink-faint">{m.login_passkey_hint()}</p>
+	{#if session.status?.companyLogin}
+		<button
+			type="button"
+			class="btn btn-secondary mt-4 w-full"
+			aria-expanded={companyOpen}
+			aria-controls="company-login"
+			onclick={openCompany}
+		>
+			<Building2 class="size-4" aria-hidden="true" />{m.csso_login_button()}
+		</button>
+		{#if companyOpen}
+			<form id="company-login" class="mt-4 flex flex-col gap-4" onsubmit={companyLogin}>
+				{#if companyFailure}<Notice kind="error">{companyFailure}</Notice>{/if}
+				<Field
+					label={m.csso_login_slug()}
+					bind:value={slug}
+					name="company"
+					hint={m.csso_login_hint()}
+					placeholder="acme"
+					autocomplete="organization"
+					autocapitalize="none"
+					spellcheck={false}
+					maxlength={32}
+					required
+				/>
+				<button type="submit" class="btn btn-primary w-full" disabled={!slug.trim()}>
+					{m.csso_login_go()}
+				</button>
+			</form>
+		{/if}
+	{/if}
 {/if}

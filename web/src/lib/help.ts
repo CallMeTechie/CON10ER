@@ -114,6 +114,7 @@ export const pageHelp: { path: string; ref: string }[] = [
 	{ path: '/settings/appearance', ref: 'zugriff/mein-konto' },
 	{ path: '/settings/tokens', ref: 'zugriff/dienstkonten-und-tokens' },
 	{ path: '/settings/tenant/users', ref: 'zugriff/benutzer-und-rollen' },
+	{ path: '/settings/tenant/sso', ref: 'zugriff/firmenanmeldung' },
 	{ path: '/settings/tenant/notifications', ref: 'betrieb/benachrichtigungen' },
 	{ path: '/settings/tenant/tresor', ref: 'tresor/ueberblick' },
 	{ path: '/settings/tenant/approvals', ref: 'zugriff/vier-augen' },

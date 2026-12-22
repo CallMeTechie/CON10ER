@@ -12,6 +12,7 @@
 		type GroupMappingInput,
 		type IdentityProvider
 	} from '#lib/api/client.ts';
+	import { serverIdps, tenantIdps } from '#lib/idp.ts';
 	import { roles } from '#lib/roles.svelte.ts';
 	import { toasts } from '#lib/toast.svelte.ts';
 	import { m, roleLabel } from '#lib/i18n.ts';
@@ -19,13 +20,17 @@
 
 	let {
 		open = $bindable(false),
-		provider
+		provider,
+		tenant = false
 	}: {
 		open?: boolean;
 		provider?: IdentityProvider;
+		/** A provider of the active cloud tenant instead of one of the server. */
+		tenant?: boolean;
 	} = $props();
 
 	const uid = $props.id();
+	const idps = $derived(tenant ? tenantIdps : serverIdps);
 
 	type Row = {
 		key: number;
@@ -46,11 +51,7 @@
 	async function load(p: IdentityProvider) {
 		try {
 			const [list, e, g] = await Promise.all([
-				call(
-					api.GET('/identity-providers/{providerId}/group-mappings', {
-						params: { path: { providerId: p.id } }
-					})
-				),
+				idps.mappings(p.id),
 				call(api.GET('/environments')).catch(() => [] as Environment[]),
 				call(api.GET('/groups')).catch(() => [] as Group[]),
 				roles.load().catch(() => undefined)
@@ -122,12 +123,7 @@
 			localGroupId: r.localGroupId || undefined
 		}));
 		try {
-			await call(
-				api.PUT('/identity-providers/{providerId}/group-mappings', {
-					params: { path: { providerId: provider.id } },
-					body: { mappings }
-				})
-			);
+			await idps.setMappings(provider.id, mappings);
 			toasts.success(m.idp_mappings_saved({ name: provider.name }));
 			open = false;
 		} catch (err) {
@@ -188,7 +184,7 @@
 								bind:value={r.environmentId}
 								disabled={!r.role}
 							>
-								<option value="">{m.binding_scope_global()}</option>
+								<option value="">{tenant ? m.csso_whole() : m.binding_scope_global()}</option>
 								{#each envs as env (env.id)}
 									<option value={env.id}>{env.name}</option>
 								{/each}

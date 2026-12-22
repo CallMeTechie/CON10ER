@@ -25,6 +25,14 @@ export function meCloud() {
 	return session.me?.tenant?.cloud;
 }
 
+/**
+ * Whether the person may set up the company sign-in (SSO) of the active cloud tenant: who does
+ * that decides about people and their roles.
+ */
+export function companyLoginAdmin(): boolean {
+	return !!meCloud() && session.can('user:manage') && session.can('role:manage');
+}
+
 /** Whether CON10ER Cloud is on and the person administers the server. */
 export function cloudOperator(): boolean {
 	return session.me?.tenant?.cloudEnabled ?? false;

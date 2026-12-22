@@ -11,7 +11,7 @@
  * of a borrowed view and of remote support later, see `LEVELS`.
  */
 import { m } from '#lib/i18n.ts';
-import { cloudOperator, customers } from '#lib/cloud.svelte.ts';
+import { cloudOperator, companyLoginAdmin, customers } from '#lib/cloud.svelte.ts';
 import { canAnywhere } from '#lib/git.ts';
 import { session } from '#lib/session.svelte.ts';
 import { updateHint } from '#lib/sysupdate.svelte.ts';
@@ -118,6 +118,7 @@ export const SETTINGS = {
 	appearance: `${S}/appearance`,
 	tokens: `${S}/tokens`,
 	users: `${S}/tenant/users`,
+	companyLogin: `${S}/tenant/sso`,
 	notifications: `${S}/tenant/notifications`,
 	vault: `${S}/tenant/tresor`,
 	approvals: `${S}/tenant/approvals`,
@@ -190,6 +191,12 @@ export const settingsGroups: SettingsGroup[] = [
 				href: SETTINGS.users,
 				label: m.ia06_s_users,
 				visible: () => session.canAny(['role:manage', 'user:manage', 'token:manage'])
+			},
+			{
+				// SSO of a CON10ER Cloud tenant; providers of the server are under Server › Anmeldung.
+				href: SETTINGS.companyLogin,
+				label: m.csso_nav,
+				visible: companyLoginAdmin
 			},
 			{
 				href: SETTINGS.notifications,
