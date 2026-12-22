@@ -14719,6 +14719,8 @@ export interface components {
 			isolation?: 'userns' | 'runsc';
 			/** @description What is missing, with what to do about it */
 			problems: string[];
+			/** @description What works but should be better (firewall, address ranges, disk), shown before and after marking */
+			hints: string[];
 		};
 		CloudHost: {
 			environmentId: string;
@@ -14782,7 +14784,7 @@ export interface components {
 			kind: 'memory' | 'cpu' | 'disk' | 'containers';
 			/**
 			 * Format: double
-			 * @description Measured (memory and disk in bytes, cpu in cores)
+			 * @description Measured (memory and disk in MB, cpu in cores)
 			 */
 			value: number;
 			/** Format: double */
