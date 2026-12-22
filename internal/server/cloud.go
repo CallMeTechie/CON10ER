@@ -788,7 +788,7 @@ func (h *handlers) createCloud(ctx context.Context, p *principal, b api.CloudTen
 		Outcome: outcomeSuccess, Details: map[string]any{"slug": slug, "plan": c.Plan, "state": c.State, "externalRef": ref,
 			"admin": email, "limits": map[string]int{"stacks": c.LimitStacks, "users": c.LimitUsers}}})
 	if u, err = h.opts.Store.GetUser(uctx, u.ID); err == nil {
-		if err := h.sendInvite(ctx, u); err != nil {
+		if err := h.sendCloudInvite(ctx, u); err != nil {
 			h.log.WarnContext(ctx, "cloud invitation failed", "tenant", t.ID, "error", err)
 		} else {
 			h.audit(ctx, auditEntry{Action: "cloud.tenant.invite", ResourceType: "tenant", ResourceID: t.ID, ResourceName: t.Name,
@@ -1147,7 +1147,7 @@ func (h *handlers) ResendCloudInvitation(ctx context.Context, req api.ResendClou
 		if u.PasswordHash != "" {
 			return 0, nil, errStatus(http.StatusConflict, "invite_accepted", "Der Admin hat die Einladung schon angenommen")
 		}
-		if err := h.sendInvite(ctx, u); err != nil {
+		if err := h.sendCloudInvite(ctx, u); err != nil {
 			return 0, nil, err
 		}
 		h.audit(ctx, auditEntry{Action: "cloud.tenant.invite", ResourceType: "tenant", ResourceID: c.TenantID, ResourceName: c.Name,

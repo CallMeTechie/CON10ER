@@ -96,6 +96,9 @@ func (h *handlers) cloudHostIDs(ctx context.Context) (map[string]bool, error) {
 	return out, nil
 }
 
+// cloudRepoName is the folder of a customer in the target.
+func cloudRepoName(tenantID string) string { return "con10er-cloud-" + tenantID }
+
 func cloudRepoAAD(tenantID, repoID string) string { return "cloud-repo:" + tenantID + ":" + repoID }
 
 // cloudRepo opens the repository of a customer in the operator's target. With
@@ -128,7 +131,7 @@ func (h *handlers) cloudRepo(ctx context.Context, tenantID string, r store.Backu
 	if repo.Kind == restic.KindLocal {
 		return nil, errors.New("das Backup-Ziel ist ein Ordner auf einem Host")
 	}
-	if repo, err = repo.Sub("con10er-cloud-" + tenantID); err != nil {
+	if repo, err = repo.Sub(cloudRepoName(tenantID)); err != nil {
 		return nil, err
 	}
 	repo.Password = string(pw)

@@ -325,7 +325,17 @@
 		</p>
 	{/if}
 
-	{#if hasAddress && cloud && !ownOnly && preview?.domain?.routeLogin}
+	{#if hasAddress && !ownOnly && preview?.domain?.setupPending}
+		<Notice kind="info" title={m.appsetup_form_title()}>
+			{m.appsetup_form_text({ name })}
+			<a
+				href={handbookHref('erste-schritte/cloud#ersteinrichtung')}
+				class="font-semibold text-brand-blue underline"
+			>
+				{m.cloud_login_link()}
+			</a>
+		</Notice>
+	{:else if hasAddress && cloud && !ownOnly && preview?.domain?.routeLogin}
 		<Notice kind="info" title={m.cloud_login_title()}>
 			{m.cloud_login_text({ name })}
 			<a

@@ -61,6 +61,7 @@
 		type VarPlace
 	} from '#lib/stackvars.ts';
 	import { canAnywhere, canInEnvironment, type StackGit } from '#lib/git.ts';
+	import StackEntryCard from '#lib/components/cloud/StackEntryCard.svelte';
 	import CloudNotices from '#lib/components/cloud/CloudNotices.svelte';
 	import ResetStackDialog from '#lib/components/cloud/ResetStackDialog.svelte';
 	import { cloudHeld, mayStart, meCloud, workspace } from '#lib/cloud.svelte.ts';
@@ -103,7 +104,9 @@
 	useBreadcrumbs(() => [
 		{ label: m.nav_stacks(), href: listHref },
 		{ label: stack?.name ?? stackId },
-		...(stack ? [{ label: tab === 'domains' ? m.dom_tab() : m.stk_crumb_edit() }] : [])
+		...(stack && tab !== 'overview'
+			? [{ label: tab === 'domains' ? m.dom_tab() : m.stk_crumb_edit() }]
+			: [])
 	]);
 
 	async function load() {
@@ -207,7 +210,17 @@
 			})
 			.catch(() => {});
 	});
-	const tabIdsList = ['compose', 'env', 'secrets', 'check', 'graph', 'history', 'git', 'domains'];
+	const tabIdsList = [
+		'overview',
+		'compose',
+		'env',
+		'secrets',
+		'check',
+		'graph',
+		'history',
+		'git',
+		'domains'
+	];
 	/** Tab names of earlier versions, so old links still land in the right place. */
 	const legacyTabs: Record<string, string> = {
 		editor: 'compose',
@@ -216,7 +229,15 @@
 	};
 	const requestedTab = page.url.searchParams.get('tab') ?? '';
 	const wantedTab = legacyTabs[requestedTab] ?? requestedTab;
-	let tab = $state(tabIdsList.includes(wantedTab) ? wantedTab : 'compose');
+	// In CON10ER Cloud a stack opens with its address, elsewhere with its file.
+	let tab = $state(tabIdsList.includes(wantedTab) ? wantedTab : meCloud() ? 'overview' : 'compose');
+	/** A stack that was never started has nothing to open yet, only a file to write. */
+	const written = $derived(!!stack && stack.activeRevision == null && !stack.busy && !activeOp);
+	const hasOverview = $derived(cloud && !written);
+	const firstTab = $derived(hasOverview ? 'overview' : 'compose');
+	$effect(() => {
+		if (tab === 'overview' && stack && environment && !hasOverview) tab = 'compose';
+	});
 
 	// Variables of the Compose file without value, by the tab their value goes to.
 	let chosenPlaces = $state<Record<string, VarPlace>>({});
@@ -250,6 +271,7 @@
 	}
 
 	const tabs: TabItem[] = $derived([
+		...(hasOverview ? [{ id: 'overview', label: m.entry_tab() }] : []),
 		{ id: 'compose', label: 'compose.yaml', dot: dirty },
 		{
 			id: 'env',
@@ -300,7 +322,7 @@
 
 	function onTab(id: string) {
 		const url = new URL(page.url.href);
-		if (id === 'compose') url.searchParams.delete('tab');
+		if (id === firstTab) url.searchParams.delete('tab');
 		else url.searchParams.set('tab', id);
 		void goto(url, { replace: true, shallow: true });
 	}
@@ -640,7 +662,7 @@
 						<AssistantIcon class="size-3.5 text-brand-blue" />{m.dom_ask_assistant()}
 					</a>
 				{:else}
-					{#if canWrite}
+					{#if canWrite && (tab !== 'overview' || dirty)}
 						<button
 							type="button"
 							class="btn btn-ghost"
@@ -651,7 +673,7 @@
 						</button>
 					{/if}
 					<!-- In the graph of a Git stack, taking changes to the repository replaces saving. -->
-					{#if canWrite && !(tab === 'graph' && canWriteBack)}
+					{#if canWrite && (tab !== 'overview' || dirty) && !(tab === 'graph' && canWriteBack)}
 						<button
 							type="button"
 							class="btn btn-secondary"
@@ -662,12 +684,12 @@
 							{m.common_save()}
 						</button>
 					{/if}
-					{#if canWriteBack}
+					{#if canWriteBack && tab !== 'overview'}
 						<button type="button" class="btn btn-secondary" onclick={() => (writebackOpen = true)}>
 							{m.stk2_writeback()}
 						</button>
 					{/if}
-					{#if canDeploy}
+					{#if canDeploy && (tab !== 'overview' || dirty || stack.draft.differsFromActive)}
 						<button type="button" class="btn btn-primary" disabled={busy} onclick={openDeploy}>
 							{m.stk_check_and_deploy()}
 						</button>
@@ -734,6 +756,19 @@
 					</button>
 				</div>
 			</Notice>
+		{/if}
+
+		{#if environment && !stack.hold}
+			<!-- The way to the app; while its first setup is open, also above the other tabs. -->
+			<StackEntryCard
+				look={hasOverview && tab === 'overview' ? 'page' : 'setup'}
+				{stackId}
+				stackName={stack.name}
+				environmentId={envId}
+				reload={`${stack.status}/${activeOp?.status}/${stack.domain}/${historyKey}`}
+				ondomains={canDomainsManage ? () => showTab('domains') : undefined}
+				onedit={() => showTab('compose')}
+			/>
 		{/if}
 
 		{#if activeOp}
