@@ -76,8 +76,8 @@ Verbinden, erneuern und trennen kann nur ein **Plattform-Administrator in seiner
 | **Testphase** | läuft bis zum angegebenen Datum; meldet sich der Shop 3 Tage danach nicht, bekommst du einen Hinweis im Eingang |
 | **aktiv** | bezahltes Abo |
 | **Zahlung offen** | der Shop hat eine fehlgeschlagene Zahlung gemeldet, der Kunde arbeitet weiter |
-| **gesperrt** | keine Anmeldung, API-Token des Mandanten ohne Wirkung |
-| **gekündigt** | nur lesen bis zum angegebenen Datum, danach Löschung |
+| **gesperrt** | keine Anmeldung, API-Token des Mandanten ohne Wirkung, Stacks auf Cloud-Hosts angehalten |
+| **gekündigt** | nur lesen bis zum angegebenen Datum, danach Löschung; Stacks auf Cloud-Hosts angehalten |
 
 **Öffnen** ist die [Ansicht übernehmen](hb:mandanten/ansicht-uebernehmen) mit Grund und Eintrag im Audit-Log des Kunden.
 
@@ -93,7 +93,17 @@ Beim Löschen eines Mandanten verschwinden seine Anbieter und Verknüpfungen. Di
 
 ## Sperren {#sperren}
 
-**Sperren …** meldet alle Benutzer des Mandanten ab und verhindert neue Anmeldungen. Offene Terminals enden, neue Aufträge an seine Hosts werden abgelehnt. Container laufen weiter. **Entsperren** stellt den Zustand wieder her, der zum Abo passt. Der Shop kann den Zustand mit dem nächsten Abo-Ereignis wieder ändern.
+**Sperren …** meldet alle Benutzer des Mandanten ab und verhindert neue Anmeldungen. Offene Terminals enden, neue Aufträge an seine Hosts werden abgelehnt. **Entsperren** stellt den Zustand wieder her, der zum Abo passt. Der Shop kann den Zustand mit dem nächsten Abo-Ereignis wieder ändern.
+
+Bei **gesperrt** und **gekündigt** hält CON10ER alle Container des Kunden auf deinen Cloud-Hosts an:
+
+- Volumes und Sicherungen bleiben, die tägliche Sicherung läuft weiter.
+- Die Adressen antworten mit einer neutralen Seite „Gerade nicht verfügbar“, ohne Grund.
+- Auch ein Neustart des Hosts startet die Container nicht. Dafür setzt CON10ER ihre Neustart-Regel so lange auf `no`.
+- Ist ein Host ohne Verbindung, holt CON10ER das Anhalten oder Starten nach, sobald er zurück ist.
+- Container auf den eigenen Servern des Kunden laufen weiter.
+
+Wird der Kunde wieder aktiv, starten genau die Container, die CON10ER angehalten hat, mit ihrer alten Neustart-Regel. Was der Kunde vorher selbst gestoppt hatte, bleibt gestoppt. Klappt das Anhalten oder Starten mehrmals nicht, bekommst du einen Hinweis im Eingang.
 
 ## Löschung {#loeschung}
 

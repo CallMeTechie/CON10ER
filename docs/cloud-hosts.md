@@ -227,6 +227,11 @@ docker image prune -af --filter "until=168h"
 endet ein Vertrag, merkt sich CON10ER die Reste und entfernt sie, sobald der Host wieder da ist. Offene Löschungen stehen in
 der Übersicht der Cloud-Hosts.
 
+**Gesperrt oder gekündigt:** CON10ER hält die Container des Kunden an und setzt ihre Neustart-Regel so lange auf `no`, damit
+auch ein Neustart von Docker oder des Hosts sie nicht startet. Volumes bleiben. Wird der Kunde wieder aktiv, bekommen die
+Container ihre alte Regel zurück, und die angehaltenen starten. Ein Host ohne Verbindung wird nachgeholt, sobald er wieder da
+ist. Starte solche Container nicht von Hand: CON10ER hält sie innerhalb einer Minute wieder an.
+
 **Host verloren:** CON10ER zieht Stacks nicht selbst um. Die Sicherungen liegen im Backup-Ziel mit den Markierungen
 `cloud-tenant:<id>` und `cloud-stack:<id>`.
 

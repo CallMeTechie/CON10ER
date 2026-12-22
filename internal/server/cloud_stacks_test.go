@@ -30,7 +30,13 @@ type dockerHost struct {
 	containers map[string]map[string]string // name → labels
 	networks   map[string]bool
 	volumes    map[string]bool
-	created    []string // bodies of containers/create
+	created    []string          // bodies of containers/create
+	state      map[string]string // "" is running
+	policy     map[string]string // restart policy, "" is unless-stopped
+	calls      []string          // start, stop and update, in order
+	broken     bool              // refuses to start and stop
+	noStart    bool
+	onStop     func()
 	addr       string
 }
 
@@ -42,6 +48,44 @@ func (d *dockerHost) add(prefix, stack string) {
 	defer d.mu.Unlock()
 	d.containers[prefix+stack+"-web-1"] = map[string]string{"com.docker.compose.project": prefix + stack, "com.docker.compose.service": "web"}
 	d.networks[prefix+stack+"_default"], d.volumes[prefix+stack+"_data"] = true, true
+}
+
+func (d *dockerHost) stateOf(n string) string {
+	if s := d.state[n]; s != "" {
+		return s
+	}
+	return "running"
+}
+
+func (d *dockerHost) policyOf(n string) string {
+	if s := d.policy[n]; s != "" {
+		return s
+	}
+	return "unless-stopped"
+}
+
+func (d *dockerHost) setState(n, s string) {
+	if d.state == nil {
+		d.state = map[string]string{}
+	}
+	d.state[n] = s
+}
+
+func (d *dockerHost) setPolicy(n, s string) {
+	if d.policy == nil {
+		d.policy = map[string]string{}
+	}
+	d.policy[n] = s
+}
+
+// do changes the host under its lock.
+func (d *dockerHost) do(fn func()) { d.mu.Lock(); defer d.mu.Unlock(); fn() }
+
+// is tells state and restart policy of a container.
+func (d *dockerHost) is(n string) string {
+	d.mu.Lock()
+	defer d.mu.Unlock()
+	return d.stateOf(n) + " " + d.policyOf(n)
 }
 
 // left lists what a prefix still has.
@@ -86,7 +130,7 @@ func (d *dockerHost) ServeHTTP(w http.ResponseWriter, r *http.Request) {
 	type m = map[string]any
 	id := func(n string) string { return fmt.Sprintf("%064x", []byte((n + strings.Repeat("_", 32))[:32])) }
 	ct := func(n string, l map[string]string) m {
-		return m{"Id": id(n), "Names": []string{"/" + n}, "Labels": l, "State": "running", "Status": "Up", "Image": "alpine:3.22",
+		return m{"Id": id(n), "Names": []string{"/" + n}, "Labels": l, "State": d.stateOf(n), "Status": "Up", "Image": "alpine:3.22",
 			"Mounts": []m{{"Type": "volume", "Name": strings.TrimSuffix(n, "-web-1") + "_data", "Source": "/var/lib/docker/x"}}}
 	}
 	var flt struct {
@@ -135,9 +179,35 @@ func (d *dockerHost) ServeHTTP(w http.ResponseWriter, r *http.Request) {
 				answer(204, nil)
 				return
 			}
-			c := ct(n, l)
-			c["Name"], c["State"], c["Config"] = "/"+n, m{"Status": "running", "Running": true, "Pid": 4711}, m{"Labels": l, "Image": "alpine:3.22"}
-			c["LogPath"], c["HostConfig"] = "/var/lib/docker/log", m{"Runtime": "host-secret"}
+			if len(seg) == 3 && r.Method == http.MethodPost {
+				d.calls = append(d.calls, seg[2]+" "+n)
+				switch {
+				case d.broken || d.noStart && seg[2] == "start":
+					answer(500, m{"message": "host-secret: broken"})
+					return
+				case seg[2] == "start" || seg[2] == "unpause":
+					d.setState(n, "running")
+				case seg[2] == "pause":
+					d.setState(n, "paused")
+				case seg[2] == "stop":
+					d.setState(n, "exited")
+					if d.onStop != nil {
+						d.onStop()
+					}
+				case seg[2] == "update":
+					var u struct{ RestartPolicy struct{ Name string } }
+					_ = json.Unmarshal(body, &u)
+					d.setPolicy(n, u.RestartPolicy.Name)
+					answer(200, m{})
+					return
+				}
+				answer(204, nil)
+				return
+			}
+			c, st := ct(n, l), d.stateOf(n)
+			c["Name"], c["State"], c["Config"] = "/"+n, m{"Status": st, "Running": st == "running" || st == "paused", "Paused": st == "paused", "Pid": 4711},
+				m{"Labels": l, "Image": "alpine:3.22"}
+			c["LogPath"], c["HostConfig"] = "/var/lib/docker/log", m{"Runtime": "host-secret", "RestartPolicy": m{"Name": d.policyOf(n)}}
 			answer(200, c)
 			return
 		}

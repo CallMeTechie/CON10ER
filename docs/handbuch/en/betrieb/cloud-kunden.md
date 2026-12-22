@@ -76,8 +76,8 @@ Only a **platform administrator in their sign-in session** can connect, renew an
 | **Trial** | runs until the given date; if the shop is silent for 3 days after it you get a notice in the inbox |
 | **active** | paid subscription |
 | **payment due** | the shop reported a failed payment, the customer keeps working |
-| **suspended** | no sign-in, API tokens of the tenant have no effect |
-| **cancelled** | read-only until the given date, then deletion |
+| **suspended** | no sign-in, API tokens of the tenant have no effect, stacks on cloud hosts are stopped |
+| **cancelled** | read-only until the given date, then deletion; stacks on cloud hosts are stopped |
 
 **Open** is [taking over the view](hb:mandanten/ansicht-uebernehmen) with a reason and an entry in the customer's audit log.
 
@@ -93,7 +93,17 @@ Deleting a tenant removes its providers and links. The full backup of the server
 
 ## Suspending {#sperren}
 
-**Suspend …** signs everyone in the tenant out and prevents new sign-ins. Open terminals end, new jobs on its hosts are refused. Containers keep running. **Lift the suspension** restores the state that fits the subscription. The shop may change the state again with the next subscription event.
+**Suspend …** signs everyone in the tenant out and prevents new sign-ins. Open terminals end, new jobs on its hosts are refused. **Lift the suspension** restores the state that fits the subscription. The shop may change the state again with the next subscription event.
+
+In the states **suspended** and **cancelled** CON10ER stops all containers of the customer on your cloud hosts:
+
+- Volumes and backups stay, the daily backup continues.
+- The addresses answer with a neutral page that says the site is unavailable, without a reason.
+- A restart of the host does not start the containers either. For this CON10ER sets their restart policy to `no` in the meantime.
+- If a host has no connection, CON10ER stops or starts the containers as soon as it is back.
+- Containers on the customer's own servers keep running.
+
+When the customer is active again, exactly the containers that CON10ER stopped start, with their old restart policy. What the customer had stopped before stays stopped. If stopping or starting fails several times you get a notice in the inbox.
 
 ## Deletion {#loeschung}
 

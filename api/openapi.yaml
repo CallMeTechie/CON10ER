@@ -6969,7 +6969,10 @@ paths:
         normally; `suspended` ends the sessions of the tenant's people, refuses their sign-in
         and the tenant's API tokens; `read_only` keeps sign-in but refuses every change in the
         tenant with 403 `tenant_read_only` (except creating and downloading a Komplettsicherung
-        and the own account) and refuses jobs on the tenant's hosts. `deleted` is not set
+        and the own account) and refuses jobs on the tenant's hosts. In both states the tenant's
+        containers in CON10ER Cloud stop and its addresses there answer 503; volumes and backups
+        stay. Back in a working state exactly those containers start again. Containers on the
+        tenant's own hosts are never touched. `deleted` is not set
         here: use DELETE. Errors: 422 `invalid_plan`, 422 `invalid_state`, 422 `invalid_limits`,
         409 `tenant_deleted`.
       parameters:
@@ -12319,6 +12322,13 @@ components:
       type: string
       description: running (all services up), partial, stopped, draft (never deployed), unmanaged
       enum: [running, partial, stopped, draft, unmanaged]
+    StackHold:
+      type: string
+      enum: [cancelled, suspended, resuming]
+      description: >-
+        CON10ER stopped the stack, which was running in CON10ER Cloud. `cancelled`: the subscription ended (tenant
+        `read_only`); `suspended`: the tenant is suspended; `resuming`: the subscription runs again and the stack starts by
+        itself in a moment. Missing for every other stack, also for those the customer had stopped before: they stay stopped.
     StackSummary:
       type: object
       required: [name, environmentId, managed, status, services]
@@ -12327,6 +12337,8 @@ components:
           type: string
           format: date-time
           description: Newest successful daily backup of a stack in CON10ER Cloud
+        hold:
+          $ref: "#/components/schemas/StackHold"
         id:
           type: string
           description: Missing for unmanaged Compose projects

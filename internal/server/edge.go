@@ -796,6 +796,11 @@ func (h *handlers) buildEdgeConfig(ctx context.Context, s edgeSettings) (cfg edg
 		}
 		er.Target.EnvID, er.Target.Project, er.Target.Service, er.Target.Network, er.Target.Port = env.ID, r.TargetProject, r.TargetService, nw, r.TargetPort
 		if s := h.slotOf(env.ID); s != nil {
+			held, err := h.cloudTenantHeld(ctx, s.TenantID)
+			if err != nil {
+				return edge.Config{}, nil, nil, nil, err
+			}
+			er.Off = held
 			// The agent of the real host looks for the real names.
 			er.Target.EnvID, er.Target.Project, er.Target.Network = s.HostEnvID, s.Prefix+r.TargetProject, s.Prefix+nw
 		}

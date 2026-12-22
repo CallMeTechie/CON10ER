@@ -86,6 +86,7 @@ type cloudState struct {
 	limits  sync.Mutex
 	slots   slotState
 	keep    keepState
+	holds   holdState
 }
 
 // cloudPlanName is the name of a plan in messages.
@@ -920,6 +921,10 @@ func (h *handlers) updateCloud(ctx context.Context, p *principal, id string, b a
 			closeViewConns(cloudConns(c.TenantID))
 			h.endCloudStreams(c.TenantID)
 		}
+		if cloudHeld(stateFrom) != cloudHeld(c.State) {
+			h.kickCloudHolds()
+			h.kickEdge()
+		}
 		h.audit(ctx, auditEntry{Action: "cloud.tenant.state", ResourceType: "tenant", ResourceID: c.TenantID, ResourceName: c.Name,
 			Outcome: outcomeSuccess, Details: map[string]any{"from": stateFrom, "to": c.State, "sessionsEnded": ended}})
 	}
@@ -1215,10 +1220,15 @@ func (h *handlers) startCloud() {
 		every = time.Hour
 	}
 	h.cloud.keep.kick = make(chan struct{}, 1)
-	h.loops.Add(2)
+	h.cloud.holds.kick = make(chan struct{}, 1)
+	h.loops.Add(3)
 	go func() {
 		defer h.loops.Done()
 		h.cloudKeep(h.bg)
+	}()
+	go func() {
+		defer h.loops.Done()
+		h.cloudHoldLoop(h.bg)
 	}()
 	go func() {
 		defer h.loops.Done()

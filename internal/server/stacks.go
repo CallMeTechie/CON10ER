@@ -263,7 +263,7 @@ func (h *handlers) ListStacks(ctx context.Context, req api.ListStacksRequestObje
 	if err != nil {
 		return nil, envNotFound(err)
 	}
-	backups := h.lastCloudBackups(ctx, e)
+	backups, holds := h.lastCloudBackups(ctx, e), h.stackHolds(ctx, e.ID)
 	stacks, err := h.opts.Store.ListStacks(ctx, req.EnvId)
 	if err != nil {
 		return nil, err
@@ -290,6 +290,9 @@ func (h *handlers) ListStacks(ctx context.Context, req api.ListStacksRequestObje
 		sum.Group = groups[s.Name]
 		if t, ok := backups[s.ID]; ok {
 			sum.LastBackupAt = ptr(t.UTC())
+		}
+		if why, ok := holds[s.Name]; ok {
+			sum.Hold = &why
 		}
 		out = append(out, sum)
 		delete(byProject, s.Name)
@@ -362,6 +365,9 @@ func (h *handlers) stackDetail(ctx context.Context, s store.Stack) (api.StackDet
 	}
 	det.Group = h.stackGroupRefs(ctx, s.EnvironmentID)[s.Name]
 	if h.opts.Cloud.Enabled {
+		if why, ok := h.stackHolds(ctx, s.EnvironmentID)[s.Name]; ok {
+			det.Hold = &why
+		}
 		if e, err := h.opts.Store.GetEnvironment(store.Unscoped(ctx), s.EnvironmentID); err == nil {
 			if t, ok := h.lastCloudBackups(ctx, e)[s.ID]; ok {
 				det.LastBackupAt = ptr(t.UTC())

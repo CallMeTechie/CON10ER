@@ -85,11 +85,15 @@ Willst du nicht wechseln, lösche einen Stack oder ein Konto, das du nicht mehr 
 
 ## Zahlung offen und Sperre {#zahlung}
 
-Ist eine Zahlung offen, erscheint oben auf jeder Seite ein Hinweis. Alles funktioniert weiter. Bleibt sie offen, wird der Arbeitsbereich **gesperrt**: Die Anmeldung und API-Token funktionieren nicht mehr. Deine Apps laufen weiter.
+Ist eine Zahlung offen, erscheint oben auf jeder Seite ein Hinweis. Alles funktioniert weiter. Bleibt sie offen, wird der Arbeitsbereich **gesperrt**: Die Anmeldung und API-Token funktionieren nicht mehr, und deine Stacks in der CON10ER Cloud halten an. Ihre Daten bleiben. Sobald die Zahlung da ist, starten sie von selbst wieder. Container auf deinen eigenen Servern laufen immer weiter.
 
 ## Nach der Kündigung {#kuendigung}
 
-Nach dem Ende der Laufzeit ist der Arbeitsbereich **30 Tage nur lesbar**. Du kannst dich anmelden, alles ansehen, dein Passwort ändern und eine **Komplettsicherung** anlegen und herunterladen. Änderungen lehnt CON10ER ab. Deine Apps laufen in dieser Zeit weiter.
+Nach dem Ende der Laufzeit **halten deine Stacks in der CON10ER Cloud an** und sind nicht mehr erreichbar; Besucher sehen eine neutrale Seite. Volumes und Sicherungen bleiben. Container auf deinen eigenen Servern fasst CON10ER nicht an.
+
+Der Arbeitsbereich ist dann **30 Tage nur lesbar**. Du kannst dich anmelden, alles ansehen, dein Passwort ändern und eine **Komplettsicherung** samt Daten aus den Volumes anlegen und herunterladen. Änderungen lehnt CON10ER ab.
+
+Läuft dein Abo wieder, starten die Stacks, die CON10ER angehalten hat, nach kurzer Zeit von selbst. Was du vorher selbst gestoppt hattest, bleibt gestoppt.
 
 Alle Administratoren bekommen 7 Tage und 1 Tag vor der Löschung eine E-Mail. Am Löschtag entfernt CON10ER den Arbeitsbereich mit allen Daten: deine **Stacks in der CON10ER Cloud mit ihren Volumes und täglichen Sicherungen** und deine Komplettsicherungen, **auch die auf deinen Backup-Zielen**. Lade die Datei deshalb vorher herunter und bewahre sie an einem anderen Ort auf. Die Snapshots deiner Backup-Richtlinien auf deinen eigenen Zielen bleiben, ebenso die Container auf deinen eigenen Servern.
 
