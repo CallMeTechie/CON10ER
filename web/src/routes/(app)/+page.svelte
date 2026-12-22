@@ -10,6 +10,7 @@
 	import ActivityList from '#lib/components/dashboard/ActivityList.svelte';
 	import AttentionList from '#lib/components/dashboard/AttentionList.svelte';
 	import LoadChart from '#lib/components/dashboard/LoadChart.svelte';
+	import { shellData } from '#lib/shell.svelte.ts';
 	import { cloudHeld, mayStart, meCloud, workspace } from '#lib/cloud.svelte.ts';
 	import { errorMessage } from '#lib/api/client.ts';
 	import { useBreadcrumbs } from '#lib/breadcrumbs.svelte.ts';
