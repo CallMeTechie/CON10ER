@@ -107,7 +107,8 @@ var (
 	errTenantDeleted = errStatus(http.StatusConflict, "tenant_deleted", "Der Cloud-Mandant ist gelöscht")
 	errReadOnly      = errStatus(http.StatusForbidden, "tenant_read_only",
 		"Dein Cloud-Abo ist gekündigt: der Arbeitsbereich ist nur noch lesbar. Anmelden, ansehen und die Komplettsicherung herunterladen geht bis zur Löschung.")
-	errSuspended = errStatus(http.StatusForbidden, "tenant_suspended", "Dieser Mandant ist gesperrt. Wende dich an den Betreiber.")
+	errSuspended = errStatus(http.StatusForbidden, "tenant_suspended",
+		"Dieser Arbeitsbereich ist gesperrt, meist wegen einer offenen Zahlung. Bezahle sie im Kundenbereich des Shops, dann läuft er wieder. Sonst hilft dir der Support.")
 )
 
 // cloudSlugRE is the form of a short name; cloudReserved are names nobody gets.
