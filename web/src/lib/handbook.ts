@@ -42,7 +42,7 @@ export function loadHandbookIndex(): Promise<HandbookIndex> {
 	return meCloud() ? p.then(forCustomers) : p;
 }
 
-/** About an installation of one's own: nothing customers of CON10ER Cloud come across. */
+/** About an installation or hosts of one's own: most customers of CON10ER Cloud have none. */
 const SELF_HOSTED = new Set([
 	'erste-schritte/ueberblick',
 	'erste-schritte/installation',
@@ -55,9 +55,18 @@ const SELF_HOSTED = new Set([
 	'domains/edge',
 	'domains/wildcard-zertifikate'
 ]);
-const SELF_HOSTED_CHAPTERS = new Set(['gatecontrol', 'dns', 'mandanten', 'lizenz', 'betrieb']);
+const SELF_HOSTED_CHAPTERS = new Set([
+	'hosts',
+	'kubernetes',
+	'swarm',
+	'gatecontrol',
+	'dns',
+	'mandanten',
+	'lizenz',
+	'betrieb'
+]);
 
-/** The same handbook; what is about an installation of one's own comes last. */
+/** The same handbook; what is about an installation or hosts of one's own comes last. */
 function forCustomers(index: HandbookIndex): HandbookIndex {
 	const last = <T extends { slug: string }>(list: T[], own: Set<string>) => [
 		...list.filter((x) => !own.has(x.slug)),
