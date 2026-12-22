@@ -14826,6 +14826,12 @@ export interface components {
 			backupKeepDays: number;
 			/** @description Why there is no backup right now */
 			readonly backupWarning?: string;
+			/** @description Domains that a tenant may use, with everything below them, although another tenant has a domain above or below. Without the field a change keeps what is stored */
+			domainGrants?: components['schemas']['CloudDomainGrant'][];
+		};
+		CloudDomainGrant: {
+			domain: string;
+			tenantId: string;
 		};
 		CloudSso: {
 			/** @description The plan includes SSO; otherwise providers are shown but cannot be used or changed (only deleted) */
