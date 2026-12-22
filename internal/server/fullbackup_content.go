@@ -181,14 +181,14 @@ func (h *handlers) fbUnseal(t *fbTable, r store.Row) []string {
 func (h *handlers) fbSeal(t *fbTable, r store.Row) {
 	for _, s := range t.sealed {
 		plain := r.Bytes(s.col)
+		if len(plain) == 0 && t.name == "stack_secrets" {
+			r[s.col] = []byte{} // linked with the Tresor, no value of its own
+			continue
+		}
 		if r[s.col] == nil {
 			if s.b64 {
 				r[s.col] = ""
 			}
-			continue
-		}
-		if len(plain) == 0 && t.name == "stack_secrets" {
-			r[s.col] = []byte{}
 			continue
 		}
 		sealed := h.opts.Secrets.Seal(plain, s.aad(r))

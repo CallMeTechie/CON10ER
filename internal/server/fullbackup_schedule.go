@@ -207,11 +207,11 @@ func (h *handlers) fbRunPolicies(ctx context.Context, tenant string) {
 		if err != nil {
 			continue
 		}
-		envID, err := h.helperEnv(ctx, "", r.EnvironmentID)
+		rctx, envID, err := h.repoHelperEnv(ctx, r)
 		if err != nil {
 			continue
 		}
-		if rr, err := h.resticOn(ctx, envID, r, nil, nil, nil); err == nil {
+		if rr, err := h.resticOn(rctx, envID, r, nil, nil, nil); err == nil {
 			_, _ = h.refreshSnapshots(ctx, rr, r.ID)
 		}
 	}
