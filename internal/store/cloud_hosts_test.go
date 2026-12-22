@@ -269,9 +269,33 @@ func TestCloudImagesBackupsNotices(t *testing.T) {
 		if l, err := db.LastCloudBackups(ctx, "ta"); err != nil || !l["s1"].Equal(now) {
 			t.Errorf("last backups = %v, %v", l, err)
 		}
+		for _, r := range []CloudRepo{{TenantID: "ta", RepositoryID: "r1", Password: []byte("one"), CreatedAt: now},
+			{TenantID: "ta", RepositoryID: "r1", Password: []byte("two"), CreatedAt: now}, {TenantID: "tb", RepositoryID: "r1", Password: []byte("three"), CreatedAt: now}} {
+			if err := db.AddCloudRepo(ctx, r); err != nil {
+				t.Fatal(err)
+			}
+		}
+		if err := db.MarkCloudRepoInitialized(ctx, "ta", "r1", now); err != nil {
+			t.Fatal(err)
+		}
+		if r, err := db.GetCloudRepo(ctx, "ta", "r1"); err != nil || string(r.Password) != "one" || r.InitializedAt == nil {
+			t.Errorf("repository = %+v, %v", r, err)
+		}
+		if r, err := db.GetCloudRepo(ctx, "tb", "r1"); err != nil || string(r.Password) != "three" || r.InitializedAt != nil {
+			t.Errorf("repository of another customer = %+v, %v", r, err)
+		}
 		// Deleting the customer leaves the work that is still to do.
 		if err := db.PurgeTenant(ctx, "ta", now); err != nil {
 			t.Fatal(err)
+		}
+		if _, err := db.GetCloudRepo(ctx, "ta", "r1"); err != nil {
+			t.Errorf("the password has to stay until the backups are gone: %v", err)
+		}
+		if err := db.DeleteCloudRepo(ctx, "ta", "r1"); err != nil {
+			t.Error(err)
+		}
+		if _, err := db.GetCloudRepo(ctx, "ta", "r1"); !errors.Is(err, ErrNotFound) {
+			t.Errorf("after deleting: %v", err)
 		}
 		l, err := db.ListCloudCleanups(ctx)
 		if err != nil || len(l) != 2 {

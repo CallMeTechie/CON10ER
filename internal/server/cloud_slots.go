@@ -173,14 +173,14 @@ func (h *handlers) endCloudStreams(tenantID string) {
 // request, so changed limits and states apply at once.
 func (h *handlers) slotPolicy(ctx context.Context, s store.CloudSlot, system bool) (cloudproxy.Policy, error) {
 	ctx = store.Unscoped(ctx)
-	if system {
-		return cloudproxy.Policy{TenantID: s.TenantID, Prefix: s.Prefix, System: true}, nil
-	}
-	c, err := h.opts.Store.GetCloudTenant(ctx, s.TenantID)
+	host, err := h.opts.Store.GetCloudHost(ctx, s.HostEnvID)
 	if err != nil {
 		return cloudproxy.Policy{}, err
 	}
-	host, err := h.opts.Store.GetCloudHost(ctx, s.HostEnvID)
+	if system {
+		return helperPolicy(host, s.TenantID, s.Prefix), nil
+	}
+	c, err := h.opts.Store.GetCloudTenant(ctx, s.TenantID)
 	if err != nil {
 		return cloudproxy.Policy{}, err
 	}
@@ -198,6 +198,16 @@ func (h *handlers) slotPolicy(ctx context.Context, s store.CloudSlot, system boo
 		p.ReadOnly = true
 	}
 	return p, nil
+}
+
+// helperPolicy is for CON10ER's own containers: they read data of customers,
+// so they are kept away from the host like theirs.
+func helperPolicy(host store.CloudHost, tenantID, prefix string) cloudproxy.Policy {
+	p := cloudproxy.Policy{TenantID: tenantID, Prefix: prefix, System: true, MemoryBytes: cloudHelperMemory, NanoCPUs: cloudHelperCPUs, Pids: cloudHelperPids}
+	if host.Isolation == store.CloudIsolationRunsc {
+		p.Runtime = "runsc"
+	}
+	return p
 }
 
 // helperEngine returns the client for helper containers of CON10ER in an

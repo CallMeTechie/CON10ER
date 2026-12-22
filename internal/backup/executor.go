@@ -249,6 +249,9 @@ func (e *ContainerExecutor) Execute(ctx context.Context, cmd restic.Command) (in
 			Cmd:          cmd.Args,
 			Env:          cmd.Env,
 			Labels:       labels,
+			AttachStdin:  cmd.Stdin != nil,
+			OpenStdin:    cmd.Stdin != nil,
+			StdinOnce:    cmd.Stdin != nil,
 			AttachStdout: true,
 			AttachStderr: true,
 		},
@@ -281,7 +284,7 @@ func (e *ContainerExecutor) Execute(ctx context.Context, cmd restic.Command) (in
 			return -1, fmt.Errorf("copy files into restic container: %w", err)
 		}
 	}
-	att, err := e.Client.ContainerAttach(ctx, id, client.ContainerAttachOptions{Stream: true, Stdout: true, Stderr: true})
+	att, err := e.Client.ContainerAttach(ctx, id, client.ContainerAttachOptions{Stream: true, Stdin: cmd.Stdin != nil, Stdout: true, Stderr: true})
 	if err != nil {
 		return -1, fmt.Errorf("attach: %w", err)
 	}
@@ -304,6 +307,14 @@ func (e *ContainerExecutor) Execute(ctx context.Context, cmd restic.Command) (in
 		_, _ = stdcopy.StdCopy(stdout, stderr, att.Reader)
 		close(copied)
 	}()
+	if cmd.Stdin != nil {
+		go func() {
+			// A failed write means that restic ended; its exit code decides.
+			if _, err := io.Copy(att.Conn, cmd.Stdin); err == nil {
+				_ = att.CloseWrite()
+			}
+		}()
+	}
 	// drain waits until all output was passed on, so nothing is written
 	// after Execute returns.
 	drain := func() {

@@ -188,7 +188,7 @@ func TestSystem(t *testing.T) {
 		return `{"Image":"restic/restic","Labels":{"io.con10er.helper":"backup"},"HostConfig":{"LogConfig":{"Type":"none"},"CapDrop":["ALL"],"CapAdd":["DAC_READ_SEARCH"]` + host + `}}`
 	}
 	b := newBench(t)
-	b.pol.System, b.pol.Runtime = true, "runsc"
+	b.pol.System, b.pol.Runtime, b.pol.MemoryBytes = true, "runsc", 1<<20
 	mountB := `,"Mounts":[{"Type":"volume","Source":"` + prefixB + `data","Target":"/v","ReadOnly":true}]`
 	for _, host := range []string{
 		`,"Mounts":[{"Type":"volume","Source":"` + prefixA + `data","Target":"/v"}]`, `,"Mounts":[{"Type":"volume","Source":"con10er-restic-cache","Target":"/v"}]`,
@@ -225,7 +225,7 @@ func TestSystem(t *testing.T) {
 	}
 	ch := b.docker.changes()
 	last := ch[len(ch)-1]
-	if !strings.HasPrefix(last.query, "name="+prefixB+"con10er-") || !strings.Contains(last.body, `"`+OwnerLabel+`":"`+prefixB+`"`) || strings.Contains(last.body, "runsc") {
+	if !strings.HasPrefix(last.query, "name="+prefixB+"con10er-") || !strings.Contains(last.body, `"`+OwnerLabel+`":"`+prefixB+`"`) || !strings.Contains(last.body, `"Runtime":"runsc"`) || !strings.Contains(last.body, `"Memory":1048576`) {
 		t.Errorf("%+v", last)
 	}
 }

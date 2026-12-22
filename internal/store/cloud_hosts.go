@@ -446,7 +446,7 @@ func (d *DB) planTenantCleanups(ctx context.Context, tx *sql.Tx, tenantID string
 			return err
 		}
 	}
-	repos, err := collect(`SELECT DISTINCT repository_id FROM cloud_backups WHERE tenant_id = ? AND snapshot_id <> ''`)
+	repos, err := collect(`SELECT repository_id FROM cloud_repos WHERE tenant_id = ?`)
 	if err != nil {
 		return err
 	}

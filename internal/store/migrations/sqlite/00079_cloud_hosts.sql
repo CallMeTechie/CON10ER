@@ -69,6 +69,17 @@ CREATE TABLE cloud_backups (
 CREATE INDEX cloud_backups_stack ON cloud_backups (stack_id, created_at);
 CREATE INDEX cloud_backups_tenant ON cloud_backups (tenant_id);
 
+-- Every customer has a repository of their own in the operator's backup
+-- target, with a random password (sealed). Kept until the backups are gone.
+CREATE TABLE cloud_repos (
+    tenant_id      TEXT NOT NULL,
+    repository_id  TEXT NOT NULL,
+    password       BLOB NOT NULL,
+    created_at     INTEGER NOT NULL,
+    initialized_at INTEGER,
+    PRIMARY KEY (tenant_id, repository_id)
+);
+
 -- Stacks that reached the upper limit of a stack.
 CREATE TABLE cloud_notices (
     stack_id    TEXT NOT NULL REFERENCES stacks (id) ON DELETE CASCADE,
@@ -88,6 +99,7 @@ CREATE TABLE cloud_no_address (
 -- +goose Down
 DROP TABLE cloud_no_address;
 DROP TABLE cloud_notices;
+DROP TABLE cloud_repos;
 DROP TABLE cloud_backups;
 DROP TABLE cloud_cleanups;
 DROP TABLE cloud_images;

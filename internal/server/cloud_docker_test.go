@@ -10,6 +10,7 @@ import (
 	"net/http/httptest"
 	"net/url"
 	"os"
+	"os/exec"
 	"path"
 	"strings"
 	"sync"
@@ -21,7 +22,6 @@ import (
 	"github.com/callmetechie/con10er/internal/agent"
 	"github.com/callmetechie/con10er/internal/api"
 	"github.com/callmetechie/con10er/internal/netguard"
-	"github.com/callmetechie/con10er/internal/restic"
 	"github.com/callmetechie/con10er/internal/store"
 )
 
@@ -142,13 +142,22 @@ func TestCloudWithDocker(t *testing.T) {
 		t.Fatalf("add host: %d %s", code, body)
 	}
 
-	// Backups go to a REST server that containers reach.
+	// Backups go to a REST server that containers reach; restic runs on
+	// Docker of the server, which here is the same daemon.
+	e.h.opts.Docker.Remove(e.envID)
+	if err := e.h.opts.Docker.AddRemote(e.envID, func(ctx context.Context) (net.Conn, error) {
+		var d net.Dialer
+		return d.DialContext(ctx, "unix", sock)
+	}); err != nil {
+		t.Fatal(err)
+	}
 	var lc net.ListenConfig
 	l, err := lc.Listen(ctx, "tcp", net.JoinHostPort(gateway, "0"))
 	if err != nil {
 		t.Fatal(err)
 	}
-	rest := &httptest.Server{Listener: l, Config: &http.Server{Handler: &restRepo{files: map[string][]byte{}}, ReadHeaderTimeout: time.Minute}}
+	target := &restRepo{files: map[string][]byte{}}
+	rest := &httptest.Server{Listener: l, Config: &http.Server{Handler: target, ReadHeaderTimeout: time.Minute}}
 	rest.Start()
 	t.Cleanup(rest.Close)
 	var repo api.BackupRepository
@@ -297,6 +306,22 @@ func TestCloudWithDocker(t *testing.T) {
 		t.Fatalf("terminal: %d", code)
 	}
 
+	// Files that customers write belong to them, not to nobody.
+	sh := func(script string) string {
+		t.Helper()
+		out, err := exec.CommandContext(ctx, "docker", "-H", "unix://"+sock, "exec", sl.Prefix+"datenbank", "sh", "-c", script).CombinedOutput()
+		if err != nil {
+			t.Fatalf("%s: %v %s", script, err, out)
+		}
+		return string(out)
+	}
+	if o := strings.TrimSpace(sh("stat -c %u:%g /data/wert")); o != "0:0" {
+		t.Errorf("owner of a written file: %s", o)
+	}
+	sh("mkdir -m 1711 /data/leer && echo a >/data/s && chown 1234:5678 /data/s && chmod 4750 /data/s && ln -s ../../etc /data/l && ln /data/s /data/h && chown 1234:5678 /data")
+	const show = "cd /data && stat -c '%n %u:%g %a %F %h' . leer s l h && readlink l"
+	tree := sh(show)
+
 	// Backup, change, restore.
 	repoRow, err := e.db.GetBackupRepository(ctx, repo.Id)
 	if err != nil {
@@ -315,10 +340,14 @@ func TestCloudWithDocker(t *testing.T) {
 		t.Fatalf("backups: %s", asJSON(bs))
 	}
 	write("zwei")
+	sh("rm /data/s /data/l && rmdir /data/leer && echo neu >/data/neu && chown 0:0 /data")
 	code, body = jana.keyed("POST", "/stacks/"+*st.Id+"/cloud-backups/"+bs[0].Id+"/restore", nil, "")
 	op("restore", code, body)
 	if v := read(); v != "eins" {
 		t.Errorf("after the restore: %q", v)
+	}
+	if now := sh(show); now != tree {
+		t.Errorf("after the restore:\n%swant\n%s", now, tree)
 	}
 	if n := list(); len(n) != 2 {
 		t.Errorf("no backup of the state before: %s", asJSON(n))
@@ -412,11 +441,16 @@ func TestCloudWithDocker(t *testing.T) {
 	if n, _ := e.db.ListCloudCleanups(ctx); len(n) > 0 {
 		t.Errorf("cleanups: %+v", n)
 	}
-	rr, err := e.h.operatorRestic(ctx, repo.Id)
-	if err != nil {
-		t.Fatal(err)
+	target.mu.Lock()
+	defer target.mu.Unlock()
+	seen := false
+	for n := range target.files {
+		seen = seen || strings.HasPrefix(n, "/con10er-cloud-"+ct.TenantId+"/")
+		if strings.Contains(n, "/data/") || strings.Contains(n, "/snapshots/") || strings.Contains(n, "/index/") {
+			t.Errorf("backups after the end: %s", n)
+		}
 	}
-	if snaps, err := rr.runner.Snapshots(ctx, rr.repo, restic.SnapshotFilter{}); err != nil || len(snaps) != 0 {
-		t.Errorf("backups after the end: %v %d", err, len(snaps))
+	if !seen {
+		t.Error("the customer had no repository of its own")
 	}
 }

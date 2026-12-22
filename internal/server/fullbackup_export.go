@@ -643,7 +643,8 @@ func (h *handlers) fbHelper(ctx context.Context, envID string, mounts []backup.M
 		return err
 	}
 	ex := &backup.ContainerExecutor{Client: c, Image: h.backupImage(), Mounts: mounts, Files: files, CapAdd: caps, Entrypoint: entrypoint,
-		Labels: map[string]string{"io.con10er.environment": envID, "io.con10er.purpose": "fullbackup"}}
+		NetworkMode: "none",
+		Labels:      map[string]string{"io.con10er.environment": envID, "io.con10er.purpose": "fullbackup"}}
 	var stderr strings.Builder
 	code, err := ex.Execute(ctx, restic.Command{Stdout: stdout, Stderr: &stderr})
 	if err != nil {
