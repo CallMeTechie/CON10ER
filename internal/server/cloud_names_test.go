@@ -2,6 +2,9 @@ package server
 
 import (
 	"context"
+	"database/sql"
+	"errors"
+	"fmt"
 	"strings"
 	"sync"
 	"testing"
@@ -164,6 +167,139 @@ func TestCloudNamesAtTheSameTime(t *testing.T) {
 		}
 		if owner == "" {
 			t.Fatalf("nobody got %s", n)
+		}
+	}
+}
+
+// Below a public suffix everybody has names: no customer can have all of it.
+func TestCloudPublicSuffix(t *testing.T) {
+	s := newStackCloud(t, 10)
+	ctx := store.Unscoped(context.Background())
+	lena, jana := s.order(t, cloudOrder("lena"))
+	_, bert := s.order(t, cloudOrder("bert"))
+	mine, _, _ := s.stack(t, jana, "shop")
+	theirs, _, _ := s.stack(t, bert, "shop")
+	zone := func(c *cl, name string) (int, string) {
+		var e api.Error
+		code := c.do("POST", "/dns/zones", map[string]any{"name": name, "mode": "authoritative", "targetIpv4": "192.0.2.1"}, &e)
+		return code, e.Code
+	}
+	wildcard := func(c *cl, domain string) (int, string) {
+		var e api.Error
+		code := c.do("POST", "/edge/wildcards", map[string]any{"domain": domain, "method": "cname"}, &e)
+		return code, e.Code
+	}
+	if code, e := zone(jana, "lena-shop.co.uk"); code != 201 {
+		t.Fatalf("an own zone: %d %s", code, e)
+	}
+	for _, d := range []string{"co.uk", "github.io", "com.de", "foo.ck"} {
+		if code, e := zone(jana, d); code != 400 || e != "domain_public_suffix" {
+			t.Errorf("zone %s: %d %s", d, code, e)
+		}
+		if code, e := wildcard(jana, d); code != 400 || e != "domain_public_suffix" {
+			t.Errorf("wildcard %s: %d %s", d, code, e)
+		}
+		route := map[string]any{"environmentId": mine.EnvironmentId, "kind": "http", "hostname": "*." + d,
+			"target": map[string]any{"kind": "service", "project": "shop", "service": "web", "port": 80}}
+		var e api.Error
+		if code := jana.do("POST", "/proxy/routes", route, &e); code < 400 {
+			t.Errorf("route *.%s: %d %s", d, code, e.Code)
+		}
+	}
+	if code, e := wildcard(jana, "lena.github.io"); code != 201 {
+		t.Errorf("an own name below: %d %s", code, e)
+	}
+	if err := s.db.CreateProxyRoute(ctx, store.ProxyRoute{ID: "r", EnvironmentID: theirs.EnvironmentId, Kind: "http", Hostname: "bert.github.io",
+		TargetKind: "service"}); err != nil {
+		t.Errorf("somebody else below: %v", err)
+	}
+	if err := s.db.CreateEdgeWildcard(store.WithTenant(ctx, lena.TenantId), store.EdgeWildcard{ID: "w", Domain: "com.de", Method: "cname"}); !errors.Is(err, errDomainShared) {
+		t.Errorf("the store: %v", err)
+	}
+	if code, e := zone(s.admin, "co.uk"); code != 201 {
+		t.Errorf("the operator: %d %s", code, e)
+	}
+
+	// For the import: its rows are written first and then checked.
+	policy, err := s.h.namePolicy(ctx, lena.TenantId)
+	if err != nil {
+		t.Fatal(err)
+	}
+	policies := map[string]store.NamePolicy{lena.TenantId: policy}
+	n := 0
+	for _, c := range []struct {
+		table, column, name string
+		want                error
+	}{
+		{"dns_zones", "name", "github.io", errDomainShared},
+		{"dns_zones", "name", "x.bert.github.io", errDomainConflict},
+		{"dns_zones", "name", "fein.example", nil},
+		{"edge_wildcards", "domain", "com.de", errDomainShared},
+		{"edge_wildcards", "domain", "bert.github.io", errDomainConflict},
+		{"edge_wildcards", "domain", "fein.example", nil},
+	} {
+		n++
+		id := fmt.Sprint("imported-", n)
+		err := s.db.InTx(ctx, func(tx *sql.Tx) error {
+			rows, err := s.db.SelectRows(ctx, tx, c.table, "1 = 1")
+			if err != nil || len(rows) == 0 {
+				return fmt.Errorf("no row in %s: %w", c.table, err)
+			}
+			if _, err := tx.ExecContext(ctx, `UPDATE `+c.table+` SET id = '`+id+`', tenant_id = '`+lena.TenantId+`', `+c.column+` = '`+c.name+`' WHERE id = '`+rows[0].Str("id")+`'`); err != nil {
+				return err
+			}
+			if err := s.h.fbCheckZones(ctx, tx, &fbPlan{Items: []*fbItem{{Table: c.table, Action: fbActNew, finalID: id}}}, policies); !errors.Is(err, c.want) {
+				t.Errorf("import %s %s: %v, want %v", c.table, c.name, err, c.want)
+			}
+			return errUndo
+		})
+		if !errors.Is(err, errUndo) {
+			t.Fatal(err)
+		}
+	}
+}
+
+var errUndo = errors.New("undo")
+
+// The same for zones and wildcards against routes.
+func TestCloudZonesAtTheSameTime(t *testing.T) {
+	s := newStackCloud(t, 10)
+	ctx := store.Unscoped(context.Background())
+	lena, jana := s.order(t, cloudOrder("lena"))
+	bert, bc := s.order(t, cloudOrder("bert"))
+	mine, _, _ := s.stack(t, jana, "shop")
+	_, _, _ = s.stack(t, bc, "shop")
+	for i := range 20 {
+		d := fmt.Sprintf("x-race%d.example", i)
+		var wg sync.WaitGroup
+		errs := make([]error, 3)
+		for j, fn := range []func() error{
+			func() error {
+				return s.db.CreateDNSZone(store.WithTenant(ctx, bert.TenantId), store.DNSZone{ID: "z" + d, Name: d, Mode: "provider", State: "ready"})
+			},
+			func() error {
+				return s.db.CreateProxyRoute(ctx, store.ProxyRoute{ID: "r" + d, EnvironmentID: mine.EnvironmentId, Kind: "http", Hostname: "www." + d, TargetKind: "service"})
+			},
+			func() error {
+				return s.db.CreateEdgeWildcard(store.WithTenant(ctx, []string{lena.TenantId, bert.TenantId}[i%2]), store.EdgeWildcard{ID: "w" + d, Domain: d, Method: "cname"})
+			},
+		} {
+			wg.Add(1)
+			go func() { defer wg.Done(); errs[j] = fn() }()
+		}
+		wg.Wait()
+		claims, err := s.db.ListNameClaims(ctx)
+		if err != nil {
+			t.Fatal(err)
+		}
+		owners := map[string]bool{}
+		for _, c := range claims {
+			if strings.HasSuffix(c.Name, d) {
+				owners[c.TenantID] = true
+			}
+		}
+		if len(owners) != 1 {
+			t.Fatalf("%s belongs to %v: %v", d, owners, errs)
 		}
 	}
 }

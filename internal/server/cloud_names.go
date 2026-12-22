@@ -25,6 +25,8 @@ var (
 	errDomainReserved = errStatus(http.StatusConflict, "domain_reserved", "Diese Domain gehört schon zu einem anderen Arbeitsbereich")
 	errDomainConflict = errStatus(http.StatusConflict, "domain_conflict",
 		"Diese Domain überschneidet sich mit der Domain eines anderen Arbeitsbereichs. Gehört sie dir, melde dich bitte beim Support: Der Betreiber kann sie für dich freigeben.")
+	errDomainShared = errStatus(http.StatusBadRequest, "domain_public_suffix",
+		"Das ist eine öffentliche Endung (wie co.uk), darunter haben viele ihre Adressen. Nimm deine eigene Domain, zum Beispiel beispiel.co.uk.")
 )
 
 // domainGrant lets a tenant use a domain and everything below it although
@@ -40,7 +42,8 @@ func belowDomain(name, domain string) bool {
 
 // namesOverlap reports whether two names cannot belong to different tenants:
 // they are the same or one is below the other. Below a public suffix such as
-// co.uk or github.io everybody has names; a wildcard there is refused.
+// co.uk or github.io everybody has names. A wildcard there would take them
+// all: customers never get one, see publicSuffix.
 func namesOverlap(a, b string) bool {
 	if a == b {
 		return true
@@ -56,8 +59,14 @@ func namesOverlap(a, b string) bool {
 	if wild {
 		return true
 	}
-	suffix, _ := publicsuffix.PublicSuffix(base)
-	return suffix != base
+	return !publicSuffix(base)
+}
+
+// publicSuffix reports whether everybody may have names below a domain: com,
+// co.uk, github.io, also a single label that is no known suffix.
+func publicSuffix(domain string) bool {
+	s, _ := publicsuffix.PublicSuffix(domain)
+	return s == domain
 }
 
 // namePolicy prepares what a tenant may use, nil without CON10ER Cloud.
@@ -102,6 +111,9 @@ func (h *handlers) namePolicy(ctx context.Context, tenantID string) (store.NameP
 	}
 	return func(names []string, others []store.NameClaim) error {
 		for _, n := range names {
+			if base, wild := strings.CutPrefix(n, "*."); wild && customer != nil && publicSuffix(base) {
+				return errDomainShared
+			}
 			inApps := belowDomain(strings.TrimPrefix(n, "*."), set.AppDomain)
 			if inApps && customer != nil && !ownsAppAddress(*customer, slugs, strings.TrimSuffix(n, "."+set.AppDomain)) {
 				return errDomainReserved
@@ -170,9 +182,57 @@ func (h *handlers) checkRouteOwner(ctx context.Context, tenantID, routeID string
 	return err
 }
 
-// reservedName refuses DNS zones and certificates for names of others.
-func (h *handlers) reservedName(ctx context.Context, name string) error {
-	return h.checkRouteOwner(ctx, tenantOfCtx(ctx), "", []string{name})
+// checkZoneOwner is checkRouteOwner for a DNS zone. A customer may not have
+// one for a public suffix.
+func (h *handlers) checkZoneOwner(ctx context.Context, tenantID, name string) error {
+	if publicSuffix(name) && h.guardedTenant(ctx, tenantID) {
+		return errDomainShared
+	}
+	return h.checkRouteOwner(ctx, tenantID, "", []string{name})
+}
+
+// checkWildcardOwner is checkRouteOwner for a certificate for *.domain.
+func (h *handlers) checkWildcardOwner(ctx context.Context, tenantID, domain string) error {
+	return h.checkRouteOwner(ctx, tenantID, "", []string{"*." + domain})
+}
+
+// fbCheckZones checks imported DNS zones and wildcard certificates in the
+// transaction of the import, after they are written. policies are those of
+// namePolicy for the tenants that get something, prepared before the
+// transaction.
+func (h *handlers) fbCheckZones(ctx context.Context, tx *sql.Tx, plan *fbPlan, policies map[string]store.NamePolicy) error {
+	for _, it := range plan.Items {
+		if it.Action != fbActNew && it.Action != fbActCopy && it.Action != fbActReplace {
+			continue
+		}
+		var column, prefix string
+		switch it.Table {
+		case "dns_zones":
+			column = "name"
+		case "edge_wildcards":
+			column, prefix = "domain", "*."
+		default:
+			continue
+		}
+		rows, err := h.opts.Store.SelectRows(ctx, tx, it.Table, "id = ?", it.finalID)
+		if err != nil {
+			return err
+		}
+		for _, r := range rows {
+			policy := policies[r.Str("tenant_id")]
+			if policy == nil {
+				continue
+			}
+			names := []string{prefix + r.Str(column)}
+			if prefix == "" && publicSuffix(names[0]) {
+				names = append(names, "*."+names[0]) // refused for customers
+			}
+			if err := h.opts.Store.CheckNames(ctx, tx, names, policy); err != nil {
+				return err
+			}
+		}
+	}
+	return nil
 }
 
 // fbCheckNames checks the names of imported routes in the transaction of the
