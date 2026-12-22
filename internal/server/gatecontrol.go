@@ -354,7 +354,7 @@ func (h *handlers) ListGateControlConflicts(ctx context.Context, _ api.ListGateC
 	if err != nil {
 		return nil, err
 	}
-	envs, err := h.proxyEnvironments(ctx, p, auth.PermProxyRead)
+	envs, err := h.routableEnvironments(ctx, p, auth.PermProxyRead)
 	if err != nil {
 		return nil, err
 	}
@@ -392,7 +392,7 @@ func (h *handlers) GetGateControlAccessLog(ctx context.Context, req api.GetGateC
 	if err != nil {
 		return nil, err
 	}
-	envs, err := h.proxyEnvironments(ctx, p, auth.PermProxyRead)
+	envs, err := h.routableEnvironments(ctx, p, auth.PermProxyRead)
 	if err != nil {
 		return nil, err
 	}

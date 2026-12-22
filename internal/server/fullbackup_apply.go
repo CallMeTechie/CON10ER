@@ -91,6 +91,9 @@ func (h *handlers) fbApplyDB(ctx context.Context, plan *fbPlan, settings fbPlanS
 				}
 			}
 		}
+		if !plan.server {
+			return h.fbCheckStacks(ctx, tx, plan, settings)
+		}
 		return nil
 	})
 	if err != nil {

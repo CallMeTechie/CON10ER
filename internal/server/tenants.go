@@ -758,8 +758,21 @@ func (h *handlers) AssignTenantHost(ctx context.Context, req api.AssignTenantHos
 		return nil, errStatus(http.StatusConflict, "server_engine",
 			"Die Container-Engine des CON10ER-Servers selbst bleibt beim Standard-Mandanten: ein Mandant hätte sonst Zugriff auf den Server.")
 	}
+	if err := refuseSlot(e); err != nil {
+		return nil, err
+	}
 	if err := h.cloudKeepsHost(uctx, e); err != nil {
 		return nil, err
+	}
+	if h.opts.Cloud.Enabled && e.TenantID != t.ID {
+		// Its stacks count in the plan of the customer.
+		list, err := h.opts.Store.ListStacks(uctx, e.ID)
+		if err != nil {
+			return nil, err
+		}
+		if err := h.checkStackPlan(uctx, t.ID, len(list)); err != nil {
+			return nil, err
+		}
 	}
 	from := e.TenantID
 	if from != t.ID {

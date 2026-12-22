@@ -122,6 +122,13 @@ func (h *handlers) fileTargetFor(ctx context.Context, perm, envID string, kind f
 			return nil, errStatus(http.StatusBadRequest, "invalid_path", "Volume-Name fehlt")
 		}
 		ft.target, ft.id, ft.name = files.Volume(id), id, id
+		if isSlot(env) {
+			// Its helper containers belong to CON10ER, not to a stack.
+			if c, err = h.helperEngine(env.ID); err != nil {
+				return nil, errCloudOffline
+			}
+			ft.docker, ft.browser = c, files.New(c, files.Options{HelperImage: o.HelperImage, ReadOnly: o.ReadOnly, SpoolDir: o.SpoolDir})
+		}
 		if err := h.ensureHelperImage(ctx, env.ID, c); err != nil {
 			return nil, err
 		}
@@ -639,7 +646,7 @@ func (h *handlers) cleanupHelpers(ctx context.Context, interval time.Duration) {
 }
 
 func (h *handlers) cleanupHelpersOnce(ctx context.Context) {
-	envs, err := h.opts.Store.ListHosts(ctx)
+	envs, err := h.opts.Store.ListEnvironments(ctx)
 	if err != nil {
 		if ctx.Err() == nil {
 			h.log.WarnContext(ctx, "file helper cleanup: listing environments failed", "error", err)
@@ -650,7 +657,10 @@ func (h *handlers) cleanupHelpersOnce(ctx context.Context) {
 		if e.Kind == store.EnvironmentAgent && (h.opts.Hub == nil || !h.opts.Hub.Online(e.ID)) {
 			continue
 		}
-		c, err := h.opts.Docker.Get(e.ID)
+		if isSlot(e) && h.slotReady(e.ID) != nil {
+			continue
+		}
+		c, err := h.helperEngine(e.ID)
 		if err != nil {
 			continue
 		}

@@ -215,6 +215,10 @@ func (h *handlers) checkEntryPort(ctx context.Context, r store.ProxyRoute, env s
 		if mode == IngressEdge && edge.GroupOfRoute(tenants[o.EnvironmentID], addrs) != mine {
 			continue
 		}
+		if h.opts.Cloud.Enabled && tenants[o.EnvironmentID] != env.TenantID {
+			// Customers do not learn each other's names.
+			return errStatus(http.StatusConflict, "conflict", fmt.Sprintf("TCP-Port %d ist schon vergeben", r.EntryPort))
+		}
 		msg := fmt.Sprintf("TCP-Port %d ist schon vergeben (%s)", r.EntryPort, o.Hostname)
 		if mode == IngressEdge {
 			msg = fmt.Sprintf("TCP-Port %d ist auf dieser IP schon vergeben (%s)", r.EntryPort, o.Hostname)
@@ -599,6 +603,17 @@ func (h *handlers) edgeRouteSync(ctx context.Context, problems map[string]string
 
 // edgeTargetState says how Edge reaches the containers of a host.
 func (h *handlers) edgeTargetState(env store.Environment) (state, problem string) {
+	if isSlot(env) {
+		s := h.slotOf(env.ID)
+		if s == nil {
+			return "agent_offline", ""
+		}
+		state, problem = h.edgeTargetState(store.Environment{ID: s.HostEnvID, Kind: store.EnvironmentAgent})
+		if problem != "" {
+			problem = "Die CON10ER Cloud kann diese Adresse gerade nicht bedienen. Wir kümmern uns darum."
+		}
+		return state, problem
+	}
 	switch runtimes.Runtime(env.Runtime) {
 	case runtimes.Kubernetes:
 		return "edge_kubernetes", ""
@@ -780,6 +795,10 @@ func (h *handlers) buildEdgeConfig(ctx context.Context, s edgeSettings) (cfg edg
 			nw = r.TargetProject + "_default"
 		}
 		er.Target.EnvID, er.Target.Project, er.Target.Service, er.Target.Network, er.Target.Port = env.ID, r.TargetProject, r.TargetService, nw, r.TargetPort
+		if s := h.slotOf(env.ID); s != nil {
+			// The agent of the real host looks for the real names.
+			er.Target.EnvID, er.Target.Project, er.Target.Network = s.HostEnvID, s.Prefix+r.TargetProject, s.Prefix+nw
+		}
 		er.Target.BackendHTTPS = rr.Options.BackendHTTPS
 		cfg.Routes = append(cfg.Routes, er)
 	}

@@ -395,6 +395,10 @@ func (h *handlers) fbDefaultSettings(ctx context.Context, imp *fbImport) fbPlanS
 			s.Environments[ref.ID] = ref.ID
 			continue
 		}
+		cloud := false
+		if h.opts.Cloud.Enabled {
+			_, cloud = h.cloudOf(ctx, target)
+		}
 		var mine []store.Environment
 		for _, e := range envs {
 			if e.TenantID == target {
@@ -407,6 +411,8 @@ func (h *handlers) fbDefaultSettings(ctx context.Context, imp *fbImport) fbPlanS
 		case slices.ContainsFunc(mine, func(e store.Environment) bool { return strings.EqualFold(e.Name, ref.Name) }):
 			i := slices.IndexFunc(mine, func(e store.Environment) bool { return strings.EqualFold(e.Name, ref.Name) })
 			s.Environments[ref.ID] = mine[i].ID
+		case cloud && (ref.Kind == store.EnvironmentCloud || len(mine) == 0):
+			s.Environments[ref.ID] = h.fbCloudEnv(ctx, target)
 		case len(mine) == 1:
 			s.Environments[ref.ID] = mine[0].ID
 		default:
@@ -450,6 +456,7 @@ func (h *handlers) fbPlanInputFor(ctx context.Context, imp *fbImport) fbPlanInpu
 	for _, e := range envs {
 		in.envNames[e.ID] = e.Name
 	}
+	in.envNames[cloudTarget] = store.CloudSlotName
 	repos, _ := h.opts.Store.ListBackupRepositories(ctx)
 	for _, r := range repos {
 		in.repos[r.ID] = r.Name
@@ -457,6 +464,9 @@ func (h *handlers) fbPlanInputFor(ctx context.Context, imp *fbImport) fbPlanInpu
 	in.volumeExists = func(envID, name string, bind bool) (bool, error) {
 		if bind {
 			return true, nil
+		}
+		if envID == cloudTarget {
+			return false, nil
 		}
 		c, _, err := h.engine(ctx, envID)
 		if err != nil {
@@ -497,6 +507,9 @@ func (h *handlers) fbStartApply(ctx context.Context, imp *fbImport, checkpoint b
 		return errStatus(409, "open_conflicts", fmt.Sprintf("Erst %d offene Konflikte entscheiden", imp.plan.Summary.Open))
 	}
 	if err := h.cloudCheckNewUsers(ctx, imp.run.TenantID, imp.plan.newPeople()); err != nil {
+		return err
+	}
+	if err := h.fbPlaceStacks(ctx, imp); err != nil {
 		return err
 	}
 	scope := imp.run.Scope
@@ -807,6 +820,13 @@ func (h *handlers) fbStackDown(ctx context.Context, row store.Row, imp *fbImport
 	}
 	e, err := h.opts.Store.GetEnvironment(ctx, st.EnvironmentID)
 	if err != nil {
+		return
+	}
+	if isSlot(e) {
+		// Tried again until it is gone; the volumes stay.
+		if err := h.removeCloudStack(ctx, st, e, false); err != nil {
+			imp.logf("warn    stack %s down: %s", st.Name, errMessage(err))
+		}
 		return
 	}
 	host, err := h.dockerHostFor(e)

@@ -401,7 +401,7 @@ func (h *handlers) afterDeploy(ctx context.Context, s store.Stack, err error, lo
 		h.kickRoutes(s.EnvironmentID)
 	}
 	e, gerr := h.opts.Store.GetEnvironment(ctx, s.EnvironmentID)
-	if gerr != nil || !e.ScanAfterDeploy || h.runner == nil || h.opts.JobsDisabled {
+	if gerr != nil || isSlot(e) || !e.ScanAfterDeploy || h.runner == nil || h.opts.JobsDisabled {
 		return
 	}
 	cs, lerr := h.projectContainers(ctx, s.EnvironmentID, s.Name)

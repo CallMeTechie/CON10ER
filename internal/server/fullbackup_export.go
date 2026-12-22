@@ -634,6 +634,11 @@ func (h *handlers) fbHelper(ctx context.Context, envID string, mounts []backup.M
 	entrypoint []string, stdout io.Writer,
 ) error {
 	c, _, err := h.engine(ctx, envID)
+	if err == nil && h.slotOf(envID) != nil {
+		if err = h.slotReady(envID); err == nil {
+			c, err = h.helperEngine(envID)
+		}
+	}
 	if err != nil {
 		return err
 	}

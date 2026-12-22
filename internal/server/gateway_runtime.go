@@ -373,6 +373,9 @@ func gcHTTPError(err error) error {
 
 // gatewaySupported reports whether a gateway can run on a host and why not.
 func gatewaySupported(env store.Environment) (bool, string) {
+	if isSlot(env) {
+		return false, "Domains in der CON10ER Cloud gehen über CON10ER Edge"
+	}
 	if runtimes.Runtime(env.Runtime) == runtimes.Kubernetes {
 		// The container gateway (1.61) only dials addresses in the subnets
 		// of its own interfaces (host guard, contract §5.2); Services of a

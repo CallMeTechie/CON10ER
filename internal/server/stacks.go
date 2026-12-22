@@ -914,6 +914,16 @@ func (h *handlers) deploy(ctx context.Context, s store.Stack, e store.Environmen
 				_, _ = h.opts.Store.SaveStackDraft(bctx, s.ID, d.compose, d.env, cur.DraftVersion, by, time.Now())
 			}
 		}
+		if isSlot(e) && s.ActiveRevision == nil {
+			// Now the images are there and tell their ports.
+			ds := s
+			ds.DraftCompose, ds.DraftEnv = d.compose, d.env
+			if addr, err := h.autoAddress(pctx, ds, e); err != nil {
+				h.log.WarnContext(pctx, "automatic address", "stack", s.ID, "error", err)
+			} else if addr != "" {
+				_, _ = fmt.Fprintln(log, "Adresse: https://"+addr)
+			}
+		}
 		_, _ = fmt.Fprintf(log, "\nRevision %d ist aktiv.\n", rev)
 		if d.after != nil {
 			d.after(bctx)

@@ -354,7 +354,11 @@ func (h *handlers) cloudEnrollCheck(ctx context.Context, e store.Environment) (d
 // the assistant, so tools and plans are refused the same way.
 func (h *handlers) cloudGuard(next http.Handler) http.Handler {
 	return http.HandlerFunc(func(w http.ResponseWriter, r *http.Request) {
-		if err := h.cloudRefuses(r); err != nil {
+		err := h.cloudRefuses(r)
+		if err == nil {
+			err = h.slotRefuses(r)
+		}
+		if err != nil {
 			h.writeAPIError(w, r, err)
 			return
 		}
@@ -914,6 +918,7 @@ func (h *handlers) updateCloud(ctx context.Context, p *principal, id string, b a
 		}
 		if c.State == store.CloudSuspended || c.State == store.CloudReadOnly {
 			closeViewConns(cloudConns(c.TenantID))
+			h.endCloudStreams(c.TenantID)
 		}
 		h.audit(ctx, auditEntry{Action: "cloud.tenant.state", ResourceType: "tenant", ResourceID: c.TenantID, ResourceName: c.Name,
 			Outcome: outcomeSuccess, Details: map[string]any{"from": stateFrom, "to": c.State, "sessionsEnded": ended}})

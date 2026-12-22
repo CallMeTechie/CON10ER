@@ -1055,6 +1055,9 @@ func (h *handlers) linkStackSecret(ctx context.Context, p *principal, s store.St
 		return store.StackSecret{}, store.VaultEntry{}, errStatus(http.StatusForbidden, "forbidden",
 			"Tresor-Einträge in Stacks verwenden erfordert vault:manage")
 	}
+	if compose.ControlVariable(name) && h.guardedTenant(ctx, tenantOfCtx(ctx)) {
+		return store.StackSecret{}, store.VaultEntry{}, badRequest("Der Name " + name + " ist reserviert, bitte einen anderen nehmen")
+	}
 	e, err := h.vaultEntry(ctx, entryID)
 	if err != nil {
 		return store.StackSecret{}, e, err

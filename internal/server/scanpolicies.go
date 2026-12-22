@@ -640,6 +640,9 @@ func (h *handlers) evaluateStack(ctx context.Context, s store.Stack, images []se
 	if err != nil {
 		return stackEvaluation{}, err
 	}
+	if h.slotOf(s.EnvironmentID) != nil {
+		policies = nil // no scans on shared hosts
+	}
 	hl, err := h.opts.Store.GetHostLabels(ctx, s.EnvironmentID)
 	if err != nil {
 		return stackEvaluation{}, err

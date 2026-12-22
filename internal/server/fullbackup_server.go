@@ -140,6 +140,12 @@ var fbServerTables = []struct{ name, where string }{
 	{"cloud_tenants", ""},
 	{"environments", ""},
 	{"environment_labels", ""},
+	{"cloud_hosts", ""},
+	{"cloud_slots", ""},
+	{"cloud_images", ""},
+	{"cloud_cleanups", ""},
+	{"cloud_backups", ""},
+	{"cloud_no_address", ""},
 	{"settings", ""},
 	{"identity_providers", ""},
 	{"group_mappings", ""},
@@ -247,7 +253,7 @@ func (h *handlers) fbRestoreServerTables(ctx context.Context, srv *fbServerConte
 	ctx = store.Unscoped(ctx)
 	return h.opts.Store.InTx(ctx, func(tx *sql.Tx) error {
 		for _, t := range fbServerTables {
-			late := t.name == "role_bindings" || t.name == "group_mappings" || t.name == "user_identities"
+			late := t.name == "role_bindings" || t.name == "group_mappings" || t.name == "user_identities" || t.name == "cloud_no_address"
 			if (phase == "early") == late {
 				continue
 			}

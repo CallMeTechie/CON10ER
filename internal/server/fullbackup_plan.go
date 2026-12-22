@@ -166,6 +166,8 @@ type fbPlan struct {
 	roleRename map[string]string
 	audit      []store.Row
 	auditTo    string
+	// server: the whole server is brought back, whatever the plans say.
+	server bool
 }
 
 // newPeople counts the accounts of people the plan adds to the tenant.
@@ -405,7 +407,7 @@ type fbPlanInput struct {
 func (h *handlers) fbComputePlan(ctx context.Context, q store.Querier, in fbPlanInput) (*fbPlan, error) {
 	ctx = store.Unscoped(ctx)
 	plan := &fbPlan{Items: []*fbItem{}, Volumes: []*fbVolumeItem{}, OnlyHere: []*fbItem{}, Warnings: []string{}, remap: map[string]string{},
-		roleRename: map[string]string{}}
+		roleRename: map[string]string{}, server: in.content.Server != nil}
 	s := in.settings
 	if s.Mode == "" {
 		s.Mode = fbModeReplace
@@ -604,6 +606,12 @@ func (h *handlers) fbDecide(ctx context.Context, q store.Querier, plan *fbPlan, 
 			it.Detail.Env = in.envNames[m]
 		}
 	}
+	if t.name != "users" {
+		if why := h.fbCloudRefuses(ctx, it, mapEnv(it.file.Str("environment_id"))); why != "" {
+			it.Action, it.Reason = fbActSkip, why
+			return
+		}
+	}
 	// The own account is never touched.
 	if t.name == "users" {
 		if (it.target != nil && it.target.Str("id") == in.userID) || strings.EqualFold(it.file.Str("username"), in.userName) {
@@ -675,6 +683,10 @@ func (h *handlers) fbDecide(ctx context.Context, q store.Querier, plan *fbPlan, 
 				it.Action, it.Reason = fbActSkip, "kept"
 			case fbChoiceRename:
 				it.Action, it.NewName = fbActNew, strings.ToLower(strings.TrimSpace(res.Value))
+				if why := h.fbCloudRefuses(ctx, it, mapEnv(it.file.Str("environment_id"))); why != "" {
+					it.Action, it.Reason = fbActSkip, why
+					return
+				}
 				h.fbCheckTaken(ctx, q, plan, it, fbResolution{}, false)
 				if it.Action == fbActNew {
 					h.fbFinalID(ctx, q, plan, it, true)
@@ -792,6 +804,9 @@ func (h *handlers) fbCheckTaken(ctx context.Context, q store.Querier, plan *fbPl
 				it.Conflict = &fbConflict{Type: fbConflictTaken, Owner: owner, Options: []string{fbChoiceSkip, fbChoiceRename},
 					Choice: res.Choice, Value: res.Value}
 				it.Action = fbActNew
+				if why := h.fbCloudRefuses(ctx, it, ""); why != "" {
+					it.Action, it.Reason = fbActSkip, why
+				}
 			}
 			return
 		}
@@ -966,6 +981,8 @@ func (h *handlers) fbPlanVolumes(plan *fbPlan, in fbPlanInput, mapEnv func(strin
 			v.Action, v.Reason = fbActSkip, "data_off"
 		case v.EnvID == "":
 			v.Action, v.Reason = fbActSkip, "env_unmapped"
+		case (v.EnvID == cloudTarget || h.slotOf(v.EnvID) != nil) && (v.Bind || v.Source == "snapshot"):
+			v.Action, v.Reason = fbActSkip, "cloud_not_supported"
 		case v.Source == "snapshot" && v.RepositoryID == "":
 			v.Action, v.Reason = fbActSkip, "repository_unmapped"
 		default:

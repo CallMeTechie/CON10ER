@@ -171,7 +171,7 @@ func (h *handlers) ListProxyRoutes(ctx context.Context, req api.ListProxyRoutesR
 	if err != nil {
 		return nil, err
 	}
-	envs, err := h.proxyEnvironments(ctx, p, auth.PermProxyRead)
+	envs, err := h.routableEnvironments(ctx, p, auth.PermProxyRead)
 	if err != nil {
 		return nil, err
 	}
@@ -215,6 +215,15 @@ func (h *handlers) ListProxyRoutes(ctx context.Context, req api.ListProxyRoutesR
 func (h *handlers) routeFromInput(ctx context.Context, in api.ProxyRouteInput, env store.Environment, r *store.ProxyRoute) error {
 	r.EnvironmentID = env.ID
 	r.Kind = string(in.Kind)
+	if isSlot(env) {
+		switch {
+		case r.Kind != routes.KindHTTP:
+			// Entry ports exist once for all customers.
+			return errNotInCloud("Eigene TCP-Ports")
+		case string(in.Target.Kind) != routes.TargetService:
+			return badRequest("Ziel einer Domain in der CON10ER Cloud ist ein Dienst eines Stacks")
+		}
+	}
 	r.Hostname = strings.ToLower(strings.TrimSuffix(strings.TrimSpace(in.Hostname), "."))
 	r.PathPrefix = strings.TrimRight(strings.TrimSpace(deref(in.PathPrefix)), "/")
 	r.EntryPort = deref(in.EntryPort)
@@ -309,6 +318,9 @@ func (h *handlers) routeFromInput(ctx context.Context, in api.ProxyRouteInput, e
 		return badRequest(err.Error())
 	}
 	if err := h.checkEntryPort(ctx, *r, env, mode); err != nil {
+		return err
+	}
+	if err := h.checkRouteOwner(ctx, env.TenantID, r.ID, append([]string{r.Hostname}, opts.Aliases...)); err != nil {
 		return err
 	}
 	if r.TargetKind == routes.TargetUI && env.Kind != store.EnvironmentLocal && h.opts.Gateway.UIUpstream == "" && mode != IngressEdge {
@@ -482,7 +494,7 @@ func (h *handlers) certificateHosts(ctx context.Context, perm string) (map[strin
 	if err != nil {
 		return nil, err
 	}
-	envs, err := h.proxyEnvironments(ctx, p, perm)
+	envs, err := h.routableEnvironments(ctx, p, perm)
 	if err != nil {
 		return nil, err
 	}

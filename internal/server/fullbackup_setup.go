@@ -384,6 +384,7 @@ func (h *handlers) fbServerAfter(ctx context.Context, imp *fbImport) error {
 		}
 		h.opts.Auth.FinishSetup()
 	}
+	h.startCloudSlots()
 	return nil
 }
 
