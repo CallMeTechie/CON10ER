@@ -137,7 +137,8 @@ func (h *handlers) cloudHoldRound(ctx context.Context, wg *sync.WaitGroup) {
 			h.log.WarnContext(ctx, "cloud hold, trying again", "tenant", sl.TenantID, "host", sl.HostEnvID, "error", err)
 			if n >= cloudHoldTellAfter {
 				h.tellOperators(ctx, "hold_failed:"+sl.EnvID, "Stacks eines Kunden lassen sich nicht anhalten oder starten",
-					"CON10ER versucht es weiter: "+h.cloudTenantName(uctx, sl.TenantID)+". Einzelheiten stehen im Protokoll des Servers.")
+					"CON10ER versucht es weiter: "+h.cloudTenantName(uctx, sl.TenantID)+". Einzelheiten stehen im Protokoll des Servers.",
+					"tenant", h.cloudTenantName(uctx, sl.TenantID))
 			}
 		}()
 	}
@@ -380,7 +381,8 @@ func (h *handlers) resumeSlot(ctx context.Context, raw *client.Client, sl store.
 				// It cannot start any more, e.g. because its network is gone.
 				h.tellOperators(ctx, "resume_failed:"+sl.EnvID, "Stack eines Kunden startet nicht wieder",
 					"Der Stack „"+n+"“ von "+h.cloudTenantName(ctx, sl.TenantID)+" war angehalten und lässt sich nicht mehr starten. "+
-						"Der Kunde kann ihn neu bereitstellen. Einzelheiten stehen im Protokoll des Servers.")
+						"Der Kunde kann ihn neu bereitstellen. Einzelheiten stehen im Protokoll des Servers.",
+					"stack", n, "tenant", h.cloudTenantName(ctx, sl.TenantID))
 			}
 			if err := h.opts.Store.DeleteCloudHold(ctx, x.EnvID, x.ContainerID); err != nil {
 				errs = append(errs, err)

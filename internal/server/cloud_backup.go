@@ -8,6 +8,7 @@ import (
 	"io"
 	"net/http"
 	"slices"
+	"strconv"
 	"strings"
 	"sync"
 	"time"
@@ -42,20 +43,20 @@ const (
 func cloudStackTag(id string) string { return "cloud-stack:" + id }
 
 // cloudBackupWarning says what is wrong with the backup target, "" if nothing.
-func (h *handlers) cloudBackupWarning(ctx context.Context, c cloudConfig) string {
+func (h *handlers) cloudBackupWarning(ctx context.Context, c cloudConfig) *api.CloudMessage {
 	if c.BackupRepositoryID == "" {
-		return "Die Stacks in der CON10ER Cloud werden nicht gesichert: Wähle ein Backup-Ziel."
+		return ptr(cloudMessage("backup_no_target", "Die Stacks in der CON10ER Cloud werden nicht gesichert: Wähle ein Backup-Ziel."))
 	}
 	uctx := store.Unscoped(ctx)
 	if _, err := h.opts.Store.GetBackupRepository(uctx, c.BackupRepositoryID); err != nil {
-		return "Das Backup-Ziel der CON10ER Cloud gibt es nicht mehr. Wähle ein anderes."
+		return ptr(cloudMessage("backup_target_gone", "Das Backup-Ziel der CON10ER Cloud gibt es nicht mehr. Wähle ein anderes."))
 	}
 	if _, err := h.cloudBackupEnv(uctx); errors.Is(err, errNoBackupHost) {
-		return errMessage(err) + "."
+		return ptr(cloudMessage("backup_no_host", errMessage(err)+"."))
 	}
 	recent, err := h.opts.Store.CloudBackupsSince(uctx, h.cloudNow().Add(-26*time.Hour))
 	if err != nil {
-		return ""
+		return nil
 	}
 	failed := 0
 	seen := map[string]bool{}
@@ -66,9 +67,9 @@ func (h *handlers) cloudBackupWarning(ctx context.Context, c cloudConfig) string
 		seen[b.StackID] = true
 	}
 	if failed > 0 {
-		return fmt.Sprintf("Bei %d Stacks hat die letzte Sicherung nicht geklappt.", failed)
+		return ptr(cloudMessage("backup_failed", fmt.Sprintf("Bei %d Stacks hat die letzte Sicherung nicht geklappt.", failed), "count", strconv.Itoa(failed)))
 	}
-	return ""
+	return nil
 }
 
 var berlin = sync.OnceValue(func() *time.Location {
@@ -254,6 +255,7 @@ func (h *handlers) backupHostRound(ctx context.Context, hostEnvID string, repo s
 	}
 	spent := map[string]time.Duration{} // by tenant
 	var failed []string
+	byReason := map[string][]string{} // stacks for the notice
 	for _, t := range tasks {
 		if ctx.Err() != nil {
 			return ctx.Err()
@@ -268,14 +270,17 @@ func (h *handlers) backupHostRound(ctx context.Context, hostEnvID string, repo s
 		spent[t.slot.TenantID] += time.Since(start)
 		if err != nil && !errors.Is(err, errCloudBusy) {
 			h.log.WarnContext(ctx, "cloud backup failed", "tenant", b.TenantID, "stack", t.stack.Name, "error", err)
-			why := "Fehler"
+			why, code := "Fehler", "failed"
 			switch {
 			case errors.Is(err, errBackupTooBig):
-				why = "zu viele Daten oder Dateien"
+				why, code = "zu viele Daten oder Dateien", "tooBig"
 			case errors.Is(err, context.DeadlineExceeded):
-				why = "dauerte zu lange"
+				why, code = "dauerte zu lange", "tooLong"
 			}
 			failed = append(failed, fmt.Sprintf("%s, Stack „%s“ (%s)", h.cloudTenantName(ctx, t.slot.TenantID), t.stack.Name, why))
+			if len(failed) <= 10 {
+				byReason[code] = append(byReason[code], h.cloudTenantName(ctx, t.slot.TenantID)+" / "+t.stack.Name)
+			}
 		}
 	}
 	if n := len(failed); n > 0 {
@@ -284,7 +289,9 @@ func (h *handlers) backupHostRound(ctx context.Context, hostEnvID string, repo s
 		}
 		h.tellOperators(ctx, "backup_failed", "Sicherung der CON10ER Cloud fehlgeschlagen",
 			fmt.Sprintf("Bei %d Stacks hat die tägliche Sicherung nicht geklappt: %s. CON10ER versucht es noch einmal, Einzelheiten stehen im Protokoll des Servers.",
-				n, strings.Join(failed, "; ")))
+				n, strings.Join(failed, "; ")),
+			"count", strconv.Itoa(n), "failed", strings.Join(byReason["failed"], ", "), "tooBig", strings.Join(byReason["tooBig"], ", "),
+			"tooLong", strings.Join(byReason["tooLong"], ", "))
 	}
 	return nil
 }

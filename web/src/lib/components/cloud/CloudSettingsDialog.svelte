@@ -7,6 +7,7 @@
 	import { api, call, errorMessage } from '#lib/api/client.ts';
 	import type { BackupRepository } from '#lib/backups.ts';
 	import type { CloudSettings, CloudTenant } from '#lib/cloud.svelte.ts';
+	import { cloudMessageText } from '#lib/cloudmessages.ts';
 	import { onOpen } from '#lib/dialog-open.svelte.ts';
 	import { m } from '#lib/i18n.ts';
 	import { toasts } from '#lib/toast.svelte.ts';
@@ -213,7 +214,11 @@
 			</fieldset>
 			<fieldset class="flex flex-col gap-3">
 				<legend class="mb-1 text-sm font-bold">{m.cloud_cs_backup()}</legend>
-				{#if loaded.backupWarning}<Notice kind="warning">{loaded.backupWarning}</Notice>{/if}
+				{#if loaded.backupWarning}
+					<Notice kind="warning">
+						{cloudMessageText(loaded.backupWarningDetail, loaded.backupWarning)}
+					</Notice>
+				{/if}
 				<div class="flex flex-col gap-1.5">
 					<label for="{id}-r" class="text-sm font-medium">{m.cloud_cs_repo()}</label>
 					<select id="{id}-r" class="input" bind:value={f.backupRepositoryId}>

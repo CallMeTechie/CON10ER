@@ -285,7 +285,7 @@ func TestScheduleAPI(t *testing.T) {
 	fake := &fakeScanEngine{report: []byte(`{"matches":[]}`)}
 	// A Docker of its own: without one the scan fails and is tried again after a minute, just when
 	// waitJob gives up.
-	dock := httptest.NewServer(http.HandlerFunc(func(w http.ResponseWriter, r *http.Request) {
+	dock := httptest.NewServer(http.HandlerFunc(func(w http.ResponseWriter, _ *http.Request) {
 		w.Header().Set("Api-Version", "1.51")
 		w.Header().Set("Content-Type", "application/json")
 		_, _ = io.WriteString(w, "[]")

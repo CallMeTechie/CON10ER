@@ -27,6 +27,7 @@
 		type CloudOperatorNotice,
 		type CloudPlan
 	} from '#lib/cloud.svelte.ts';
+	import { cloudMessageText } from '#lib/cloudmessages.ts';
 	import { formatNumber, formatRelative, m } from '#lib/i18n.ts';
 	import { usePolling } from '#lib/polling.svelte.ts';
 	import { toasts } from '#lib/toast.svelte.ts';
@@ -220,7 +221,9 @@
 			{@render kpi(m.cloud_ch_k_load(), `${data.usedPercent} %`, m.cloud_ch_k_load_sub())}
 		</section>
 
-		{#each data.warnings as w, i (i)}<Notice kind="warning">{w}</Notice>{/each}
+		{#each data.warnings as w, i (i)}
+			<Notice kind="warning">{cloudMessageText(data.warningDetails?.[i], w)}</Notice>
+		{/each}
 		{#each data.notices as n (n.hostName + n.tenantName + n.stackName + n.kind)}
 			<Notice kind="warning">{noticeLine(n)}</Notice>
 		{/each}
@@ -301,7 +304,10 @@
 				</div>
 				{#if h.warning}
 					<p class="flex items-start gap-2 text-xs text-warning-ink">
-						<TriangleAlert class="size-3.5 shrink-0" aria-hidden="true" />{h.warning}
+						<TriangleAlert class="size-3.5 shrink-0" aria-hidden="true" />{cloudMessageText(
+							h.warningDetail,
+							h.warning
+						)}
 					</p>
 				{/if}
 			</section>

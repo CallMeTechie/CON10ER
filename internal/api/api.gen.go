@@ -11562,6 +11562,9 @@ type CloudHost struct {
 
 	// Warning What the operator should look at
 	Warning *string `json:"warning,omitempty"`
+
+	// WarningDetail `warning` with its code
+	WarningDetail *CloudMessage `json:"warningDetail,omitempty"`
 }
 
 // CloudHostIsolation defines model for CloudHost.Isolation.
@@ -11623,9 +11626,12 @@ type CloudHostOverview struct {
 	PendingCleanups []CloudCleanup `json:"pendingCleanups"`
 
 	// Stacks Stacks in CON10ER Cloud
-	Stacks      int      `json:"stacks"`
-	UsedPercent int      `json:"usedPercent"`
-	Warnings    []string `json:"warnings"`
+	Stacks      int `json:"stacks"`
+	UsedPercent int `json:"usedPercent"`
+
+	// WarningDetails The `warnings` with their codes, in the same order
+	WarningDetails *[]CloudMessage `json:"warningDetails,omitempty"`
+	Warnings       []string        `json:"warnings"`
 }
 
 // CloudHostUpdate defines model for CloudHostUpdate.
@@ -11640,6 +11646,17 @@ type CloudLimits struct {
 	// Stacks Stacks of the tenant, in CON10ER Cloud and on its own hosts together
 	Stacks int `json:"stacks"`
 	Users  int `json:"users"`
+}
+
+// CloudMessage A note for the operator with a code, so that a client can show it in its own language. `text` is the same text
+// as in the field next to it (German). Clients show `text` for codes they do not know.
+type CloudMessage struct {
+	// Code no_host, no_place, nearly_full (percent), no_wildcard (domain), backup_no_target, backup_target_gone, backup_no_host, backup_failed (count), host_offline, host_disk (percent), host_memory (percent), host_no_place
+	Code string `json:"code"`
+
+	// Params Values of the text
+	Params map[string]string `json:"params"`
+	Text   string            `json:"text"`
 }
 
 // CloudOperatorNotice defines model for CloudOperatorNotice.
@@ -11686,6 +11703,9 @@ type CloudSettings struct {
 
 	// BackupWarning Why there is no backup right now
 	BackupWarning *string `json:"backupWarning,omitempty"`
+
+	// BackupWarningDetail `backupWarning` with its code
+	BackupWarningDetail *CloudMessage `json:"backupWarningDetail,omitempty"`
 
 	// Cpus CPU cores per container, 0 = none
 	Cpus float64 `json:"cpus"`

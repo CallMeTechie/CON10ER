@@ -9,6 +9,7 @@ import (
 	"net/http"
 	"regexp"
 	"slices"
+	"strconv"
 	"strings"
 	"time"
 
@@ -356,8 +357,9 @@ func percent(used, total float64) int {
 func (h *handlers) toAPICloudHost(ctx context.Context, c store.CloudHost) api.CloudHost {
 	out := api.CloudHost{EnvironmentId: c.EnvID, Name: c.Name, MaxStacks: c.MaxStacks, Drain: c.Drain, Stacks: c.Stacks, Customers: c.Tenants,
 		Isolation: api.CloudHostIsolation(c.Isolation), Status: api.CloudHostStatusOffline, UsedPercent: percent(float64(c.Stacks), float64(c.MaxStacks))}
+	warn := func(m api.CloudMessage) { out.Warning, out.WarningDetail = &m.Text, &m }
 	if !h.cloudHostOnline(c.EnvID) {
-		out.Warning = ptr("Der Agent ist nicht verbunden. Stacks von Kunden auf diesem Host lassen sich gerade nicht bedienen.")
+		warn(cloudMessage("host_offline", "Der Agent ist nicht verbunden. Stacks von Kunden auf diesem Host lassen sich gerade nicht bedienen."))
 		return out
 	}
 	out.Status = api.CloudHostStatusOnline
@@ -371,11 +373,11 @@ func (h *handlers) toAPICloudHost(ctx context.Context, c store.CloudHost) api.Cl
 	}
 	switch {
 	case deref(out.DiskPercent) >= 85:
-		out.Warning = ptr(fmt.Sprintf("Der Speicherplatz ist zu %d %% belegt.", *out.DiskPercent))
+		warn(cloudMessage("host_disk", fmt.Sprintf("Der Speicherplatz ist zu %d %% belegt.", *out.DiskPercent), "percent", strconv.Itoa(*out.DiskPercent)))
 	case deref(out.MemoryPercent) >= 90:
-		out.Warning = ptr(fmt.Sprintf("Der Arbeitsspeicher ist zu %d %% belegt.", *out.MemoryPercent))
+		warn(cloudMessage("host_memory", fmt.Sprintf("Der Arbeitsspeicher ist zu %d %% belegt.", *out.MemoryPercent), "percent", strconv.Itoa(*out.MemoryPercent)))
 	case out.UsedPercent >= 100:
-		out.Warning = ptr("Alle Plätze sind belegt.")
+		warn(cloudMessage("host_no_place", "Alle Plätze sind belegt."))
 	}
 	return out
 }
@@ -467,34 +469,58 @@ func (h *handlers) ListCloudHosts(ctx context.Context, _ api.ListCloudHostsReque
 	if err != nil {
 		return nil, err
 	}
+	details := []api.CloudMessage{}
+	warn := func(m api.CloudMessage) {
+		out.Warnings, details = append(out.Warnings, m.Text), append(details, m)
+	}
 	switch {
 	case len(hosts) == 0:
-		out.Warnings = append(out.Warnings, "Es gibt noch keinen Host für die CON10ER Cloud. Kunden können keine Stacks anlegen.")
+		warn(cloudMessage("no_host", "Es gibt noch keinen Host für die CON10ER Cloud. Kunden können keine Stacks anlegen."))
 	case open == 0:
-		out.Warnings = append(out.Warnings, "Kein Platz frei: Kunden können gerade keine neuen Stacks in der CON10ER Cloud anlegen.")
+		warn(cloudMessage("no_place", "Kein Platz frei: Kunden können gerade keine neuen Stacks in der CON10ER Cloud anlegen."))
 	case out.UsedPercent >= cloudFullPercent:
-		out.Warnings = append(out.Warnings, fmt.Sprintf("%d %% der Plätze sind belegt. Plane einen weiteren Host ein.", out.UsedPercent))
+		warn(cloudMessage("nearly_full", fmt.Sprintf("%d %% der Plätze sind belegt. Plane einen weiteren Host ein.", out.UsedPercent), "percent", strconv.Itoa(out.UsedPercent)))
 	}
 	if d := set.AppDomain; d != "" && !slices.ContainsFunc(h.edgeWildcards(store.Unscoped(ctx)), func(w edge.Wildcard) bool { return w.Domain == d }) {
-		out.Warnings = append(out.Warnings, "Für *."+d+" gibt es kein Wildcard-Zertifikat. Jede Kunden-Adresse braucht dann ein eigenes, "+
-			"und Let's Encrypt stellt je Domain nur 50 pro Woche aus. Richte es unter DNS & Zertifikate ein.")
+		warn(cloudMessage("no_wildcard", "Für *."+d+" gibt es kein Wildcard-Zertifikat. Jede Kunden-Adresse braucht dann ein eigenes, "+
+			"und Let's Encrypt stellt je Domain nur 50 pro Woche aus. Richte es unter DNS & Zertifikate ein.", "domain", d))
 	}
-	if w := h.cloudBackupWarning(ctx, set); w != "" {
-		out.Warnings = append(out.Warnings, w)
+	if w := h.cloudBackupWarning(ctx, set); w != nil {
+		warn(*w)
 	}
+	out.WarningDetails = &details
 	return api.ListCloudHosts200JSONResponse(out), nil
 }
 
 // ---- settings ----
+
+// cloudMessage is a note for the operator with a code. params are pairs of
+// name and value.
+func cloudMessage(code, text string, params ...string) api.CloudMessage {
+	return api.CloudMessage{Code: code, Text: text, Params: pairs(params)}
+}
+
+func pairs(kv []string) map[string]string {
+	m := map[string]string{}
+	for i := 0; i+1 < len(kv); i += 2 {
+		m[kv[i]] = kv[i+1]
+	}
+	return m
+}
 
 func (h *handlers) toAPICloudSettings(ctx context.Context, c cloudConfig) api.CloudSettings {
 	grants := []api.CloudDomainGrant{}
 	for _, g := range c.DomainGrants {
 		grants = append(grants, api.CloudDomainGrant{Domain: g.Domain, TenantId: g.TenantID})
 	}
+	var backup *string
+	detail := h.cloudBackupWarning(ctx, c)
+	if detail != nil {
+		backup = &detail.Text
+	}
 	return api.CloudSettings{MemoryMb: c.MemoryMb, Cpus: c.Cpus, Pids: c.Pids, MaxContainers: c.MaxContainers, DiskMb: c.DiskMb, TenantDiskMb: ptr(c.TenantDiskMb), AppDomain: c.AppDomain,
 		BackupRepositoryId: c.BackupRepositoryID, BackupTime: c.BackupTime, BackupKeepDays: c.BackupKeepDays,
-		BackupWarning: nonEmpty(h.cloudBackupWarning(ctx, c)), DomainGrants: &grants}
+		BackupWarning: backup, BackupWarningDetail: detail, DomainGrants: &grants}
 }
 
 func (h *handlers) GetCloudSettings(ctx context.Context, _ api.GetCloudSettingsRequestObject) (api.GetCloudSettingsResponseObject, error) {

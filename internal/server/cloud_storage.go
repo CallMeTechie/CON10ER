@@ -97,7 +97,8 @@ func (h *handlers) checkHostDisk(ctx context.Context, host store.CloudHost) {
 	h.cloud.keep.fullHosts.Store(host.EnvID, true)
 	h.tellOperators(ctx, "host_disk:"+host.EnvID, "Ein Host der CON10ER Cloud ist fast voll",
 		fmt.Sprintf("Auf %s sind nur noch %.1f von %.1f GB frei. Neue Stacks kommen dort nicht mehr hin, bis wieder Platz ist.",
-			host.Name, float64(free)/(1<<30), float64(total)/(1<<30)))
+			host.Name, float64(free)/(1<<30), float64(total)/(1<<30)),
+		"host", host.Name, "free", fmt.Sprintf("%.1f", float64(free)/(1<<30)), "total", fmt.Sprintf("%.1f", float64(total)/(1<<30)))
 }
 
 func (h *handlers) cloudHostDisk(ctx context.Context, hostEnvID string) (free, total uint64, ok bool) {
@@ -197,7 +198,8 @@ func (h *handlers) tellStorageFull(ctx context.Context, tenantID string, mb int6
 	}
 	h.tellOperators(ctx, "storage_full:"+tenantID, "Ein Kunde hat seinen Speicherplatz aufgebraucht",
 		fmt.Sprintf("%s belegt %.1f von %.1f GB in der CON10ER Cloud. Neue Images, Deploys und Stacks lehnt CON10ER dort ab, was läuft, läuft weiter.",
-			c.Name, float64(mb)/1024, float64(set.TenantDiskMb)/1024))
+			c.Name, float64(mb)/1024, float64(set.TenantDiskMb)/1024),
+		"tenant", c.Name, "used", fmt.Sprintf("%.1f", float64(mb)/1024), "limit", fmt.Sprintf("%.1f", float64(set.TenantDiskMb)/1024))
 	admins, err := h.tenantAdminUsers(ctx, tenantID)
 	if err != nil {
 		h.log.WarnContext(ctx, "cloud limit", "error", err)

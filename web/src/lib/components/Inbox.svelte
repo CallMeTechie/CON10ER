@@ -7,6 +7,7 @@
 	import { licenseInfo } from '#lib/license.svelte.ts';
 	import { usePolling } from '#lib/polling.svelte.ts';
 	import { session } from '#lib/session.svelte.ts';
+	import { operatorNotice } from '#lib/cloudmessages.ts';
 	import { noticeText, type CloudStackNotice } from '#lib/cloud.svelte.ts';
 	import { SETTINGS } from '#lib/settings-nav.ts';
 	import { shellData } from '#lib/shell.svelte.ts';
@@ -157,10 +158,11 @@
 					});
 				} else if (d.title) {
 					// For the operator: no place left, a host nearly full, a customer at a limit …
+					const t = operatorNotice(n.data);
 					out.push({
 						key: `cloud:${n.id}`,
-						title: d.title,
-						meta: d.message ?? clock(n.createdAt),
+						title: t.title,
+						meta: t.text || clock(n.createdAt),
 						href: SETTINGS.cloudHosts,
 						tone: 'warn'
 					});

@@ -14764,6 +14764,8 @@ export interface components {
 			diskPercent?: number;
 			/** @description What the operator should look at */
 			warning?: string;
+			/** @description `warning` with its code */
+			warningDetail?: components['schemas']['CloudMessage'];
 		};
 		CloudHostCandidate: {
 			environmentId: string;
@@ -14786,6 +14788,8 @@ export interface components {
 			hostsOnline: number;
 			usedPercent: number;
 			warnings: string[];
+			/** @description The `warnings` with their codes, in the same order */
+			warningDetails?: components['schemas']['CloudMessage'][];
 			/** @description Removals of customers that a host has not finished (tried again by themselves) */
 			pendingCleanups: components['schemas']['CloudCleanup'][];
 			/** @description Stacks at their upper limit */
@@ -14799,6 +14803,19 @@ export interface components {
 			since: string;
 			attempts: number;
 			lastError?: string;
+		};
+		/**
+		 * @description A note for the operator with a code, so that a client can show it in its own language. `text` is the same text
+		 *     as in the field next to it (German). Clients show `text` for codes they do not know.
+		 */
+		CloudMessage: {
+			/** @description no_host, no_place, nearly_full (percent), no_wildcard (domain), backup_no_target, backup_target_gone, backup_no_host, backup_failed (count), host_offline, host_disk (percent), host_memory (percent), host_no_place */
+			code: string;
+			text: string;
+			/** @description Values of the text */
+			params: {
+				[key: string]: string;
+			};
 		};
 		CloudOperatorNotice: {
 			tenantName: string;
@@ -14842,6 +14859,8 @@ export interface components {
 			backupKeepDays: number;
 			/** @description Why there is no backup right now */
 			readonly backupWarning?: string;
+			/** @description `backupWarning` with its code */
+			readonly backupWarningDetail?: components['schemas']['CloudMessage'];
 			/** @description Domains that a tenant may use, with everything below them, although another tenant has a domain above or below. Without the field a change keeps what is stored */
 			domainGrants?: components['schemas']['CloudDomainGrant'][];
 		};

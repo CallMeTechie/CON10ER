@@ -537,5 +537,6 @@ func (h *handlers) atLimit(ctx context.Context, sl store.CloudSlot, s store.Stac
 		name = c.Name
 	}
 	h.tellOperators(ctx, "stack_limit:"+s.ID+":"+kind, "Ein Stack hat die Obergrenze erreicht",
-		fmt.Sprintf("%s, Stack „%s“: %s %.1f von %.1f (MB, Kerne oder Container).", name, s.Name, kind, value, limit))
+		fmt.Sprintf("%s, Stack „%s“: %s %.1f von %.1f (MB, Kerne oder Container).", name, s.Name, kind, value, limit),
+		"tenant", name, "stack", s.Name, "kind", kind, "value", fmt.Sprintf("%.1f", value), "limit", fmt.Sprintf("%.1f", limit))
 }

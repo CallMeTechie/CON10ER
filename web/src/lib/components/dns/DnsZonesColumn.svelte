@@ -1,7 +1,9 @@
 <script lang="ts">
 	import Spinner from '#lib/components/Spinner.svelte';
+	import CloudDnsCard from './CloudDnsCard.svelte';
 	import DnsZoneCard from './DnsZoneCard.svelte';
 	import { api, call, errorMessage } from '#lib/api/client.ts';
+	import { meCloud } from '#lib/cloud.svelte.ts';
 	import type { DnsZone } from '#lib/dns.ts';
 	import { session } from '#lib/session.svelte.ts';
 	import { m } from '#lib/i18n.ts';
@@ -37,6 +39,8 @@
 		<p class="card p-5 text-sm text-danger-ink">{failure}</p>
 	{:else if !zones}
 		<div class="card grid place-items-center p-10"><Spinner /></div>
+	{:else if zones.length === 0 && meCloud()}
+		<CloudDnsCard />
 	{:else if zones.length === 0}
 		<section class="card flex flex-col items-start gap-3 p-6">
 			<h2 class="text-base font-semibold">{m.dns_empty_title()}</h2>
