@@ -30,17 +30,24 @@ const (
 )
 
 type keepState struct {
-	places    keyLocks // work on one place: placeKey
-	rounds    keyLocks // one round of removals or backups per host at a time
-	orphans   orphanState
-	kick      chan struct{}
-	measuring sync.Mutex
-	cpu       map[string]cpuSample // by container ID, guarded by measuring
-	// measureSoon asks for a measurement within a minute, someFull says that a
-	// customer is above the limit, fullHosts has the hosts without space.
-	measureSoon, someFull atomic.Bool
-	fullHosts             sync.Map
-	fullTenants           sync.Map // who was told
+	places  keyLocks // work on one place: placeKey
+	rounds  keyLocks // one round of removals, backups or measuring per host at a time
+	orphans orphanState
+	kick    chan struct{}
+	cpu     sync.Map // host → map[string]cpuSample by container ID
+	// measureSoon asks for a measurement within a minute, fullHosts has the
+	// hosts without space, unmeasured how often in a row a host failed.
+	measureSoon atomic.Bool
+	fullHosts   sync.Map
+	fullTenants sync.Map // the customers above the limit, who were told
+	unmeasured  sync.Map
+}
+
+// someFull reports whether a customer is above the limit.
+func (k *keepState) someFull() bool {
+	some := false
+	k.fullTenants.Range(func(any, any) bool { some = true; return false })
+	return some
 }
 
 type cpuSample struct {
@@ -90,7 +97,7 @@ func (h *handlers) cloudKeep(ctx context.Context) {
 				}()
 			}
 			every := cloudMeasureEvery
-			if h.cloud.keep.someFull.Load() {
+			if h.cloud.keep.someFull() {
 				every = cloudMeasureFull
 			}
 			if h.cloud.keep.measureSoon.Swap(false) || time.Since(measured) >= every {
@@ -365,13 +372,15 @@ func cloudNoticeText(stack, kind string) string {
 	return "Dein Stack „" + stack + "“ " + what
 }
 
-// cloudMeasure compares every stack with the upper limits.
+const (
+	cloudMeasureMax       = 10 * time.Minute // for the disk use of a host, and for the rest
+	cloudMeasureTellAfter = 3                // failures in a row
+)
+
+// cloudMeasure compares every stack with the upper limits. Every host is
+// measured by itself, one that is still busy is left out.
 func (h *handlers) cloudMeasure(ctx context.Context) {
 	k := &h.cloud.keep
-	if !k.measuring.TryLock() {
-		return
-	}
-	defer k.measuring.Unlock()
 	uctx := store.Unscoped(ctx)
 	set, err := h.cloudSettings(uctx)
 	if err != nil {
@@ -388,18 +397,53 @@ func (h *handlers) cloudMeasure(ctx context.Context) {
 		h.log.WarnContext(ctx, "cloud measuring", "error", err)
 		return
 	}
-	cpu := map[string]cpuSample{}
-	k.someFull.Store(false)
+	k.fullTenants.Range(func(id, _ any) bool {
+		if !slices.ContainsFunc(slots, func(s store.CloudSlot) bool { return s.TenantID == id }) {
+			k.fullTenants.Delete(id) // is gone
+		}
+		return true
+	})
+	var wg sync.WaitGroup
 	for _, host := range hosts {
 		if !h.cloudHostOnline(host.EnvID) {
 			continue
 		}
-		h.checkHostDisk(uctx, host)
-		if err := h.measureHost(uctx, host, slots, set, cpu); err != nil {
-			h.log.WarnContext(ctx, "cloud measuring", "host", host.Name, "error", err)
+		done, ok := k.rounds.try("measure/" + host.EnvID)
+		if !ok {
+			continue
 		}
+		wg.Add(1)
+		go func() {
+			defer wg.Done()
+			defer done()
+			h.checkHostDisk(uctx, host)
+			err := h.measureHost(uctx, host, slots, set)
+			if err == nil {
+				k.unmeasured.Delete(host.EnvID)
+				return
+			}
+			h.log.WarnContext(ctx, "cloud measuring", "host", host.Name, "error", err)
+			if ctx.Err() != nil || !h.cloudHostOnline(host.EnvID) {
+				return
+			}
+			n, _ := k.unmeasured.Load(host.EnvID)
+			times, _ := n.(int)
+			k.unmeasured.Store(host.EnvID, times+1)
+			if times+1 >= cloudMeasureTellAfter {
+				h.tellOperators(ctx, "measure:"+host.EnvID, "Der Speicherplatz auf einem Cloud-Host lässt sich nicht messen",
+					fmt.Sprintf("Auf %s ist das Messen %d-mal hintereinander gescheitert oder dauert zu lange, zum Beispiel wegen sehr vieler kleiner Dateien. "+
+						"Die Speichergrenzen der Kunden beruhen dort auf älteren Werten. CON10ER versucht es weiter, Einzelheiten stehen im Protokoll des Servers.", host.Name, times+1))
+			}
+		}()
 	}
-	k.cpu = cpu
+	wg.Wait()
+}
+
+// measureFails reports whether the use of the disk is out of date on a host.
+func (h *handlers) measureFails(hostEnvID string) bool {
+	n, _ := h.cloud.keep.unmeasured.Load(hostEnvID)
+	times, _ := n.(int)
+	return times >= cloudMeasureTellAfter
 }
 
 // stackUse is the use of a stack: the highest of its containers, disk and
@@ -410,92 +454,118 @@ type stackUse struct {
 	oom               bool
 }
 
-func (h *handlers) measureHost(ctx context.Context, host store.CloudHost, slots []store.CloudSlot, set cloudConfig, cpu map[string]cpuSample) error {
+func (h *handlers) measureHost(ctx context.Context, host store.CloudHost, slots []store.CloudSlot, set cloudConfig) error {
 	c, err := docker.NewDialed(h.cloudHostDial(host.EnvID))
 	if err != nil {
 		return err
 	}
 	defer func() { _ = c.Close() }()
 	slots = slices.DeleteFunc(slices.Clone(slots), func(s store.CloudSlot) bool { return s.HostEnvID != host.EnvID })
-	mctx, cancel := context.WithTimeout(ctx, 10*time.Minute)
+	mctx, cancel := context.WithTimeout(ctx, cloudMeasureMax)
 	defer cancel()
 	list, err := c.ContainerList(mctx, client.ContainerListOptions{All: true, Filters: client.Filters{}.Add("label", docker.ComposeProjectLabel)})
 	if err != nil {
 		return err
 	}
-	df, err := c.DiskUsage(mctx, client.DiskUsageOptions{Containers: true, Volumes: true, Images: true, Verbose: true})
-	if err != nil {
-		return err
+	// Before the disk use: that may take long or fail.
+	if err := h.cleanCloudImages(mctx, c, host, slots, list.Items, set); err != nil {
+		h.log.WarnContext(ctx, "cloud images", "host", host.Name, "error", err)
 	}
-	pulled, err := h.opts.Store.ListCloudImages(ctx, host.EnvID)
-	if err != nil {
-		return err
-	}
-	if err := errors.Join(h.measureTenants(ctx, slots, list.Items, df, pulled, set), h.cleanCloudImages(mctx, c, host, slots, list.Items, pulled, set)); err != nil {
-		h.log.WarnContext(ctx, "cloud storage", "host", host.Name, "error", err)
-	}
-	use := map[string]*stackUse{} // by project with prefix
+	// So may the containers, which have nothing to do with it either.
+	limits := make(chan map[string]*stackUse, 1)
+	go func() { limits <- h.useOfStacks(mctx, c, host, slots, list.Items) }()
+	df, dfErr := h.diskUse(ctx, c, host, slots, list.Items, set)
+	use := <-limits
 	of := func(project string) *stackUse {
 		if use[project] == nil {
 			use[project] = &stackUse{}
 		}
 		return use[project]
 	}
-	for _, x := range list.Items {
+	if dfErr == nil {
+		for _, x := range df.Containers.Items {
+			of(x.Labels[docker.ComposeProjectLabel]).disk += float64(x.SizeRw) / (1 << 20)
+		}
+		for _, v := range df.Volumes.Items {
+			if v.UsageData != nil && v.UsageData.Size > 0 {
+				of(v.Labels[docker.ComposeProjectLabel]).disk += float64(v.UsageData.Size) / (1 << 20)
+			}
+		}
+	}
+	for _, s := range slots {
+		stacks, err := h.opts.Store.ListStacks(ctx, s.EnvID)
+		if err != nil {
+			return errors.Join(dfErr, err)
+		}
+		for _, st := range stacks {
+			u := of(s.Prefix + st.Name)
+			if u.oom && set.MemoryMb > 0 {
+				u.memory = max(u.memory, float64(set.MemoryMb))
+			}
+			h.atLimit(ctx, s, st, "memory", u.memory, float64(set.MemoryMb), cloudAtLimit)
+			h.atLimit(ctx, s, st, "cpu", u.cpu, set.Cpus, cloudAtLimit)
+			if dfErr == nil { // else what is on record stays
+				h.atLimit(ctx, s, st, "disk", u.disk, float64(set.DiskMb), 1)
+			}
+			h.atLimit(ctx, s, st, "containers", float64(u.containers), float64(set.MaxContainers), 1)
+		}
+	}
+	return dfErr
+}
+
+// diskUse asks for the disk use of a host and stores that of the customers.
+func (h *handlers) diskUse(ctx context.Context, c *client.Client, host store.CloudHost, slots []store.CloudSlot, containers []container.Summary, set cloudConfig) (client.DiskUsageResult, error) {
+	dctx, cancel := context.WithTimeout(ctx, cloudMeasureMax)
+	defer cancel()
+	df, err := c.DiskUsage(dctx, client.DiskUsageOptions{Containers: true, Volumes: true, Images: true, Verbose: true})
+	if err != nil {
+		return df, err
+	}
+	pulled, err := h.opts.Store.ListCloudImages(ctx, host.EnvID)
+	if err != nil {
+		return df, err
+	}
+	return df, h.measureTenants(ctx, slots, containers, df, pulled, set)
+}
+
+// useOfStacks measures the containers of the customers, by project with
+// prefix.
+func (h *handlers) useOfStacks(ctx context.Context, c *client.Client, host store.CloudHost, slots []store.CloudSlot, containers []container.Summary) map[string]*stackUse {
+	before, _ := h.cloud.keep.cpu.Load(host.EnvID)
+	cpu, _ := before.(map[string]cpuSample)
+	samples := map[string]cpuSample{}
+	defer func() { h.cloud.keep.cpu.Store(host.EnvID, samples) }()
+	use := map[string]*stackUse{}
+	for _, x := range containers {
 		p := x.Labels[docker.ComposeProjectLabel]
 		if !slices.ContainsFunc(slots, func(s store.CloudSlot) bool { return strings.HasPrefix(p, s.Prefix) }) {
 			continue
 		}
-		u := of(p)
+		u := use[p]
+		if u == nil {
+			u = &stackUse{}
+			use[p] = u
+		}
 		u.containers++
-		if in, err := c.ContainerInspect(mctx, x.ID, client.ContainerInspectOptions{}); err == nil && in.Container.State != nil && in.Container.State.OOMKilled {
+		if in, err := c.ContainerInspect(ctx, x.ID, client.ContainerInspectOptions{}); err == nil && in.Container.State != nil && in.Container.State.OOMKilled {
 			u.oom = true
 		}
 		if x.State != container.StateRunning {
 			continue
 		}
-		st, ok := oneStats(mctx, c, x.ID)
+		st, ok := oneStats(ctx, c, x.ID)
 		if !ok {
 			continue
 		}
 		u.memory = max(u.memory, float64(toContainerStats(&st).MemoryUsed)/(1<<20))
 		// The mean since the last measurement: a short peak is no limit.
 		now := cpuSample{at: time.Now(), used: st.CPUStats.CPUUsage.TotalUsage}
-		if old, ok := h.cloud.keep.cpu[x.ID]; ok && now.used >= old.used && now.at.After(old.at) {
+		if old, ok := cpu[x.ID]; ok && now.used >= old.used && now.at.After(old.at) {
 			u.cpu = max(u.cpu, float64(now.used-old.used)/float64(now.at.Sub(old.at)))
 		}
-		cpu[x.ID] = now
+		samples[x.ID] = now
 	}
-	for _, x := range df.Containers.Items {
-		if u := use[x.Labels[docker.ComposeProjectLabel]]; u != nil {
-			u.disk += float64(x.SizeRw) / (1 << 20)
-		}
-	}
-	for _, v := range df.Volumes.Items {
-		if u := use[v.Labels[docker.ComposeProjectLabel]]; u != nil && v.UsageData != nil && v.UsageData.Size > 0 {
-			u.disk += float64(v.UsageData.Size) / (1 << 20)
-		}
-	}
-	for _, s := range slots {
-		stacks, err := h.opts.Store.ListStacks(ctx, s.EnvID)
-		if err != nil {
-			return err
-		}
-		for _, st := range stacks {
-			u := use[s.Prefix+st.Name]
-			if u == nil {
-				u = &stackUse{}
-			}
-			if u.oom && set.MemoryMb > 0 {
-				u.memory = max(u.memory, float64(set.MemoryMb))
-			}
-			h.atLimit(ctx, s, st, "memory", u.memory, float64(set.MemoryMb), cloudAtLimit)
-			h.atLimit(ctx, s, st, "cpu", u.cpu, set.Cpus, cloudAtLimit)
-			h.atLimit(ctx, s, st, "disk", u.disk, float64(set.DiskMb), 1)
-			h.atLimit(ctx, s, st, "containers", float64(u.containers), float64(set.MaxContainers), 1)
-		}
-	}
-	return nil
+	return use
 }
 
 func oneStats(ctx context.Context, c *client.Client, id string) (container.StatsResponse, bool) {

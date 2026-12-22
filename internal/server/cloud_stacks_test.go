@@ -41,6 +41,8 @@ type dockerHost struct {
 	uses       map[string]string // container → volume, else that of its stack
 	onStop     func()
 	onRemove   func()
+	dfBroken   bool
+	dfWait     chan struct{}     // /system/df answers when it is closed
 	stopWait   []string          // the "t" of every stop
 	stubborn   map[string]bool   // ends only when it is killed
 	images     map[string]int64  // ID → bytes, all share 10 MB
@@ -275,6 +277,15 @@ func (d *dockerHost) ServeHTTP(w http.ResponseWriter, r *http.Request) {
 	case path == "/images/json":
 		answer(200, []m{})
 	case path == "/system/df":
+		if wait := d.dfWait; wait != nil {
+			d.mu.Unlock()
+			<-wait
+			d.mu.Lock()
+		}
+		if d.dfBroken {
+			answer(500, m{"message": "host-secret: too many files"})
+			return
+		}
 		var cs, vs, is []m
 		for n, l := range d.containers {
 			cs = append(cs, ct(n, l))

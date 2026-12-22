@@ -374,6 +374,8 @@ func (h *handlers) toAPICloudHost(ctx context.Context, c store.CloudHost) api.Cl
 		out.Warning = ptr(fmt.Sprintf("Der Speicherplatz ist zu %d %% belegt.", *out.DiskPercent))
 	case deref(out.MemoryPercent) >= 90:
 		out.Warning = ptr(fmt.Sprintf("Der Arbeitsspeicher ist zu %d %% belegt.", *out.MemoryPercent))
+	case h.measureFails(c.EnvID):
+		out.Warning = ptr("Der Speicherplatz der Kunden lässt sich hier zurzeit nicht messen. Ihre Speichergrenzen beruhen auf älteren Werten.")
 	case out.UsedPercent >= 100:
 		out.Warning = ptr("Alle Plätze sind belegt.")
 	}

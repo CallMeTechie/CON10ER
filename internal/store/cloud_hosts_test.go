@@ -266,6 +266,33 @@ func TestCloudImagesBackupsNotices(t *testing.T) {
 		if l, err := db.ListOldCloudBackups(ctx, now.Add(-7*24*time.Hour)); err != nil || len(l) != 1 || l[0].ID != "0" || l[0].Volumes[0] != "fotos_data" {
 			t.Errorf("old backups = %+v, %v", l, err)
 		}
+		// The last good backup of a stack stays, however old it is.
+		ids := func(before time.Time) (out string) {
+			l, err := db.ListOldCloudBackups(ctx, before)
+			if err != nil {
+				t.Fatal(err)
+			}
+			for _, b := range l {
+				out += b.ID + " "
+			}
+			return out
+		}
+		for i, b := range []CloudBackup{{StackID: "s1", Status: CloudBackupFailed, CreatedAt: now.Add(time.Hour)},
+			{StackID: "s1", Status: CloudBackupOK, CreatedAt: now.Add(2 * time.Hour)}, // without volumes
+			{StackID: "gone", Status: CloudBackupOK, SnapshotID: "snap", CreatedAt: old}} {
+			b.ID, b.TenantID, b.RepositoryID = fmt.Sprint("x", i), "ta", "r1"
+			if err := db.AddCloudBackup(ctx, b); err != nil {
+				t.Fatal(err)
+			}
+		}
+		if got := ids(now.Add(30 * 24 * time.Hour)); got != "x1 x0 0 x2 " {
+			t.Errorf("old backups: %q, all but 1", got)
+		}
+		for i := range 3 {
+			if err := db.DeleteCloudBackup(ctx, fmt.Sprint("x", i)); err != nil {
+				t.Fatal(err)
+			}
+		}
 		if l, err := db.LastCloudBackups(ctx, "ta"); err != nil || !l["s1"].Equal(now) {
 			t.Errorf("last backups = %v, %v", l, err)
 		}

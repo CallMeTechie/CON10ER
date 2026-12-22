@@ -182,7 +182,6 @@ func (h *handlers) measureTenants(ctx context.Context, slots []store.CloudSlot, 
 			}
 			continue
 		}
-		h.cloud.keep.someFull.Store(true)
 		if _, told := h.cloud.keep.fullTenants.LoadOrStore(s.TenantID, true); !told {
 			h.tellStorageFull(ctx, s.TenantID, mb, set)
 		}
@@ -211,7 +210,11 @@ func (h *handlers) tellStorageFull(ctx context.Context, tenantID string, mb int6
 
 // cleanCloudImages removes images from a host that a customer pulled and no
 // longer uses. An image goes when the last customer who has it lets go.
-func (h *handlers) cleanCloudImages(ctx context.Context, c *client.Client, host store.CloudHost, slots []store.CloudSlot, containers []container.Summary, pulled []store.CloudImage, set cloudConfig) error {
+func (h *handlers) cleanCloudImages(ctx context.Context, c *client.Client, host store.CloudHost, slots []store.CloudSlot, containers []container.Summary, set cloudConfig) error {
+	pulled, err := h.opts.Store.ListCloudImages(ctx, host.EnvID)
+	if err != nil {
+		return err
+	}
 	used := map[string]bool{} // by slot and image
 	busy := map[string]bool{} // slots where something is going on
 	grace := map[string]time.Duration{}

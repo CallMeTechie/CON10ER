@@ -60,7 +60,7 @@ func TestCloudStorage(t *testing.T) {
 	if got := used(lena.TenantId); got != 195 {
 		t.Errorf("first customer: %d MB", got)
 	}
-	if got := used(bert.TenantId); got != 3+100+50+10 {
+	if got := used(bert.TenantId); got != 3+100+10 { // the unused one is gone
 		t.Errorf("second customer: %d MB", got)
 	}
 	if ok, _ := s.db.CloudImageAllowed(ctx, b.EnvID, "sha256:old"); ok {
@@ -122,7 +122,7 @@ func TestCloudStorage(t *testing.T) {
 		}
 	}
 	full(true)
-	host.do(func() { host.calls = nil })
+	host.do(func() { host.calls = nil; host.sizes[a.Prefix+"gone_data"] = 104 * mb })
 	s.h.cloudMeasure(ctx) // frees the image that nobody uses, sooner than usual
 	if s.h.cloud.slots.told["storage_full:"+lena.TenantId].IsZero() {
 		t.Error("the operator was not told")
@@ -134,6 +134,7 @@ func TestCloudStorage(t *testing.T) {
 		if len(host.calls) != 0 || len(host.containers) != 2 {
 			t.Errorf("containers were touched: %v", host.calls)
 		}
+		host.sizes[a.Prefix+"gone_data"] = 4 * mb
 	})
 	s.h.cloudMeasure(ctx)
 	if got := used(lena.TenantId); got != 145 {
@@ -182,5 +183,94 @@ func TestCloudHostNearlyFull(t *testing.T) {
 	s.h.cloudMeasure(context.Background())
 	if st, code, e := s.stack(t, jana, "three"); code != 201 || s.slot(t, st.EnvironmentId).HostEnvID != "env-cloudhost-1" {
 		t.Errorf("there is space again: %d %+v", code, e)
+	}
+}
+
+// A host that cannot tell how much its customers use holds up neither the
+// others nor its own cleanup, and the operator hears of it.
+func TestCloudMeasureSlowHost(t *testing.T) {
+	const mb = 1 << 20
+	s := newStackCloud(t, 1, 1)
+	ctx := store.Unscoped(context.Background())
+	_, jana := s.order(t, cloudOrder("lena"))
+	slow, fast := s.hosts["env-cloudhost-1"], s.hosts["env-cloudhost-2"]
+	wait := make(chan struct{})
+	slow.do(func() { slow.dfWait, slow.images = wait, map[string]int64{"sha256:old": 60 * mb} })
+	var a, b store.CloudSlot
+	for _, n := range []string{"one", "two"} {
+		st, code, e := s.stack(t, jana, n)
+		if code != 201 {
+			t.Fatalf("%s: %d %+v", n, code, e)
+		}
+		sl := s.slot(t, st.EnvironmentId)
+		s.hosts[sl.HostEnvID].add(sl.Prefix, n)
+		if sl.HostEnvID == "env-cloudhost-1" {
+			a = sl
+		} else {
+			b = sl
+			fast.do(func() { fast.sizes = map[string]int64{sl.Prefix + n + "_data": 7 * mb} })
+		}
+	}
+	if a.EnvID == "" || b.EnvID == "" {
+		t.Fatal("both stacks on one host")
+	}
+	if err := s.db.AddCloudImage(ctx, a.EnvID, "docker.io/library/old:1", "sha256:old", time.Now().Add(-48*time.Hour)); err != nil {
+		t.Fatal(err)
+	}
+	use := func(env string) (int64, bool) {
+		list, err := s.db.ListCloudUse(ctx, "")
+		if err != nil {
+			t.Fatal(err)
+		}
+		for _, u := range list {
+			if u.SlotEnvID == env {
+				return u.DiskMB, true
+			}
+		}
+		return 0, false
+	}
+	done := make(chan struct{})
+	go func() { defer close(done); s.h.cloudMeasure(ctx) }()
+	waitFor(t, func() bool { n, ok := use(b.EnvID); return ok && n == 7 })
+	waitFor(t, func() bool { slow.mu.Lock(); defer slow.mu.Unlock(); return slow.images["sha256:old"] == 0 })
+	// The next round does not wait for it either.
+	fast.do(func() { fast.sizes[b.Prefix+"two_data"], fast.sizes[b.Prefix+"one_data"] = 9*mb, 9*mb })
+	s.h.cloudMeasure(ctx)
+	if n, _ := use(b.EnvID); n != 9 {
+		t.Errorf("the other host: %d MB", n)
+	}
+	slow.do(func() { slow.dfBroken, slow.dfWait = true, nil })
+	close(wait)
+	<-done
+	told := func() bool { return !s.h.cloud.slots.told["measure:env-cloudhost-1"].IsZero() }
+	for range cloudMeasureTellAfter - 1 {
+		if told() {
+			t.Error("told too early")
+		}
+		s.h.cloudMeasure(ctx)
+	}
+	if !told() || !s.h.cloud.slots.told["measure:env-cloudhost-2"].IsZero() {
+		t.Error("the operator was not told about the right host")
+	}
+	if _, ok := use(a.EnvID); ok {
+		t.Error("a value for a host that did not answer")
+	}
+	warning := func() string {
+		var o api.CloudHostOverview
+		s.admin.do("GET", "/cloud/hosts", nil, &o)
+		for _, x := range o.Hosts {
+			if x.EnvironmentId == "env-cloudhost-1" {
+				return deref(x.Warning)
+			}
+		}
+		return "no host"
+	}
+	if w := warning(); !strings.Contains(w, "nicht messen") {
+		t.Errorf("warning: %q", w)
+	}
+	slow.do(func() { slow.dfBroken = false })
+	s.h.cloudMeasure(ctx)
+	if w := warning(); strings.Contains(w, "nicht messen") {
+		t.Errorf("warning: %q", w)
 	}
 }

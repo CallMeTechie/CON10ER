@@ -583,9 +583,14 @@ func (d *DB) CloudBackupsSince(ctx context.Context, t time.Time) ([]CloudBackup,
 	return d.cloudBackups(ctx, `created_at >= ?`, micros(t))
 }
 
-// ListOldCloudBackups returns the backups made before t.
+// ListOldCloudBackups returns the backups made before t. The newest one that
+// can be restored stays as long as there is the stack: perhaps all later ones
+// failed.
 func (d *DB) ListOldCloudBackups(ctx context.Context, t time.Time) ([]CloudBackup, error) {
-	return d.cloudBackups(ctx, `created_at < ?`, micros(t))
+	return d.cloudBackups(ctx, `created_at < ? AND NOT (status = ? AND snapshot_id <> ''
+		AND EXISTS (SELECT 1 FROM stacks s WHERE s.id = cloud_backups.stack_id)
+		AND NOT EXISTS (SELECT 1 FROM cloud_backups n WHERE n.stack_id = cloud_backups.stack_id AND n.status = cloud_backups.status
+			AND n.snapshot_id <> '' AND n.created_at > cloud_backups.created_at))`, micros(t), CloudBackupOK)
 }
 
 // DeleteCloudBackup removes the record of a backup.
