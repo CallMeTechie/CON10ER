@@ -253,6 +253,7 @@ func TestCloudBackupSecretsStay(t *testing.T) {
 
 	// Restore, with the container of the other stack stopped meanwhile.
 	f.do(func() { f.data["shop_data "] = "zwei" })
+	host.do(func() { host.stubborn = map[string]bool{sl.Prefix + "shop-web-1": true} })
 	if err := s.h.restoreCloudStack(ctx, io.Discard, sl, store.Stack{ID: *shop.Id, Name: "shop", EnvironmentID: sl.EnvID}, b, repo); err != nil {
 		t.Fatal(err)
 	}
@@ -260,6 +261,9 @@ func TestCloudBackupSecretsStay(t *testing.T) {
 		t.Errorf("after the restore: %q", got)
 	}
 	host.do(func() {
+		if !slices.Contains(host.calls, "kill "+sl.Prefix+"shop-web-1") || slices.ContainsFunc(host.stopWait, func(v string) bool { return v != "30" }) {
+			t.Errorf("not stopped firmly: %v, waits %v", host.calls, host.stopWait)
+		}
 		if !slices.Contains(host.calls, "stop "+reader) || !slices.Contains(host.calls, "start "+reader) {
 			t.Errorf("calls: %v", host.calls)
 		}

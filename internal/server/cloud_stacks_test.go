@@ -41,6 +41,8 @@ type dockerHost struct {
 	uses       map[string]string // container → volume, else that of its stack
 	onStop     func()
 	onRemove   func()
+	stopWait   []string          // the "t" of every stop
+	stubborn   map[string]bool   // ends only when it is killed
 	images     map[string]int64  // ID → bytes, all share 10 MB
 	usesImage  map[string]string // container → image ID
 	sizes      map[string]int64  // of containers and volumes
@@ -207,7 +209,14 @@ func (d *dockerHost) ServeHTTP(w http.ResponseWriter, r *http.Request) {
 					d.setState(n, "running")
 				case seg[2] == "pause":
 					d.setState(n, "paused")
+				case seg[2] == "stop" && d.stubborn[n]:
+					d.stopWait = append(d.stopWait, r.URL.Query().Get("t"))
+					answer(500, m{"message": "host-secret: it does not end"})
+					return
+				case seg[2] == "kill":
+					d.setState(n, "exited")
 				case seg[2] == "stop":
+					d.stopWait = append(d.stopWait, r.URL.Query().Get("t"))
 					d.setState(n, "exited")
 					if d.onStop != nil {
 						d.onStop()

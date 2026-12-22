@@ -699,8 +699,7 @@ func (h *handlers) restoreCloudStack(ctx context.Context, log io.Writer, sl stor
 			continue
 		}
 		if err := call(func(ctx context.Context) error {
-			_, err := c.ContainerStop(ctx, x.ID, client.ContainerStopOptions{})
-			return ignoreMissing(err)
+			return stopFirmly(ctx, c, x.ID)
 		}); err != nil {
 			return fail(err)
 		}

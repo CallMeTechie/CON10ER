@@ -279,9 +279,48 @@ func (h *handlers) holdSlot(ctx context.Context, raw *client.Client, sl store.Cl
 				h.log.WarnContext(ctx, "cloud hold: unpausing", "error", err)
 			}
 		}
-		_, err = raw.ContainerStop(ctx, x.ID, client.ContainerStopOptions{})
-		return ignoreMissing(err)
+		return stopFirmly(ctx, raw, x.ID)
 	})
+}
+
+// cloudStopWait is how long a container may take to end when CON10ER stops it.
+const cloudStopWait = 30 * time.Second
+
+// stopFirmly stops a container on a cloud host. How long that takes is not up
+// to its owner: after cloudStopWait it is killed.
+func stopFirmly(ctx context.Context, c *client.Client, id string) error {
+	sctx, cancel := context.WithTimeout(ctx, cloudStopWait+15*time.Second)
+	defer cancel()
+	wait := int(cloudStopWait / time.Second)
+	_, err := c.ContainerStop(sctx, id, client.ContainerStopOptions{Timeout: &wait})
+	if err == nil || docker.IsNotFound(err) {
+		return nil
+	}
+	if ctx.Err() != nil {
+		return err
+	}
+	// On a conflict it has ended meanwhile.
+	if _, kerr := c.ContainerKill(ctx, id, client.ContainerKillOptions{Signal: "SIGKILL"}); kerr != nil && !docker.IsNotFound(kerr) && !docker.IsConflict(kerr) {
+		return errors.Join(err, kerr)
+	}
+	for range 20 {
+		res, ierr := c.ContainerInspect(ctx, id, client.ContainerInspectOptions{})
+		if docker.IsNotFound(ierr) {
+			return nil
+		}
+		if ierr != nil {
+			return errors.Join(err, ierr)
+		}
+		if st := res.Container.State; st != nil && !st.Running {
+			return nil
+		}
+		select {
+		case <-ctx.Done():
+			return ctx.Err()
+		case <-time.After(500 * time.Millisecond):
+		}
+	}
+	return err
 }
 
 func setRestart(ctx context.Context, c *client.Client, id string, p container.RestartPolicy) error {

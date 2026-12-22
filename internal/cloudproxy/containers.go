@@ -75,6 +75,31 @@ func (c *call) anyContainer(ref string) (container.InspectResponse, error) {
 	return ct, err
 }
 
+// containerStop stops or restarts a container within maxStopTime, whatever
+// the request says or the container was created with.
+func (c *call) containerStop() error {
+	ct, err := c.container(c.route.ref)
+	if err != nil {
+		return err
+	}
+	q := c.pick("t", "signal")
+	if !validStopSignal(q.Get("signal")) {
+		return forbidden("dieses Signal beendet keinen Container")
+	}
+	own := ct.Config.StopTimeout
+	if v := q.Get("t"); v != "" {
+		n, err := strconv.Atoi(v)
+		if err != nil {
+			return forbidden("ungültige Wartezeit")
+		}
+		own = &n
+	}
+	if t := shortStop(own); t != own {
+		q.Set("t", strconv.Itoa(*t))
+	}
+	return c.forward(c.r.Method, "/containers/"+ct.ID+"/"+c.route.action, q)
+}
+
 // systemContainer is container, for System also CON10ER's own containers
 // (agent, server) that join networks of the customer for the edge proxy.
 func (c *call) systemContainer(ref string) (container.InspectResponse, error) {

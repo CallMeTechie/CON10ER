@@ -41,6 +41,7 @@ type fakeContainer struct {
 	id, name string
 	labels   map[string]string
 	volumes  []string
+	stopTime *int // StopTimeout
 }
 
 func composeLabels(project string) map[string]string {
@@ -63,11 +64,11 @@ type fakeDocker struct {
 
 func newFake(t testing.TB) *fakeDocker {
 	f := &fakeDocker{createdImage: imgPublic, containers: []fakeContainer{
-		{ctA, prefixA + "web-web-1", composeLabels(prefixA + "web"), []string{prefixA + "data", anonA}},
-		{ctB, prefixB + "web-web-1", composeLabels(prefixB + "web"), []string{prefixB + "data", anonB}},
-		{ctHelperB, prefixB + "con10er-1", map[string]string{OwnerLabel: prefixB, "io.con10er.helper": "backup"}, nil},
-		{ctHost, "shop-db-1", composeLabels("shop"), []string{anonHost}},
-		{ctAgent, "con10er-agent", map[string]string{roleLabel: "agent"}, nil},
+		{ctA, prefixA + "web-web-1", composeLabels(prefixA + "web"), []string{prefixA + "data", anonA}, nil},
+		{ctB, prefixB + "web-web-1", composeLabels(prefixB + "web"), []string{prefixB + "data", anonB}, nil},
+		{ctHelperB, prefixB + "con10er-1", map[string]string{OwnerLabel: prefixB, "io.con10er.helper": "backup"}, nil, nil},
+		{ctHost, "shop-db-1", composeLabels("shop"), []string{anonHost}, nil},
+		{ctAgent, "con10er-agent", map[string]string{roleLabel: "agent"}, nil, nil},
 	}}
 	srv := httptest.NewServer(f)
 	t.Cleanup(srv.Close)
@@ -155,7 +156,7 @@ func (f *fakeDocker) ServeHTTP(w http.ResponseWriter, r *http.Request) {
 		id := fmt.Sprintf("%064x", f.created)
 		var in struct{ Labels map[string]string }
 		_ = json.Unmarshal(body, &in)
-		f.containers = append(f.containers, fakeContainer{id, r.URL.Query().Get("name"), in.Labels, nil})
+		f.containers = append(f.containers, fakeContainer{id, r.URL.Query().Get("name"), in.Labels, nil, nil})
 		answer(201, obj{"Id": id, "Warnings": []string{}})
 	case seg[0] == "containers" && len(seg) == 3 && seg[2] == "json":
 		c := f.find(seg[1])
@@ -167,7 +168,7 @@ func (f *fakeDocker) ServeHTTP(w http.ResponseWriter, r *http.Request) {
 		if f.created > 0 {
 			img = f.createdImage
 		}
-		answer(200, obj{"Id": c.id, "Name": "/" + c.name, "Image": img, "Config": obj{"Labels": c.labels}, "LogPath": "/host-secret/log",
+		answer(200, obj{"Id": c.id, "Name": "/" + c.name, "Image": img, "Config": obj{"Labels": c.labels, "StopTimeout": c.stopTime}, "LogPath": "/host-secret/log",
 			"State": obj{"Pid": 4242}, "ResolvConfPath": "/host-secret/r", "HostConfig": obj{"Runtime": "host-secret"},
 			"Mounts": []obj{{"Type": "volume", "Name": "x", "Source": "/host-secret/x"}}, "Driver": "host-secret"})
 	case seg[0] == "exec" && len(seg) == 3 && seg[2] == "json":
