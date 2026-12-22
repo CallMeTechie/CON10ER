@@ -130,12 +130,13 @@ func (h *handlers) oidcProvider(ctx context.Context, p store.IdentityProvider) (
 	}
 	dctx, cancel := context.WithTimeout(ctx, idpTimeout)
 	defer cancel()
-	client := h.idpHTTPClient()
+	client, cfg := h.idpHTTPClient(), toOIDCConfig(c, secret, h.callbackURL(ctx, p.ID))
 	if p.TenantID != "" {
 		// The customer chose the address: never into the operator's network.
 		client = h.tenantIDPClient()
+		cfg.UsernameOptional = true // these accounts go by their e-mail address
 	}
-	return h.oidcCache.Get(dctx, p.ID, toOIDCConfig(c, secret, h.callbackURL(ctx, p.ID)), client)
+	return h.oidcCache.Get(dctx, p.ID, cfg, client)
 }
 
 // ldapAuthenticator builds an authenticator whose TCP connections are

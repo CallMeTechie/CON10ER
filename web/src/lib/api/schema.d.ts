@@ -3204,7 +3204,9 @@ export interface paths {
 		put?: never;
 		/**
 		 * Link an external account to a user (needs `user:manage` and `settings:manage`)
-		 * @description Lets an existing account sign in through a provider without JIT provisioning.
+		 * @description For a provider of the active cloud tenant (`/cloud/workspace/sso`) `role:manage` takes the
+		 *     place of `settings:manage`; only people of the tenant can be linked.
+		 *     Lets an existing account sign in through a provider without JIT provisioning.
 		 *     `externalId` is `<issuer>|<subject>` for OIDC and the DN for LDAP. Accounts are never
 		 *     linked automatically by username or e-mail address.
 		 */
@@ -11598,6 +11600,11 @@ export interface components {
 		IdentityProviderTestResult: {
 			ok: boolean;
 			message?: string;
+			/**
+			 * @description What went wrong, for translations (only providers of a cloud tenant)
+			 * @enum {string}
+			 */
+			problem?: 'unreachable' | 'certificate' | 'issuer' | 'too_large' | 'invalid';
 			error?: string;
 			identity?: components['schemas']['ExternalIdentity'];
 			/** @description Role bindings the group mappings would grant */

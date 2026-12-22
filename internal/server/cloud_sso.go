@@ -16,12 +16,14 @@ import (
 	gooidc "github.com/coreos/go-oidc/v3/oidc"
 	"github.com/go-chi/chi/v5"
 	"github.com/google/uuid"
+	"golang.org/x/oauth2"
 
 	"github.com/callmetechie/con10er/internal/api"
 	"github.com/callmetechie/con10er/internal/auth"
 	"github.com/callmetechie/con10er/internal/groupsync"
 	"github.com/callmetechie/con10er/internal/license"
 	"github.com/callmetechie/con10er/internal/netguard"
+	"github.com/callmetechie/con10er/internal/oidc"
 	"github.com/callmetechie/con10er/internal/store"
 )
 
@@ -165,7 +167,7 @@ func checkTenantIssuer(c api.OidcConfig) error {
 // tenantIDPProblem describes an error for the administrators of a tenant.
 // It never says why an address is unreachable or what it answered:
 // otherwise the test would show the operator's network and name service.
-func tenantIDPProblem(err error) string {
+func tenantIDPProblem(err error) (api.IdentityProviderTestResultProblem, string) {
 	var (
 		mismatch *gooidc.IssuerMismatchError
 		cert     *tls.CertificateVerificationError
@@ -173,17 +175,36 @@ func tenantIDPProblem(err error) string {
 	)
 	switch {
 	case errors.As(err, &mismatch):
-		return "Der Anbieter meldet eine andere Issuer-URL. Übernimm sie genau so, wie der Anbieter sie angibt."
+		return api.IdentityProviderTestResultProblemIssuer, "Der Anbieter meldet eine andere Issuer-URL. Übernimm sie genau so, wie der Anbieter sie angibt."
 	case errors.Is(err, netguard.ErrBlocked):
 	case errors.As(err, &cert):
-		return "Das TLS-Zertifikat des Anbieters ist ungültig oder nicht öffentlich vertrauenswürdig."
+		return api.IdentityProviderTestResultProblemCertificate, "Das TLS-Zertifikat des Anbieters ist ungültig oder nicht öffentlich vertrauenswürdig."
 	case errors.Is(err, errResponseTooLarge):
-		return "Die Antwort des Anbieters ist zu groß."
+		return api.IdentityProviderTestResultProblemTooLarge, "Die Antwort des Anbieters ist zu groß."
 	case errors.As(err, &ue), errors.Is(err, context.DeadlineExceeded):
 	default:
-		return "Unter der Issuer-URL antwortet kein gültiger OpenID-Connect-Anbieter. Prüfe die Adresse."
+		return api.IdentityProviderTestResultProblemInvalid, "Unter der Issuer-URL antwortet kein gültiger OpenID-Connect-Anbieter. Prüfe die Adresse."
 	}
-	return "Der Anbieter ist nicht erreichbar. Er muss über https unter einer öffentlichen Adresse erreichbar sein."
+	return api.IdentityProviderTestResultProblemUnreachable, "Der Anbieter ist nicht erreichbar. Er muss über https unter einer öffentlichen Adresse erreichbar sein."
+}
+
+// tenantExchangeProblem names for the audit log of the tenant why the sign-in
+// at its provider failed: its administrators cannot read the server's log.
+func tenantExchangeProblem(err error) string {
+	var re *oauth2.RetrieveError
+	switch {
+	case errors.As(err, &re):
+		switch re.ErrorCode {
+		case "invalid_client", "unauthorized_client":
+			return "provider refused client ID or secret"
+		case "invalid_grant", "redirect_uri_mismatch":
+			return "provider refused the code (check the redirect URL)"
+		}
+		return "provider refused the token request"
+	case errors.Is(err, oidc.ErrInvalidToken), errors.Is(err, oidc.ErrNoIDToken), errors.Is(err, oidc.ErrNonceMismatch):
+		return "provider sent no valid ID token"
+	}
+	return "exchange failed"
 }
 
 // ---- administration ----
@@ -351,9 +372,9 @@ func (h *handlers) TestCloudSsoProvider(ctx context.Context, req api.TestCloudSs
 	}
 	if err != nil {
 		h.log.WarnContext(ctx, "sign-in provider of a tenant failed the test", "tenant", p.TenantID, "provider", p.ID, "error", err)
-		msg := tenantIDPProblem(err)
+		problem, msg := tenantIDPProblem(err)
 		h.auditTenantIDP(ctx, "idp.test", p, outcomeFailure, map[string]any{"error": msg})
-		return api.TestCloudSsoProvider200JSONResponse{Error: ptr(msg)}, nil
+		return api.TestCloudSsoProvider200JSONResponse{Error: ptr(msg), Problem: ptr(problem)}, nil
 	}
 	h.auditTenantIDP(ctx, "idp.test", p, outcomeSuccess, nil)
 	return api.TestCloudSsoProvider200JSONResponse{Ok: true, Message: ptr("Anbieter erreichbar; Endpunkte und Signaturschlüssel geprüft")}, nil

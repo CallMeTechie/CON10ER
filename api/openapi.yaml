@@ -4139,6 +4139,8 @@ paths:
       tags: [users]
       summary: Link an external account to a user (needs `user:manage` and `settings:manage`)
       description: |
+        For a provider of the active cloud tenant (`/cloud/workspace/sso`) `role:manage` takes the
+        place of `settings:manage`; only people of the tenant can be linked.
         Lets an existing account sign in through a provider without JIT provisioning.
         `externalId` is `<issuer>|<subject>` for OIDC and the DN for LDAP. Accounts are never
         linked automatically by username or e-mail address.
@@ -15706,6 +15708,10 @@ components:
           type: boolean
         message:
           type: string
+        problem:
+          type: string
+          enum: [unreachable, certificate, issuer, too_large, invalid]
+          description: What went wrong, for translations (only providers of a cloud tenant)
         error:
           type: string
         identity:

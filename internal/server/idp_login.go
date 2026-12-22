@@ -568,7 +568,11 @@ func (h *handlers) oidcCallback(w http.ResponseWriter, r *http.Request) {
 			return
 		}
 		h.log.WarnContext(ctx, "oidc code exchange failed", "provider", p.Name, "error", err)
-		h.externalLoginFailed(ctx, p, "", "exchange failed")
+		reason := "exchange failed"
+		if p.TenantID != "" {
+			reason = tenantExchangeProblem(err)
+		}
+		h.externalLoginFailed(ctx, p, "", reason)
 		loginRedirect(w, r, "idp_failed")
 		return
 	}

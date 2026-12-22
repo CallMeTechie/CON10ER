@@ -8,6 +8,7 @@
 package oidc
 
 import (
+	"cmp"
 	"context"
 	"crypto/rand"
 	"crypto/subtle"
@@ -69,6 +70,9 @@ type Config struct {
 	EmailClaim    string
 	NameClaim     string
 	GroupsClaim   string
+	// UsernameOptional accepts a missing username claim, which some providers
+	// (e.g. Google) never send; the e-mail address or subject takes its place.
+	UsernameOptional bool
 
 	// AllowedGroups restricts login to members of at least one of these
 	// groups (exact match). Empty allows everyone.
@@ -380,6 +384,9 @@ func (p *Provider) identity(issuer, subject string, claims map[string]any) (*Ide
 	}
 	if p.cfg.GroupsClaim != "-" {
 		id.Groups = ClaimStrings(claims, p.cfg.GroupsClaim)
+	}
+	if id.Username == "" && p.cfg.UsernameOptional {
+		id.Username = cmp.Or(id.Email, id.Subject)
 	}
 	if id.Username == "" {
 		return nil, fmt.Errorf("%w: %s", ErrMissingClaim, p.cfg.UsernameClaim)

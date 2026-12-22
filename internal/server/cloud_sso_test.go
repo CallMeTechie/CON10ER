@@ -964,9 +964,11 @@ func TestTenantIDPProblemHidesNetwork(t *testing.T) {
 		if err == nil {
 			t.Fatal("reached")
 		}
-		got = append(got, tenantIDPProblem(err))
+		_, msg := tenantIDPProblem(err)
+		got = append(got, msg)
 	}
-	got = append(got, tenantIDPProblem(context.DeadlineExceeded))
+	_, msg := tenantIDPProblem(context.DeadlineExceeded)
+	got = append(got, msg)
 	for _, m := range got {
 		if m != got[0] || strings.Contains(m, "10.") || strings.Contains(m, "blocked") {
 			t.Errorf("message %q", m)
@@ -987,5 +989,32 @@ func TestTenantIDPProblemHidesNetwork(t *testing.T) {
 	var tr api.IdentityProviderTestResult
 	if st := jana.do("POST", "/cloud/workspace/sso/p1/test", nil, &tr); st != 200 || tr.Ok || deref(tr.Error) != got[0] {
 		t.Errorf("test: %d %+v", st, tr)
+	}
+}
+
+// TestTenantSSOProviderAnswers: a provider without a username claim (such as
+// Google) works, and the tenant's audit log names a wrong client secret.
+func TestTenantSSOProviderAnswers(t *testing.T) {
+	e := newSSOTest(t)
+	p := e.provider(t, e.jana, "Firma")
+	e.idp.SetUser(fakeidp.User{Subject: "1234", Claims: map[string]any{"email": "mia@acme.example", "email_verified": true, "name": "Mia"}})
+	if u := e.sso(t, e.client(), "acme"); u.Query().Get("error") != "" {
+		t.Fatalf("without username claim: %s", u)
+	}
+	if u := e.byEmail(t, "mia@acme.example"); u.TenantID != e.acme.TenantId {
+		t.Fatalf("account: %+v", u)
+	}
+	e.idp.ClientSecret = "changed"
+	if u := e.sso(t, e.client(), "acme"); u.Query().Get("error") != "idp_failed" {
+		t.Fatalf("wrong secret: %s", u)
+	}
+	found := false
+	for _, a := range e.cloud.audits(t, "auth.login") {
+		if strings.Contains(a.Details, "refused client ID or secret") && strings.Contains(a.Details, p.Id) {
+			found = a.TenantID == e.acme.TenantId
+		}
+	}
+	if !found {
+		t.Error("the audit log of the tenant does not name the wrong secret")
 	}
 }

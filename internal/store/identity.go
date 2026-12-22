@@ -102,18 +102,24 @@ func (d *DB) ListIdentityProviders(ctx context.Context) ([]IdentityProvider, err
 }
 
 // ListTenantIdentityProviders returns the providers of a tenant ("" for
-// those of the whole server) ordered by sort order and name.
+// those of the whole server, ordered by sort order and name). Those of a
+// tenant are ordered by sort order and age: the first one gets the sign-in
+// link of the tenant, and a new provider must not take it over by its name.
 func (d *DB) ListTenantIdentityProviders(ctx context.Context, tenantID string) ([]IdentityProvider, error) {
-	return d.queryIDPs(ctx, ` WHERE tenant_id = ?`, tenantID)
+	order := `lower(name)`
+	if tenantID != "" {
+		order = `created_at`
+	}
+	return d.queryIDPs(ctx, ` WHERE tenant_id = ? ORDER BY sort_order, `+order+`, id`, tenantID)
 }
 
 // ListAllIdentityProviders returns the providers of the server and of every tenant.
 func (d *DB) ListAllIdentityProviders(ctx context.Context) ([]IdentityProvider, error) {
-	return d.queryIDPs(ctx, ``)
+	return d.queryIDPs(ctx, ` ORDER BY sort_order, lower(name), id`)
 }
 
-func (d *DB) queryIDPs(ctx context.Context, where string, args ...any) ([]IdentityProvider, error) {
-	rows, err := d.QueryContext(ctx, d.q(`SELECT `+idpColumns+` FROM identity_providers`+where+` ORDER BY sort_order, lower(name), id`), args...)
+func (d *DB) queryIDPs(ctx context.Context, tail string, args ...any) ([]IdentityProvider, error) {
+	rows, err := d.QueryContext(ctx, d.q(`SELECT `+idpColumns+` FROM identity_providers`+tail), args...)
 	if err != nil {
 		return nil, err
 	}

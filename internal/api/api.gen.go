@@ -3320,6 +3320,33 @@ func (e IdentityProviderKind) Valid() bool {
 	}
 }
 
+// Defines values for IdentityProviderTestResultProblem.
+const (
+	IdentityProviderTestResultProblemCertificate IdentityProviderTestResultProblem = "certificate"
+	IdentityProviderTestResultProblemInvalid     IdentityProviderTestResultProblem = "invalid"
+	IdentityProviderTestResultProblemIssuer      IdentityProviderTestResultProblem = "issuer"
+	IdentityProviderTestResultProblemTooLarge    IdentityProviderTestResultProblem = "too_large"
+	IdentityProviderTestResultProblemUnreachable IdentityProviderTestResultProblem = "unreachable"
+)
+
+// Valid indicates whether the value is a known member of the IdentityProviderTestResultProblem enum.
+func (e IdentityProviderTestResultProblem) Valid() bool {
+	switch e {
+	case IdentityProviderTestResultProblemCertificate:
+		return true
+	case IdentityProviderTestResultProblemInvalid:
+		return true
+	case IdentityProviderTestResultProblemIssuer:
+		return true
+	case IdentityProviderTestResultProblemTooLarge:
+		return true
+	case IdentityProviderTestResultProblemUnreachable:
+		return true
+	default:
+		return false
+	}
+}
+
 // Defines values for ImageUpdateStatus.
 const (
 	ImageUpdateStatusError           ImageUpdateStatus = "error"
@@ -14523,7 +14550,13 @@ type IdentityProviderTestResult struct {
 	Identity *ExternalIdentity `json:"identity,omitempty"`
 	Message  *string           `json:"message,omitempty"`
 	Ok       bool              `json:"ok"`
+
+	// Problem What went wrong, for translations (only providers of a cloud tenant)
+	Problem *IdentityProviderTestResultProblem `json:"problem,omitempty"`
 }
+
+// IdentityProviderTestResultProblem What went wrong, for translations (only providers of a cloud tenant)
+type IdentityProviderTestResultProblem string
 
 // IdentityRef defines model for IdentityRef.
 type IdentityRef struct {

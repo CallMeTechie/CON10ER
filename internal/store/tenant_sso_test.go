@@ -107,6 +107,15 @@ func TestTenantProvidersScoped(t *testing.T) {
 		if err != nil {
 			t.Fatal(err)
 		}
+		// A newer provider does not take over the sign-in link by its name.
+		newer := a
+		newer.ID, newer.Name, newer.CreatedAt = "newer", "AAA", now.Add(time.Hour)
+		if err := db.CreateIdentityProvider(ctx, newer); err != nil {
+			t.Fatal(err)
+		}
+		if list, err := db.ListTenantIdentityProviders(ctx, "t1"); err != nil || len(list) != 2 || list[0].ID != "a" {
+			t.Errorf("order of the providers of t1: %+v %v", list, err)
+		}
 		a.TenantID = "t2"
 		if err := db.UpdateIdentityProvider(ctx, a); !errors.Is(err, ErrNotFound) {
 			t.Errorf("moving a provider: %v", err)
