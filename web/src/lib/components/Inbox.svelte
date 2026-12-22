@@ -312,7 +312,10 @@
 	function onBeforeToggle(e: ToggleEvent) {
 		if (e.newState !== 'open' || !button) return;
 		const r = button.getBoundingClientRect();
-		position = `inset:auto;top:${r.bottom + 6}px;right:${Math.max(8, window.innerWidth - r.right)}px`;
+		// Below the button, on a phone moved to the right as far as needed.
+		const free = window.innerWidth - 8 - Math.min(420, window.innerWidth - 16);
+		const right = Math.min(free, Math.max(8, window.innerWidth - r.right));
+		position = `inset:auto;top:${r.bottom + 6}px;right:${right}px`;
 		// Open on the tab that has something; approvals first.
 		tab = pending > 0 || notices.length === 0 ? 'approvals' : 'notices';
 		void load();
