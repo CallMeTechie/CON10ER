@@ -322,12 +322,47 @@ func TestRemoteSupportEndToEnd(t *testing.T) {
 	}
 
 	// "Sofort trennen": the grant ends, the vendor's session and the relay registration are gone.
+	// The installation itself is asked past the relay, with the secret of the open session.
+	c := f.e.h.remoteConn(g.Id)
+	var vl *vendorLink
+	c.mu.Lock()
+	for _, x := range c.vendors {
+		vl = x
+	}
+	c.mu.Unlock()
+	ask := func(h http.Handler, ctx context.Context) int {
+		req := httptest.NewRequest("GET", "http://"+vl.host+"/api/v1/auth/me", nil).WithContext(ctx)
+		req.Header.Set(supportlink.HeaderSession, vl.secret)
+		rec := httptest.NewRecorder()
+		h.ServeHTTP(rec, req)
+		return rec.Code
+	}
+	tunnel, inside := f.e.h.tunnelHandler(c), context.WithValue(context.Background(), ctxVendorKey{}, vl)
+	if a, b := ask(tunnel, context.Background()), ask(f.e.h.root, inside); a != 200 || b != 200 {
+		t.Fatalf("installation before disconnect: %d %d", a, b)
+	}
 	if code := adminDo("DELETE", "/remote-support/grants/"+g.Id); code != 204 {
 		t.Fatalf("disconnect: %d", code)
 	}
-	if code := v.do("GET", "/auth/me", nil, nil); code != 401 {
-		t.Fatalf("vendor after disconnect: %d", code)
+	// The permission is gone with the answer to the customer, whatever the tunnel does: for new
+	// requests and for one that had already passed the check of the tunnel.
+	if a, b := ask(tunnel, context.Background()), ask(f.e.h.root, inside); a != 401 || b != 401 {
+		t.Fatalf("installation after disconnect: %d %d", a, b)
 	}
+	// Through the relay the vendor gets nothing from the first request on. Until the relay has
+	// noticed that the tunnel is gone it answers 502 by itself, then 401.
+	waitUntil(t, "relay to end the vendor's session", func() bool {
+		res, err := v.h.Get(v.base + "/api/v1/auth/me")
+		if err != nil {
+			t.Fatal(err)
+		}
+		body, _ := io.ReadAll(res.Body)
+		_ = res.Body.Close()
+		if res.StatusCode != 401 && (res.StatusCode != 502 || strings.TrimSpace(string(body)) != "the installation is not reachable") {
+			t.Fatalf("vendor after disconnect: %d %s", res.StatusCode, body)
+		}
+		return res.StatusCode == 401
+	})
 	waitUntil(t, "relay to drop the installation", func() bool { return f.relay.Stats().Installations == 0 })
 	if _, code, _ := f.connect(t, f.token(t, func(c *supportlink.Claims) { c.Code = *g.Code })); code != 404 {
 		t.Fatalf("reconnect after disconnect: %d", code)
