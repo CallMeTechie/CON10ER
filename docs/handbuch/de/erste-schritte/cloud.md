@@ -26,6 +26,8 @@ Ein **Stack** ist eine App mit allem, was dazugehört, zum Beispiel ein Blog mit
 
 Deine App ist danach unter einer eigenen Adresse mit `https` erreichbar, zum Beispiel `blog-acme.con10er.cloud`. Eine eigene Domain richtest du am Stack unter **Domain** ein.
 
+Welche Apps nur auf eigenen Hosts laufen, steht unter [Apps in der CON10ER Cloud](hb:app-vorlagen/katalog#cloud).
+
 ### Was in der CON10ER Cloud anders ist {#unterschiede}
 
 - **Adresse statt Port:** Freigegebene Ports (`ports:`) werden zu internen Ports. Von außen erreichst du deine App über ihre Domain.

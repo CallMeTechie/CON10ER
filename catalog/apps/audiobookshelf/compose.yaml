@@ -19,3 +19,5 @@ volumes:
   config:
   metadata:
   podcasts:
+  # nur in der CON10ER Cloud, sonst ist audiobooks ein Ordner auf dem Host
+  audiobooks:

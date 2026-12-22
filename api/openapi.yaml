@@ -7901,7 +7901,8 @@ paths:
       description: |
         Renders the template with the values, checks them and returns compose.yaml, the .env file, the secrets that
         would be generated, the domain proposal (with the hints of the template) and the proposed backup policy.
-        Problems with single values are listed in `problems`.
+        Problems with single values are listed in `problems`. With the target `cloud` an app that only runs on hosts
+        of one's own answers 422 `cloud_app_unsupported`, here and at the installation.
       requestBody:
         required: true
         content:
@@ -22279,6 +22280,18 @@ components:
           description: Extra search terms of the template
           items:
             type: string
+        cloud:
+          $ref: "#/components/schemas/AppCloud"
+    AppCloud:
+      type: object
+      description: Only for customers of CON10ER Cloud - whether the app runs there (environmentId `cloud`)
+      required: [supported]
+      properties:
+        supported:
+          type: boolean
+          description: False - the app runs on hosts of one's own only. Customers without such hosts do not get it in the list
+        reason:
+          $ref: "#/components/schemas/AppText"
     AppList:
       type: object
       required: [apps, categories]
@@ -22346,6 +22359,11 @@ components:
           type: string
           enum: [tcp, udp, tcp+udp]
           description: Protocol of a host port parameter (type hostport); marks the host ports the port check looks at
+        cloudHidden:
+          type: boolean
+          description: |
+            Only for customers of CON10ER Cloud: the form leaves the parameter out when the target is `cloud`
+            (volumes, host ports, resources and access to the host are settled there)
     AppDomainRoute:
       type: object
       required: [service, port, login]

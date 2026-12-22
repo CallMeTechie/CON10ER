@@ -25,7 +25,7 @@ type appUpdate struct {
 
 // renderUpdate renders the template version of the catalog with the
 // stored values; existing secrets stay.
-func (h *handlers) renderUpdate(ctx context.Context, s store.Stack, inst store.AppInstall, t *appcatalog.Template) (appUpdate, error) {
+func (h *handlers) renderUpdate(ctx context.Context, s store.Stack, e store.Environment, inst store.AppInstall, t *appcatalog.Template) (appUpdate, error) {
 	u := appUpdate{tpl: t}
 	stored := map[string]string{}
 	_ = json.Unmarshal([]byte(inst.Params), &stored)
@@ -45,7 +45,7 @@ func (h *handlers) renderUpdate(ctx context.Context, s store.Stack, inst store.A
 	}
 	u.preview = api.StackAppUpdatePreview{ToVersion: t.AppVersion, ToTemplate: t.Version, CurrentCompose: s.DraftCompose, CurrentEnv: s.DraftEnv,
 		Edited: composeHash(s.DraftCompose) != inst.ComposeHash, NewSecrets: []string{}}
-	u.rendered, err = t.Render(appcatalog.Input{Values: values, Keep: keep, Domain: inst.Domain, Stack: s.Name})
+	u.rendered, err = t.Render(appcatalog.Input{Values: values, Keep: keep, Domain: inst.Domain, Stack: s.Name, Cloud: isSlot(e)})
 	if err != nil {
 		var fe *appcatalog.FieldError
 		msg := err.Error()
@@ -66,7 +66,7 @@ func (h *handlers) GetStackApp(ctx context.Context, req api.GetStackAppRequestOb
 	if _, err := require(ctx, ""); err != nil {
 		return nil, err
 	}
-	s, _, err := h.loadStack(ctx, auth.PermStackRead, req.StackId)
+	s, e, err := h.loadStack(ctx, auth.PermStackRead, req.StackId)
 	if err != nil {
 		return nil, err
 	}
@@ -88,7 +88,7 @@ func (h *handlers) GetStackApp(ctx context.Context, req api.GetStackAppRequestOb
 	out.SourceName, out.AppName, out.Available = c.name, t.Name, ptr(true)
 	out.Icon = appIcon(c.id, t)
 	if t.Version > inst.TemplateVersion {
-		u, err := h.renderUpdate(ctx, s, inst, t)
+		u, err := h.renderUpdate(ctx, s, e, inst, t)
 		if err != nil {
 			return nil, err
 		}
@@ -126,7 +126,7 @@ func (h *handlers) UpdateStackApp(ctx context.Context, req api.UpdateStackAppReq
 	if t.Version <= inst.TemplateVersion {
 		return nil, errStatus(http.StatusConflict, "up_to_date", "Der Stack nutzt bereits die neueste Version der Vorlage")
 	}
-	u, err := h.renderUpdate(ctx, s, inst, t)
+	u, err := h.renderUpdate(ctx, s, e, inst, t)
 	if err != nil {
 		return nil, err
 	}

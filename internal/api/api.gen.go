@@ -9743,6 +9743,14 @@ type AppCatalogSourceList struct {
 // AppCategory defines model for AppCategory.
 type AppCategory string
 
+// AppCloud Only for customers of CON10ER Cloud - whether the app runs there (environmentId `cloud`)
+type AppCloud struct {
+	Reason *AppText `json:"reason,omitempty"`
+
+	// Supported False - the app runs on hosts of one's own only. Customers without such hosts do not get it in the list
+	Supported bool `json:"supported"`
+}
+
 // AppDetail defines model for AppDetail.
 type AppDetail struct {
 	AppVersion      string       `json:"appVersion"`
@@ -9752,6 +9760,9 @@ type AppDetail struct {
 	BackupSchedule  string       `json:"backupSchedule"`
 	BackupVolumes   []string     `json:"backupVolumes"`
 	Category        AppCategory  `json:"category"`
+
+	// Cloud Only for customers of CON10ER Cloud - whether the app runs there (environmentId `cloud`)
+	Cloud *AppCloud `json:"cloud,omitempty"`
 
 	// Compatible This CON10ER version is at least minCon10er
 	Compatible bool `json:"compatible"`
@@ -9922,6 +9933,9 @@ type AppOption struct {
 
 // AppParameter defines model for AppParameter.
 type AppParameter struct {
+	// CloudHidden Only for customers of CON10ER Cloud: the form leaves the parameter out when the target is `cloud`
+	// (volumes, host ports, resources and access to the host are settled there)
+	CloudHidden *bool             `json:"cloudHidden,omitempty"`
 	Default     *string           `json:"default,omitempty"`
 	Description *AppText          `json:"description,omitempty"`
 	Group       AppParameterGroup `json:"group"`
@@ -10050,12 +10064,15 @@ type AppShownSecret struct {
 
 // AppSummary defines model for AppSummary.
 type AppSummary struct {
-	AppVersion  string      `json:"appVersion"`
-	Category    AppCategory `json:"category"`
-	Description AppText     `json:"description"`
-	Homepage    *string     `json:"homepage,omitempty"`
-	Icon        AppIcon     `json:"icon"`
-	Id          string      `json:"id"`
+	AppVersion string      `json:"appVersion"`
+	Category   AppCategory `json:"category"`
+
+	// Cloud Only for customers of CON10ER Cloud - whether the app runs there (environmentId `cloud`)
+	Cloud       *AppCloud `json:"cloud,omitempty"`
+	Description AppText   `json:"description"`
+	Homepage    *string   `json:"homepage,omitempty"`
+	Icon        AppIcon   `json:"icon"`
+	Id          string    `json:"id"`
 
 	// Installed Stacks of the active tenant installed from this app
 	Installed int `json:"installed"`

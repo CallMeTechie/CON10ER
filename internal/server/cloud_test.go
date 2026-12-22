@@ -4,6 +4,7 @@ import (
 	"bufio"
 	"bytes"
 	"context"
+	"crypto/ed25519"
 	"encoding/json"
 	"errors"
 	"fmt"
@@ -58,6 +59,7 @@ func newCloudTest(t *testing.T, mod func(*Options)) *cloudTest {
 		o.DataDir = t.TempDir()
 		o.NotifyPolicy = netguard.Policy{AllowPrivate: true}
 		o.Cloud = CloudOptions{Enabled: true, LifecycleInterval: -1, Now: clock.now}
+		o.Apps = AppOptions{Files: officialFiles(t), Keys: []ed25519.PublicKey{testCatalogKey(t).Public().(ed25519.PublicKey)}, Interval: -1}
 		if mod != nil {
 			mod(o)
 		}
