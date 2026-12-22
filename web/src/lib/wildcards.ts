@@ -1,7 +1,7 @@
 /**
- * Wildcard certificates of CON10ER Edge (M36): *.domain and domain with DNS-01, written into a
- * zone of the built-in DNS server, a DNS server of the customer (RFC 2136) or through a CNAME
- * delegation from the provider. Types and small helpers of the page Domains › DNS › Wildcard.
+ * Wildcard certificates of CON10ER Edge (M36): *.domain and domain with DNS-01, written at
+ * the provider through its API, into a zone of the built-in DNS server, a DNS server of the
+ * customer (RFC 2136) or through a CNAME delegation from the provider. Types and small helpers of the page Domains › DNS › Wildcard.
  */
 import type { components } from './api/schema';
 import { m } from '#lib/i18n.ts';
@@ -30,6 +30,13 @@ export function inZone(name: string, zone: string): boolean {
 export function ownZoneOf(domain: string, zones: DnsZone[]): DnsZone | undefined {
 	return zones
 		.filter((z) => z.mode === 'authoritative' && inZone(domain, z.name))
+		.sort((a, b) => b.name.length - a.name.length)[0];
+}
+
+/** The zone at a provider a domain lies in. */
+export function providerZoneOf(domain: string, zones: DnsZone[]): DnsZone | undefined {
+	return zones
+		.filter((z) => z.mode === 'provider' && inZone(domain, z.name))
 		.sort((a, b) => b.name.length - a.name.length)[0];
 }
 

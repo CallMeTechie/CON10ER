@@ -9,9 +9,10 @@ import (
 
 // Ways of a wildcard certificate (M36): where the DNS-01 record is written.
 const (
-	WildcardOwnDNS  = "con10er_dns" // zone of the built-in DNS server
-	WildcardRFC2136 = "rfc2136"     // DNS server of the customer, dynamic update with TSIG
-	WildcardCNAME   = "cname"       // CNAME at the provider into a zone of the built-in DNS server
+	WildcardOwnDNS   = "con10er_dns"  // zone of the built-in DNS server
+	WildcardProvider = "provider_api" // zone at a DNS provider, written through its API
+	WildcardRFC2136  = "rfc2136"      // DNS server of the customer, dynamic update with TSIG
+	WildcardCNAME    = "cname"        // CNAME at the provider into a zone of the built-in DNS server
 )
 
 // EdgeWildcard is a wildcard certificate of CON10ER Edge (*.Domain and Domain).
@@ -21,7 +22,8 @@ type EdgeWildcard struct {
 	Domain   string
 	Method   string
 	// ZoneID is the zone of the built-in DNS server (con10er_dns: the zone
-	// the domain lies in; cname: the zone the CNAME points into).
+	// the domain lies in; cname: the zone the CNAME points into) or the zone
+	// at the provider whose access is used (provider_api).
 	ZoneID string
 	// RFC 2136 access; RFCSecret is encrypted.
 	RFCServer, RFCZone, RFCKeyName, RFCAlgorithm string

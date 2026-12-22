@@ -26,16 +26,17 @@ const (
 	INWX       = "inwx"
 	IONOS      = "ionos"
 	DeSEC      = "desec"
+	OVH        = "ovh"
 	Strato     = "strato" // no API: instructions only
 	Other      = "other"  // no API: instructions only
 )
 
 // Kinds lists the providers in the order of the interface.
-var Kinds = []string{Cloudflare, Hetzner, INWX, IONOS, Strato, DeSEC, Other}
+var Kinds = []string{Cloudflare, Hetzner, INWX, IONOS, OVH, Strato, DeSEC, Other}
 
 // HasAPI reports whether CON10ER can change records of kind via an API.
 func HasAPI(kind string) bool {
-	return kind == Cloudflare || kind == Hetzner || kind == INWX || kind == IONOS || kind == DeSEC
+	return kind == Cloudflare || kind == Hetzner || kind == INWX || kind == IONOS || kind == DeSEC || kind == OVH
 }
 
 // Provider changes records of one zone.
@@ -49,6 +50,52 @@ type Provider interface {
 	Set(ctx context.Context, name, typ string, values []string, ttl int) error
 	// Delete removes all records of name/type.
 	Delete(ctx context.Context, name, typ string) error
+	// Add adds one value to name/type and Remove takes one away. Other
+	// values under the name stay as they are, so several ACME challenges
+	// and TXT records of others live side by side. A value that is already
+	// there (or already gone) is no error.
+	Add(ctx context.Context, name, typ, value string, ttl int) error
+	Remove(ctx context.Context, name, typ, value string) error
+}
+
+// Reason says what is wrong with an access, for a precise message.
+type Reason string
+
+// Reasons of a refused request.
+const (
+	ReasonAccess Reason = "access" // token wrong, expired or not activated
+	ReasonZone   Reason = "zone"   // the access does not see the zone
+	ReasonRight  Reason = "right"  // the access lacks a right
+)
+
+// AccessError is a refusal with a known reason.
+type AccessError struct {
+	Reason  Reason
+	Message string
+}
+
+func (e *AccessError) Error() string { return e.Message }
+
+// ReasonOf returns why a provider refused a request, "" when unknown.
+func ReasonOf(err error) Reason {
+	var ac *AccessError
+	if errors.As(err, &ac) {
+		return ac.Reason
+	}
+	var ae *APIError
+	if errors.As(err, &ae) {
+		switch ae.Status {
+		case http.StatusUnauthorized:
+			return ReasonAccess
+		case http.StatusForbidden:
+			return ReasonRight
+		}
+	}
+	return ""
+}
+
+func zoneError(format string, args ...any) error {
+	return &AccessError{Reason: ReasonZone, Message: fmt.Sprintf(format, args...)}
 }
 
 // Options for New.
@@ -96,6 +143,8 @@ func New(kind, token, zone string, o Options) (Provider, error) {
 		}
 		b.url = or(o.BaseURL, "https://api.domrobot.com/jsonrpc/")
 		return &inwx{base: b, user: user, pass: pass}, nil
+	case OVH:
+		return newOVH(b, token, o.BaseURL)
 	}
 	return nil, ErrNoAPI
 }

@@ -13,7 +13,7 @@ A VPS usually has a fixed IP. At home or with some providers it changes, though,
 
 ## When do I need it? {#wann}
 
-Only if the public IP of **GateControl** can change: all records point to GateControl. Hosts in a home network do not need it, they use the gateway in tunnel mode. Without a GateControl connection DynDNS follows the IP of this server (e.g. behind a reverse proxy of your own). With a fixed IP leave it off. DynDNS is available for the wildcard way with a provider that has an API (Cloudflare, Hetzner, INWX, IONOS, deSEC) and a stored token.
+Only if the public IP of **GateControl** can change: all records point to GateControl. Hosts in a home network do not need it, they use the gateway in tunnel mode. Without a GateControl connection DynDNS follows the IP of this server (e.g. behind a reverse proxy of your own). With a fixed IP leave it off. DynDNS is available for the wildcard way with a provider that has an API (Cloudflare, Hetzner, INWX, IONOS, OVH, deSEC) and a stored token.
 
 ## Switching it on {#einrichten}
 

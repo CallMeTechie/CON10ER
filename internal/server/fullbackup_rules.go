@@ -906,7 +906,8 @@ func (g *fbGuard) checkWildcard(ctx context.Context, c *fbCheck) error {
 		return badRequest("Ungültige Domain")
 	}
 	in := api.EdgeWildcardInput{Method: api.EdgeWildcardMethod(w.Method), Enabled: &w.Enabled}
-	if w.ZoneID != "" {
+	// The zone at the provider may already be here under another id: it is found by the domain.
+	if w.ZoneID != "" && w.Method != store.WildcardProvider {
 		in.ZoneId = &w.ZoneID
 	}
 	if w.Method == store.WildcardRFC2136 {

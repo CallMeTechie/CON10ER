@@ -48,14 +48,22 @@ for (const f of [
 	'BackupRepositoryDialog.svelte',
 	'IdentityProviderDialog.svelte',
 	'KubernetesConnectForm.svelte',
-	'dns/DnsZoneCard.svelte',
-	'dns/DnsWildcardWizard.svelte',
+	'dns/DnsAccessFields.svelte',
 	'gatecontrol/ConnectForm.svelte',
 	'gatecontrol/ConnectionCard.svelte'
 ]) {
 	const src = read(f);
 	assert.doesNotMatch(src, /type="password"/, `${f}: bare password field`);
 	assert.match(src, /secretField\(/, `${f}: secret field without secretField`);
+}
+// The access of a DNS provider has one shared form.
+for (const f of [
+	'dns/DnsZoneCard.svelte',
+	'dns/DnsWildcardWizard.svelte',
+	'wildcard/WildcardProviderAccess.svelte'
+]) {
+	assert.match(read(f), /<DnsAccessFields\b/, `${f} uses the shared form`);
+	assert.doesNotMatch(read(f), /type="password"/, `${f} has no password field of its own`);
 }
 for (const f of [
 	'fullbackup/FullBackupKeyPanel.svelte',

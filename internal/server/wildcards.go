@@ -20,6 +20,7 @@ import (
 	"github.com/callmetechie/con10er/internal/api"
 	"github.com/callmetechie/con10er/internal/auth"
 	"github.com/callmetechie/con10er/internal/dnscheck"
+	"github.com/callmetechie/con10er/internal/dnsprovider"
 	"github.com/callmetechie/con10er/internal/dnsserver"
 	"github.com/callmetechie/con10er/internal/edge"
 	"github.com/callmetechie/con10er/internal/license"
@@ -29,9 +30,12 @@ import (
 )
 
 // Wildcard certificates of CON10ER Edge (M36): one certificate for
-// *.<domain> and <domain>, obtained with DNS-01. Three ways to write the
+// *.<domain> and <domain>, obtained with DNS-01. Four ways to write the
 // challenge record:
 //
+//   - provider_api: the zone stays at the provider and CON10ER writes the
+//     record through its API, with the access of the zone (M28), see
+//     wildcard_provider.go.
 //   - con10er_dns: the domain lies in a zone of the built-in DNS server;
 //     the record is set there directly (no update protocol, no key).
 //   - rfc2136: a DNS server of the customer; dynamic update signed with a
@@ -66,7 +70,7 @@ func wildcardTarget(domain, zone string) string {
 
 // providerLabels names the providers of zones with a wildcard at the provider.
 var providerLabels = map[string]string{"cloudflare": "Cloudflare", "hetzner": "Hetzner", "inwx": "INWX", "ionos": "IONOS",
-	"strato": "Strato", "desec": "deSEC"}
+	"strato": "Strato", "desec": "deSEC", "ovh": "OVH"}
 
 type providerCache struct {
 	mu sync.Mutex
@@ -139,6 +143,8 @@ func (h *handlers) wildcardRFC(w store.EdgeWildcard) rfc2136.Config {
 func (h *handlers) wildcardSolver(w store.EdgeWildcard, zones []store.DNSZone) edge.Solver {
 	srv := h.dns.srv
 	switch w.Method {
+	case store.WildcardProvider:
+		return h.providerSolver(w)
 	case store.WildcardRFC2136:
 		c := h.wildcardRFC(w)
 		return &edge.DNS01{
@@ -306,7 +312,9 @@ func (h *handlers) toAPIWildcard(ctx context.Context, w store.EdgeWildcard, zone
 			out.CnameTarget = ptr(wildcardTarget(w.Domain, z.Name))
 		}
 	}
-	if w.Method != store.WildcardOwnDNS {
+	if z, ok := zoneByID(zones, w.ZoneID); ok && w.Method == store.WildcardProvider {
+		out.Provider = nonEmpty(providerLabels[z.Provider])
+	} else if w.Method != store.WildcardOwnDNS {
 		out.Provider = nonEmpty(h.wildcardProvider(ctx, w.Domain, zones))
 	}
 	if w.Method == store.WildcardRFC2136 {
@@ -396,7 +404,21 @@ func (h *handlers) applyWildcardInput(ctx context.Context, w *store.EdgeWildcard
 			}
 		}
 		if !ok {
-			return badRequest(w.Domain + " liegt in keiner Zone des CON10ER-DNS. Nimm die CNAME-Delegation oder RFC 2136.")
+			return badRequest(w.Domain + " liegt in keiner Zone des CON10ER-DNS. Nimm den Weg „Beim Anbieter per API“, die CNAME-Delegation oder RFC 2136.")
+		}
+		w.ZoneID = z.ID
+		w.RFCServer, w.RFCZone, w.RFCKeyName, w.RFCAlgorithm, w.RFCSecret = "", "", "", "", nil
+	case store.WildcardProvider:
+		z, ok := providerZoneFor(w.Domain, zones)
+		if zoneID != "" {
+			z, ok = zoneByID(zones, zoneID)
+			ok = ok && z.Mode == store.DNSModeProvider && dnsserver.InZone(w.Domain, z.Name)
+		}
+		if !ok {
+			return badRequest("Für " + w.Domain + " ist noch keine Zone beim Anbieter eingerichtet: leg sie mit Anbieter und API-Zugang an")
+		}
+		if !dnsprovider.HasAPI(z.Provider) {
+			return badRequest("Für den Anbieter der Zone " + z.Name + " gibt es keine API-Anbindung. Nimm die CNAME-Delegation oder RFC 2136.")
 		}
 		w.ZoneID = z.ID
 		w.RFCServer, w.RFCZone, w.RFCKeyName, w.RFCAlgorithm, w.RFCSecret = "", "", "", "", nil
@@ -455,7 +477,7 @@ func (h *handlers) applyWildcardInput(ctx context.Context, w *store.EdgeWildcard
 		w.ZoneID = ""
 		w.RFCServer, w.RFCZone, w.RFCKeyName, w.RFCAlgorithm = cfg.Server, cfg.Zone, cfg.KeyName, cfg.Algorithm
 	default:
-		return badRequest("method muss con10er_dns, rfc2136 oder cname sein")
+		return badRequest("method muss provider_api, con10er_dns, rfc2136 oder cname sein")
 	}
 	if in.Enabled != nil {
 		w.Enabled = *in.Enabled
@@ -615,6 +637,8 @@ func (h *handlers) CheckEdgeWildcard(ctx context.Context, req api.CheckEdgeWildc
 	zones, _ := h.opts.Store.ListDNSZones(store.Unscoped(ctx))
 	var res dnsCheckResult
 	switch w.Method {
+	case store.WildcardProvider:
+		res = h.checkWildcardProvider(ctx, w)
 	case store.WildcardRFC2136:
 		res = h.checkWildcardRFC(ctx, w)
 	case store.WildcardCNAME:

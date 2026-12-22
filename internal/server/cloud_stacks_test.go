@@ -336,6 +336,11 @@ type stackCloud struct {
 
 func newStackCloud(t *testing.T, places ...int) *stackCloud {
 	t.Helper()
+	return newStackCloudWith(t, nil, places...)
+}
+
+func newStackCloudWith(t *testing.T, mod func(*Options), places ...int) *stackCloud {
+	t.Helper()
 	s := &stackCloud{hosts: map[string]*dockerHost{}}
 	for i := range places {
 		d := &dockerHost{online: true, containers: map[string]map[string]string{}, networks: map[string]bool{}, volumes: map[string]bool{}}
@@ -353,6 +358,9 @@ func newStackCloud(t *testing.T, places ...int) *stackCloud {
 			}
 			var nd net.Dialer
 			return nd.DialContext(ctx, "tcp", d.addr)
+		}
+		if mod != nil {
+			mod(o)
 		}
 	})
 	ctx := context.Background()

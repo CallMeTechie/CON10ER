@@ -218,6 +218,7 @@ also genau die der API.
 
 | Operation | Methode und Pfad | Werkzeug | Stufe | Risiko | Hinweis |
 |---|---|---|---|---|---|
+| `getCloudAppDomain` | `GET /cloud/app-domain` | – | ausgeschlossen | – | App-Domain und ihr Wildcard-Zertifikat richtet nur ein Mensch beim Betreiber ein |
 | `cloudEmailAvailable` | `GET /cloud/email-available` | – | ausgeschlossen | – | Verrät, ob eine Adresse ein Konto hat – nur für die Bestellung im Shop |
 | `checkCloudHost` | `GET /cloud/hosts/check` | – | ausgeschlossen | – | Die Hosts von CON10ER Cloud verwaltet nur ein Mensch beim Betreiber |
 | `removeCloudHost` | `DELETE /cloud/hosts/{envId}` | – | ausgeschlossen | – | Die Hosts von CON10ER Cloud verwaltet nur ein Mensch beim Betreiber |
@@ -854,4 +855,4 @@ also genau die der API.
 
 ## Summe
 
-611 Operationen: 346 mit Werkzeug, 265 ausgeschlossen. 374 Werkzeuge.
+612 Operationen: 346 mit Werkzeug, 266 ausgeschlossen. 374 Werkzeuge.

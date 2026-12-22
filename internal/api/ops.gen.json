@@ -2692,6 +2692,7 @@
       "hetzner",
       "inwx",
       "ionos",
+      "ovh",
       "strato",
       "desec",
       "other"
@@ -2715,7 +2716,7 @@
      "type": "string"
     },
     "token": {
-     "description": "API token of the provider (INWX user:password); stored encrypted, never returned",
+     "description": "API token of the provider (INWX user:password; OVH region:applicationKey:applicationSecret:consumerKey with region eu, ca or us); stored encrypted, never returned",
      "maxLength": 4096,
      "type": "string"
     },
@@ -2757,8 +2758,9 @@
      "type": "boolean"
     },
     "method": {
-     "description": "Where the DNS-01 record is written: con10er_dns = zone of the built-in DNS server, rfc2136 = DNS server of the\ncustomer (dynamic update with TSIG), cname = CNAME _acme-challenge at the provider into a zone of the built-in DNS server\n",
+     "description": "Where the DNS-01 record is written: provider_api = zone at the DNS provider, CON10ER sets and removes the record through\nits API (access of the zone, see `DnsZone`), con10er_dns = zone of the built-in DNS server, rfc2136 = DNS server of the\ncustomer (dynamic update with TSIG), cname = CNAME _acme-challenge at the provider into a zone of the built-in DNS server\n",
      "enum": [
+      "provider_api",
       "con10er_dns",
       "rfc2136",
       "cname"
@@ -2796,7 +2798,7 @@
      "type": "object"
     },
     "zoneId": {
-     "description": "con10er_dns: zone the domain lies in (default: found by name); cname: zone the CNAME points into (default: the first zone of the built-in DNS server)",
+     "description": "provider_api: zone at the provider the domain lies in, with mode `provider` and an API access (default: found by name); con10er_dns: zone the domain lies in (default: found by name); cname: zone the CNAME points into (default: the first zone of the built-in DNS server)",
      "type": "string"
     }
    },
@@ -7390,6 +7392,15 @@
      "type": "string"
     }
    }
+  ]
+ },
+ {
+  "id": "getCloudAppDomain",
+  "method": "GET",
+  "path": "/cloud/app-domain",
+  "summary": "Whether DNS and the wildcard certificate of the app domain are in place (platform administrators)",
+  "tags": [
+   "cloud"
   ]
  },
  {
@@ -18188,6 +18199,7 @@
       "hetzner",
       "inwx",
       "ionos",
+      "ovh",
       "strato",
       "desec",
       "other"
@@ -18266,8 +18278,9 @@
      "type": "boolean"
     },
     "method": {
-     "description": "Where the DNS-01 record is written: con10er_dns = zone of the built-in DNS server, rfc2136 = DNS server of the\ncustomer (dynamic update with TSIG), cname = CNAME _acme-challenge at the provider into a zone of the built-in DNS server\n",
+     "description": "Where the DNS-01 record is written: provider_api = zone at the DNS provider, CON10ER sets and removes the record through\nits API (access of the zone, see `DnsZone`), con10er_dns = zone of the built-in DNS server, rfc2136 = DNS server of the\ncustomer (dynamic update with TSIG), cname = CNAME _acme-challenge at the provider into a zone of the built-in DNS server\n",
      "enum": [
+      "provider_api",
       "con10er_dns",
       "rfc2136",
       "cname"
@@ -18305,7 +18318,7 @@
      "type": "object"
     },
     "zoneId": {
-     "description": "con10er_dns: zone the domain lies in (default: found by name); cname: zone the CNAME points into (default: the first zone of the built-in DNS server)",
+     "description": "provider_api: zone at the provider the domain lies in, with mode `provider` and an API access (default: found by name); con10er_dns: zone the domain lies in (default: found by name); cname: zone the CNAME points into (default: the first zone of the built-in DNS server)",
      "type": "string"
     }
    },

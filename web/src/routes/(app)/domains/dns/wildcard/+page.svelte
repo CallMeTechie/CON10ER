@@ -12,9 +12,10 @@
 	import DnsCopy from '#lib/components/dns/DnsCopy.svelte';
 	import LiveHelp from '#lib/components/tenants/LiveHelp.svelte';
 	import WildcardLiveGrid from '#lib/components/wildcard/WildcardLiveGrid.svelte';
+	import WildcardProviderAccess from '#lib/components/wildcard/WildcardProviderAccess.svelte';
 	import { api, call, errorMessage } from '#lib/api/client.ts';
 	import { useBreadcrumbs } from '#lib/breadcrumbs.svelte.ts';
-	import type { DnsZone } from '#lib/dns.ts';
+	import { hasApi, providerLabel, type DnsZone } from '#lib/dns.ts';
 	import { getLocale, m } from '#lib/i18n.ts';
 	import { usePolling } from '#lib/polling.svelte.ts';
 	import { session } from '#lib/session.svelte.ts';
@@ -23,6 +24,7 @@
 		WILDCARD_HANDBOOK,
 		normDomain,
 		ownZoneOf,
+		providerZoneOf,
 		toneDot,
 		toneText,
 		wildcardState,
@@ -77,8 +79,9 @@
 	});
 	const current = $derived(list?.items.find((w) => w.domain === domain));
 	const ownZone = $derived(ownZoneOf(domain, zones));
+	const apiZone = $derived(providerZoneOf(domain, zones));
 	const method = $derived<WildcardMethod>(
-		choice ?? current?.method ?? (ownZone ? 'con10er_dns' : 'cname')
+		choice ?? current?.method ?? (ownZone ? 'con10er_dns' : 'provider_api')
 	);
 	const locked = $derived(!list?.licensed);
 	const onEdge = $derived(list?.ingress === 'edge');
@@ -129,6 +132,8 @@
 		untrack(() => void runCheck());
 		if (!live) return;
 		const t = setInterval(() => {
+			// The way through the API is proven once; every further check would write at the provider.
+			if (current?.method === 'provider_api' && check?.ok) return;
 			if (document.visibilityState === 'visible') void runCheck();
 		}, 30_000);
 		return () => clearInterval(t);
@@ -192,8 +197,18 @@
 		// RFC 2136 needs the access first; the other ways are saved at once.
 		if (mth === 'rfc2136' || current?.method === mth) return;
 		if (mth === 'con10er_dns' && !ownZone) return;
+		if (mth === 'provider_api' && !(apiZone?.hasToken && hasApi(apiZone.provider))) return;
 		if (mth === 'cname' && ownZones.length === 0) return;
 		const w = await save(wayBody(mth));
+		if (w) choice = undefined;
+	}
+
+	/** The provider accepted (or refused) the access: take the way or check it again. */
+	async function accessSaved(zone: DnsZone) {
+		await load();
+		if (!zone.tokenOk) return;
+		if (current?.method === 'provider_api' && current.zoneId === zone.id) return void runCheck();
+		const w = await save({ ...wayBody('provider_api'), zoneId: zone.id }, m.wc_saved());
 		if (w) choice = undefined;
 	}
 
@@ -276,7 +291,9 @@
 		return out;
 	});
 
-	const provider = $derived(current?.provider ?? '');
+	const provider = $derived(
+		current?.provider ?? (apiZone?.provider ? providerLabel(apiZone.provider) : '')
+	);
 	const cnameLine = $derived(
 		current?.cnameTarget ? `${current.challengeName}. CNAME ${current.cnameTarget}.` : ''
 	);
@@ -332,8 +349,8 @@
 						</Notice>
 					{/if}
 
-					<div role="radiogroup" aria-label={m.wc_way()} class="grid gap-3 @main-lg:grid-cols-3">
-						{#each [{ id: 'con10er_dns', title: m.wc_way_own(), text: m.wc_way_own_text( { zone: ownZone?.name ?? ownZones[0]?.name ?? 'apps.example.de' } ) }, { id: 'rfc2136', title: m.wc_way_rfc(), text: m.wc_way_rfc_text() }, { id: 'cname', title: m.wc_way_cname(), text: m.wc_way_cname_text( { provider: provider || m.wc_provider_generic() } ) }] as way (way.id)}
+					<div role="radiogroup" aria-label={m.wc_way()} class="grid gap-3 sm:grid-cols-2">
+						{#each [{ id: 'provider_api', title: m.wc_way_api(), text: m.wc_way_api_text() }, { id: 'con10er_dns', title: m.wc_way_own(), text: m.wc_way_own_text( { zone: ownZone?.name ?? ownZones[0]?.name ?? 'apps.example.de' } ) }, { id: 'rfc2136', title: m.wc_way_rfc(), text: m.wc_way_rfc_text() }, { id: 'cname', title: m.wc_way_cname(), text: m.wc_way_cname_text( { provider: provider || m.wc_provider_generic() } ) }] as way (way.id)}
 							{@const sel = method === way.id}
 							<label
 								class="flex cursor-pointer flex-col gap-2 rounded-xl {sel
@@ -357,7 +374,14 @@
 					</div>
 
 					<!-- Step 1 -->
-					{#if method === 'cname'}
+					{#if method === 'provider_api'}
+						<WildcardProviderAccess
+							{domain}
+							{zones}
+							canEdit={canManage && !locked}
+							onready={accessSaved}
+						/>
+					{:else if method === 'cname'}
 						<div class="flex flex-col gap-2">
 							<b class="text-sm">
 								{provider ? m.wc_step1_at({ provider }) : m.wc_step1_generic()}
@@ -614,18 +638,22 @@
 			bullets={[m.wc_help_b1(), m.wc_help_b2()]}
 			handbook={WILDCARD_HANDBOOK}
 			handbookLabel={m.wc_help_link()}
-			question={method === 'con10er_dns'
-				? m.wc_ai_q_own()
-				: method === 'rfc2136'
-					? m.wc_ai_q_rfc()
-					: m.wc_ai_q({ provider: provider || m.wc_provider_generic_short() })}
-			answer={method === 'con10er_dns'
-				? m.wc_ai_a_own()
-				: method === 'rfc2136'
-					? m.wc_ai_a_rfc({ domain })
-					: current?.cnameTarget && method === 'cname'
-						? m.wc_ai_a({ target: current.cnameTarget })
-						: m.wc_ai_a_generic()}
+			question={method === 'provider_api'
+				? m.wc_ai_q_api()
+				: method === 'con10er_dns'
+					? m.wc_ai_q_own()
+					: method === 'rfc2136'
+						? m.wc_ai_q_rfc()
+						: m.wc_ai_q({ provider: provider || m.wc_provider_generic_short() })}
+			answer={method === 'provider_api'
+				? m.wc_ai_a_api()
+				: method === 'con10er_dns'
+					? m.wc_ai_a_own()
+					: method === 'rfc2136'
+						? m.wc_ai_a_rfc({ domain })
+						: current?.cnameTarget && method === 'cname'
+							? m.wc_ai_a({ target: current.cnameTarget })
+							: m.wc_ai_a_generic()}
 			prompt={m.wc_ai_prompt({ domain: domain || 'example.de' })}
 		/>
 	</div>

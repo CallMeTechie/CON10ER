@@ -255,6 +255,7 @@ const providerNames: Record<string, string> = {
 	inwx: 'INWX',
 	ionos: 'IONOS',
 	desec: 'deSEC',
+	ovh: 'OVH',
 	rfc2136: 'RFC 2136',
 	strato: 'Strato',
 	con10er: 'CON10ER-Zone'
