@@ -36,6 +36,10 @@ const (
 	cloudUnpack = "find " + cloudDataDir + " -mindepth 2 -delete && head -c \"$1\" | tar -xf - -C " + cloudDataDir
 )
 
+// cloudResticCall is the longest for commands that only read or write a few
+// files of a repository; copies have the time of who starts them.
+const cloudResticCall = 10 * time.Minute
+
 // Limits of helper containers on a cloud host.
 const (
 	cloudHelperMemory = 512 << 20
@@ -115,7 +119,9 @@ func (h *handlers) cloudRepo(ctx context.Context, tenantID string, r store.Backu
 	if repo.Kind == restic.KindLocal {
 		return nil, errors.New("das Backup-Ziel ist ein Ordner auf einem Host")
 	}
-	repo = repo.Sub("con10er-cloud-" + tenantID)
+	if repo, err = repo.Sub("con10er-cloud-" + tenantID); err != nil {
+		return nil, err
+	}
 	repo.Password = string(pw)
 	envID, err := h.cloudBackupEnv(ctx)
 	if err != nil {
@@ -125,7 +131,7 @@ func (h *handlers) cloudRepo(ctx context.Context, tenantID string, r store.Backu
 	if err != nil {
 		return nil, err
 	}
-	rr.runner.Timeout = cloudBackupTimeout
+	rr = rr.within(cloudResticCall)
 	if row.InitializedAt == nil && create {
 		if _, err := rr.runner.Init(ctx, repo); err != nil && !errors.Is(err, restic.ErrRepoExists) {
 			return nil, rr.redact(err)
@@ -135,6 +141,14 @@ func (h *handlers) cloudRepo(ctx context.Context, tenantID string, r store.Backu
 		}
 	}
 	return rr, nil
+}
+
+// within is rr with another limit for each command, 0 = that of the context.
+func (rr *resticRun) within(d time.Duration) *resticRun {
+	out, run := *rr, *rr.runner
+	run.Timeout = d
+	out.runner = &run
+	return &out
 }
 
 // redact takes the secrets of the repository out of an error.
@@ -195,9 +209,60 @@ func (e *helperError) Error() string {
 	return fmt.Sprintf("helper ended with code %d: %s", e.code, e.text)
 }
 
-// saveVolumes stores the volumes as one archive. live allows files to go
+var errBackupTooBig = errors.New("more data or files than a backup may have")
+
+// cloudScan counts entries and apparent size: a sparse file is as long as it
+// says, whatever it takes on the disk.
+const cloudScan = "find " + cloudDataDir + ` -mindepth 2 -exec stat -c %s {} + 2>/dev/null | awk '{ s += $1 } END { printf "%d %.0f\n", NR, s }'`
+
+// scanVolumes returns the apparent size of the volumes, or errBackupTooBig.
+func (h *handlers) scanVolumes(ctx context.Context, sl store.CloudSlot, vols []string) (int64, error) {
+	limit := int64(cloudBackupBytes)
+	set, err := h.cloudSettings(ctx)
+	if err != nil {
+		return 0, err
+	}
+	if set.DiskMb > 0 {
+		limit = min(limit, 2*int64(set.DiskMb)<<20)
+	}
+	sctx, cancel := context.WithTimeout(ctx, cloudScanBudget)
+	defer cancel()
+	var out strings.Builder
+	if err := h.cloudHelper(sctx, sl, vols, false, []string{"sh", "-c", cloudScan}, nil, &out); err != nil {
+		if ctx.Err() == nil && sctx.Err() != nil {
+			return 0, fmt.Errorf("%w: counting them took too long", errBackupTooBig)
+		}
+		return 0, err
+	}
+	var files, size int64
+	if _, err := fmt.Sscan(out.String(), &files, &size); err != nil {
+		return 0, fmt.Errorf("size of the volumes: %w", err)
+	}
+	if files > cloudBackupFiles || size > limit || size < 0 {
+		return 0, fmt.Errorf("%w: %d files, %d MB", errBackupTooBig, files, size>>20)
+	}
+	return size, nil
+}
+
+// capWriter ends with errBackupTooBig when more comes than left.
+type capWriter struct {
+	w    io.Writer
+	left int64
+}
+
+func (l *capWriter) Write(p []byte) (int, error) {
+	if l.left -= int64(len(p)); l.left < 0 {
+		return 0, errBackupTooBig
+	}
+	return l.w.Write(p)
+}
+
+// saveVolumes stores the volumes, size bytes long, as one archive. live allows files to go
 // while tar reads: their programs are running.
-func (h *handlers) saveVolumes(ctx context.Context, sl store.CloudSlot, rr *resticRun, vols []string, opts restic.BackupOptions, live bool) (string, error) {
+func (h *handlers) saveVolumes(ctx context.Context, sl store.CloudSlot, rr *resticRun, vols []string, size int64, opts restic.BackupOptions, live bool) (string, error) {
+	rr = rr.within(0)
+	// What is written meanwhile, and the headers of the archive.
+	most := size + size/4 + 2048*cloudBackupFiles
 	var sum restic.BackupSummary
 	err := rr.unlocked(ctx, func() error {
 		tctx, cancel := context.WithCancel(ctx)
@@ -206,7 +271,7 @@ func (h *handlers) saveVolumes(ctx context.Context, sl store.CloudSlot, rr *rest
 		done := make(chan struct{})
 		go func() {
 			defer close(done)
-			err := h.cloudHelper(tctx, sl, vols, false, []string{"tar", "-C", cloudDataDir, "-cf", "-", "."}, nil, pw)
+			err := h.cloudHelper(tctx, sl, vols, false, []string{"tar", "-C", cloudDataDir, "-cf", "-", "."}, nil, &capWriter{pw, most})
 			var he *helperError
 			if live && errors.As(err, &he) && strings.Contains(he.text, "delayed from previous errors") {
 				err = nil // the archive is whole but for files that are gone
@@ -220,6 +285,9 @@ func (h *handlers) saveVolumes(ctx context.Context, sl store.CloudSlot, rr *rest
 		<-done
 		return err
 	})
+	if errors.Is(err, errBackupTooBig) {
+		return "", errBackupTooBig
+	}
 	if err != nil {
 		return "", rr.redact(err)
 	}
@@ -239,6 +307,7 @@ func (h *handlers) loadVolumes(ctx context.Context, sl store.CloudSlot, rr *rest
 	if i < 0 {
 		return errors.New("no archive in the snapshot")
 	}
+	rr = rr.within(0)
 	pr, pw := io.Pipe()
 	dumped := make(chan error, 1)
 	go func() {

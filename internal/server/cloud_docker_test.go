@@ -327,9 +327,7 @@ func TestCloudWithDocker(t *testing.T) {
 	if err != nil {
 		t.Fatal(err)
 	}
-	if err := e.h.backupDueStacks(ctx, repoRow, time.Now().Add(time.Second)); err != nil {
-		t.Fatal(err)
-	}
+	e.h.backupRounds(ctx, &repoRow, time.Now().Add(time.Second))
 	list := func() []api.CloudStackBackup {
 		var out []api.CloudStackBackup
 		jana.do("GET", "/stacks/"+*st.Id+"/cloud-backups", nil, &out)
@@ -408,9 +406,7 @@ func TestCloudWithDocker(t *testing.T) {
 	if v := read(); v != "eins" {
 		t.Errorf("the volume while held: %q", v)
 	}
-	if err := e.h.backupDueStacks(ctx, repoRow, time.Now().Add(time.Second)); err != nil {
-		t.Errorf("backup while held: %v", err)
-	}
+	e.h.backupRounds(ctx, &repoRow, time.Now().Add(time.Second))
 	if n := list(); len(n) != 3 || n[0].Status != "ok" {
 		t.Errorf("backup while held: %s", asJSON(n))
 	}
