@@ -5,7 +5,7 @@ order: 20
 runtimes: [docker]
 related: [erste-schritte/erste-anmeldung, betrieb/installation, betrieb/reverse-proxy, hosts/docker]
 keywords: [install, setup, install.sh, installation script, one-liner, curl, docker compose, home server, nas, vps, docker socket, setup token, ssh tunnel, con10er_bind, firewall]
-updated: 0.4.1
+updated: 0.11.0
 questions: How do I install CON10ER on my NAS? | Do I need a domain for CON10ER? | What does the installation script do? | Why can't I reach port 8080 after installing with --edge?
 ---
 
@@ -54,6 +54,7 @@ curl -fsSL https://con10er.com/install.sh | sh -s -- --yes --port 8443 --domain 
 | `--local` | Short for `--bind 127.0.0.1`: web interface on the server itself only, access through an SSH tunnel |
 | `--domain NAME` | Domain under which CON10ER will be reachable over HTTPS |
 | `--edge` | Publish ports 80 and 443 for CON10ER Edge and the server's own HTTPS, see [below](#edge); if they are taken, the script warns and leaves them out |
+| `--ipv6`, `--no-ipv6` | Add CON10ER to a Docker network of its own with IPv6 or not, so that it sees the real addresses of IPv6 visitors. Default for a new installation if Docker can do it (version 28 or newer), for an existing one only on request, see [IPv6](hb:domains/edge#ipv6) |
 | `--version vX.Y.Z` | This version instead of the latest |
 | `--update` | Update an existing installation |
 | `--yes` | No questions |
@@ -82,7 +83,7 @@ Then four steps to HTTPS over your domain:
 3. Under **Settings › Server › Certificates & access** switch on HTTPS with Let’s Encrypt for your domain. The HTTPS port is already preset to `443`.
 4. Under **Domains › Entrance** set the entrance to **CON10ER Edge**, so that Edge also serves your projects' routes.
 
-From then on CON10ER is reachable at `https://con10er.example.com`. The server's HTTPS and Edge share the ports: Edge answers the hostnames of your projects' routes, all other requests go to CON10ER itself. Requests to port 8080 are then redirected to HTTPS.
+From then on CON10ER is reachable at `https://con10er.example.com`. The server's HTTPS and Edge share the ports: Edge answers the hostnames of your projects' routes, your domain and the IP address go to CON10ER itself. Other names show a neutral page, see [Unknown names](hb:domains/edge#unbekannte-namen). Requests to port 8080 are then redirected to HTTPS.
 
 > [!NOTE]
 > You choose other host ports before the installation with the variables `CON10ER_EDGE_HTTP_PORT` and `CON10ER_EDGE_HTTPS_PORT`; the script writes them to `.env`. Let’s Encrypt always checks over port 80 from outside, though.

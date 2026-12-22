@@ -93,6 +93,9 @@ type edgeSettings struct {
 	AccessLog     bool   `json:"accessLog"`
 	AccessLogDays int    `json:"accessLogDays"`
 	SessionHours  int    `json:"sessionHours"`
+	// ManagementNames are additional hostnames the web interface and the
+	// API answer to over Edge, see edge_names.go.
+	ManagementNames []string `json:"managementNames,omitempty"`
 }
 
 func defaultEdgeSettings() edgeSettings {
@@ -230,11 +233,19 @@ func (h *handlers) checkEntryPort(ctx context.Context, r store.ProxyRoute, env s
 }
 
 func (h *handlers) loadEdgeSettings(ctx context.Context) edgeSettings {
+	s, _ := h.readEdgeSettings(ctx)
+	return s
+}
+
+// readEdgeSettings is loadEdgeSettings with the error of the database: the
+// settings it returns with an error are the defaults.
+func (h *handlers) readEdgeSettings(ctx context.Context) (edgeSettings, error) {
 	s := defaultEdgeSettings()
 	if h.opts.Store == nil {
-		return s
+		return s, nil
 	}
-	if v, ok, err := h.opts.Store.LookupSetting(ctx, settingEdge); err == nil && ok {
+	v, ok, err := h.opts.Store.LookupSetting(ctx, settingEdge)
+	if err == nil && ok {
 		_ = json.Unmarshal([]byte(v), &s)
 	}
 	if s.AccessLogDays <= 0 {
@@ -243,7 +254,15 @@ func (h *handlers) loadEdgeSettings(ctx context.Context) edgeSettings {
 	if s.SessionHours <= 0 {
 		s.SessionHours = 12
 	}
-	return s
+	return s, err
+}
+
+func (h *handlers) saveEdgeSettings(ctx context.Context, s edgeSettings) error {
+	raw, err := json.Marshal(s)
+	if err != nil {
+		return err
+	}
+	return h.opts.Store.SetSetting(ctx, settingEdge, string(raw))
 }
 
 // acmeDirectory is the ACME server Edge uses.
@@ -331,22 +350,22 @@ func (h *handlers) startEdge(ui http.Handler) {
 		Dialer: edgeDialer{h}, UI: ui, Auth: edgeAuth{h}, Certs: st.certs, HTTP01: http01, CookieKey: h.edgeCookieKey(ctx),
 		ProbeID: st.probeID, AccessLog: h.edgeAccess, Log: h.log, ReservedPorts: []int{portOf(h.opts.Gateway.ListenAddr), 53}}
 	if m := h.opts.TLS; m != nil {
-		// The server's own TLS shares a port with Edge: hostnames without a
-		// route go to it (redirect, ACME challenge, the web interface).
+		// The server's own TLS shares a port with Edge: its names go to it
+		// (redirect, ACME challenge, the web interface), see edge_names.go.
 		plain, secure := m.SharedHandler(), m.SharedTLSHandler()
 		o.Fallback = http.HandlerFunc(func(w http.ResponseWriter, r *http.Request) {
 			if hs, _ := m.Sharing(); hs {
 				plain.ServeHTTP(w, r)
 				return
 			}
-			http.NotFound(w, r)
+			edge.NothingHere(w, r)
 		})
 		o.FallbackHTTPS = http.HandlerFunc(func(w http.ResponseWriter, r *http.Request) {
 			if _, ss := m.Sharing(); ss {
 				secure.ServeHTTP(w, r)
 				return
 			}
-			http.NotFound(w, r)
+			edge.NothingHere(w, r)
 		})
 		o.FallbackTLS = func(hello *tls.ClientHelloInfo) (*tls.Certificate, error) {
 			if _, ss := m.Sharing(); ss {
@@ -502,7 +521,14 @@ func (h *handlers) edgeRound(ctx context.Context) error {
 		}
 		return nil
 	}
-	s := h.loadEdgeSettings(uctx)
+	if err := h.keepOldPublicHost(uctx); err != nil {
+		h.log.Warn("edge: remembering the public address failed", "error", err)
+	}
+	s, err := h.readEdgeSettings(uctx)
+	if err != nil {
+		return fmt.Errorf("reading the settings of Edge: %w", err)
+	}
+	h.applyEdgeNames(uctx, s)
 	dir, _ := h.acmeDirectory(s)
 	st.certs.Configure(uctx, edge.ACMEConfig{DirectoryURL: dir, Email: s.ACMEEmail, HTTPClient: h.opts.Edge.ACMEClient})
 	cfg, problems, reachable, unresolved, err := h.buildEdgeConfig(uctx, s)
@@ -532,6 +558,7 @@ func (h *handlers) edgeRound(ctx context.Context) error {
 			}
 		}
 	}
+	h.edgeSharedAddrs(uctx)
 	status := st.srv.Apply(uctx, cfg)
 	for id, p := range status.Problems {
 		problems[id] = p

@@ -34,7 +34,7 @@ Für einen Einzel-Host mit SQLite erledigt `scripts/install.sh` (POSIX `sh`) all
 curl -fsSL https://con10er.com/install.sh | sh                 # fragt Port, Domain, Ports 80/443, nur lokal
 curl -fsSL https://con10er.com/install.sh | sh -s -- --yes     # ohne Rückfragen
 sh install.sh [--dir /opt/con10er] [--port 8080] [--bind ADRESSE | --local] \
-              [--domain con10er.example.com] [--edge] [--version vX.Y.Z] [--yes] [--update]
+              [--domain con10er.example.com] [--edge] [--ipv6 | --no-ipv6] [--version vX.Y.Z] [--yes] [--update]
 ```
 
 Das Skript vor dem Ausführen ansehen (`curl -fsSLO https://con10er.com/install.sh && less install.sh`). Es hängt an
@@ -69,6 +69,8 @@ Ablauf:
    `--bind ADRESSE` (z. B. `192.168.1.10`, `::1`, `all` für alle) bzw. `--local` (= `127.0.0.1`) überschreiben den
    Standard. Docker veröffentlicht Ports an `ufw`/`firewalld` vorbei (DNAT vor den Filterregeln des Hosts); die
    Bind-Adresse ist deshalb die eigentliche Absicherung.
+   Kann Docker es (ab Version 28, IPv6 auf dem Host), legt das Skript `compose.ipv6.yaml` an, siehe [IPv6](#ipv6);
+   `--no-ipv6` lässt es weg.
 4. `docker compose pull`, `docker compose up -d`, wartet bis `con10er-server -healthcheck` im Container erfolgreich ist
    (höchstens 3 Minuten) und gibt die Adresse und das Setup-Token aus (das Token nur auf einem Terminal, sonst den
    Befehl dafür). Den Hauptschlüssel gibt es nie aus.
@@ -82,15 +84,51 @@ Ablauf:
    `CON10ER_BIND` und `CON10ER_PORT` auf, sobald die `compose.yaml` `CON10ER_BIND` kennt; eine eigene oder von Hand
    geänderte `compose.yaml` ohne `CON10ER_BIND` behält die Adresse in `CON10ER_PORT`. Läuft eine Installation mit
    `--edge` auf allen Adressen, warnt das Skript bei jedem Aufruf und nennt den Befehl zum Umstellen
-   (`… | sh -s -- --update --local`).
+   (`… | sh -s -- --update --local`). Docker-Netze ändert ein Update nur mit `--ipv6` bzw. `--no-ipv6`; sonst nennt das
+   Skript den Befehl, wenn CON10ER ein Netz mit IPv6 gebrauchen könnte.
 
 Ohne Terminal (Automatisierung) ist `--yes` Pflicht. Rootless Docker und PostgreSQL richtet das Skript nicht ein; dafür
 die folgenden Abschnitte. Getestet wird es mit `scripts/test-install.sh` (lokales Fake-Release über HTTPS und lokale
 Registry, Installation, zweiter Lauf, Update, falsche Prüfsumme, Downgrade, Bind-Adresse (Standard, Aufteilen von
 `CON10ER_PORT=127.0.0.1:<port>`, `--bind`, URLs beim Update) und `--edge` mit Domain auf hohen Ports (nur `127.0.0.1`,
 Warnung bei `--bind all`):
-eigenes HTTPS allein und geteilt mit CON10ER Edge, Weiterleitung und Anmeldung über `https://<domain>`; Ports per
+eigenes HTTPS allein und geteilt mit CON10ER Edge, `--ipv6`/`--no-ipv6` mit einem fremden Container im Standardnetz, Weiterleitung und Anmeldung über `https://<domain>`; Ports per
 `CON10ER_TEST_EDGE_HTTP_PORT`/`_HTTPS_PORT`, Image per `CON10ER_TEST_IMAGE_EDGE`).
+
+### IPv6
+
+Docker veröffentlicht Ports auch auf `[::]`. Hat der Container keine IPv6-Adresse, nimmt `docker-proxy` diese
+Verbindungen an, und CON10ER sieht statt des Besuchers die Gateway-Adresse des Docker-Netzes: Rate-Limits,
+Anmeldesperren, IP-Freigaben und Logs unterscheiden IPv6-Besucher dann nicht. **Domains → Eingang** zeigt einen
+Hinweis, wenn das vorkommt. Abhilfe ist ein **zusätzliches** Netz mit IPv6:
+
+```bash
+curl -fsSL https://con10er.com/install.sh | sh -s -- --update --ipv6      # zurück: --no-ipv6
+```
+
+Das Skript probiert erst, ob Docker ein solches Netz anlegen kann, schreibt dann `compose.ipv6.yaml` und nimmt die Datei
+in `COMPOSE_FILE` auf (`.env`). Von Hand, ab Docker 28:
+
+```yaml
+# compose.ipv6.yaml, dazu in der .env: COMPOSE_FILE=compose.yaml:compose.ipv6.yaml
+services:
+  con10er:
+    networks:
+      default: {}
+      ipv6: {}
+networks:
+  ipv6:
+    enable_ipv6: true
+```
+
+- Der Docker-Daemon startet nicht neu. `docker compose up -d` erstellt nur den Container von CON10ER neu (kurze
+  Unterbrechung); das Standardnetz und fremde Container darin bleiben.
+- `enable_ipv6` **nicht** am vorhandenen Standardnetz setzen: Compose muss das Netz dafür löschen und neu anlegen. Hängen
+  andere Container daran, schlägt das fehl und CON10ER bleibt gestoppt.
+- Mit IPv6 erkennt CON10ER auch die öffentliche IPv6-Adresse des Hosts und trägt sie als AAAA in selbst gepflegte
+  DNS-Zonen ein. Vorher 80/443 für IPv6 in der Firewall freigeben.
+- Älteres Docker oder ein Host ohne IPv6: Das Skript ändert nichts, Installation und Update laufen normal weiter.
+  Mit Rootless Docker kommen alle Besucher über das Gateway an, das zusätzliche Netz hilft dort nicht.
 
 ## Einzel-Host (SQLite)
 

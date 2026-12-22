@@ -29,6 +29,8 @@ Alle nennenswerten Änderungen an CON10ER stehen in dieser Datei. Das Format fol
 - **Übersicht je Stack in der CON10ER Cloud:** Nach dem Start landest du nicht mehr in der Compose-Datei, sondern auf einer Übersicht mit Adresse und großem Knopf **App öffnen**. Er erscheint, sobald die App über ihre Adresse antwortet, vorher steht dort „Startet noch …“. API: `GET /stacks/{id}/entry`.
 - **Vorprüfung der Cloud-Hosts** meldet als Hinweis, wenn Container kein IPv6 haben (BookStack, Paperless-ngx) oder keinen Zeitserver erreichen (Joplin). Dafür fragt der Test-Container `pool.ntp.org`.
 - **Einladung in die CON10ER Cloud** mit eigenem Text statt „CON10ER Shop hat dich eingeladen“.
+- **Weitere Adressen der Oberfläche** unter Domains › Eingang › Ändern (`managementNames` in `/ingress`): Namen, unter denen CON10ER neben der öffentlichen Adresse über CON10ER Edge erreichbar ist. Ändert sich `CON10ER_PUBLIC_URL`, bleibt der alte Name dort eingetragen.
+- **Echte Adressen von IPv6-Besuchern:** `install.sh` hängt CON10ER bei neuen Installationen zusätzlich an ein eigenes Docker-Netz mit IPv6, wenn Docker es kann (ab Version 28). Bestehende Installationen stellt `--update --ipv6` um (CON10ER startet dabei neu, andere Container im bisherigen Netz laufen weiter); `--no-ipv6` lässt es weg. Kommen IPv6-Besucher nur mit der Adresse des Docker-Netzes an, steht unter Domains › Eingang ein Hinweis mit Link ins Handbuch.
 
 ### Sicherheit
 
@@ -37,6 +39,8 @@ Alle nennenswerten Änderungen an CON10ER stehen in dieser Datei. Das Format fol
 
 ### Geändert
 
+- **Unbekannte Namen über CON10ER Edge:** Ist die öffentliche Adresse bekannt, erscheinen Oberfläche und API über Edge nur noch unter den Namen von CON10ER selbst (öffentliche Adresse, Namen des Server-Zertifikats, weitere Adressen) sowie unter IP-Adressen, `localhost` und Heimnetz-Namen. Jeder andere Name ohne Route zeigt eine neutrale Seite (404), ohne passendes Zertifikat lehnt Edge die TLS-Verbindung ab. Bisher zeigte jeder Name, der auf den Server zeigt, die Anmeldung von CON10ER; betroffen waren alle Server mit CON10ER Edge. Verbindungen der Agenten, Let’s Encrypt, Git-Webhooks über HTTPS, `/healthz` und `/readyz` gehen weiter unter jedem Namen, der direkte Port 8080 ist unverändert. Nutzt du CON10ER unter einem weiteren Namen, trage ihn unter Domains › Eingang ein.
+- **Rate-Limit bei gemeinsamer Adresse:** Kommen IPv6-Besucher nur mit der Adresse des Docker-Netzes an, bekommen ihre lesenden Anfragen an Edge-Routen zusammen das Zehnfache des Limits, statt wie ein einzelner Besucher zu zählen. Anmeldungen und Anfragen mit Zugangsdaten behalten das normale Limit.
 - Wechselt eine DNS-Zone den Anbieter, löscht CON10ER den hinterlegten API-Zugang. Bisher wurde das alte Token beim neuen Anbieter ausprobiert.
 - Für Zertifikate mit Domain und Wildcard setzt CON10ER Edge beide DNS-01-Einträge, bevor Let’s Encrypt prüft. Bisher konnte die zweite Prüfung an einer zwischengespeicherten Antwort scheitern.
 

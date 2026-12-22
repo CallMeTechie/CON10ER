@@ -24,6 +24,10 @@
 #   CON10ER_CONTAINER_NAME (con10er)
 #   CON10ER_SECRET_KEY            master key (otherwise /data/secret.key is created)
 #
+# There is no networks section on purpose: changing the default network (e.g. enable_ipv6) makes Compose
+# create it anew, which fails and leaves CON10ER stopped while other containers are attached to it. To see
+# the real addresses of IPv6 visitors, install.sh --ipv6 adds a second network in compose.ipv6.yaml.
+#
 # Operator documentation: docs/installation.md, docs/konfiguration.md
 services:
   con10er:
