@@ -443,11 +443,11 @@ func removedRoutes(dc *domainContext, planned []plannedRoute) []store.ProxyRoute
 
 // defaultKeep lists the services whose host ports stay unless asked otherwise:
 // internal services the proposal does not know (their ports may be used from
-// outside on purpose) and those it cannot route (host network, UDP).
+// outside on purpose) and those it cannot route (host network, UDP, UDP and TCP on one port).
 func defaultKeep(cs []domains.Choice) []string {
 	var out []string
 	for _, c := range cs {
-		if c.Mode == domains.ModeInternal && (c.Reason.Code == "unknown_port" || c.Reason.Code == "host_network" || c.UDP) {
+		if c.Mode == domains.ModeInternal && (c.Reason.Code == "unknown_port" || c.Reason.Code == "host_network" || c.Reason.Code == "udp_tcp" || c.UDP) {
 			out = append(out, c.Service)
 		}
 	}

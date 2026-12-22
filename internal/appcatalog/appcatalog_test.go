@@ -315,7 +315,7 @@ func TestCompareVersions(t *testing.T) {
 }
 
 // officialApps is the number of apps of the official catalog.
-const officialApps = 40
+const officialApps = 41
 
 // TestOfficialCatalog: every template of the embedded catalog reads, its
 // logo passes CheckSVG, images have fixed tags and MANIFEST lists exactly

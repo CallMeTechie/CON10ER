@@ -38,7 +38,7 @@ func (t *Template) CloudReason() (Text, bool) { return t.cloudReason, t.cloudRea
 // CloudHidden reports whether the install form leaves the parameter out for
 // the CON10ER Cloud: volumes and ports are settled there.
 func (p Parameter) CloudHidden() bool {
-	return !p.Visible() || p.Type == TypeVolume || p.Type == TypeHostPort || p.Group == GroupResources || p.cloudOff
+	return !p.Visible() || p.Type == TypeVolume || p.Type == TypeHostPort || p.Group == GroupResources || p.cloudOff || p.cloudUnused
 }
 
 // checkCloud works out how the template behaves in the CON10ER Cloud.
@@ -71,7 +71,13 @@ func (t *Template) checkCloud() {
 		c, err := applyConditions(t.Compose, active)
 		return err == nil && len(compose.CloudObstacles(c)) == 0
 	}
-	// A switch that only adds access to the host stays off. An optional text
+	// Host ports that no parameter controls (e.g. a relay with fixed UDP
+	// ports): the cloud leaves them out, the service would run in vain.
+	fixedPorts := func() bool {
+		c, _ := applyConditions(t.Compose, active)
+		return strings.Contains(c, "\n    ports:")
+	}
+	// A switch that only adds access to the host or fixed host ports stays off. An optional text
 	// that does names a device or the like, which is what the app is for.
 	device := false
 	for i := range t.Parameters {
@@ -81,11 +87,21 @@ func (t *Template) checkCloud() {
 			continue
 		}
 		active[p.Name] = true
-		on := fits()
+		on, ports := fits(), p.Type == TypeBool && fixedPorts()
 		active[p.Name] = false
-		adds := !on && fits()
+		adds := (!on || ports && !fixedPorts()) && fits()
 		p.cloudOff, device = adds && p.Type == TypeBool, device || adds && p.Type == TypeString
 		active[p.Name] = was && !p.cloudOff
+	}
+	// Texts that only belong to a switch that stays off have no effect.
+	for i := range t.Parameters {
+		p := &t.Parameters[i]
+		active[p.Name] = p.Type != TypeHostPort && !p.cloudOff
+	}
+	c, _ := applyConditions(t.Compose, active)
+	for i := range t.Parameters {
+		p := &t.Parameters[i]
+		p.cloudUnused = p.Type == TypeString && p.Visible() && !strings.Contains(c, "${"+p.Name)
 	}
 	switch {
 	case port:

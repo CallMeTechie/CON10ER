@@ -1,0 +1,76 @@
+# DispliX mit PostgreSQL und – mit SHARE – dem Relay für DispliX Share. DispliX übernimmt die Relay-Daten aus der
+# Umgebung (SHARE_RELAY_*); in DispliX ist dafür nichts einzutragen.
+services:
+  postgres:
+    image: postgres:17.7
+    restart: unless-stopped
+    environment:
+      POSTGRES_DB: displix
+      POSTGRES_USER: displix
+      POSTGRES_PASSWORD: ${POSTGRES_PASSWORD}
+    volumes:
+      - ${DISPLIX_PGDATA}:/var/lib/postgresql/data
+    healthcheck:
+      test: ["CMD-SHELL", "pg_isready -U displix -d displix"]
+      interval: 5s
+      timeout: 5s
+      retries: 30
+  displix:
+    image: callmetechie.de/displix-server:0.7.0
+    restart: unless-stopped
+    depends_on:
+      postgres:
+        condition: service_healthy
+    volumes:
+      - ${DISPLIX_DATA}:/srv/displix/data
+    environment:
+      DATABASE_URL: postgres://displix:${POSTGRES_PASSWORD}@postgres:5432/displix
+      DATA_DIR: /srv/displix/data/displix
+# @if PUBLIC_URL
+      PUBLIC_URL: ${PUBLIC_URL}
+# @endif
+# @if SHARE
+      SHARE_RELAY_SECRET: ${SHARE_RELAY_SECRET}
+      SHARE_RELAY_HOST: ${SHARE_RELAY_HOST:-${SHARE_PUBLIC_IP}}
+      SHARE_RELAY_PUBLIC_IP: ${SHARE_PUBLIC_IP}
+      SHARE_RELAY_INTERNAL: displix-relay:3478
+# @if SHARE_DOMAIN
+      SHARE_DOMAIN: ${SHARE_DOMAIN}
+# @endif
+# @endif
+# @if SHARE
+  displix-relay:
+    image: coturn/coturn:4.6.2
+    restart: unless-stopped
+    ports:
+      - "${SHARE_PUBLIC_IP:?DispliX Share braucht die öffentliche IPv4 des Hosts}:3478:3478/udp"
+      - "${SHARE_PUBLIC_IP}:3478:3478/tcp"
+      - "${SHARE_PUBLIC_IP}:49160-49200:49160-49200/udp"
+    command:
+      - -n
+      - --log-file=stdout
+      - --no-cli
+      - --fingerprint
+      - --use-auth-secret
+      - --static-auth-secret=${SHARE_RELAY_SECRET}
+      - --realm=displix
+      - --listening-port=3478
+      - --min-port=49160
+      - --max-port=49200
+      - --no-multicast-peers
+      - --external-ip=${SHARE_PUBLIC_IP}
+      - --no-tls
+      - --no-dtls
+      - --denied-peer-ip=0.0.0.0-0.255.255.255
+      - --denied-peer-ip=10.0.0.0-10.255.255.255
+      - --denied-peer-ip=100.64.0.0-100.127.255.255
+      - --denied-peer-ip=127.0.0.0-127.255.255.255
+      - --denied-peer-ip=169.254.0.0-169.254.255.255
+      - --denied-peer-ip=172.16.0.0-172.31.255.255
+      - --denied-peer-ip=192.168.0.0-192.168.255.255
+      - --allowed-peer-ip=${SHARE_PUBLIC_IP}
+# @endif
+
+volumes:
+  data:
+  pgdata:

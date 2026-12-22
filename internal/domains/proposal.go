@@ -278,6 +278,23 @@ func publishes(s Service, target int) bool {
 	return false
 }
 
+// udpToo returns the port of a protocol that needs UDP and TCP on the host
+// (TURN, DNS, SIP): a TCP route would take one half away. HTTP/3 is no such
+// protocol, its ports are HTTP ports. 0 means none.
+func udpToo(s Service) int {
+	for _, p := range s.Ports {
+		if _, ok := nonHTTP[p.Target]; !ok || p.Protocol != "udp" || p.Local() {
+			continue
+		}
+		if slices.ContainsFunc(s.Ports, func(o Port) bool {
+			return o.Target == p.Target && (o.Protocol == "" || o.Protocol == "tcp") && !o.Local()
+		}) {
+			return p.Target
+		}
+	}
+	return 0
+}
+
 func publishedOn(s Service, hostPorts ...int) bool {
 	for _, p := range s.Ports {
 		if slices.Contains(hostPorts, p.Published) && !p.Local() {
@@ -318,6 +335,10 @@ func Propose(services []Service, opts Options) []Choice {
 		case onlyUDP:
 			c.UDP = true
 			c.Reason = reason("udp", "Nur UDP-Ports: die bleiben veröffentlicht, GateControl leitet nur HTTP und TCP weiter")
+		case !isKnown && udpToo(s) != 0:
+			c.Port = udpToo(s)
+			c.Reason = reason("udp_tcp", fmt.Sprintf("Port %d über UDP und TCP: Die Ports bleiben veröffentlicht, GateControl leitet kein UDP weiter", c.Port),
+				"port", strconv.Itoa(c.Port))
 		case nameHas(s.Name, workerNames) && len(s.Ports) == 0 && len(s.Expose) == 0:
 			c.Kind = KindWorker
 			c.Reason = reason("worker", "Kein Port im Compose, Hintergrundjobs")

@@ -1,0 +1,98 @@
+id: displix
+name: DispliX
+description:
+  de: Digital Signage, Türschilder und Bildschirm teilen
+  en: Digital signage, door signs and screen sharing
+details:
+  de: DispliX steuert Bildschirme im Unternehmen – Signages, Raum-Türschilder mit Microsoft 365, Besucher-Check-in und DispliX Share (kabellos Bildschirm teilen). Mit eingeschaltetem DispliX Share startet das Relay (TURN) gleich mit; in DispliX ist dafür nichts einzustellen.
+  en: DispliX runs the screens of a company – signages, room door signs with Microsoft 365, visitor check-in and DispliX Share (wireless screen sharing). With DispliX Share switched on the relay (TURN) starts as well; nothing to set up in DispliX.
+category: productivity
+icon: {text: DX, color: green, svg: logo.svg}
+homepage: https://displix.de
+license: Proprietary
+keywords: [signage, digital signage, türschild, raumbuchung, bildschirm teilen, screen sharing, displix]
+version: 3
+appVersion: 0.7.0
+minCon10er: 0.7.0
+stackName: displix
+parameters:
+  - name: POSTGRES_PASSWORD
+    type: password
+    label: {de: "Datenbank-Passwort", en: "Database password"}
+    generate: {length: 32}
+  - name: DISPLIX_DATA
+    type: volume
+    label: data
+    description: {de: "Medien, Schlüssel, Installations-ID", en: "Media, keys, installation id"}
+    default: data
+    service: displix
+  - name: DISPLIX_PGDATA
+    type: volume
+    label: pgdata
+    description: {de: "Datenbank", en: "Database"}
+    default: pgdata
+    service: postgres
+  - name: PUBLIC_URL
+    type: string
+    from: url
+  - name: SHARE
+    type: bool
+    label: {de: "DispliX Share mit Relay", en: "DispliX Share with relay"}
+    description: {de: "Startet das Relay (TURN) für Bildschirm teilen aus dem Gäste-WLAN", en: "Starts the relay (TURN) for screen sharing from the guest Wi-Fi"}
+    default: "false"
+  - name: SHARE_PUBLIC_IP
+    type: string
+    label: {de: "Öffentliche IPv4 des Hosts", en: "Public IPv4 of the host"}
+    description: {de: "Pflicht mit DispliX Share: die Ports des Relays werden an diese Adresse gebunden", en: "Required with DispliX Share: the ports of the relay are bound to this address"}
+    pattern: "([0-9]{1,3}\\.){3}[0-9]{1,3}"
+  - name: SHARE_RELAY_HOST
+    type: string
+    label: {de: "Adresse des Relays", en: "Relay address"}
+    description: {de: "leer = die IP oben; oder turn.<domain> (DNS-Eintrag A auf diese IP)", en: "empty = the IP above; or turn.<domain> (DNS record A to this IP)"}
+    pattern: "[A-Za-z0-9.:-]{1,253}"
+  - name: SHARE_DOMAIN
+    type: string
+    label: {de: "Teilen-Domain (optional)", en: "Share domain (optional)"}
+    description: {de: "z. B. share.displix.de – als Zusatzname der Domain anlegen", en: "e.g. share.displix.de – add it as an extra name of the domain"}
+    pattern: "[a-z0-9.-]{1,253}"
+  - name: SHARE_RELAY_SECRET
+    type: password
+    label: {de: "Relay-Schlüssel", en: "Relay key"}
+    description: {de: "gemeinsam für DispliX und Relay, wird nie angezeigt", en: "shared by DispliX and the relay, never shown"}
+    generate: {length: 43, charset: base64url}
+notes:
+  - level: warning
+    text:
+      de: "Vor dem Installieren: Das Image callmetechie.de/displix-server ist privat und braucht deinen Lizenzschlüssel. Leg im Tresor einen Registry-Zugang an: Registry callmetechie.de, Benutzername lizenz, Passwort = Lizenzschlüssel (DPLX-…), Nutzung „Für Image-Pulls“. Ohne diesen Zugang bricht das Installieren beim Laden des Images ab."
+      en: "Before you install: the image callmetechie.de/displix-server is private and needs your licence key. Create a registry login in the vault: registry callmetechie.de, user name lizenz, password = licence key (DPLX-…), use “For image pulls”. Without it the installation stops while loading the image."
+    handbook: app-vorlagen/besondere-anforderungen#displix
+  - level: warning
+    text:
+      de: "Nach dem Installieren fragt DispliX zuerst nach dem Lizenzschlüssel. Melde dich gleich danach an: admin@displix.local, Passwort displix. Dieses Passwort ist öffentlich bekannt; DispliX verlangt sofort eine eigene E-Mail-Adresse und ein neues Passwort."
+      en: "After installing, DispliX asks for the licence key first. Sign in right after that: admin@displix.local, password displix. This password is publicly known; DispliX asks for your own e-mail address and a new password at once."
+  - level: warning
+    text:
+      de: "DispliX Share braucht UDP 3478 und 49160–49200 sowie TCP 3478 direkt auf dem Host (nicht über Edge). Ports in Firewall und beim Anbieter öffnen."
+      en: "DispliX Share needs UDP 3478 and 49160–49200 plus TCP 3478 directly on the host (not via Edge). Open the ports in the firewall and at the provider."
+    handbook: app-vorlagen/besondere-anforderungen#displix
+domain:
+  routes:
+    - service: displix
+      port: 8080
+      login: none
+      note: {de: "DispliX hat eine eigene Anmeldung; die Bildschirme rufen /player auf", en: "DispliX has its own login; the screens open /player"}
+  # The relay keeps its ports (UDP and TCP) on the host.
+  internal: [postgres, displix-relay]
+backup:
+  volumes: [DISPLIX_DATA, DISPLIX_PGDATA]
+  hooks:
+    - service: postgres
+      when: before
+      command: [sh, -c, 'pg_dump -U displix displix > /var/lib/postgresql/data/con10er-dump.sql']
+      note: {de: Datenbank per pg_dump vor dem Backup, en: Database via pg_dump before the backup}
+  retention: {daily: 14, weekly: 8}
+  schedule: "30 2 * * *"
+resources:
+  memoryMB: 1024
+  cpus: 2
+  diskGB: 10

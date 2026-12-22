@@ -7,7 +7,7 @@ related: [app-vorlagen/installieren, app-vorlagen/eigene-kataloge, vorlagen-schr
 open_in: /apps
 open_in_label: Apps
 keywords: [apps, app catalog, template, nextcloud, gitea, vaultwarden, paperless, immich, wordpress, signed, catalog]
-updated: 0.7.0
+updated: 0.11.0
 questions: Which apps can I install with one click? | What does “signed” mean for a catalog?
 ---
 
@@ -19,7 +19,7 @@ CON10ER does not ship third-party software. Every template uses the **official i
 
 ## The official catalog {#offiziell}
 
-The official catalog is part of CON10ER. It contains 40 apps:
+The official catalog is part of CON10ER. It contains 41 apps:
 
 | App | Category | For |
 |---|---|---|
@@ -63,12 +63,13 @@ The official catalog is part of CON10ER. It contains 40 apps:
 | Zigbee2MQTT | Smart home | Zigbee devices over MQTT (USB adapter, see [USB devices](hb:app-vorlagen/besondere-anforderungen#usb)) |
 | Ghost | Web | Blog and newsletter (with MySQL) |
 | MariaDB | Databases | MySQL-compatible database |
+| DispliX | Productivity | Digital signage, door signs and screen sharing (with PostgreSQL; commercial, needs a licence key, see [DispliX](hb:app-vorlagen/besondere-anforderungen#displix)) |
 
 The tile shows the logo of the app (otherwise its abbreviation), its version and how often it is installed in your tenant. The logos are part of the signed catalog and come from the official sources of the projects. Apps with special requirements – UDP ports, port 53, USB devices, host network – show a hint on the install page; more under [Apps with special requirements](hb:app-vorlagen/besondere-anforderungen).
 
 ## Apps in CON10ER Cloud {#cloud}
 
-As a customer of **CON10ER Cloud** you install 27 of the 40 apps right there. Paperless-ngx, Immich and Audiobookshelf then keep their files in volumes, and you upload documents, photos and audiobooks in the browser.
+As a customer of **CON10ER Cloud** you install 28 of the 41 apps right there. Paperless-ngx, Immich and Audiobookshelf then keep their files in volumes, and you upload documents, photos and audiobooks in the browser. DispliX runs there without DispliX Share, because the relay needs ports of its own.
 
 These apps run **on your own hosts only**:
 

@@ -166,9 +166,11 @@ type Parameter struct {
 
 	pattern *regexp.Regexp
 	// cloudVolume is the named volume a host folder becomes in the CON10ER
-	// Cloud; cloudOff marks a switch that does not exist there.
+	// Cloud; cloudOff marks a switch that does not exist there, cloudUnused a
+	// text that only belongs to such a switch.
 	cloudVolume string
 	cloudOff    bool
+	cloudUnused bool
 }
 
 // Secret reports whether the value goes into the encrypted secrets.

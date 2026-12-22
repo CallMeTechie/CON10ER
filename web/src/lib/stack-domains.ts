@@ -103,6 +103,8 @@ export function reasonText(s: StackDomainService): string {
 			return itext('dom_reason_host_network');
 		case 'udp':
 			return itext('dom_reason_udp');
+		case 'udp_tcp':
+			return m.dom_reason_udp_tcp({ port });
 	}
 	return s.reason.text;
 }
@@ -144,6 +146,8 @@ export function shortReason(s: StackDomainService): string {
 			return m.dom_short_host_network();
 		case 'udp':
 			return m.dom_short_udp();
+		case 'udp_tcp':
+			return m.dom_short_udp_tcp();
 	}
 	if (s.reason.code.startsWith('main_')) return m.dom_short_http({ port });
 	return s.reason.text;

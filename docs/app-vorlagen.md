@@ -147,7 +147,7 @@ Vorlage mit einem neuen Feld ablehnen. `internal/appcatalog/cloud.go` leitet bei
   `domain.routes` oder mit etwas, das die Cloud-Prüfung sperrt (Docker-Socket, Geräte, Host-Netz, feste Host-Mounts …). Das gilt
   auch für einen optionalen Textparameter, der ein Gerät einschaltet.
 - **Schalter:** Ein `bool`, der nur Zugriff auf den Host einschaltet, bleibt in der Cloud aus.
-- **Nicht im Formular** (`cloudHidden` in der API): `volume`, `hostport`, `group: resources` und solche Schalter.
+- **Nicht im Formular** (`cloudHidden` in der API): `volume`, `hostport`, `group: resources` und solche Schalter; dazu Schalter, die feste Host-Ports veröffentlichen, und Texte, die nur zu einem solchen Schalter gehören.
 
 `TestOfficialCatalogCloud` schickt jede Vorlage durch die Compose-Prüfung für Cloud-Stacks; die Liste der übrigen steht dort in
 `ownHostsOnly`. Installation und Vorschau mit Ziel `cloud` lehnen sie mit 422 `cloud_app_unsupported` ab. Ohne eigene Domain-Angabe
