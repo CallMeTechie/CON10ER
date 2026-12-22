@@ -15,7 +15,7 @@ Without HTTPS, passwords, sessions and tokens travel the network in plain text. 
 
 Without its own TLS settings CON10ER speaks HTTP. A reverse proxy such as Caddy gets the certificate from Let’s Encrypt automatically. How that works is described under [Reverse proxy](hb:betrieb/reverse-proxy).
 
-As soon as a request arrives over HTTPS, CON10ER sets the `Strict-Transport-Security` header itself. Also set `CON10ER_COOKIE_SECURE=true`.
+As soon as a request arrives over HTTPS, CON10ER sets the `Strict-Transport-Security` header itself. Also set `CON10ER_COOKIE_SECURE=true`. Over HTTPS the sign-in cookies belong to exactly this host name (`__Host-`); a sign-in over HTTP does not count there.
 
 ## In your home network {#heimnetz}
 

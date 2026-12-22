@@ -63,6 +63,10 @@ Das Passwort verschlüsselt alle Daten im Ziel. Mit **Erzeugen** bekommst du ein
 
 Unter **Ziele und Belegung** siehst du, wie voll jedes Ziel ist. Für Ziele ohne eigene Größenangabe, etwa einen S3-Bucket, kannst du ein Kontingent in GB eintragen. Ziele über 80 % hebt die Backups-Seite hervor.
 
+## Ziele und Mandanten {#mandanten}
+
+Ein Host sichert nur auf Ziele seines eigenen Mandanten. Denn der Host bekommt die Zugangsdaten des Ziels. Lege für Hosts eines anderen Mandanten dort ein eigenes Ziel an.
+
 ## Netzwerk {#netz}
 
 S3- und REST-Ziele in privaten Netzen (etwa MinIO im Heimnetz) sind gesperrt, außer mit `CON10ER_BACKUP_ALLOW_PRIVATE=true` oder einem Eintrag in `CON10ER_BACKUP_ALLOW_HOSTS`.

@@ -17,7 +17,7 @@ A cheap second VPS at another provider or in another data centre works well, as 
 
 ## Setting it up {#einrichten}
 
-1. In step 5 of the wizard or in the zone card under **3 · Second name server**, enter the **name** (e.g. `ns2.apps.example.de`) and the **IP addresses** of the second server. Only these addresses may transfer the zone.
+1. In step 5 of the wizard or in the zone card under **3 · Second name server**, enter the **name** (e.g. `ns2.apps.example.de`) and the **IP addresses** of the second server. Only these addresses may transfer the zone. Tenants enter public addresses; addresses in the network of the server are for the operator only.
 2. Keep **Protect with a TSIG key** switched on. A transfer then needs the key `con10er-axfr.<zone>` (HMAC-SHA256) in addition to the address.
 3. Set up the second server (example below). CON10ER shows the key only on request with **Show key**; that is recorded in the audit log.
 4. Add the second NS record at the provider (`apps NS ns2.apps.example.de.`) and, if the name lies inside the zone, its glue records.
