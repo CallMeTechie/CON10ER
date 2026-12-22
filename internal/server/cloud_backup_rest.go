@@ -108,7 +108,11 @@ func restDropRepo(ctx context.Context, hc *http.Client, r restic.Repository) err
 	user := base.User.Username()
 	base.User = nil
 	do := func(method string, out any, parts ...string) error {
-		u := base.JoinPath(parts...).String()
+		dir := *base
+		for _, p := range parts {
+			dir = *dir.JoinPath(url.PathEscape(p))
+		}
+		u := dir.String()
 		if out != nil {
 			u += "/"
 		}
