@@ -2,7 +2,9 @@ package server
 
 import (
 	"context"
+	"database/sql"
 	"encoding/json"
+	"errors"
 	"fmt"
 	"slices"
 	"strings"
@@ -11,6 +13,7 @@ import (
 
 	"github.com/callmetechie/con10er/internal/api"
 	"github.com/callmetechie/con10er/internal/auth"
+	"github.com/callmetechie/con10er/internal/jobs"
 	"github.com/callmetechie/con10er/internal/license"
 	"github.com/callmetechie/con10er/internal/store"
 )
@@ -398,8 +401,8 @@ func TestFullBackupImportTakesEverythingOfTheAPI(t *testing.T) {
 	post("/vault", `{"name":"ssh","kind":"ssh","generateKey":true,"username":"root"}`)
 	link := post("/vault", `{"name":"up","kind":"userpass","username":"db","value":"pw"}`)
 	put("/stacks/"+fx.stackID+"/secrets/DB_USER", `{"vaultEntryId":"`+id(link)+`","vaultField":"username"}`)
-	if _, err := e.db.ExecContext(context.Background(), `INSERT INTO stack_git (stack_id, repo_url, credential_id, created_at, created_by, updated_at)
-		VALUES (?, 'https://git.example.org/a.git', ?, 1, 'admin', 1)`, fx.stackID, id(git)); err != nil {
+	if _, err := e.db.ExecContext(context.Background(), sqlFor(e.db, `INSERT INTO stack_git (stack_id, repo_url, credential_id, created_at, created_by, updated_at)
+		VALUES (?, 'https://git.example.org/a.git', ?, 1, 'admin', 1)`), fx.stackID, id(git)); err != nil {
 		t.Fatal(err)
 	}
 	e.newRole(admin, "leser-plus", auth.PermStackRead, auth.PermVaultRead)
@@ -436,7 +439,7 @@ func TestFullBackupImportTakesEverythingOfTheAPI(t *testing.T) {
 		`INSERT INTO user_avatars (user_id, content_type, data, updated_at) VALUES (?, 'image/png', ?, 1)`:                                                                              {jan, []byte("\x89PNG\r\n\x1a\nx")},
 		`INSERT INTO webauthn_credentials (id, user_id, credential_id, name, data, created_at) VALUES ('pk1', ?, 'cred', 'YubiKey', '{}', 1)`:                                           {jan},
 	} {
-		if _, err := e.db.ExecContext(context.Background(), q, args...); err != nil {
+		if _, err := e.db.ExecContext(context.Background(), sqlFor(e.db, q), args...); err != nil {
 			t.Fatal(err)
 		}
 	}
@@ -506,7 +509,57 @@ func TestBackupTargetStaysWithTenantHosts(t *testing.T) {
 	if err := f.e.h.repoUsableFrom(ctx, repo.ID, f.e.envID); err != nil {
 		t.Errorf("own host: %v", err)
 	}
-	if err := f.e.h.checkRepoTenant(ctx, repo.ID, f.a.Id, "s3"); err == nil {
-		t.Error("execution on a host of another tenant")
+	if err := f.e.h.checkRepoTenant(ctx, repo.ID, f.a.Id, "s3"); !errors.Is(err, errRepoOtherTenant) || !jobs.IsPermanent(err) {
+		t.Errorf("execution on a host of another tenant: %v", err)
+	}
+}
+
+// A policy from before keeps its foreign target: its backups fail at once
+// and say why, instead of being tried again and again.
+func TestBackupToForeignTargetFailsAtOnce(t *testing.T) {
+	e := newBackupEnv(t)
+	admin := e.admin()
+	repo := e.createRepo(admin, localRepoReq("main", "/srv/backup/main", "pw"))
+	vol := "appdata"
+	e.host.volumes[vol] = true
+	var p api.BackupPolicy
+	if code := admin.do("POST", "/backup-policies", api.BackupPolicyRequest{Name: "nightly", EnvironmentId: "env-local", RepositoryId: repo.Id,
+		Sources: []api.BackupSource{{Type: api.BackupSourceTypeVolume, Name: &vol}}}, &p); code != 201 {
+		t.Fatalf("policy: %d", code)
+	}
+	if _, err := e.db.ExecContext(context.Background(), "UPDATE backup_repositories SET tenant_id = 'other' WHERE id = '"+repo.Id+"'"); err != nil {
+		t.Fatal(err)
+	}
+	var j api.Job
+	if code := admin.do("POST", "/backup-policies/"+p.Id+"/run", nil, &j); code != 202 {
+		t.Fatalf("run: %d", code)
+	}
+	d := admin.waitJob(j.Id)
+	if d.Job.Status != api.JobStatusFailed || d.Job.Attempts != 1 || !strings.Contains(deref(d.Job.Error), "anderen Mandanten") {
+		t.Fatalf("job: %+v %s", d.Job, deref(d.Job.Error))
+	}
+	if n := len(e.restic.op("backup")); n != 0 {
+		t.Errorf("restic ran %d times", n)
+	}
+}
+
+// A check whose statement fails leaves out its item, not those after it.
+func TestFullBackupCheckKeepsTheTransaction(t *testing.T) {
+	e := newEnv(t)
+	g := e.h.fbNewGuard(&principal{}, false)
+	g.ctxs[store.DefaultTenantID] = context.WithValue(context.Background(), ctxPrincipal, g.p)
+	item := func(id string) *fbItem {
+		return &fbItem{t: fbTableByName("stacks"), Action: fbActNew, targetTenant: store.DefaultTenantID, written: store.Row{"id": id}}
+	}
+	broken, missing := item("a\x00b"), item("nicht-da") // PostgreSQL knows no text with a zero byte
+	var bad map[*fbItem]error
+	if err := e.db.InTx(context.Background(), func(tx *sql.Tx) (err error) {
+		bad, err = g.check(context.Background(), tx, []*fbItem{broken, missing})
+		return err
+	}); err != nil {
+		t.Fatal(err)
+	}
+	if bad[broken] == nil || !errors.Is(bad[missing], errNotFound) {
+		t.Fatalf("left out: %v, %v", bad[broken], bad[missing])
 	}
 }

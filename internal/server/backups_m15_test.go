@@ -19,6 +19,7 @@ import (
 	"github.com/callmetechie/con10er/internal/api"
 	"github.com/callmetechie/con10er/internal/auth"
 	"github.com/callmetechie/con10er/internal/backup"
+	"github.com/callmetechie/con10er/internal/config"
 	"github.com/callmetechie/con10er/internal/restic"
 	"github.com/callmetechie/con10er/internal/store"
 )
@@ -194,8 +195,16 @@ func TestBackupDatabasePolicy(t *testing.T) {
 	e.env = newEnvWith(t, func(o *Options) {
 		o.BackupExecutor = func(_ *client.Client, ex *backup.ContainerExecutor) restic.Executor { return fakeExec{f: fr, ex: ex} }
 		o.BackupHost = func(*client.Client) backup.Host { return e.host }
-		o.DataDir, o.DBDSN = dataDir, filepath.Join(dataDir, "con10er.db")
+		o.DataDir = dataDir
+		if o.DBDriver == config.DriverSQLite {
+			o.DBDSN = filepath.Join(dataDir, "con10er.db")
+		}
 	})
+	// What differs between the two databases.
+	driver, name, head := "sqlite", "con10er.db", "SQLite format 3"
+	if onPostgres(e.db) {
+		driver, name, head = "postgres", "con10er.dump", "PGDMP"
+	}
 	admin := e.admin()
 	viewer := e.userWithRole(admin, "vic", auth.RoleViewer)
 	repo := e.createRepo(admin, localRepoReq("main", "/srv/backup/main", "pw"))
@@ -228,13 +237,13 @@ func TestBackupDatabasePolicy(t *testing.T) {
 	if d := admin.waitJob(j.Id); d.Job.Status != api.JobStatusSucceeded {
 		t.Fatalf("job: %+v", d.Job)
 	}
-	dbFile := filepath.ToSlash(filepath.Join(dataDir, "con10er.db"))
+	dbFile := filepath.ToSlash(filepath.Join(dataDir, name))
 	bc := e.restic.op("backup")
 	if len(bc) != 1 || !slices.Equal(bc[0].positional(), []string{dbFile}) {
 		t.Fatalf("backup call: %+v", bc)
 	}
 	tags := bc[0].flags("tag")
-	for _, want := range []string{"con10er", "policy:" + p.Id, "db:sqlite", "reason:manual"} {
+	for _, want := range []string{"con10er", "policy:" + p.Id, "db:" + driver, "reason:manual"} {
 		if !slices.Contains(tags, want) {
 			t.Fatalf("tag %s missing: %v", want, tags)
 		}
@@ -242,8 +251,8 @@ func TestBackupDatabasePolicy(t *testing.T) {
 	if !slices.ContainsFunc(tags, func(s string) bool { return strings.HasPrefix(s, "schema:") && s != "schema:0" }) {
 		t.Fatalf("schema tag: %v", tags)
 	}
-	if head := e.restic.fileHeads[dbFile]; !strings.HasPrefix(head, "SQLite format 3") {
-		t.Fatalf("database copy: %q", head)
+	if got := e.restic.fileHeads[dbFile]; !strings.HasPrefix(got, head) {
+		t.Fatalf("database copy: %q", got)
 	}
 	if left, _ := filepath.Glob(filepath.Join(dataDir, "work", "db-backup", "*")); len(left) != 0 {
 		t.Fatalf("temporary copy left: %v", left)
@@ -261,7 +270,7 @@ func TestBackupDatabasePolicy(t *testing.T) {
 
 	var list api.BackupSnapshotList
 	admin.do("GET", "/backup-repositories/"+repo.Id+"/snapshots", nil, &list)
-	if len(list.Items) != 2 || deref(list.Items[0].Database) != "sqlite" || deref(list.Items[0].SchemaVersion) == 0 {
+	if len(list.Items) != 2 || string(deref(list.Items[0].Database)) != driver || deref(list.Items[0].SchemaVersion) == 0 {
 		t.Fatalf("snapshots: %+v", list.Items)
 	}
 	var snap api.BackupSnapshot
@@ -280,15 +289,19 @@ func TestBackupDatabasePolicy(t *testing.T) {
 	}
 	var ins api.BackupDatabaseRestore
 	if code := admin.do("GET", "/backup-repositories/"+repo.Id+"/snapshots/"+snap.Id+"/database-restore", nil, &ins); code != 200 ||
-		len(ins.Variants) != 3 || ins.Driver != "sqlite" || ins.CurrentSchemaVersion == 0 {
+		len(ins.Variants) != 3 || string(ins.Driver) != driver || ins.CurrentSchemaVersion == 0 {
 		t.Fatalf("instructions: %d %+v", code, ins)
 	}
 	b, _ := json.Marshal(ins)
 	if strings.Contains(string(b), "\"pw\"") || strings.Contains(string(b), "RESTIC_PASSWORD=pw") {
 		t.Fatal("password in instructions")
 	}
+	restore, load := "restore "+snap.ShortId+" --target / --include "+dbFile, dbFile+"-wal"
+	if onPostgres(e.db) {
+		restore, load = "dump "+snap.ShortId+" "+dbFile+" > con10er.dump", "pg_restore --clean --if-exists"
+	}
 	for _, v := range ins.Variants {
-		if !strings.Contains(v.Script, "restore "+snap.ShortId+" --target / --include "+dbFile) || !strings.Contains(v.Script, dbFile+"-wal") ||
+		if !strings.Contains(v.Script, restore) || !strings.Contains(v.Script, load) ||
 			!strings.Contains(v.Script, v.StopCommand) {
 			t.Fatalf("variant %s: %s", v.Type, v.Script)
 		}
@@ -296,7 +309,7 @@ func TestBackupDatabasePolicy(t *testing.T) {
 
 	var ov api.BackupOverview
 	if code := viewer.do("GET", "/backup-overview", nil, &ov); code != 200 || ov.Policies != 1 || ov.BuiltinPolicies != 1 || ov.Succeeded24h != 2 ||
-		ov.Snapshots != 2 || ov.Database.Driver != "sqlite" || ov.Database.SchemaVersion == 0 {
+		ov.Snapshots != 2 || string(ov.Database.Driver) != driver || ov.Database.SchemaVersion == 0 {
 		t.Fatalf("overview: %d %+v", code, ov)
 	}
 

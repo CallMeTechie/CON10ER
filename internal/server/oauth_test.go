@@ -419,7 +419,7 @@ func TestOAuthRevokeAndKillSwitch(t *testing.T) {
 	if code, _ := e.mcpCall(tr.AccessToken, "ping", nil, 1); code != 401 {
 		t.Fatalf("wrong audience: %d", code)
 	}
-	if _, err := e.db.ExecContext(t.Context(), `UPDATE oauth_grants SET resource = ?`, e.srv.URL+"/mcp"); err != nil {
+	if _, err := e.db.ExecContext(t.Context(), sqlFor(e.db, `UPDATE oauth_grants SET resource = ?`), e.srv.URL+"/mcp"); err != nil {
 		t.Fatal(err)
 	}
 

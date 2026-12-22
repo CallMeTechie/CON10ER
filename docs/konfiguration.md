@@ -270,7 +270,8 @@ Diese Variablen liest nicht der Server, sondern `docker compose` aus der `.env` 
 ## Nur für Tests
 
 Diese Variablen wertet nur die Testsuite aus (`go test`), nie der Server oder Agent:
-`CON10ER_TEST_POSTGRES_DSN` (PostgreSQL-Tests), `CON10ER_TEST_DOCKER`, `CON10ER_TEST_DOCKER_IMAGE`,
+`CON10ER_TEST_POSTGRES_DSN` (PostgreSQL-Tests; mit `CON10ER_TEST_DRIVER=postgres` laufen auch die Servertests
+dort, jeder in einer eigenen Datenbank, der Benutzer muss Datenbanken anlegen dürfen), `CON10ER_TEST_DOCKER`, `CON10ER_TEST_DOCKER_IMAGE`,
 `CON10ER_TEST_RESTIC_IMAGE`, `CON10ER_TEST_SCAN`, `CON10ER_TEST_SCAN_IMAGE`, `CON10ER_TEST_PEBBLE_*`
 (ACME gegen Pebble, gesetzt von `scripts/test-acme-pebble.sh`), `CON10ER_TEST_REAL_SIGSTORE` (Prüfung eines echten
 Sigstore-Bundles von ghcr.io).

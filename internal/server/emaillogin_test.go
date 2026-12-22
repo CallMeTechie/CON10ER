@@ -2,6 +2,7 @@ package server
 
 import (
 	"context"
+	"slices"
 	"strings"
 	"testing"
 	"time"
@@ -201,10 +202,13 @@ func TestEmailChangeRevert(t *testing.T) {
 	if code, _ := loginErr(e.client(), api.LoginRequest{Email: ptr("lena@example.com"), Password: "user password 12"}); code != 200 {
 		t.Fatalf("old address while pending: %d", code)
 	}
-	notice := mb.wait(t, "lena@example.com", 1)[0]
-	if !strings.Contains(notice.body, "Das war ich nicht") {
-		t.Fatalf("notice:\n%s", notice.body)
+	// The sign-in above sends a notice of its own, in any order.
+	mails := mb.wait(t, "lena@example.com", 2)
+	i := slices.IndexFunc(mails, func(m sentMail) bool { return strings.Contains(m.body, "Das war ich nicht") })
+	if i < 0 {
+		t.Fatalf("no notice of the change: %+v", mails)
 	}
+	notice := mails[i]
 	revert := mailToken(t, notice)
 	// "Das war ich nicht": the change is dropped and every session ends.
 	var conf api.EmailConfirmed

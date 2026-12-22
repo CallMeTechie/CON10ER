@@ -89,6 +89,7 @@ func TestCloudDomainOverlap(t *testing.T) {
 	must(409, "domain_conflict", jana, mine, "x.other.shop.de")
 
 	// The operator: names of the server, wildcards and zones.
+	s.h.notifier.wg.Wait() // its messages contain the URL
 	s.h.opts.PublicURL = "https://panel.con10er.example"
 	if err := s.db.CreateEdgeWildcard(ctx, store.EdgeWildcard{ID: "w", Domain: "kanzlei.example", Method: "cname"}); err != nil {
 		t.Fatal(err)

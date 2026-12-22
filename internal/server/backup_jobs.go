@@ -226,6 +226,16 @@ var errRepoOtherTenant = errStatus(http.StatusForbidden, "backup_target_tenant",
 // host.
 type viaOperatorHostKey struct{}
 
+// jobError is the text of err for the job log; what cannot get better by
+// trying again stays permanent.
+func jobError(err error) error {
+	msg := errors.New(errMessage(err))
+	if jobs.IsPermanent(err) {
+		return jobs.Permanent(msg)
+	}
+	return msg
+}
+
 // checkRepoTenant refuses a target on a host of another tenant: whoever
 // controls the host would see its address, password and keys.
 func (h *handlers) checkRepoTenant(ctx context.Context, repoID, hostTenant string, kind restic.Kind) error {
@@ -248,7 +258,8 @@ func (h *handlers) checkRepoTenant(ctx context.Context, repoID, hostTenant strin
 	if ctx.Value(viaOperatorHostKey{}) != nil && norm(hostTenant) == store.DefaultTenantID && kind != restic.KindLocal && kind != "" {
 		return nil
 	}
-	return errRepoOtherTenant
+	// Trying again cannot help: the job fails at once.
+	return jobs.Permanent(errRepoOtherTenant)
 }
 
 // repoHelperEnv picks the host for work of CON10ER on a target without a
@@ -471,7 +482,7 @@ func (h *handlers) runBackupJob(ctx context.Context, run *jobs.Run) (res any, er
 	tags = append(tags, p.Tags...)
 	rr, err := h.resticOn(ctx, p.EnvironmentID, r, mounts, files, backup.ReadCaps)
 	if err != nil {
-		return nil, errors.New(errMessage(err))
+		return nil, jobError(err)
 	}
 	run.Redact(rr.repo.Secrets()...)
 	run.Logf("Sichere %s nach %s (%s) auf %s", strings.Join(paths, ", "), r.Name, rr.repo.URL(), rr.env.Name)
@@ -546,7 +557,7 @@ func (h *handlers) runBackupCheckJob(ctx context.Context, run *jobs.Run) (any, e
 	}
 	rr, err := h.resticOn(ctx, run.Job.EnvironmentID, r, nil, nil, nil)
 	if err != nil {
-		return nil, errors.New(errMessage(err))
+		return nil, jobError(err)
 	}
 	run.Redact(rr.repo.Secrets()...)
 	run.Logf("Prüfe %s (%s)%s", r.Name, rr.repo.URL(), map[bool]string{true: ", lese " + t.ReadDataSubset + " der Daten", false: ""}[t.ReadDataSubset != ""])
@@ -575,7 +586,7 @@ func (h *handlers) runBackupPruneJob(ctx context.Context, run *jobs.Run) (any, e
 	}
 	rr, err := h.resticOn(ctx, run.Job.EnvironmentID, r, nil, nil, nil)
 	if err != nil {
-		return nil, errors.New(errMessage(err))
+		return nil, jobError(err)
 	}
 	run.Redact(rr.repo.Secrets()...)
 	result := map[string]any{"forgotten": 0}
@@ -704,7 +715,7 @@ func (h *handlers) runRestoreJob(ctx context.Context, run *jobs.Run) (any, error
 	rr, err := h.resticOn(ctx, run.Job.EnvironmentID, r, []backup.Mount{{Volume: true, Source: t.TargetVolume, Target: backup.RestoreDir}},
 		nil, backup.RestoreCaps)
 	if err != nil {
-		return nil, errors.New(errMessage(err))
+		return nil, jobError(err)
 	}
 	run.Redact(rr.repo.Secrets()...)
 	var hooks []restic.Hook

@@ -804,7 +804,7 @@ func TestCloudSuspended(t *testing.T) {
 		t.Errorf("wrong password: %d %s", st, code)
 	}
 	var n int
-	if err := e.db.QueryRow(`SELECT COUNT(*) FROM sessions s JOIN users u ON u.id = s.user_id WHERE u.tenant_id = ?`, ct.TenantId).Scan(&n); err != nil || n != 0 {
+	if err := e.db.QueryRow(sqlFor(e.db, `SELECT COUNT(*) FROM sessions s JOIN users u ON u.id = s.user_id WHERE u.tenant_id = ?`), ct.TenantId).Scan(&n); err != nil || n != 0 {
 		t.Errorf("%d sessions left, %v", n, err)
 	}
 	if err := e.h.cloudJobAllowed(context.Background(), envID); err == nil {
