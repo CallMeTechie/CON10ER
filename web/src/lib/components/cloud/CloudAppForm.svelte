@@ -325,7 +325,19 @@
 		</p>
 	{/if}
 
-	{#if settings.length || detail}
+	{#if hasAddress && cloud && !ownOnly && preview?.domain?.routeLogin}
+		<Notice kind="info" title={m.cloud_login_title()}>
+			{m.cloud_login_text({ name })}
+			<a
+				href={handbookHref('erste-schritte/cloud#anmeldung-davor')}
+				class="font-semibold text-brand-blue underline"
+			>
+				{m.cloud_login_link()}
+			</a>
+		</Notice>
+	{/if}
+
+	{#if detail && target && !(ownOnly && cloud)}
 		<details class="text-[13px]" bind:open={settingsOpen}>
 			<summary class="cursor-pointer font-semibold text-ink-muted hover:text-ink">
 				{m.cloud_more_settings()}

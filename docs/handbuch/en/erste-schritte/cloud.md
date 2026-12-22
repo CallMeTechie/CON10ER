@@ -28,6 +28,12 @@ There is nothing else to set. CON10ER creates passwords itself; name, time zone 
 
 If you have a Compose file of your own, click **Paste a Compose file** or **Start from Git**. Some apps need access to the host and therefore do not run in CON10ER Cloud. CON10ER tells you before the start.
 
+### Apps without a sign-in of their own {#anmeldung-davor}
+
+Node-RED, Prometheus, Loki, Homepage and Stirling-PDF do not ask for a password themselves. CON10ER therefore puts its own sign-in in front: you open the address and sign in with your CON10ER account, including the second factor. All other users of your workspace can do that too.
+
+If somebody without a CON10ER account needs access, create a [route user](hb:domains/routen-login#benutzer) with a password of their own under **Domains › Route login**. There you also switch the sign-in off – the app is then open to everybody.
+
 ### Your stacks {#stackliste}
 
 Under **Stacks** you see address, status and last backup. **Open** takes you to the app, the menu **…** to putting it back and deleting it. Your plan and the backup are below.

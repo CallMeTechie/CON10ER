@@ -28,6 +28,12 @@ Mehr musst du nicht einstellen. Passwörter erzeugt CON10ER selbst; Name, Zeitzo
 
 Hast du eine eigene Compose-Datei, klicke auf **Compose-Datei einfügen** oder **Aus Git starten**. Manche Apps brauchen Zugriff auf den Host und laufen deshalb nicht in der CON10ER Cloud. CON10ER sagt dir das vor dem Start.
 
+### Apps ohne eigene Anmeldung {#anmeldung-davor}
+
+Node-RED, Prometheus, Loki, Homepage und Stirling-PDF fragen selbst nicht nach einem Passwort. CON10ER schaltet deshalb seine Anmeldung davor: Du öffnest die Adresse und meldest dich mit deinem CON10ER-Konto an, samt zweitem Faktor. Das können auch alle anderen Benutzer deines Arbeitsbereichs.
+
+Soll jemand ohne CON10ER-Konto hinein, lege unter **Domains › Routen-Login** einen [Routen-Benutzer](hb:domains/routen-login#benutzer) mit eigenem Passwort an. Dort schaltest du die Anmeldung auch ab – dann ist die App für alle offen.
+
 ### Deine Stacks {#stackliste}
 
 Unter **Stacks** siehst du Adresse, Status und letzte Sicherung. **Öffnen** führt zur App, das Menü **…** zum Zurücksetzen und Löschen. Darunter stehen dein Plan und die Sicherung.

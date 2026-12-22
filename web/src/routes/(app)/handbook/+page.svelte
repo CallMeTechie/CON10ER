@@ -7,6 +7,7 @@
 	import { useBreadcrumbs } from '#lib/breadcrumbs.svelte.ts';
 	import { handbookHref, loadHandbookIndex, type HandbookIndex } from '#lib/handbook.ts';
 	import { session } from '#lib/session.svelte.ts';
+	import { meCloud } from '#lib/cloud.svelte.ts';
 	import { m } from '#lib/i18n.ts';
 
 	let index = $state<HandbookIndex | undefined>();
@@ -31,7 +32,9 @@
 	<div class="card flex min-w-0 flex-col gap-5 px-6 pt-7 pb-8 sm:px-9">
 		<div class="flex flex-col gap-2">
 			<h1 class="font-display text-[30px] leading-tight font-bold">{m.hb_home_title()}</h1>
-			<p class="max-w-[68ch] text-[17px] leading-relaxed text-[#1f2937]">{m.hb_home_intro()}</p>
+			<p class="max-w-[68ch] text-[17px] leading-relaxed text-[#1f2937]">
+				{meCloud() ? m.cloud_hb_intro() : m.hb_home_intro()}
+			</p>
 		</div>
 		{#if failure}
 			<Notice kind="error" title={m.hb_load_failed()}>{failure}</Notice>

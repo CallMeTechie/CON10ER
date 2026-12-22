@@ -283,7 +283,20 @@ func TestScanJob(t *testing.T) {
 
 func TestScheduleAPI(t *testing.T) {
 	fake := &fakeScanEngine{report: []byte(`{"matches":[]}`)}
-	e := newEnvWith(t, func(o *Options) { o.ScanEngine = func(*client.Client) scan.Engine { return fake } })
+	// A Docker of its own: without one the scan fails and is tried again after a minute, just when
+	// waitJob gives up.
+	dock := httptest.NewServer(http.HandlerFunc(func(w http.ResponseWriter, r *http.Request) {
+		w.Header().Set("Api-Version", "1.51")
+		w.Header().Set("Content-Type", "application/json")
+		_, _ = io.WriteString(w, "[]")
+	}))
+	t.Cleanup(dock.Close)
+	e := newEnvWith(t, func(o *Options) {
+		o.ScanEngine = func(*client.Client) scan.Engine { return fake }
+		if err := o.Docker.AddLocal("env-local", "tcp://"+dock.Listener.Addr().String()); err != nil {
+			t.Fatal(err)
+		}
+	})
 	admin := e.admin()
 	viewer := e.userWithRole(admin, "vic", auth.RoleViewer)
 	operator := e.userWithRole(admin, "otto", auth.RoleOperator)
@@ -319,7 +332,9 @@ func TestScheduleAPI(t *testing.T) {
 	if code := operator.do("POST", "/schedules/"+s.Id+"/run", nil, &j); code != 202 || deref(j.ScheduleId) != s.Id {
 		t.Fatalf("run now: %d %+v", code, j)
 	}
-	operator.waitJob(j.Id)
+	if d := operator.waitJob(j.Id); d.Job.Status != api.JobStatusSucceeded {
+		t.Fatalf("scan: %+v", d.Job)
+	}
 	if code := viewer.do("GET", "/schedules/"+s.Id, nil, &s); code != 200 || deref(s.LastJobId) != j.Id || s.LastJobStatus == nil {
 		t.Fatalf("after run: %+v", s)
 	}

@@ -14,6 +14,13 @@ const START: Record<string, () => string> = {
 	vikunja: m.cloud_app_vikunja
 };
 
+/** Texts of the catalog that speak of servers, which customers of CON10ER Cloud do not have. */
+const TEXTS: Record<string, () => string> = {
+	gitea: m.cloud_app_git,
+	forgejo: m.cloud_app_git,
+	'matrix-synapse': m.cloud_app_matrix
+};
+
 const isStart = (a: AppSummary) => a.sourceId === 'official' && a.id in START && !ownHostsOnly(a);
 
 /** Whether the app runs on own hosts only, not in CON10ER Cloud. */
@@ -23,7 +30,8 @@ export function ownHostsOnly(a: Pick<AppSummary, 'cloud'>): boolean {
 
 /** Short text of an app: the one for the start page or the one of the template. */
 export function shortAppText(a: AppSummary): string {
-	return (isStart(a) && START[a.id]?.()) || appText(a.description);
+	const own = isStart(a) ? START[a.id] : a.sourceId === 'official' ? TEXTS[a.id] : undefined;
+	return own?.() || appText(a.description);
 }
 
 /** "Paperless-ngx" → "Paperless" */

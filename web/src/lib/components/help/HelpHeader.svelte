@@ -2,6 +2,7 @@
 	import { goto } from '$app/navigation';
 	import { Search } from '@lucide/svelte';
 	import HelpTabs from './HelpTabs.svelte';
+	import { meCloud } from '#lib/cloud.svelte.ts';
 	import { m } from '#lib/i18n.ts';
 	import { canSupportInbox } from '#lib/supportrequests.ts';
 
@@ -21,7 +22,11 @@
 		<div class="min-w-0">
 			<h1 class="font-display text-[28px] leading-tight font-bold">{m.ia06_nav_help()}</h1>
 			<p class="mt-1.5 text-sm text-ink-muted">
-				{canSupportInbox() ? m.sr06_help_subtitle_admin() : m.sr06_help_subtitle_user()}
+				{!canSupportInbox()
+					? m.sr06_help_subtitle_user()
+					: meCloud()
+						? m.cloud_help_subtitle()
+						: m.sr06_help_subtitle_admin()}
 			</p>
 		</div>
 		{#if search}

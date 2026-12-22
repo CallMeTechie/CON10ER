@@ -152,7 +152,9 @@
 			<h2 id="fb-hero-title" class="font-display text-xl font-bold">
 				{m.fb_hero_title({ name: tenant?.name ?? '' })}
 			</h2>
-			<p class="text-sm leading-relaxed text-ink-muted">{m.fb_hero_text()}</p>
+			<p class="text-sm leading-relaxed text-ink-muted">
+				{meCloud() ? m.cloud_fb_hero_text() : m.fb_hero_text()}
+			</p>
 			{#if !overview.key.configured && canExport}
 				<Notice kind="warning" title={m.fb_no_key_title()}>
 					{m.fb_no_key_text()}

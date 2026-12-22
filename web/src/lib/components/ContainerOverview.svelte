@@ -2,6 +2,7 @@
 	import { EyeOff } from '@lucide/svelte';
 	import type { ContainerDetail } from '#lib/api/client.ts';
 	import { formatPorts } from '#lib/containers.ts';
+	import { meCloud } from '#lib/cloud.svelte.ts';
 	import { formatDateTime, m } from '#lib/i18n.ts';
 
 	let {
@@ -182,7 +183,9 @@
 						</tbody>
 					</table>
 				</div>
-				<p class="border-t border-line px-6 py-3 text-xs text-ink-faint">{m.ov_env_mask_note()}</p>
+				<p class="border-t border-line px-6 py-3 text-xs text-ink-faint">
+					{meCloud() ? m.cloud_env_mask_note() : m.ov_env_mask_note()}
+				</p>
 			{:else}
 				<p class="px-6 pb-5 text-sm text-ink-muted">{m.ov_no_env()}</p>
 			{/if}

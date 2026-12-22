@@ -12,6 +12,7 @@
 		type Scope
 	} from '#lib/fullbackup.ts';
 	import { toasts } from '#lib/toast.svelte.ts';
+	import { meCloud } from '#lib/cloud.svelte.ts';
 	import { formatDateTime, m } from '#lib/i18n.ts';
 
 	let {
@@ -129,7 +130,11 @@
 		</span>
 	</div>
 	<p class="text-sm leading-relaxed text-ink-muted">
-		{scope === 'server' ? m.fb_key_intro_server() : m.fb_key_intro()}
+		{scope === 'server'
+			? m.fb_key_intro_server()
+			: meCloud()
+				? m.cloud_fb_key_intro()
+				: m.fb_key_intro()}
 	</p>
 
 	{#if !key.configured}
@@ -247,14 +252,14 @@
 		</div>
 		<div class="flex gap-3 rounded-lg border border-chip-info-line bg-chip-info p-3 text-[13px]">
 			<Info class="mt-0.5 size-4 flex-none text-brand-blue" aria-hidden="true" />
-			<span>{m.fb_key_change_note()}</span>
+			<span>{meCloud() ? m.cloud_fb_key_change_note() : m.fb_key_change_note()}</span>
 		</div>
 	{/if}
 </section>
 
 <Modal bind:open={codeOpen} title={m.fb_code_title()} size="dialog" onbeforeclose={() => stored}>
 	<div class="fb-print flex flex-col gap-4">
-		<p class="text-sm text-ink-muted">{m.fb_code_text()}</p>
+		<p class="text-sm text-ink-muted">{meCloud() ? m.cloud_fb_code_text() : m.fb_code_text()}</p>
 		<div
 			class="flex items-center justify-between gap-3 rounded-lg border-2 border-dashed border-line-strong bg-brand-light p-4"
 		>

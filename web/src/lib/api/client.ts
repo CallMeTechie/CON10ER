@@ -244,6 +244,7 @@ function cloudErrorText(err: ApiFailure): string | undefined {
 		case 'cloud_host_unfit':
 		case 'cloud_host_in_use':
 		case 'cloud_compose':
+		case 'cloud_app_unsupported':
 			// These messages name the points to change.
 			return undefined;
 	}

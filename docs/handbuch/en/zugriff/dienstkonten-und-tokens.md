@@ -26,7 +26,7 @@ Tokens start with `c10t_` and are sent in a header:
 curl -H "Authorization: Bearer c10t_…" https://con10er.example.com/api/v1/environments
 ```
 
-How to store a token safely on a server and deploy with it is shown step by step in [Create an API token for automation and store it safely on the server](hb:zugriff/api-token-automatisierung).
+How to store a token safely on a server and deploy with it is shown step by step in [Create an API token for automation and store it safely](hb:zugriff/api-token-automatisierung).
 
 ## Manage tokens {#verwalten}
 
