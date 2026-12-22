@@ -1,5 +1,5 @@
 <script lang="ts">
-	import { Check, TriangleAlert } from '@lucide/svelte';
+	import { Check, Download, TriangleAlert, Undo2 } from '@lucide/svelte';
 	import ResetStackDialog from './ResetStackDialog.svelte';
 	import FullBackupCreateDialog from '../fullbackup/FullBackupCreateDialog.svelte';
 	import { api, call, errorMessage, type StackSummary } from '#lib/api/client.ts';
@@ -56,7 +56,7 @@
 	<div class="mt-auto flex flex-wrap gap-2.5">
 		{#if ws.backupEnabled && list.length && mayStart()}
 			<button type="button" class="btn btn-secondary text-ink" onclick={() => (resetOpen = true)}>
-				{m.cloud_reset_open()}
+				<Undo2 class="size-4" aria-hidden="true" />{m.cloud_reset_open()}
 			</button>
 		{/if}
 		{#if session.can('backup:full-export')}
@@ -66,7 +66,7 @@
 				disabled={loading}
 				onclick={download}
 			>
-				{m.cloud_download_all()}
+				<Download class="size-4" aria-hidden="true" />{m.cloud_download_all()}
 			</button>
 		{/if}
 	</div>

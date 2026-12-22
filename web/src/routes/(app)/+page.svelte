@@ -353,7 +353,7 @@
 					</div>
 				{/if}
 
-				{#if ws && !withHosts}
+				{#if ws && (!withHosts || (ws.cloudStacks > 0 && !data.backups?.repositories.length))}
 					<div class="card flex flex-col gap-3 p-5">
 						{@render tileHead(m.dash_kpi_backups(), undefined)}
 						<p class="text-[13px] text-ink-muted">

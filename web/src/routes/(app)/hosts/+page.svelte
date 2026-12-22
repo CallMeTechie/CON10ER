@@ -38,7 +38,7 @@
 	import { ingress } from '#lib/ingress.svelte.ts';
 	import type { ProxyRoute } from '#lib/proxy.ts';
 
-	useBreadcrumbs(() => [{ label: meCloud() ? m.cloud_hosts_title() : m.nav_hosts() }]);
+	useBreadcrumbs(() => [{ label: m.nav_hosts() }]);
 
 	let environments = $state<Environment[] | undefined>();
 	let failure = $state('');

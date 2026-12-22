@@ -6,7 +6,8 @@
 	import { api, call, errorMessage, type StackOperation } from '#lib/api/client.ts';
 	import type { CloudStackBackup } from '#lib/cloud.svelte.ts';
 	import { onOpen } from '#lib/dialog-open.svelte.ts';
-	import { formatDateTime, formatRelative, m } from '#lib/i18n.ts';
+	import { backupWhen } from '#lib/cloudbackup.ts';
+	import { formatRelative, m } from '#lib/i18n.ts';
 	import { stackHref } from '#lib/stacks.ts';
 
 	/** "Stack zurücksetzen": back to the state of one of the daily backups. */
@@ -115,7 +116,7 @@
 							class="size-4 accent-brand-blue"
 						/>
 						<span class="flex flex-1 flex-wrap justify-between gap-x-3">
-							<b class="font-semibold">{formatDateTime(b.createdAt)}</b>
+							<b class="font-semibold">{backupWhen(b.createdAt)}</b>
 							<span class="text-ink-muted">
 								{b.status !== 'ok'
 									? m.cloud_reset_failed()

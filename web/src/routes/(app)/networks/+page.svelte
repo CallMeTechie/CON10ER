@@ -155,7 +155,7 @@
 		<Notice kind="error" title={m.networks_load_failed()}>{failure}</Notice>
 	{/if}
 
-	<div class="card overflow-x-auto">
+	<div class="card relative overflow-x-auto">
 		{#if !networks}
 			<div class="p-6"><Spinner label={m.common_loading()} /></div>
 		{:else}

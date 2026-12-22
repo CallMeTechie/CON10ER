@@ -505,7 +505,7 @@
 					{m.bkp2_add_target()}
 				</button>
 			{/if}
-			{#if canManagePolicies}
+			{#if canManagePolicies && !cloudOnly}
 				<button
 					type="button"
 					class="btn btn-primary h-10"

@@ -23,7 +23,13 @@
 		workspace,
 		type CloudWorkspace
 	} from '#lib/cloud.svelte.ts';
-	import { addressLabel, freeName, shortAppName, shortAppText } from '#lib/cloudapps.ts';
+	import {
+		addressLabel,
+		cloudStackName,
+		freeName,
+		shortAppName,
+		shortAppText
+	} from '#lib/cloudapps.ts';
 	import { CLOUD_ID, ownHosts } from '#lib/cloudenv.ts';
 	import { handbookHref } from '#lib/handbook.ts';
 	import { m } from '#lib/i18n.ts';
@@ -92,7 +98,7 @@
 		call(api.GET('/apps/{appId}', { params: p }))
 			.then((d) => {
 				if (gone) return;
-				stackName = freeName(d.stackName, stacks);
+				stackName = freeName(cloudStackName(app, d.stackName), stacks);
 				values = Object.fromEntries(
 					d.parameters.filter((x) => x.type !== 'password').map((x) => [x.name, x.default ?? ''])
 				);
@@ -258,18 +264,27 @@
 		{/if}
 	{/each}
 
-	{#if hasAddress}
-		{#key `${app.sourceId}/${app.id}/${cloud}`}
-			<AddressField
-				suggestion={cloud ? addressLabel(stackName) : (preview?.domain?.domain ?? '')}
-				suffix={cloud ? ws.addressSuffix : undefined}
-				bind:domain
-				bind:ready={addressReady}
-				bind:custom
-				showToggle={look === 'page'}
-			/>
-		{/key}
-	{/if}
+	<div class={look === 'start' ? 'flex flex-col gap-2.5 @main-lg:flex-row' : 'contents'}>
+		{#if hasAddress}
+			<div class={look === 'start' ? 'min-w-0 flex-1' : 'contents'}>
+				{#key `${app.sourceId}/${app.id}/${cloud}`}
+					<AddressField
+						suggestion={cloud ? addressLabel(stackName) : (preview?.domain?.domain ?? '')}
+						suffix={cloud ? ws.addressSuffix : undefined}
+						bind:domain
+						bind:ready={addressReady}
+						bind:custom
+						showToggle={look === 'page'}
+					/>
+				{/key}
+			</div>
+		{/if}
+		{#if look === 'start' && !hosts.length}
+			<div class="flex flex-wrap gap-2.5 {hasAddress ? '@main-lg:mt-[26px]' : ''}">
+				{@render buttons()}
+			</div>
+		{/if}
+	</div>
 
 	{#if hosts.length}
 		<fieldset class="flex flex-col gap-2">
@@ -284,6 +299,13 @@
 				)}
 			{/each}
 		</fieldset>
+	{/if}
+
+	{#if look === 'start' && !full}
+		<p class="text-xs text-ink-faint">
+			{ws.backupEnabled ? m.cloud_start_https_backup() : m.cloud_start_https()}
+			{after}
+		</p>
 	{/if}
 
 	{#if settings.length || detail}
@@ -369,37 +391,35 @@
 	{#if noRoom}<Notice kind="warning">{m.cloud_err_full()}</Notice>{/if}
 	{#if failure}<Notice kind="error">{failure}</Notice>{/if}
 
-	<div class="flex flex-wrap justify-end gap-2.5">
-		{#if look === 'page'}
-			<a href="/stacks" class="btn btn-secondary text-ink max-sm:flex-1">{m.common_cancel()}</a>
-		{:else if hasAddress && ws.addressSuffix}
-			<button
-				type="button"
-				class="btn btn-secondary text-ink max-sm:flex-1"
-				onclick={() => (custom = !custom)}
-			>
-				{custom ? m.cloud_domain_back() : m.cloud_domain_own_btn()}
-			</button>
-		{/if}
-		<button
-			type="submit"
-			class="btn btn-primary max-sm:flex-1"
-			disabled={blocked || starting}
-			aria-busy={starting}
-		>
-			<Play class="size-4" aria-hidden="true" />
-			{starting ? m.cloud_starting() : m.cloud_start_now()}
-		</button>
-	</div>
-	{#if look === 'start' && !full}
-		<p class="text-xs text-ink-faint">
-			{ws.backupEnabled ? m.cloud_start_https_backup() : m.cloud_start_https()}
-			{after}
-		</p>
+	{#if look === 'page' || hosts.length}
+		<div class="flex flex-wrap justify-end gap-2.5">{@render buttons()}</div>
 	{/if}
 </form>
 
 <AppResultDialog bind:open={resultOpen} {name} {result} />
+
+{#snippet buttons()}
+	{#if look === 'page'}
+		<a href="/stacks" class="btn btn-secondary text-ink max-sm:flex-1">{m.common_cancel()}</a>
+	{:else if hasAddress && ws.addressSuffix}
+		<button
+			type="button"
+			class="btn btn-secondary text-ink max-sm:flex-1"
+			onclick={() => (custom = !custom)}
+		>
+			{custom ? m.cloud_domain_back() : m.cloud_domain_own_btn()}
+		</button>
+	{/if}
+	<button
+		type="submit"
+		class="btn btn-primary max-sm:flex-1"
+		disabled={blocked || starting}
+		aria-busy={starting}
+	>
+		<Play class="size-4" aria-hidden="true" />
+		{starting ? m.cloud_starting() : m.cloud_start_now()}
+	</button>
+{/snippet}
 
 {#snippet place(value: string, title: string, text: string, disabled: boolean)}
 	{@const on = target === value}

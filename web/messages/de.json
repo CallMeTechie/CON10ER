@@ -10712,7 +10712,7 @@
 	"cloud_hosts_add": "Host einbinden",
 	"cloud_hosts_connected": "verbunden",
 	"cloud_hosts_none": "Noch kein eigener Host. Deine Stacks laufen in der CON10ER Cloud – einen eigenen Host brauchst du nur, wenn etwas bei dir laufen soll.",
-	"cloud_hosts_split": "In der CON10ER Cloud laufen {cloud}, auf deinen eigenen Hosts {own} Stacks. Es zählt nur die Gesamtzahl.",
+	"cloud_hosts_split": "{cloud} Stacks laufen in der CON10ER Cloud, {own} auf deinen eigenen Hosts. Es zählt nur die Gesamtzahl.",
 	"cloud_hosts_plan_title": "Eigene Hosts gibt es ab {plan}",
 	"cloud_hosts_plan_text": "Du brauchst keinen, um loszulegen: Deine Stacks laufen in der CON10ER Cloud. Ein eigener Host lohnt sich, wenn etwas bei dir laufen soll, zum Beispiel auf einem NAS.",
 	"cloud_plans_view": "Pläne ansehen",
@@ -10750,7 +10750,7 @@
 	"cloud_ch_cleanup_text": "Diese Reste gelöschter Stacks oder Kunden entfernt CON10ER, sobald der Host wieder erreichbar ist.",
 	"cloud_ch_cleanup_line": "{what} auf {host}, seit {when}",
 	"cloud_ch_none": "Noch kein Cloud-Host. Füge einen Host hinzu, dann können deine Kunden Stacks in der CON10ER Cloud starten.",
-	"cloud_ch_host_line": "{stacks} von {max} Plätzen belegt · {customers} Kunden",
+	"cloud_ch_host_line": "{stacks} Stacks von {customers} Kunden · {max} Plätze",
 	"cloud_ch_ok": "in Ordnung",
 	"cloud_ch_takes": "nimmt neue Stacks an",
 	"cloud_ch_takes_not": "nimmt nichts Neues an",
@@ -10797,5 +10797,10 @@
 	"cloud_cs_time": "Uhrzeit (Berlin)",
 	"cloud_cs_keep": "Tage aufbewahren",
 	"cloud_cs_saved": "Einstellungen gespeichert",
-	"cloud_backup_note": "Stacks in der CON10ER Cloud sichern wir jeden Tag für dich. Zurücksetzen kannst du sie bei den Stacks."
+	"cloud_backup_note": "Stacks in der CON10ER Cloud sichern wir jeden Tag für dich. Zurücksetzen kannst du sie bei den Stacks.",
+	"cloud_ch_host_line_one": "{stacks} Stacks von 1 Kunden · {max} Plätze",
+	"cloud_running": "läuft",
+	"cloud_ch_memory": "Arbeitsspeicher",
+	"cloud_hosts_split_one": "1 Stack läuft in der CON10ER Cloud, {own} auf deinen eigenen Hosts. Es zählt nur die Gesamtzahl.",
+	"cloud_images_none": "Noch keine Images. Sie kommen mit deinem ersten Stack."
 }

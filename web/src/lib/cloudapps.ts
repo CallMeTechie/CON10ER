@@ -40,6 +40,14 @@ export function startAppsFirst(apps: AppSummary[]): AppSummary[] {
 	return [...apps].sort((a, b) => rank(a) - rank(b));
 }
 
+/** Names of the start page that also read well as an address; else the one of the template. */
+const NAMES: Record<string, string> = { vaultwarden: 'tresor', 'paperless-ngx': 'papier' };
+
+/** Name (and first part of the address) a stack of this app gets in CON10ER Cloud. */
+export function cloudStackName(a: AppSummary, fallback: string): string {
+	return (isStart(a) && NAMES[a.id]) || fallback;
+}
+
 /** `fotos`, or `fotos-2` when a stack is already called that. */
 export function freeName(wanted: string, stacks: Pick<StackSummary, 'name'>[]): string {
 	const taken = new Set(stacks.map((s) => s.name));

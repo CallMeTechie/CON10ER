@@ -11,6 +11,7 @@
 	import Menu, { type MenuEntry } from '../Menu.svelte';
 	import { api, call, type StackSummary } from '#lib/api/client.ts';
 	import { backupWhen } from '#lib/cloudbackup.ts';
+	import { shortAppName } from '#lib/cloudapps.ts';
 	import { m } from '#lib/i18n.ts';
 	import { stackHref, stackStatusLabel } from '#lib/stacks.ts';
 
@@ -48,7 +49,7 @@
 </script>
 
 <tr>
-	<td class="max-w-72">
+	<td class="max-w-72 max-sm:max-w-40">
 		<span class="flex items-center gap-3">
 			{#if app}
 				<AppIcon text={app.icon.text} color={app.icon.color} logo={app.icon.logoUrl} size="sm" />
@@ -64,11 +65,14 @@
 				href={s.id ? stackHref(s.id) : undefined}
 				class="truncate font-semibold text-ink hover:text-brand-blue hover:underline"
 			>
-				{s.name}
+				{app ? shortAppName({ name: app.appName }) : s.name}
+				{#if app}<span class="block truncate text-xs font-normal text-ink-faint">
+						{s.name}
+					</span>{/if}
 			</a>
 		</span>
 	</td>
-	<td class="max-w-64">
+	<td class="max-w-64 max-sm:hidden">
 		{#if open}
 			<a
 				href={open}
@@ -86,22 +90,31 @@
 	<td class="whitespace-nowrap">
 		<span class="inline-flex items-center gap-2">
 			<span class="size-2 shrink-0 rounded-full {dot}" aria-hidden="true"></span>
-			{busy ? m.cloud_starting() : stackStatusLabel(s.status)}
+			{busy
+				? m.cloud_starting()
+				: s.status === 'running'
+					? m.cloud_running()
+					: stackStatusLabel(s.status)}
 		</span>
 	</td>
-	<td class="tabular-nums">{s.services.total || '–'}</td>
-	<td class="whitespace-nowrap text-ink-muted">
+	<td class="tabular-nums max-sm:hidden">{s.services.total || '–'}</td>
+	<td class="whitespace-nowrap text-ink-muted max-sm:hidden">
 		{s.lastBackupAt ? backupWhen(s.lastBackupAt) : '–'}
 	</td>
 	<td>
 		<span class="flex items-center justify-end gap-1.5">
 			{#if open}
 				<a href={open} target="_blank" rel="noopener" class="btn btn-secondary btn-sm text-ink">
-					{m.cloud_op_open()}<ExternalLink class="size-3.5" aria-hidden="true" />
+					<ExternalLink class="size-3.5" aria-hidden="true" />
+					<span class="max-sm:sr-only">{m.cloud_op_open()}</span>
 					<span class="sr-only">: {s.name}</span>
 				</a>
 			{/if}
-			<Menu label={m.cloud_op_more({ name: s.name })} {items}>
+			<Menu
+				label={m.cloud_op_more({ name: s.name })}
+				{items}
+				triggerClass="btn btn-secondary btn-sm grid w-9 place-items-center px-0 text-ink"
+			>
 				{#snippet trigger()}<Ellipsis class="size-4" aria-hidden="true" />{/snippet}
 			</Menu>
 		</span>

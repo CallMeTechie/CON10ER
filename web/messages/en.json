@@ -10750,7 +10750,7 @@
 	"cloud_ch_cleanup_text": "CON10ER removes these leftovers of deleted stacks or customers as soon as the host can be reached again.",
 	"cloud_ch_cleanup_line": "{what} on {host}, since {when}",
 	"cloud_ch_none": "No cloud host yet. Add a host, then your customers can start stacks in CON10ER Cloud.",
-	"cloud_ch_host_line": "{stacks} of {max} places used · {customers} customers",
+	"cloud_ch_host_line": "{stacks} stacks of {customers} customers · {max} places",
 	"cloud_ch_ok": "fine",
 	"cloud_ch_takes": "takes new stacks",
 	"cloud_ch_takes_not": "takes nothing new",
@@ -10797,5 +10797,10 @@
 	"cloud_cs_time": "Time (Berlin)",
 	"cloud_cs_keep": "Days to keep",
 	"cloud_cs_saved": "Settings saved",
-	"cloud_backup_note": "We back up stacks in CON10ER Cloud every day for you. You can reset them on the stacks page."
+	"cloud_backup_note": "We back up stacks in CON10ER Cloud every day for you. You can reset them on the stacks page.",
+	"cloud_ch_host_line_one": "{stacks} stacks of 1 customer · {max} places",
+	"cloud_running": "running",
+	"cloud_ch_memory": "Memory",
+	"cloud_hosts_split_one": "1 stack runs in CON10ER Cloud, {own} on your own hosts. Only the total counts.",
+	"cloud_images_none": "No images yet. They come with your first stack."
 }

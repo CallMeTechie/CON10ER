@@ -5,7 +5,9 @@
 	let { label, used, limit }: { label: string; used: number; limit: number } = $props();
 
 	const full = $derived(limit >= 0 && used >= limit);
-	const share = $derived(limit > 0 ? Math.min(100, Math.max(2, (used / limit) * 100)) : 2);
+	const share = $derived(
+		used <= 0 ? 0 : limit > 0 ? Math.min(100, Math.max(2, (used / limit) * 100)) : 100
+	);
 </script>
 
 <div class="flex flex-col gap-1.5">

@@ -519,7 +519,9 @@
 				</Menu>
 			{/if}
 			{#if canCreate && onlineShown.length > 0}
-				<a href={createHref} class="btn btn-primary h-10">{m.ctr_list_create()}</a>
+				<a href={createHref} class="btn btn-primary h-10">
+					{cloudOnly ? m.cloud_new() : m.ctr_list_create()}
+				</a>
 			{/if}
 		</div>
 	</div>
@@ -658,7 +660,7 @@
 		</Notice>
 	{/each}
 
-	<div class="card overflow-x-auto">
+	<div class="card relative overflow-x-auto">
 		{#if !loaded}
 			<div class="p-6"><Spinner label={m.common_loading()} /></div>
 		{:else}

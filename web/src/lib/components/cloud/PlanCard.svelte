@@ -37,7 +37,7 @@
 			</a>
 		</div>
 	{/if}
-	<div class={look === 'line' && note ? 'grid gap-4 sm:grid-cols-2' : 'flex flex-col gap-3'}>
+	<div class="flex flex-col gap-3">
 		<UsageLine label={m.nav_stacks()} used={ws.usage.stacks} limit={ws.limits.stacks} />
 		<UsageLine label={m.cloud_users()} used={ws.usage.users} limit={ws.limits.users} />
 	</div>
@@ -49,7 +49,7 @@
 			rel="noopener"
 			class="btn btn-secondary btn-sm justify-center text-ink max-sm:hidden"
 		>
-			{m.cloud_manage_plan()}<ExternalLink class="size-3.5" aria-hidden="true" />
+			<ExternalLink class="size-3.5" aria-hidden="true" />{m.cloud_manage_plan()}
 		</a>
 	{/if}
 </section>

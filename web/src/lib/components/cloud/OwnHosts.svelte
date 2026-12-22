@@ -43,7 +43,9 @@
 	const withHosts = $derived(ws?.plans.find((p) => p.features.ownHosts));
 	const split = $derived.by(() => {
 		if (!ws) return '';
-		return m.cloud_hosts_split({ cloud: ws.cloudStacks, own: ws.ownHostStacks });
+		return ws.cloudStacks === 1
+			? m.cloud_hosts_split_one({ own: ws.ownHostStacks })
+			: m.cloud_hosts_split({ cloud: ws.cloudStacks, own: ws.ownHostStacks });
 	});
 	const dot = (e: Environment) =>
 		e.status === 'online'
@@ -84,7 +86,7 @@
 			</section>
 		{/if}
 		{#if allowed || hosts.length}
-			<div class="card overflow-x-auto">
+			<div class="card relative overflow-x-auto">
 				{#if hosts.length === 0}
 					<p class="p-6 text-sm text-ink-muted">{m.cloud_hosts_none()}</p>
 				{:else}
@@ -102,16 +104,21 @@
 							{#each hosts as h (h.id)}
 								<tr>
 									<td>
-										<a
-											href="/hosts/{encodeURIComponent(h.id)}"
-											class="font-semibold text-ink hover:text-brand-blue hover:underline"
-										>
-											{h.name}
-										</a>
-										<span class="block text-xs text-ink-faint">
-											{h.status === 'online'
-												? [h.os, engineText(h)].filter(Boolean).join(' · ')
-												: envStatusReason(h)}
+										<span class="flex items-center gap-3">
+											<Server class="size-5 shrink-0 text-ink-muted" aria-hidden="true" />
+											<span class="min-w-0">
+												<a
+													href="/hosts/{encodeURIComponent(h.id)}"
+													class="font-semibold text-ink hover:text-brand-blue hover:underline"
+												>
+													{h.name}
+												</a>
+												<span class="block text-xs text-ink-faint">
+													{h.status === 'online'
+														? [h.os, engineText(h)].filter(Boolean).join(' · ')
+														: envStatusReason(h)}
+												</span>
+											</span>
 										</span>
 									</td>
 									<td>
@@ -123,6 +130,7 @@
 									<td class="tabular-nums max-sm:hidden">{stackCounts[h.id] ?? '–'}</td>
 									<td class="text-right">
 										<Menu
+											triggerClass="btn btn-secondary btn-sm grid w-9 place-items-center px-0 text-ink"
 											label={m.cloud_op_more({ name: h.name })}
 											items={hostMenuEntries(h, {
 												canManage,

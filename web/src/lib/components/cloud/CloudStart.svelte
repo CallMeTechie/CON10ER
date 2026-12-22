@@ -1,5 +1,5 @@
 <script lang="ts">
-	import { Check } from '@lucide/svelte';
+	import { Check, Users } from '@lucide/svelte';
 	import CreateStackDialog from '../CreateStackDialog.svelte';
 	import Notice from '../Notice.svelte';
 	import Spinner from '../Spinner.svelte';
@@ -37,11 +37,16 @@
 
 	const app = $derived(apps?.find((a) => a.id === chosen));
 	const environments = $derived<Environment[]>(shellData.environments ?? []);
-	const name = $derived(session.user?.displayName || session.user?.username || '');
+	/** "Lena Vogt" → "Lena"; addresses and single words stay as they are. */
+	const firstName = (n: string) => (n.includes('@') ? n : (n.trim().split(/\s+/)[0] ?? n));
+	const name = $derived(firstName(session.user?.displayName || session.user?.username || ''));
 	const canStart = $derived(mayStart());
 	const freeUsers = $derived(Math.max(0, ws.limits.users - ws.usage.users));
 
+	/** On a phone the form opens with the first tap. */
+	let picked = $state(false);
 	function pick(a: AppSummary) {
+		picked = true;
 		chosen = a.id;
 		requestAnimationFrame(() => {
 			const reduce = matchMedia('(prefers-reduced-motion: reduce)').matches;
@@ -57,7 +62,7 @@
 </script>
 
 <div class="flex flex-col gap-5">
-	<div class="flex flex-wrap items-start justify-between gap-3">
+	<div class="flex flex-wrap items-end justify-between gap-3">
 		<div class="min-w-0">
 			<h1 class="font-display text-2xl leading-tight font-bold sm:text-[28px]">
 				{m.cloud_welcome_title({ name })}
@@ -68,7 +73,7 @@
 		</div>
 		{#if canStart}
 			<span
-				class="inline-flex items-center gap-1.5 rounded-full bg-chip-ok px-3 py-1 text-xs font-semibold text-success-ink max-sm:hidden"
+				class="inline-flex items-center gap-1.5 rounded-full bg-chip-ok px-3 py-1 text-[11px] font-bold tracking-wide text-success-ink uppercase max-sm:hidden"
 			>
 				<Check class="size-3.5" aria-hidden="true" />{m.cloud_ready()}
 			</span>
@@ -107,7 +112,11 @@
 					{/if}
 				</div>
 				{#if app}
-					<div bind:this={form} tabindex="-1" class="scroll-my-4 outline-none">
+					<div
+						bind:this={form}
+						tabindex="-1"
+						class="scroll-my-4 outline-none {picked ? '' : 'max-sm:hidden'}"
+					>
 						<CloudAppForm {app} {ws} stacks={[]} {environments} look="start" />
 					</div>
 				{/if}
@@ -123,11 +132,8 @@
 							? m.cloud_team_unlimited()
 							: m.cloud_team_free({ free: freeUsers, limit: ws.limits.users })}
 					</p>
-					<a
-						href={SETTINGS.users}
-						class="self-start text-[13px] font-semibold text-brand-blue hover:underline"
-					>
-						{m.cloud_team_invite()}
+					<a href={SETTINGS.users} class="btn btn-secondary btn-sm mt-1 justify-center text-ink">
+						<Users class="size-3.5" aria-hidden="true" />{m.cloud_team_invite()}
 					</a>
 				</section>
 			{/if}

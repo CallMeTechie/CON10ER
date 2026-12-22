@@ -1,4 +1,5 @@
 <script lang="ts">
+	import { shellData } from '#lib/shell.svelte.ts';
 	import { pickable } from '#lib/cloudenv.ts';
 	import { goto } from '$app/navigation';
 	import { page } from '$app/state';
@@ -161,19 +162,21 @@
 	</div>
 
 	<div class="flex flex-wrap items-end gap-3" role="group" aria-label={m.jobs_filters()}>
-		<label class="flex flex-col gap-1.5 text-sm">
-			<span class="font-medium">{m.jobs_col_host()}</span>
-			<select
-				class="input h-9 w-auto"
-				value={envFilter}
-				onchange={(e) => setFilter('env', e.currentTarget.value)}
-			>
-				<option value="">{m.jobs_filter_all_hosts()}</option>
-				{#each pickable(environments) as e (e.id)}
-					<option value={e.id}>{e.name}</option>
-				{/each}
-			</select>
-		</label>
+		{#if !shellData.cloudOnly}
+			<label class="flex flex-col gap-1.5 text-sm">
+				<span class="font-medium">{m.jobs_col_host()}</span>
+				<select
+					class="input h-9 w-auto"
+					value={envFilter}
+					onchange={(e) => setFilter('env', e.currentTarget.value)}
+				>
+					<option value="">{m.jobs_filter_all_hosts()}</option>
+					{#each pickable(environments) as e (e.id)}
+						<option value={e.id}>{e.name}</option>
+					{/each}
+				</select>
+			</label>
+		{/if}
 		<label class="flex flex-col gap-1.5 text-sm">
 			<span class="font-medium">{m.jobs_col_type()}</span>
 			<select
@@ -215,7 +218,7 @@
 		<Notice kind="error" title={m.jobs_load_failed()}>{failure}</Notice>
 	{/if}
 
-	<div class="card overflow-x-auto">
+	<div class="card relative overflow-x-auto">
 		{#if !items}
 			{#if !failure}<div class="p-6"><Spinner label={m.common_loading()} /></div>{/if}
 		{:else}

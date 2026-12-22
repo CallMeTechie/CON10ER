@@ -155,7 +155,7 @@
 	});
 
 	const sections = $derived.by(() => {
-		if (!grouped) return [{ key: '', group: undefined, stacks: visible }];
+		if (!grouped) return visible.length ? [{ key: '', group: undefined, stacks: visible }] : [];
 		const map = new Map<string, { key: string; group?: StackGroupRef; stacks: StackSummary[] }>();
 		for (const g of hostGroups) map.set(g.id, { key: g.id, group: g, stacks: [] });
 		const rest = { key: NO_GROUP, group: undefined, stacks: [] as StackSummary[] };
@@ -397,20 +397,20 @@
 		<Notice kind="error" title={m.stacks_load_failed()}>{failure}</Notice>
 	{/if}
 
-	<div class="card overflow-x-auto">
+	<div class="card relative overflow-x-auto">
 		{#if !stacks}
 			<div class="p-6"><Spinner label={m.common_loading()} /></div>
 		{:else}
-			<table class="data-table {cloud ? 'min-w-[720px]' : 'min-w-[900px]'}">
+			<table class="data-table {cloud ? 'sm:min-w-[720px]' : 'min-w-[900px]'}">
 				<caption class="sr-only">{m.stacks_table_caption()}</caption>
 				<thead>
 					<tr>
 						{#if cloud}
 							<th scope="col">{m.col_stack()}</th>
-							<th scope="col">{m.cloud_address()}</th>
+							<th scope="col" class="max-sm:hidden">{m.cloud_address()}</th>
 							<th scope="col">{m.col_state()}</th>
-							<th scope="col">{m.nav_containers()}</th>
-							<th scope="col">{m.cloud_col_backup()}</th>
+							<th scope="col" class="max-sm:hidden">{m.nav_containers()}</th>
+							<th scope="col" class="max-sm:hidden">{m.cloud_col_backup()}</th>
 						{:else}
 							<th scope="col">{m.col_name()}</th>
 							<th scope="col">{m.col_state()}</th>

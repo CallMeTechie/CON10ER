@@ -163,7 +163,7 @@
 		<Notice kind="error" title={m.volumes_load_failed()}>{failure}</Notice>
 	{/if}
 
-	<div class="card overflow-x-auto">
+	<div class="card relative overflow-x-auto">
 		{#if !volumes}
 			<div class="p-6"><Spinner label={m.common_loading()} /></div>
 		{:else}

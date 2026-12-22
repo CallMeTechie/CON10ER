@@ -230,7 +230,7 @@
 		<Notice kind="error" title={m.images_load_failed()}>{failure}</Notice>
 	{/if}
 
-	<div class="card overflow-x-auto">
+	<div class="card relative overflow-x-auto">
 		{#if !images}
 			<div class="p-6"><Spinner label={m.common_loading()} /></div>
 		{:else}
@@ -346,7 +346,11 @@
 					{:else}
 						<tr>
 							<td colspan={canScanRead ? 8 : 7} class="py-10 text-center text-ink-muted">
-								{images.length === 0 ? m.images_empty() : m.images_no_match()}
+								{images.length === 0
+									? isCloud(env)
+										? m.cloud_images_none()
+										: m.images_empty()
+									: m.images_no_match()}
 							</td>
 						</tr>
 					{/each}

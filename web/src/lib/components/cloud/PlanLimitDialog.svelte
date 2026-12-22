@@ -1,5 +1,5 @@
 <script lang="ts">
-	import { ArrowRight, ExternalLink, Layers, UsersRound } from '@lucide/svelte';
+	import { ArrowRight } from '@lucide/svelte';
 	import { goto } from '$app/navigation';
 	import Modal from '../Modal.svelte';
 	import UsageLine from './UsageLine.svelte';
@@ -21,7 +21,6 @@
 	const limit = $derived(ws ? ws.limits[planLimit.resource] : 0);
 	const next = $derived(ws ? nextPlan(ws, planLimit.resource) : undefined);
 	const what = $derived(planLimit.what);
-	const Icon = $derived(users ? UsersRound : Layers);
 	const title = $derived(
 		users ? m.cloud_lim_users_title() : what ? m.cloud_start_app({ name: what }) : m.cloud_new()
 	);
@@ -43,12 +42,6 @@
 	{#if ws}
 		<div class="flex flex-col gap-4 py-1">
 			<div class="flex items-start gap-3.5">
-				<span
-					class="grid size-11 shrink-0 place-items-center rounded-xl bg-chip-warn text-warning-ink"
-					aria-hidden="true"
-				>
-					<Icon class="size-[22px]" />
-				</span>
 				<div class="flex min-w-0 flex-col gap-1.5">
 					<h3 class="font-display text-[17px] leading-snug font-bold">
 						{users ? m.cloud_lim_users_head({ limit }) : m.cloud_lim_stacks_head({ limit })}
@@ -86,7 +79,7 @@
 		</div>
 	{/if}
 	{#snippet footer()}
-		<button type="button" class="btn btn-ghost sm:mr-auto" onclick={remove}>
+		<button type="button" class="btn btn-ghost text-brand-blue sm:mr-auto" onclick={remove}>
 			{users ? m.cloud_lim_users_remove() : m.cloud_lim_stacks_remove()}
 		</button>
 		<button
@@ -99,7 +92,6 @@
 		{#if next}
 			<a class="btn btn-primary" href={ws?.upgradeUrl} target="_blank" rel="noopener">
 				{m.cloud_lim_switch({ plan: planShort(next.plan) })}
-				<ExternalLink class="size-4" aria-hidden="true" />
 			</a>
 		{/if}
 	{/snippet}
