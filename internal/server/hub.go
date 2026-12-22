@@ -57,10 +57,13 @@ type Hub struct {
 	// done is called when the enrollment is over.
 	enrollCheck func(ctx context.Context, e store.Environment) (done func(), err error)
 
-	// enrollFailures throttles enrollments with unknown tokens. It is
-	// global, not per address: enrollment is rare, the endpoint needs no
-	// login, and behind a proxy all agents may share one address.
-	enrollFailures *rate.Limiter
+	// enrollFailures throttles enrollments with unknown tokens per address
+	// (behind a proxy that is not trusted all agents share one).
+	enrollFailures addrLimiter
+	// enrollAudit bounds what failed enrollments of all addresses write.
+	enrollAudit *rate.Limiter
+	// renewals bounds how often a host renews its certificate.
+	renewals addrLimiter
 }
 
 // Enrollment attempts with invalid tokens: 20 at once, then one every 10 s.
@@ -89,7 +92,9 @@ func (h *Hub) SetEnrollCheck(f func(ctx context.Context, e store.Environment) (d
 func NewHub(db *store.DB, ca *pki.CA, reg *docker.Registry, log *slog.Logger) *Hub {
 	return &Hub{db: db, ca: ca, registry: reg, log: log, now: time.Now,
 		sessions: map[string]*tunnel.ServerSession{}, info: map[string]agent.Info{},
-		enrollFailures: rate.NewLimiter(rate.Every(enrollFailureEvery), enrollFailureBurst)}
+		enrollFailures: addrLimiter{every: enrollFailureEvery, burst: enrollFailureBurst},
+		enrollAudit:    rate.NewLimiter(rate.Every(enrollFailureEvery), 5*enrollFailureBurst),
+		renewals:       addrLimiter{every: renewEvery, burst: renewBurst}}
 }
 
 func (h *Hub) certificate() (tls.Certificate, error) {
@@ -298,7 +303,18 @@ func (h *Hub) HandleConnect(w http.ResponseWriter, r *http.Request) {
 // serveAgentStreams answers requests the agent sends to the server.
 func (h *Hub) serveAgentStreams(ctx context.Context, env store.Environment, sess *tunnel.ServerSession) {
 	mux := http.NewServeMux()
-	mux.HandleFunc("POST "+agent.RenewPath, func(w http.ResponseWriter, r *http.Request) {
+	mux.HandleFunc("POST "+agent.RenewPath, h.renewHandler(ctx, env))
+	srv := &http.Server{Handler: mux, ReadHeaderTimeout: 30 * time.Second}
+	_ = srv.Serve(yamuxListener{sess.Session})
+}
+
+// renewHandler issues a new certificate to a connected host.
+func (h *Hub) renewHandler(ctx context.Context, env store.Environment) http.HandlerFunc {
+	return func(w http.ResponseWriter, r *http.Request) {
+		if !h.renewals.get(env.ID).Allow() {
+			http.Error(w, "too many renewals", http.StatusTooManyRequests)
+			return
+		}
 		var req agent.RenewRequest
 		if err := json.NewDecoder(io.LimitReader(r.Body, 64<<10)).Decode(&req); err != nil {
 			http.Error(w, "bad request", http.StatusBadRequest)
@@ -317,9 +333,7 @@ func (h *Hub) serveAgentStreams(ctx context.Context, env store.Environment, sess
 			map[string]any{"serial": pki.SerialString(cert), "notAfter": cert.NotAfter})
 		w.Header().Set("Content-Type", "application/json")
 		_ = json.NewEncoder(w).Encode(agent.RenewResponse{Certificate: string(certPEM)})
-	})
-	srv := &http.Server{Handler: mux, ReadHeaderTimeout: 30 * time.Second}
-	_ = srv.Serve(yamuxListener{sess.Session})
+	}
 }
 
 type yamuxListener struct{ *yamux.Session }
@@ -328,7 +342,8 @@ type yamuxListener struct{ *yamux.Session }
 func (h *Hub) HandleEnroll(w http.ResponseWriter, r *http.Request) {
 	// While invalid tokens arrive faster than the limit allows, every
 	// attempt is refused before the token is checked or audited.
-	if h.enrollFailures.Tokens() < 1 {
+	failures := h.enrollFailures.get(limitKey(enrollAddr(r)))
+	if failures.Tokens() < 1 {
 		w.Header().Set("Retry-After", "10")
 		http.Error(w, `{"code":"rate_limited","message":"too many failed enrollments, try again later"}`, http.StatusTooManyRequests)
 		return
@@ -341,9 +356,11 @@ func (h *Hub) HandleEnroll(w http.ResponseWriter, r *http.Request) {
 	ctx := r.Context()
 	env, err := h.db.ConsumeEnrollToken(ctx, HashEnrollToken(req.Token), h.now())
 	if err != nil {
-		h.enrollFailures.Allow() // counts the failure
-		h.log.Warn("enrollment with invalid token", "remote", r.RemoteAddr)
-		_ = AuditSystem(ctx, h.db, "agent.enroll", "environment", "", "", map[string]any{"outcome": "denied", "remote": r.RemoteAddr})
+		failures.Allow() // counts the failure
+		if h.enrollAudit.Allow() {
+			h.log.Warn("enrollment with invalid token", "remote", enrollAddr(r))
+			_ = AuditSystem(ctx, h.db, "agent.enroll", "environment", "", "", map[string]any{"outcome": "denied", "remote": enrollAddr(r)})
+		}
 		http.Error(w, `{"code":"invalid_token","message":"token unknown or expired"}`, http.StatusUnauthorized)
 		return
 	}

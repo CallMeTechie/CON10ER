@@ -16,7 +16,6 @@ import (
 	"strings"
 	"time"
 
-	"github.com/moby/moby/api/pkg/stdcopy"
 	"github.com/moby/moby/api/types/network"
 	"github.com/moby/moby/api/types/swarm"
 	"github.com/moby/moby/client"
@@ -678,7 +677,7 @@ func (h *handlers) GetSwarmServiceLogs(ctx context.Context, req api.GetSwarmServ
 		}
 		lines = append(lines, l)
 	}
-	if err := demuxServiceLogs(rc, res.Service, emit); err != nil && !errors.Is(err, context.DeadlineExceeded) {
+	if err := demuxServiceLogs(io.LimitReader(rc, maxLogDownload), res.Service, emit); err != nil && !errors.Is(err, context.DeadlineExceeded) {
 		return nil, err
 	}
 	// The swarm answers task by task; with timestamps the lines are merged in time order.
@@ -708,7 +707,7 @@ func demuxServiceLogs(rc io.Reader, s swarm.Service, emit func(logMessage)) erro
 	if cs := s.Spec.TaskTemplate.ContainerSpec; cs != nil && cs.TTY {
 		_, err = io.Copy(stdout, rc)
 	} else {
-		_, err = stdcopy.StdCopy(stdout, stderr, rc)
+		_, err = docker.StdCopy(stdout, stderr, rc)
 	}
 	stdout.flush()
 	stderr.flush()

@@ -5,6 +5,7 @@ import (
 	"encoding/json"
 	"errors"
 	"fmt"
+	"net/http"
 	"os"
 	"path"
 	"regexp"
@@ -207,7 +208,61 @@ func (h *handlers) repoUsableFrom(ctx context.Context, repoID, envID string) err
 	if r.EnvironmentID != "" && r.EnvironmentID != envID {
 		return badRequest("Das Backup-Ziel ist an einen anderen Host gebunden")
 	}
-	return nil
+	e, err := h.opts.Store.GetEnvironment(ctx, envID)
+	if err != nil {
+		return envNotFound(err)
+	}
+	return h.checkRepoTenant(ctx, r.ID, e.TenantID, "")
+}
+
+var errRepoOtherTenant = errStatus(http.StatusForbidden, "backup_target_tenant",
+	"Das Backup-Ziel gehört einem anderen Mandanten als der Host – leg im Mandanten des Hosts ein eigenes Ziel an")
+
+// viaOperatorHostKey marks work of CON10ER itself (Komplettsicherung) that
+// may use a host of the operator to reach a target of a tenant without own
+// host.
+type viaOperatorHostKey struct{}
+
+// checkRepoTenant refuses a target on a host of another tenant: whoever
+// controls the host would see its address, password and keys.
+func (h *handlers) checkRepoTenant(ctx context.Context, repoID, hostTenant string, kind restic.Kind) error {
+	rows, err := h.opts.Store.SelectRows(store.Unscoped(ctx), nil, "backup_repositories", "id = ?", repoID)
+	if err != nil {
+		return err
+	}
+	if len(rows) != 1 {
+		return errBackupRepoNotFound
+	}
+	norm := func(t string) string {
+		if t == "" {
+			return store.DefaultTenantID
+		}
+		return t
+	}
+	if norm(rows[0].Str("tenant_id")) == norm(hostTenant) {
+		return nil
+	}
+	if ctx.Value(viaOperatorHostKey{}) != nil && norm(hostTenant) == store.DefaultTenantID && kind != restic.KindLocal && kind != "" {
+		return nil
+	}
+	return errRepoOtherTenant
+}
+
+// repoHelperEnv picks the host for work of CON10ER on a target without a
+// host of its own to work for: the bound host, a connected host of the
+// target's tenant, else (never for a directory on a host) one of the operator.
+func (h *handlers) repoHelperEnv(ctx context.Context, r store.BackupRepository) (context.Context, string, error) {
+	if r.EnvironmentID != "" {
+		id, err := h.helperEnv(ctx, "", r.EnvironmentID)
+		return ctx, id, err
+	}
+	tenant := h.fbRepoTenants(ctx)[r.ID]
+	id, err := h.helperEnv(store.WithTenant(ctx, tenant), "", "")
+	if err == nil || tenant == store.DefaultTenantID || r.Kind == string(restic.KindLocal) {
+		return ctx, id, err
+	}
+	id, err = h.helperEnv(store.WithTenant(ctx, store.DefaultTenantID), "", "")
+	return context.WithValue(ctx, viaOperatorHostKey{}, true), id, err
 }
 
 // resticJobError marks errors that a retry will not fix as permanent.

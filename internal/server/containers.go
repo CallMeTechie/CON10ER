@@ -12,7 +12,6 @@ import (
 	"sync"
 	"time"
 
-	"github.com/moby/moby/api/pkg/stdcopy"
 	"github.com/moby/moby/api/types/container"
 	"github.com/moby/moby/client"
 
@@ -385,7 +384,7 @@ func (h *handlers) GetContainerLogs(ctx context.Context, req api.GetContainerLog
 	if tty {
 		_, err = io.Copy(lw, rc)
 	} else {
-		_, err = stdcopy.StdCopy(lw, lw, rc)
+		_, err = docker.StdCopy(lw, lw, rc)
 	}
 	if err != nil && !errors.Is(err, errLimit) {
 		return nil, dockerError(err)

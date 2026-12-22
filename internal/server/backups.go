@@ -209,6 +209,9 @@ func (h *handlers) applyBackupRepoConfig(ctx context.Context, r *store.BackupRep
 // effort: restic connects from the Docker host, whose DNS and network may
 // differ from the server's.
 func (h *handlers) checkBackupTarget(ctx context.Context, repo restic.Repository) error {
+	if ctx.Value(fbTargetCheckedKey{}) != nil {
+		return nil
+	}
 	var raw string
 	switch repo.Kind {
 	case restic.KindLocal:
@@ -543,6 +546,10 @@ func (h *handlers) resticOn(ctx context.Context, envID string, r store.BackupRep
 	}
 	repo, err := h.openBackupRepo(r)
 	if err != nil {
+		return nil, err
+	}
+	// The access data of a target only ever reach hosts of its own tenant.
+	if err := h.checkRepoTenant(ctx, r.ID, e.TenantID, repo.Kind); err != nil {
 		return nil, err
 	}
 	if err := h.checkBackupTarget(ctx, repo); err != nil {

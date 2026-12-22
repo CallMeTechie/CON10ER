@@ -36,6 +36,7 @@ import (
 	"errors"
 	"fmt"
 	"strings"
+	"sync"
 
 	"golang.org/x/crypto/argon2"
 )
@@ -56,17 +57,24 @@ var DefaultKDF = KDFParams{Alg: "argon2id", Memory: 256 * 1024, Time: 3, Threads
 // Limits accepted when reading a slot, so a crafted file cannot make the
 // server allocate unbounded memory.
 const (
-	maxKDFMemory = 1024 * 1024 // 1 GiB
-	maxKDFTime   = 16
+	maxKDFMemory  = 256 * 1024 // 256 MiB, what CON10ER has always written
+	maxKDFTime    = 4
+	maxKDFThreads = 16
+	maxSlots      = 4 // tried per key; CON10ER writes two
 )
+
+// kdfBusy lets one derivation run at a time: each takes much memory.
+var kdfBusy sync.Mutex
 
 func (p KDFParams) derive(secret []byte) ([]byte, error) {
 	if p.Alg != "argon2id" {
 		return nil, fmt.Errorf("unbekanntes Schlüsselverfahren %q", p.Alg)
 	}
-	if p.Memory == 0 || p.Memory > maxKDFMemory || p.Time == 0 || p.Time > maxKDFTime || p.Threads == 0 || len(p.Salt) < 16 {
+	if p.Memory == 0 || p.Memory > maxKDFMemory || p.Time == 0 || p.Time > maxKDFTime || p.Threads == 0 || p.Threads > maxKDFThreads || len(p.Salt) < 16 {
 		return nil, errors.New("ungültige Argon2id-Parameter")
 	}
+	kdfBusy.Lock()
+	defer kdfBusy.Unlock()
 	return argon2.IDKey(secret, p.Salt, p.Time, p.Memory, p.Threads, 32), nil
 }
 
@@ -170,6 +178,9 @@ func NewBackupKey(passphrase string) (BackupKey, string, error) {
 // Unlock returns the private key using the passphrase or the recovery
 // code (whichever opens a slot).
 func (k BackupKey) Unlock(secret string) (*ecdh.PrivateKey, error) {
+	if len(k.Slots) > 2*maxSlots {
+		return nil, errors.New("zu viele Schlüsselfächer")
+	}
 	for _, kind := range []string{SlotPassphrase, SlotRecovery} {
 		for _, s := range k.Slots {
 			if s.Kind != kind {

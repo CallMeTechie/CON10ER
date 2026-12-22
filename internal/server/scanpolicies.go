@@ -766,7 +766,7 @@ func (h *handlers) ensureImage(ctx context.Context, c *client.Client, envID, ref
 		return errors.New(cleanDockerMessage(err))
 	}
 	defer func() { _ = rc.Close() }()
-	for msg, err := range rc.JSONMessages(pctx) {
+	for msg, err := range docker.Progress(pctx, rc) {
 		if err != nil {
 			return err
 		}

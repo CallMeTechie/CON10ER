@@ -15,13 +15,10 @@ import (
 	"strings"
 	"time"
 
-	"github.com/go-git/go-git/v5"
-	"github.com/go-git/go-git/v5/plumbing"
 	"github.com/go-git/go-git/v5/plumbing/object"
 	"github.com/go-git/go-git/v5/plumbing/transport"
 	githttp "github.com/go-git/go-git/v5/plumbing/transport/http"
 	gitssh "github.com/go-git/go-git/v5/plumbing/transport/ssh"
-	"github.com/go-git/go-git/v5/storage/memory"
 	"golang.org/x/crypto/ssh"
 )
 
@@ -43,6 +40,10 @@ type Source struct {
 	Path       string // compose file path in the repository
 	EnvPath    string // optional .env file path
 	Credential *Credential
+	// AllowPrivate permits hosts in private networks (set by the operator).
+	AllowPrivate bool
+	// Group shares the limit of operations at the same time (the tenant).
+	Group string
 }
 
 // Result is the fetched content.
@@ -141,19 +142,14 @@ func Fetch(ctx context.Context, s Source) (Result, error) {
 	if err != nil {
 		return Result{}, err
 	}
-	opts := &git.CloneOptions{URL: s.URL, Auth: am, Depth: 1, SingleBranch: true, Tags: git.NoTags}
-	if s.Ref != "" {
-		opts.ReferenceName = plumbing.NewBranchReferenceName(s.Ref)
-	}
-	ctx, cancel := context.WithTimeout(ctx, 2*time.Minute)
-	defer cancel()
-	repo, err := git.CloneContext(ctx, memory.NewStorage(), nil, opts)
-	if err != nil && s.Ref != "" && (errors.Is(err, plumbing.ErrReferenceNotFound) || strings.Contains(err.Error(), "couldn't find remote ref")) {
-		opts.ReferenceName = plumbing.NewTagReferenceName(s.Ref)
-		repo, err = git.CloneContext(ctx, memory.NewStorage(), nil, opts)
-	}
+	ctx, o, end, err := s.begin(ctx, 2*time.Minute, true)
 	if err != nil {
-		return Result{}, cleanErr(err, s)
+		return Result{}, err
+	}
+	defer end()
+	repo, err := s.clone(ctx, o, am)
+	if err != nil {
+		return Result{}, cleanErr(err, o, s)
 	}
 	head, err := repo.Head()
 	if err != nil {
@@ -202,19 +198,4 @@ func readFile(c *object.Commit, p string) (string, error) {
 func firstLine(s string) string {
 	s, _, _ = strings.Cut(strings.TrimSpace(s), "\n")
 	return s
-}
-
-// cleanErr removes credentials that go-git may echo in URLs.
-func cleanErr(err error, s Source) error {
-	msg := err.Error()
-	if s.Credential != nil && len(s.Credential.Secret) >= 4 {
-		msg = strings.ReplaceAll(msg, s.Credential.Secret, "********")
-	}
-	switch {
-	case errors.Is(err, transport.ErrAuthenticationRequired), errors.Is(err, transport.ErrAuthorizationFailed):
-		return errors.New("authentication failed")
-	case errors.Is(err, transport.ErrRepositoryNotFound):
-		return errors.New("repository not found")
-	}
-	return errors.New(msg)
 }

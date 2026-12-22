@@ -13,6 +13,7 @@ import (
 	"github.com/moby/moby/client"
 
 	"github.com/callmetechie/con10er/internal/auth"
+	"github.com/callmetechie/con10er/internal/docker"
 )
 
 // containerStats is one sample sent to the browser.
@@ -92,7 +93,7 @@ func (h *handlers) streamStats(w http.ResponseWriter, r *http.Request) {
 		return
 	}
 	defer func() { _ = res.Body.Close() }()
-	dec := json.NewDecoder(res.Body)
+	dec := json.NewDecoder(docker.Messages(res.Body))
 	for {
 		var s container.StatsResponse
 		if err := dec.Decode(&s); err != nil {

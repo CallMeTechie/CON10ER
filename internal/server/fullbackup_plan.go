@@ -114,6 +114,10 @@ type fbItem struct {
 	targetChildren map[string][]store.Row
 	targetTenant   string
 	finalID        string
+	// written is the row fbApplyDB wrote (keys for the check).
+	written store.Row
+	// draftOnly: revisions of the stack are not imported (see mayDeploy).
+	draftOnly bool
 }
 
 // fbVolumeItem is a volume whose data the import restores.
@@ -848,6 +852,11 @@ func fbColumnsOf(ctx context.Context, h *handlers, table string) []string {
 func (h *handlers) fbFinalID(ctx context.Context, q store.Querier, plan *fbPlan, it *fbItem, fresh bool) {
 	t := it.t
 	old := it.file.Str(t.pk[0])
+	if t.pk[0] == "tenant_id" {
+		// Rows of a tenant only ever go into the target tenant.
+		it.finalID = it.targetTenant
+		return
+	}
 	if t.pk[0] != "id" {
 		if it.NewName != "" && t.name == "roles" {
 			plan.roleRename[old] = it.NewName

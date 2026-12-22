@@ -70,5 +70,7 @@ Soll jemand nur auf einem Host arbeiten, gib ihm global die Rolle **Betrachter**
 
 Unter **Einstellungen › Mandant › Benutzer & Rollen › Gruppen** fasst du Benutzer zusammen und bindest Rollen an die ganze Gruppe. Mit OIDC oder LDAP können Gruppen bei jeder Anmeldung automatisch gefüllt werden.
 
+Niemand vergibt mehr, als er selbst hat: Mit `user:manage` verwaltest du nur Konten, Rollen und Gruppen, deren Rechte du alle auch besitzt. Das gilt für Rollen, Gruppen, Einladungen, Passwörter, E-Mail-Adressen und API-Tokens. Sonst meldet CON10ER, dass du keine Berechtigungen vergeben kannst, die du selbst nicht hast.
+
 > [!TIPP]
 > Gib so wenig Rechte wie möglich. Arbeite selbst im Alltag mit einem Operator-Konto und nutze das Administrator-Konto nur zum Verwalten.

@@ -437,7 +437,7 @@ func loginRedirect(w http.ResponseWriter, r *http.Request, code string) {
 
 func (h *handlers) setOIDCCookie(ri *reqInfo, value string, maxAge int) {
 	http.SetCookie(ri.w, &http.Cookie{ //nolint:gosec // G124: Secure follows CON10ER_COOKIE_SECURE as for the session cookie
-		Name: OIDCCookie, Value: value, Path: "/api/v1/auth/oidc/", HttpOnly: true, Secure: ri.secure,
+		Name: cookieName(OIDCCookie, ri.secure), Value: value, Path: cookiePath("/api/v1/auth/oidc/", ri.secure), HttpOnly: true, Secure: ri.secure,
 		// Lax: the cookie must accompany the top-level redirect back from the provider.
 		SameSite: http.SameSiteLaxMode, MaxAge: maxAge,
 	})
@@ -517,7 +517,7 @@ func (h *handlers) oidcCallback(w http.ResponseWriter, r *http.Request) {
 	ri.w = w
 	providerID := chi.URLParam(r, "providerId")
 	q := r.URL.Query()
-	cookie, _ := r.Cookie(OIDCCookie)
+	cookie, _ := r.Cookie(cookieName(OIDCCookie, ri.secure))
 	if cookie != nil {
 		h.setOIDCCookie(ri, "", -1)
 	}

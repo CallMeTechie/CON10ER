@@ -9,6 +9,13 @@ Alle nennenswerten Änderungen an CON10ER stehen in dieser Datei. Das Format fol
 ### Sicherheit
 
 - **Compose-Dateien greifen nicht mehr auf den CON10ER-Server zu.** Compose läuft auf dem Server, nicht auf dem Ziel-Host. Wer einen Stack bearbeiten durfte, konnte deshalb über `env_file`, `label_file`, `extends` mit `file`, `include`, `build` oder ein seccomp-Profil Dateien des Servers einlesen, mit `provider` dort ein Programm starten und mit einem Secret namens `DOCKER_HOST` eine andere Docker-Verbindung wählen. Bei Swarm galt das auch für `configs` und `secrets` mit `file`. CON10ER prüft jetzt jede Datei, bevor Compose startet. Lokale Pfade sind nur noch im Verzeichnis des Stacks erlaubt, ohne Variablen im Pfad; `include`, `extends` mit `file` und `provider` sind gesperrt. Betroffen sind alle Versionen bis 0.10.0, besonders Server mit mehreren Mandanten oder mit Benutzern, denen nicht der ganze Server anvertraut ist.
+- **Einspielen einer Komplettsicherung darf nie mehr als der Benutzer selbst.** Wer als Mandant Sicherungen einspielen durfte, konnte Backup-Ziele und Einstellungen anderer Mandanten berühren und Werte setzen, die die Oberfläche ablehnt. Jetzt bleibt alles im Zielmandanten, jeder Eintrag braucht das passende Recht und besteht dieselben Prüfungen wie von Hand; was nicht geht, steht mit Grund im Bericht. Audit-Einträge aus einer Datei sind als eingespielt gekennzeichnet. Ein Host benutzt nur noch Backup-Ziele seines eigenen Mandanten. Betroffen: Server mit mehreren Mandanten oder mit Benutzern, die das Recht `backup:full-import` haben, ohne Betreiber zu sein. Die Wiederherstellung eines ganzen Servers durch den Betreiber ist unverändert.
+- **Einspielen füllt weder Platte noch Speicher.** Je Mandant bleiben drei Dateien offen, alle Mandanten zusammen belegen höchstens 20 GiB, 512 MiB der Platte bleiben frei. Hochgeladene Dateien eines Mandanten dürfen 128 MiB Konfiguration enthalten (ohne Daten); für den Betreiber und für Sicherungen dieses Servers gilt das nicht.
+- **Git-Verbindungen werden beim Verbinden geprüft**, auch nach Weiterleitungen und bei SSH, ebenso die Schnittstelle des Git-Anbieters. Interne Adressen brauchen weiterhin `CON10ER_GIT_ALLOW_PRIVATE=true`; Metadaten-Adressen sind immer gesperrt. Repositories sind auf 100 MiB (gepackt) und 256 MiB (entpackt) begrenzt, wenige Abrufe laufen zugleich, und Fehlermeldungen wiederholen keine fremden Antworten. Betroffen: Server, auf denen nicht nur der Betreiber Git-Repositories einträgt.
+- **Antworten von Hosts sind begrenzt**, damit ein manipulierter Host den Speicher des Servers nicht füllt. Logs, Archive, Images und Terminals laufen weiter als Strom ohne Grenze. Betroffen: Server mit Hosts, die andere betreiben.
+- **Cookies der Anmeldung gehören über HTTPS fest zum Hostnamen** (`__Host-`), auch beim Routen-Login von Edge. Webseiten auf Nachbar-Domains können sie nicht mehr ersetzen. Bestehende Sitzungen bleiben gültig, HTTP im Heimnetz bleibt unverändert. Betroffen: Server, die fremde Apps unter derselben übergeordneten Domain ausliefern.
+- **Benutzerverwaltung vergibt nur eigene Rechte.** Mit `user:manage` allein ließen sich Konten, Rollen und Gruppen mit mehr Rechten verwalten, als man selbst hat. Das ist jetzt gesperrt, auch für Einladungen, Passwörter, E-Mail-Adressen und API-Tokens. Betroffen: Installationen mit eigenen Rollen oder Tokens, die `user:manage` ohne volle Administratorrechte enthalten.
+- **Kleinere Härtungen:** Falsche Einbinde-Tokens sperren nur noch die eigene Adresse statt aller Hosts; Agents erneuern ihr Zertifikat nur begrenzt oft; zweite Nameserver und der externe Scan „von diesem Server aus“ erreichen für Mandanten keine internen Adressen; häufige Versuche mit schon vergebenen Namen werden abgelehnt; Benachrichtigungsregeln lassen sich nur noch im eigenen Mandanten löschen.
 
 ### Hinzugefügt
 
@@ -24,6 +31,8 @@ Alle nennenswerten Änderungen an CON10ER stehen in dieser Datei. Das Format fol
 ### Behoben
 
 - Die Server-Komplettsicherung enthält jetzt auch die Verknüpfungen von Konten mit Anmeldeanbietern (OIDC/LDAP). Bisher fehlten sie, und betroffene Personen mussten nach dem Einspielen neu verknüpft werden.
+- Wer mehrmals hintereinander „Passwort vergessen?“ nutzte, konnte zuletzt eine E-Mail mit einem schon ersetzten Link bekommen. Die E-Mails gehen jetzt in der Reihenfolge der Links raus.
+- Komplettsicherungen von Stacks, deren Secrets mit dem Tresor verknüpft sind, lassen sich wieder einspielen.
 
 ## [0.10.0] – 2026-12-21
 

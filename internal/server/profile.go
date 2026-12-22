@@ -50,6 +50,29 @@ var (
 type profileState struct {
 	mu       sync.Mutex
 	limiters map[string]*rate.Limiter
+	resets   map[string]chan struct{} // see oneReset
+}
+
+// oneReset waits until no other reset link of the account is on its way. A
+// new link replaces the one before, so the mails must leave in the order of
+// their links: else the last mail to arrive may hold a dead link.
+func (s *profileState) oneReset(ctx context.Context, userID string) (release func(), err error) {
+	s.mu.Lock()
+	if s.resets == nil {
+		s.resets = map[string]chan struct{}{}
+	}
+	c := s.resets[userID]
+	if c == nil {
+		c = make(chan struct{}, 1)
+		s.resets[userID] = c
+	}
+	s.mu.Unlock()
+	select {
+	case c <- struct{}{}:
+		return func() { <-c }, nil
+	case <-ctx.Done():
+		return nil, ctx.Err()
+	}
 }
 
 // allow applies a limit of burst messages, then one per every, per key.
@@ -766,6 +789,12 @@ func (h *handlers) sendPasswordReset(ctx context.Context, login string) {
 			Outcome: outcomeDenied, TenantID: u.TenantID, Details: map[string]any{"reason": "rate limited"}})
 		return
 	}
+	release, err := h.prof.oneReset(ctx, u.ID)
+	if err != nil {
+		h.log.WarnContext(ctx, "password reset mail failed", "error", err)
+		return
+	}
+	defer release()
 	raw, hash := auth.NewEmailToken()
 	now := time.Now().UTC()
 	if err := h.opts.Store.ReplaceEmailToken(uctx, store.EmailToken{ID: uuid.NewString(), UserID: u.ID, Purpose: store.EmailTokenReset,

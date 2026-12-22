@@ -75,7 +75,7 @@ func (h *handlers) PullImage(ctx context.Context, req api.PullImageRequestObject
 	}
 	defer func() { _ = rc.Close() }()
 	status := "ok"
-	for msg, err := range rc.JSONMessages(pctx) {
+	for msg, err := range docker.Progress(pctx, rc) {
 		if err != nil {
 			return nil, errStatus(http.StatusBadGateway, "pull_failed", err.Error())
 		}

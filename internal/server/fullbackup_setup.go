@@ -33,33 +33,24 @@ func (h *handlers) fullBackupRoutes(r chi.Router) {
 }
 
 // fbReceive streams a request body to a new file in uploads/.
-func (h *handlers) fbReceive(w http.ResponseWriter, r *http.Request) {
+func (h *handlers) fbReceive(w http.ResponseWriter, r *http.Request, scope string, operator bool) {
 	dir, err := h.fbDir("uploads")
 	if err != nil {
 		writeError(w, r, http.StatusInternalServerError, "internal", "Upload-Verzeichnis fehlt")
 		return
 	}
-	if r.ContentLength > fbMaxUpload {
-		writeError(w, r, http.StatusRequestEntityTooLarge, "too_large",
-			"Im Browser gehen Dateien bis 5 GB. Größere Dateien auf ein Backup-Ziel legen und von dort einspielen.")
-		return
-	}
 	id := uuid.NewString()
 	p := filepath.Join(dir, id+fullbackup.Extension)
-	f, err := os.OpenFile(p, os.O_CREATE|os.O_EXCL|os.O_WRONLY, 0o600) //nolint:gosec // path built by the server
+	f, err := h.fbNewSpool(scope, operator, p, r.ContentLength, fbMaxUpload)
 	if err != nil {
-		writeError(w, r, http.StatusInternalServerError, "internal", "Datei konnte nicht angelegt werden")
+		h.writeHTTPError(w, r, err)
 		return
 	}
-	n, err := io.Copy(f, io.LimitReader(r.Body, fbMaxUpload+1))
-	if cerr := f.Close(); err == nil {
-		err = cerr
-	}
-	if err != nil || n > fbMaxUpload {
-		_ = os.Remove(p)
-		if n > fbMaxUpload {
-			writeError(w, r, http.StatusRequestEntityTooLarge, "too_large",
-				"Im Browser gehen Dateien bis 5 GB. Größere Dateien auf ein Backup-Ziel legen und von dort einspielen.")
+	n, err := io.Copy(f, r.Body)
+	if err := f.finish(err); err != nil {
+		var he *httpError
+		if errors.As(err, &he) {
+			h.writeHTTPError(w, r, he)
 			return
 		}
 		writeError(w, r, http.StatusBadRequest, "upload_failed", "Upload abgebrochen")
@@ -76,11 +67,12 @@ func (h *handlers) fbReceive(w http.ResponseWriter, r *http.Request) {
 }
 
 func (h *handlers) fbUploadHandler(w http.ResponseWriter, r *http.Request) {
-	if _, err := h.fbCallerFor(r.Context(), r.URL.Query().Get("scope") == "server", auth.PermBackupFullImport); err != nil {
+	c, err := h.fbCallerFor(r.Context(), r.URL.Query().Get("scope") == "server", auth.PermBackupFullImport)
+	if err != nil {
 		h.writeHTTPError(w, r, err)
 		return
 	}
-	h.fbReceive(w, r)
+	h.fbReceive(w, r, c.scope, c.fbOperator())
 }
 
 func (h *handlers) fbSetupUploadHandler(w http.ResponseWriter, r *http.Request) {
@@ -88,7 +80,7 @@ func (h *handlers) fbSetupUploadHandler(w http.ResponseWriter, r *http.Request) 
 		writeError(w, r, http.StatusForbidden, "bad_setup_token", "Setup-Token ungültig oder der Server ist schon eingerichtet")
 		return
 	}
-	h.fbReceive(w, r)
+	h.fbReceive(w, r, store.FullBackupServerScope, true)
 }
 
 func (h *handlers) fbDownloadHandler(w http.ResponseWriter, r *http.Request) {

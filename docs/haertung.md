@@ -72,7 +72,7 @@ Zur Orientierung – diese Punkte brauchen keine Konfiguration:
 
 - Sicherheits-Header: CSP, `X-Frame-Options: DENY`, `X-Content-Type-Options`, `Referrer-Policy: no-referrer`,
   `Cross-Origin-Opener-Policy` und `-Resource-Policy`, HSTS bei HTTPS (`internal/server/middleware.go`).
-- Cookies `HttpOnly`, `SameSite=Lax`, `Secure` nach `CON10ER_COOKIE_SECURE`; Sitzungstokens nur als Hash gespeichert.
+- Cookies `HttpOnly`, `SameSite=Lax`, `Secure` nach `CON10ER_COOKIE_SECURE`, über HTTPS mit `__Host-`; Sitzungstokens nur als Hash gespeichert.
 - CSRF-Schutz über Herkunftsprüfung (`Sec-Fetch-Site`/`Origin`) aller ändernden API-Anfragen; WebSockets prüfen die
   Origin.
 - Passwörter mit Argon2id (mindestens 12 Zeichen), Kontosperre nach 5 Fehlversuchen, Ratenbegrenzung für Anmeldung,

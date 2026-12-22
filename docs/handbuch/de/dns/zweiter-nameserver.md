@@ -17,7 +17,7 @@ Gut geeignet ist ein günstiger zweiter VPS bei einem anderen Anbieter oder in e
 
 ## Einrichten {#einrichten}
 
-1. Im Assistenten Schritt 5 oder in der Zonenkarte unter **3 · Zweiter Nameserver** trägst du den **Namen** (z. B. `ns2.apps.example.de`) und die **IP-Adressen** des zweiten Servers ein. Nur diese Adressen dürfen die Zone übertragen.
+1. Im Assistenten Schritt 5 oder in der Zonenkarte unter **3 · Zweiter Nameserver** trägst du den **Namen** (z. B. `ns2.apps.example.de`) und die **IP-Adressen** des zweiten Servers ein. Nur diese Adressen dürfen die Zone übertragen. Mandanten tragen öffentliche Adressen ein; Adressen im Netz des Servers gehen nur beim Betreiber.
 2. Lass **Mit TSIG-Schlüssel absichern** eingeschaltet. Dann braucht ein Transfer zusätzlich zur Adresse den Schlüssel `con10er-axfr.<zone>` (HMAC-SHA256).
 3. Richte den zweiten Server ein (Beispiel unten). Den Schlüssel zeigt CON10ER nur auf Anfrage mit **Schlüssel anzeigen**; das steht im Audit-Log.
 4. Ergänze beim Anbieter den zweiten NS-Eintrag (`apps NS ns2.apps.example.de.`) und, wenn der Name in der Zone liegt, seine Glue-Einträge.
