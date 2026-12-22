@@ -3,6 +3,7 @@ package server
 import (
 	"context"
 	"encoding/json"
+	"errors"
 	"fmt"
 	"slices"
 	"strings"
@@ -11,6 +12,7 @@ import (
 
 	"github.com/callmetechie/con10er/internal/api"
 	"github.com/callmetechie/con10er/internal/auth"
+	"github.com/callmetechie/con10er/internal/jobs"
 	"github.com/callmetechie/con10er/internal/license"
 	"github.com/callmetechie/con10er/internal/store"
 )
@@ -506,7 +508,36 @@ func TestBackupTargetStaysWithTenantHosts(t *testing.T) {
 	if err := f.e.h.repoUsableFrom(ctx, repo.ID, f.e.envID); err != nil {
 		t.Errorf("own host: %v", err)
 	}
-	if err := f.e.h.checkRepoTenant(ctx, repo.ID, f.a.Id, "s3"); err == nil {
-		t.Error("execution on a host of another tenant")
+	if err := f.e.h.checkRepoTenant(ctx, repo.ID, f.a.Id, "s3"); !errors.Is(err, errRepoOtherTenant) || !jobs.IsPermanent(err) {
+		t.Errorf("execution on a host of another tenant: %v", err)
+	}
+}
+
+// A policy from before keeps its foreign target: its backups fail at once
+// and say why, instead of being tried again and again.
+func TestBackupToForeignTargetFailsAtOnce(t *testing.T) {
+	e := newBackupEnv(t)
+	admin := e.admin()
+	repo := e.createRepo(admin, localRepoReq("main", "/srv/backup/main", "pw"))
+	vol := "appdata"
+	e.host.volumes[vol] = true
+	var p api.BackupPolicy
+	if code := admin.do("POST", "/backup-policies", api.BackupPolicyRequest{Name: "nightly", EnvironmentId: "env-local", RepositoryId: repo.Id,
+		Sources: []api.BackupSource{{Type: api.BackupSourceTypeVolume, Name: &vol}}}, &p); code != 201 {
+		t.Fatalf("policy: %d", code)
+	}
+	if _, err := e.db.ExecContext(context.Background(), "UPDATE backup_repositories SET tenant_id = 'other' WHERE id = '"+repo.Id+"'"); err != nil {
+		t.Fatal(err)
+	}
+	var j api.Job
+	if code := admin.do("POST", "/backup-policies/"+p.Id+"/run", nil, &j); code != 202 {
+		t.Fatalf("run: %d", code)
+	}
+	d := admin.waitJob(j.Id)
+	if d.Job.Status != api.JobStatusFailed || d.Job.Attempts != 1 || !strings.Contains(deref(d.Job.Error), "anderen Mandanten") {
+		t.Fatalf("job: %+v %s", d.Job, deref(d.Job.Error))
+	}
+	if n := len(e.restic.op("backup")); n != 0 {
+		t.Errorf("restic ran %d times", n)
 	}
 }
