@@ -182,7 +182,7 @@ Vor der Aufnahme startet CON10ER kurz einen Test-Container wie den eines Kunden.
 | Metadaten-Adresse `169.254.169.254` aus Containern erreichbar | abgelehnt |
 | Docker-Schnittstelle (2375/2376) aus Containern erreichbar | abgelehnt |
 | SSH-Port des Hosts aus Containern erreichbar | Hinweis |
-| Platz für weniger als 256 Netze | Hinweis |
+| Platz für weniger als 256 Netze (Docker ohne `default-address-pools` hat etwa 31) | abgelehnt |
 | Weniger als 20 GB Speicherplatz frei | Hinweis |
 | Port 25, private Netze, Verbindungen des Docker-Dienstes | nicht prüfbar, bitte selbst prüfen |
 
@@ -205,7 +205,17 @@ Diese Werte gelten für alle Cloud-Hosts:
 - **Speicherplatz je Kunde** (Standard 50 GB, alle Cloud-Hosts zusammen) zählt alles: Volumes, auch anonyme und die gelöschter
   Stacks, Änderungen in Containern und die Images, die der Kunde geladen hat. Darüber lehnt CON10ER neue Images, Deploys und Stacks
   ab, bis der Kunde aufgeräumt hat. Was läuft, läuft weiter. Docker kennt keine harte Grenze: Ein Container kann bis zur nächsten
-  Messung mehr schreiben. Wer das sicher verhindern will, braucht Quotas im Dateisystem des Hosts.
+  Messung mehr schreiben. Wer das sicher verhindern will, braucht Quotas im Dateisystem des Hosts: Lege `/var/lib/docker` auf eine
+  eigene Partition, am besten XFS mit Projekt-Quotas, und begrenze dort auch die Zahl der Dateien (Inodes). Millionen kleiner Dateien
+  füllen einen Host, ohne dass viele GB zusammenkommen, und machen das Messen langsam.
+- **Wenn das Messen scheitert:** CON10ER misst jeden Host für sich, höchstens 10 Minuten lang. Klappt es auf einem Host dreimal
+  hintereinander nicht, bekommst du einen Hinweis, und die Übersicht der Cloud-Hosts zeigt ihn. Bis dahin und danach gelten für die
+  Kunden die letzten Werte. Unbenutzte Images räumt CON10ER trotzdem auf.
+- **Beim Stoppen** bekommt ein Container höchstens 120 Sekunden Zeit, egal was die Compose-Datei verlangt. Hält CON10ER Container selbst an
+  (Sperre, Kündigung, Zurücksetzen einer Sicherung), wartet es 30 Sekunden und beendet sie dann.
+- **Compose-Dateien** verarbeitet der CON10ER-Server. Wie viele Vorgänge gleichzeitig laufen, richtet sich nach seinem Arbeitsspeicher (je 4 bis
+  32 Prüfungen und Deploys). Ein Kunde belegt höchstens 4 Prüfungen und 3 Deploys und nie mehr als die Hälfte; wer wartet, kommt der Reihe
+  nach dran. Dateien, die durch Variablen auf mehr als 8 MB anwachsen, lehnt CON10ER ab.
 - **App-Domain**, zum Beispiel `con10er.cloud`: Jeder Stack bekommt eine Adresse `<stack>-<kurzname>.con10er.cloud`. Richte
   einen DNS-Eintrag `*.con10er.cloud` auf CON10ER Edge ein und unter **DNS & Zertifikate** ein **Wildcard-Zertifikat**. Ohne
   das Wildcard-Zertifikat braucht jede Adresse ein eigenes, und Let's Encrypt stellt je Domain nur 50 pro Woche aus. Nimm
@@ -245,8 +255,13 @@ Backup-Ziel erreichen. Ohne sie gibt es keine Sicherung, und die Übersicht warn
   im laufenden Betrieb.
 - Die Reihe geht nach Kunden um, die älteste Sicherung zuerst. Ein Stack hat höchstens 1 Stunde, ein Kunde höchstens 2 Stunden je Runde.
   Was nicht klappt, versucht CON10ER nach 1 und 2 Stunden erneut.
-- Zu groß sind Stacks ab 200 GB (oder dem Doppelten von **Speicherplatz je Stack**, wenn das mehr ist) oder 2 Millionen Dateien. Der
+- Zu groß sind Stacks ab 200 GB (oder schon ab dem Doppelten von **Speicherplatz je Stack**, wenn das weniger ist) oder 2 Millionen Dateien. Der
   Kunde liest das bei seinen Sicherungen, du bekommst einen Hinweis.
+- Alte Sicherungen löscht CON10ER nach der eingestellten Zeit. Die **neueste erfolgreiche** Sicherung eines Stacks bleibt immer, solange es den
+  Stack gibt, auch wenn danach alles fehlschlägt. Mit dem Kunden verschwinden alle.
+- Vor dem **Zurücksetzen** sichert CON10ER den jetzigen Stand. Auf einem fast vollen Host lehnt es das Zurücksetzen ab, bis wieder Platz ist.
+  Dateien mit Lücken (Sparse-Dateien, etwa Abbilder virtueller Festplatten) belegen danach ihre volle Größe. Der Speicherplatz des Kunden
+  kann dadurch über seine Grenze wachsen.
 
 ### Domains der Kunden
 
@@ -256,6 +271,12 @@ DNS-Zonen. Unter öffentlichen Endungen wie `co.uk` oder `github.io` zählt erst
 
 Will ein Kunde zu Recht eine solche Domain benutzen, gib sie ihm in den Einstellungen der Cloud-Hosts unter **Freigegebene Domains**
 frei. Zum Umhängen löschst du die Route beim einen Kunden und legst sie beim anderen an.
+
+**Es gilt: Wer zuerst kommt.** CON10ER verlangt keinen Nachweis, dass eine Domain dem Kunden gehört, damit die Einrichtung einfach bleibt.
+Solange der DNS-Eintrag nicht auf deinen Server zeigt, erreicht den Kunden darüber niemand, er belegt den Namen aber für andere. Meldet
+sich der wirkliche Inhaber, gib ihm die Domain unter **Freigegebene Domains** frei und lösche die Route des ersten Kunden.
+
+Wildcards (`*.co.uk`) und DNS-Zonen direkt auf einer öffentlichen Endung bekommen Kunden nie, auch nicht mit einer Freigabe.
 
 ## 7. Betrieb
 
@@ -269,6 +290,16 @@ bekommst einen Hinweis. Vorhandene Stacks schreiben weiter: Schaffe dann schnell
 
 **Updates:** Halte Kernel, Docker und gVisor aktuell. Mit `live-restore` laufen Container weiter, während Docker neu startet.
 
+**Docker Hub:** Docker Hub begrenzt die Zahl der Downloads je IP-Adresse. Alle Kunden eines Hosts teilen sich diese Grenze: Lädt einer sehr viel,
+bekommen auch andere für einige Stunden die Meldung `toomanyrequests`. Abhilfe schaffen mehrere Hosts, ein eigener Mirror
+(`registry-mirrors` in `/etc/docker/daemon.json`) oder Zugangsdaten für Docker Hub, die der Kunde selbst hinterlegt.
+
+**Abgebrochene Downloads:** Bricht ein Kunde das Laden eines Images ab, können Teile davon auf dem Host bleiben, die CON10ER keinem Kunden
+zuordnet. Ein gelegentliches `docker image prune` **ohne** `-a` entfernt sie.
+
+**Netze:** Ein Stack darf bis zu 10 Netze anlegen. Viele Stacks mit vielen Netzen können die Adressbereiche eines Hosts trotz der Prüfung
+aufbrauchen; Deploys scheitern dann mit einer Meldung von Docker. Das Beispiel oben reicht für 1024 Netze.
+
 **Host offline:** Kunden lesen „Die CON10ER Cloud ist gerade nicht erreichbar.“ Löscht jemand in dieser Zeit einen Stack oder
 endet ein Vertrag, merkt sich CON10ER die Reste und entfernt sie, sobald der Host wieder da ist. Offene Löschungen stehen in
 der Übersicht der Cloud-Hosts.
@@ -279,10 +310,15 @@ Container ihre alte Regel zurück, und die angehaltenen starten. Ein Host ohne V
 ist. Starte solche Container nicht von Hand: CON10ER hält sie innerhalb einer Minute wieder an.
 
 **Host verloren:** CON10ER zieht Stacks nicht selbst um. Die Sicherungen liegen im Backup-Ziel, je Kunde in einem eigenen
-Repository, mit den Markierungen `cloud-tenant:<id>` und `cloud-stack:<id>`.
+Repository mit dem Namen `con10er-cloud-<Mandanten-ID>` und je Stack mit einer Markierung (`cloud-stack:<id>`). Zurücksetzen kann CON10ER
+sie nur auf dem Host, auf dem der Stack liegt. Einen Umzug auf einen anderen Host gibt es noch nicht: Richte den verlorenen Host unter derselben
+Agent-Anbindung neu ein, dann bekommen die Stacks nach einem Deploy ihre Daten über **Sicherungen › Zurücksetzen** wieder.
+
+**Gemeinsame Volumes:** Löscht ein Kunde einen Stack mit seinen Volumes, bleibt ein Volume, das ein anderer Stack des Kunden benutzt. Er kann es
+danach unter **Volumes** selbst löschen.
 
 **Reste ohne Stack:** Findet CON10ER Container eines Kunden, deren Stack es nicht mehr gibt, entfernt es sie nach 10 Minuten und sagt
-dir Bescheid. Die Volumes bleiben. Container mit einem unbekannten Kürzel meldet es nur.
+dir Bescheid. Alle Volumes bleiben, auch anonyme. Container mit einem unbekannten Kürzel meldet es nur.
 
 > **Achtung:** Spielst du eine ältere Server-Komplettsicherung ein, kennt CON10ER die Stacks nicht, die seitdem dazugekommen sind. Es
 > entfernt dann ihre Container, nicht ihre Volumes. Nimm den Agent der Cloud-Hosts vorher vom Netz, wenn du das nicht willst.
