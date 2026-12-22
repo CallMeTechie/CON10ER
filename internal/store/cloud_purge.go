@@ -20,6 +20,8 @@ import (
 const (
 	purgeEnvs  = `(SELECT id FROM environments WHERE tenant_id = ?)`
 	purgeUsers = `(SELECT id FROM users WHERE tenant_id = ?)`
+	// purgeProviders are the tenant's own sign-in providers.
+	purgeProviders = `(SELECT id FROM identity_providers WHERE tenant_id = ?)`
 )
 
 // purgeStep changes one table; every ? of the query is the tenant ID.
@@ -132,7 +134,11 @@ var purgeSteps = []purgeStep{
 	{table: "role_bindings", where: `tenant_id = ? OR environment_id IN ` + purgeEnvs + `
 		OR (subject_type = 'user' AND subject_id IN ` + purgeUsers + `)
 		OR (subject_type = 'group' AND subject_id IN (SELECT id FROM user_groups WHERE tenant_id = ?))`},
-	{table: "group_mappings", where: `environment_id IN ` + purgeEnvs},
+	{table: "group_mappings", where: `environment_id IN ` + purgeEnvs + ` OR provider_id IN ` + purgeProviders},
+	// The sign-in providers of the tenant; those of the server stay.
+	{table: "user_identities", where: `user_id IN ` + purgeUsers + ` OR provider_id IN ` + purgeProviders},
+	{table: "user_group_members", where: `source IN (SELECT 'external:' || id FROM identity_providers WHERE tenant_id = ?)`},
+	{table: "identity_providers", where: `tenant_id = ?`},
 	{table: "user_groups", where: `tenant_id = ?`},
 	{table: "roles", where: `tenant_id = ?`},
 
@@ -183,8 +189,6 @@ var purgeCascades = map[string]string{ //nolint:gosec // G101: names of tables, 
 	"uptime_results":       "uptime_checks",
 	"user_avatars":         "users",
 	"user_email_tokens":    "users",
-	"user_group_members":   "users",
-	"user_identities":      "users",
 	"user_known_devices":   "users",
 	"vulnerabilities":      "scan_runs",
 	"webauthn_credentials": "users",
@@ -195,7 +199,6 @@ var purgeKeeps = map[string]string{
 	"audit_events":       "append-only log with a hash chain; removing entries would break it",
 	"cloud_tenants":      "tombstone: the shop can still ask what happened to a subscription",
 	"assistant_usage":    "numbers per day of the whole server",
-	"identity_providers": "sign-in providers of the server",
 	"oauth_clients":      "public metadata of assistant clients, shared by all tenants",
 	"oauth_requests":     "sign-ins of assistant clients not yet tied to a person; expire within minutes",
 	"scan_exceptions":    "exceptions of the server, set by the operator",

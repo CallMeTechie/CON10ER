@@ -111,6 +111,13 @@ func (d *DB) GetCloudTenantByRef(ctx context.Context, ref string) (CloudTenant, 
 	return scanCloud(d.QueryRowContext(ctx, d.q(`SELECT `+cloudColumns+` FROM cloud_tenants WHERE external_ref = ?`), ref))
 }
 
+// GetCloudTenantBySlug returns the cloud tenant that uses a short name now;
+// deleted ones (tombstones) do not count.
+func (d *DB) GetCloudTenantBySlug(ctx context.Context, slug string) (CloudTenant, error) {
+	return scanCloud(d.QueryRowContext(ctx, d.q(`SELECT `+cloudColumns+` FROM cloud_tenants WHERE slug = ? AND state <> ?
+		ORDER BY created_at DESC LIMIT 1`), slug, CloudDeleted))
+}
+
 // CloudTenantFilter narrows ListCloudTenants ("" = any).
 type CloudTenantFilter struct {
 	ExternalRef string
