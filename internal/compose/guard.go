@@ -313,24 +313,24 @@ func guard(p Project) (*yaml.Node, error) {
 	dec := yaml.NewDecoder(strings.NewReader(p.Compose))
 	var doc, more yaml.Node
 	if err := dec.Decode(&doc); err != nil {
-		return nil, &GuardError{append(issues, yamlIssue(err))}
+		return nil, &GuardError{Issues: append(issues, yamlIssue(err))}
 	}
 	if err := dec.Decode(&more); err == nil {
-		return nil, &GuardError{append(issues, Issue{Severity: "error", Line: more.Line,
+		return nil, &GuardError{Issues: append(issues, Issue{Severity: "error", Line: more.Line,
 			Message: "die Compose-Datei darf nur ein YAML-Dokument enthalten (kein weiteres nach ---)"})}
 	} else if err.Error() != "EOF" {
-		return nil, &GuardError{append(issues, yamlIssue(err))}
+		return nil, &GuardError{Issues: append(issues, yamlIssue(err))}
 	}
 	x := &expander{}
 	if doc.Kind != yaml.DocumentNode || len(doc.Content) != 1 {
-		return nil, &GuardError{append(issues, Issue{Severity: "error", Message: "die Compose-Datei ist leer"})}
+		return nil, &GuardError{Issues: append(issues, Issue{Severity: "error", Message: "die Compose-Datei ist leer"})}
 	}
 	root, err := x.copy(doc.Content[0], 0)
 	if err != nil {
-		return nil, &GuardError{append(issues, Issue{Severity: "error", Message: err.Error()})}
+		return nil, &GuardError{Issues: append(issues, Issue{Severity: "error", Message: err.Error()})}
 	}
 	if root.Kind != yaml.MappingNode {
-		return nil, &GuardError{append(issues, Issue{Severity: "error", Message: "die Compose-Datei hat keine Dienste (services)"})}
+		return nil, &GuardError{Issues: append(issues, Issue{Severity: "error", Message: "die Compose-Datei hat keine Dienste (services)"})}
 	}
 	issues = append(issues, x.issues...)
 	bad := func(service string, n *yaml.Node, msg string) {
@@ -381,7 +381,11 @@ func guard(p Project) (*yaml.Node, error) {
 		})
 	}
 	if len(issues) > 0 {
-		return nil, &GuardError{issues}
+		// A customer reads everything at once, not one problem per try.
+		if p.Guard == GuardCloud {
+			issues = append(issues, plainProblems(root)...)
+		}
+		return nil, &GuardError{Issues: issues}
 	}
 	return root, nil
 }

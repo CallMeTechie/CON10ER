@@ -220,3 +220,99 @@ func TestCloudOffNothingChanges(t *testing.T) {
 		t.Errorf("delete: %d %s", code, body)
 	}
 }
+
+// Git, secrets and the vault work in the cloud; none of them is a way around
+// the check of the Compose file or to steer compose on the server.
+func TestCloudStackSources(t *testing.T) {
+	s := newStackCloud(t, 10)
+	s.h.opts.GitAllowFile = true
+	_, jana := s.order(t, cloudOrder("lena"))
+	st, code, _ := s.stack(t, jana, "shop")
+	if code != 201 {
+		t.Fatalf("stack: %d", code)
+	}
+	id := *st.Id
+	repo := newTestRepo(t)
+	good := "services:\n  web:\n    image: nginx:1\n    environment:\n      KEY: ${API_KEY}\n"
+	repo.commit("good", map[string]string{"compose.yaml": good})
+	var res api.GitSyncResult
+	if code, body := jana.keyed("PUT", "/stacks/"+id+"/git", api.PutStackGitRequest{RepoUrl: repo.url(), Ref: ptr("main"), ComposePath: ptr("compose.yaml")}, ""); code != 200 {
+		t.Fatalf("git: %d %s", code, body)
+	}
+	if code := jana.do("POST", "/stacks/"+id+"/git/sync", nil, &res); code != 200 || res.Compose != good {
+		t.Fatalf("sync: %d %+v", code, res)
+	}
+	repo.commit("bad", map[string]string{"compose.yaml": "services:\n  web:\n    image: nginx:1\n    env_file: /etc/passwd\n  x:\n    image: a\n    privileged: true\n"})
+	code, body := jana.keyed("POST", "/stacks/"+id+"/git/sync", nil, "")
+	if code == 200 {
+		code, body = jana.keyed("POST", "/stacks/"+id+"/deploy", map[string]any{}, "")
+	}
+	if code != 422 || !strings.Contains(body, "env_file") || !strings.Contains(body, "privileged") {
+		t.Errorf("forbidden file from git: %d %s", code, body)
+	}
+
+	for name, want := range map[string]int{"API_KEY": 200, "DOCKER_HOST": 0, "COMPOSE_FILE": 0, "OTEL_EXPORTER_OTLP_ENDPOINT": 0} {
+		code, body := jana.keyed("PUT", "/stacks/"+id+"/secrets/"+name, api.SetSecretRequest{Value: ptr("tcp://10.0.0.1")}, "")
+		if want == 200 && code != 200 || want == 0 && (code < 400 || code >= 500) {
+			t.Errorf("secret %s: %d %s", name, code, body)
+		}
+	}
+	// The value of a secret appears nowhere.
+	if code, body := jana.keyed("GET", "/stacks/"+id, nil, ""); code != 200 || strings.Contains(body, "10.0.0.1") {
+		t.Errorf("stack with a secret: %d %s", code, body)
+	}
+	// From the vault, too.
+	if code, body := jana.keyed("POST", "/vault", map[string]any{"name": "Schlüssel", "kind": "secret", "value": "tcp://10.0.0.2"}, ""); code != 201 {
+		t.Fatalf("vault: %d %s", code, body)
+	}
+	var vault struct{ Entries []api.VaultEntry }
+	jana.do("GET", "/vault", nil, &vault)
+	if len(vault.Entries) != 1 {
+		t.Fatalf("vault: %+v", vault)
+	}
+	for _, x := range vault.Entries {
+		if code, body := jana.keyed("PUT", "/stacks/"+id+"/secrets/DOCKER_CONTEXT", map[string]any{"vaultId": x.Id}, ""); code < 400 || code >= 500 {
+			t.Errorf("control variable from the vault: %d %s", code, body)
+		}
+	}
+}
+
+// Cloud hosts belong to the platform administrators: not to the shop, not to
+// customers.
+func TestCloudHostsOnlyPlatform(t *testing.T) {
+	s := newStackCloud(t, 10)
+	_, jana := s.order(t, cloudOrder("lena"))
+	var set api.CloudSettings
+	if code := s.admin.do("GET", "/cloud/settings", nil, &set); code != 200 {
+		t.Fatalf("settings: %d", code)
+	}
+	for who, c := range map[string]*cl{"shop": s.shop, "customer": jana} {
+		for _, x := range []struct {
+			method, path string
+			body         any
+		}{
+			{"GET", "/cloud/hosts", nil}, {"GET", "/cloud/hosts/check?environmentId=env-cloudhost-1", nil},
+			{"POST", "/cloud/hosts", map[string]any{"environmentId": s.envID}}, {"PATCH", "/cloud/hosts/env-cloudhost-1", map[string]any{"drain": true}},
+			{"DELETE", "/cloud/hosts/env-cloudhost-1", nil}, {"GET", "/cloud/settings", nil}, {"PUT", "/cloud/settings", set},
+		} {
+			code, body := c.keyed(x.method, x.path, x.body, "")
+			if code != 403 {
+				t.Errorf("%s: %s %s: %d", who, x.method, x.path, code)
+			}
+			noHostSecrets(t, who+" "+x.path, body)
+		}
+	}
+	for _, bad := range []func(*api.CloudSettings){
+		func(c *api.CloudSettings) { c.MemoryMb = 10 }, func(c *api.CloudSettings) { c.Cpus = -1 }, func(c *api.CloudSettings) { c.BackupTime = "25:00" },
+		func(c *api.CloudSettings) { c.BackupKeepDays = 0 }, func(c *api.CloudSettings) { c.AppDomain = "*.x" }, func(c *api.CloudSettings) { c.BackupRepositoryId = "nope" },
+	} {
+		b := set
+		bad(&b)
+		if code := s.admin.do("PUT", "/cloud/settings", b, nil); code != 422 {
+			t.Errorf("settings %+v: %d", b, code)
+		}
+	}
+	if code := s.admin.do("DELETE", "/cloud/hosts/env-cloudhost-1", nil, nil); code != 204 {
+		t.Errorf("empty host: %d", code)
+	}
+}

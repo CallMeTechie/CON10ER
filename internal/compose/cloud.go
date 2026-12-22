@@ -248,6 +248,51 @@ func (s cloudService) problems() []Issue {
 	return out
 }
 
+// plainProblems finds the problems that are plain to see in the file itself,
+// for a file that Compose may not read. What needs Compose to understand it
+// (variables, short forms) comes up once the rest is right.
+func plainProblems(root *yaml.Node) []Issue {
+	var out []Issue
+	each(get(root, "services"), func(name, svc *yaml.Node) {
+		each(svc, func(k, v *yaml.Node) {
+			if v.Kind != yaml.ScalarNode && v.Kind != yaml.SequenceNode {
+				return
+			}
+			var value any
+			if v.Decode(&value) != nil {
+				return
+			}
+			if k.Value == "volumes" {
+				value = plainMounts(v)
+			}
+			raw, err := json.Marshal(map[string]any{k.Value: value})
+			var s cloudService
+			if err != nil || strings.Contains(string(raw), "$") || json.Unmarshal(raw, &s) != nil {
+				return
+			}
+			for _, is := range s.problems() {
+				if is.Severity == "error" {
+					is.Service, is.Line = name.Value, k.Line
+					out = append(out, is)
+				}
+			}
+		})
+	})
+	return out
+}
+
+// plainMounts are the folders of the host in the short form of volumes.
+func plainMounts(n *yaml.Node) []any {
+	out := []any{}
+	for _, c := range n.Content {
+		if src, target, ok := strings.Cut(c.Value, ":"); ok && src != "" && strings.ContainsRune("/.~", rune(src[0])) {
+			target, _, _ = strings.Cut(target, ":")
+			out = append(out, map[string]string{"type": "bind", "source": src, "target": target})
+		}
+	}
+	return out
+}
+
 type cloudObject struct {
 	Driver     string            `json:"driver"`
 	DriverOpts map[string]string `json:"driver_opts"`
