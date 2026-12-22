@@ -382,6 +382,9 @@ func guard(p Project) (*yaml.Node, error) {
 			})
 		})
 	}
+	if expandedSize(root, p.Env, p.Secrets) > maxExpanded {
+		issues = append(issues, Issue{Severity: "error", Message: errExpanded})
+	}
 	if len(issues) > 0 {
 		// A customer reads everything at once, not one problem per try.
 		if p.Guard == GuardCloud {
