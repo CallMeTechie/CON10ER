@@ -320,12 +320,16 @@ func (h *handlers) DeleteGroup(ctx context.Context, req api.DeleteGroupRequestOb
 }
 
 func (h *handlers) AddGroupMember(ctx context.Context, req api.AddGroupMemberRequestObject) (api.AddGroupMemberResponseObject, error) {
-	if _, err := require(ctx, auth.PermUserManage); err != nil {
+	p, err := require(ctx, auth.PermUserManage)
+	if err != nil {
 		return nil, err
 	}
 	g, err := h.opts.Store.GetGroup(ctx, req.GroupId)
 	if err != nil {
 		return nil, groupNotFound(err)
+	}
+	if err := h.checkGroupCovered(ctx, p.Grants, g.ID); err != nil {
+		return nil, err
 	}
 	u, err := h.opts.Store.GetUser(ctx, req.UserId)
 	if isStoreNotFound(err) {

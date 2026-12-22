@@ -8,10 +8,11 @@ import (
 	"time"
 
 	cerrdefs "github.com/containerd/errdefs"
-	"github.com/moby/moby/api/pkg/stdcopy"
 	"github.com/moby/moby/api/types/container"
 	"github.com/moby/moby/api/types/mount"
 	"github.com/moby/moby/client"
+
+	"github.com/callmetechie/con10er/internal/docker"
 )
 
 // Output limits of a scanner container.
@@ -40,7 +41,7 @@ func (e *DockerEngine) EnsureImage(ctx context.Context, ref string) error {
 		return err
 	}
 	defer func() { _ = resp.Close() }()
-	return resp.Wait(ctx)
+	return docker.WaitPull(ctx, resp)
 }
 
 // EnsureVolume creates the volume; creating an existing volume is a no-op
@@ -142,7 +143,7 @@ func (e *DockerEngine) Run(ctx context.Context, spec ContainerSpec) (RunResult, 
 
 	stdout := &cappedBuffer{limit: maxStdout}
 	stderr := &cappedBuffer{limit: maxStderr, tail: true}
-	if _, err := stdcopy.StdCopy(stdout, stderr, att.Reader); err != nil && ctx.Err() == nil {
+	if _, err := docker.StdCopy(stdout, stderr, att.Reader); err != nil && ctx.Err() == nil {
 		return RunResult{}, fmt.Errorf("read output: %w", err)
 	}
 

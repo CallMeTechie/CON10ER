@@ -62,6 +62,29 @@ func HashPassword(pw string, p Argon2Params) (string, error) {
 		argon2.Version, p.Memory, p.Time, p.Threads, enc.EncodeToString(salt), enc.EncodeToString(key)), nil
 }
 
+// ValidPasswordHash reports whether encoded is a hash this server wrote or
+// could have written: argon2id with bounded cost. Hashes from outside (an
+// imported file) could otherwise make every sign-in use gigabytes of memory.
+func ValidPasswordHash(encoded string) bool {
+	parts := strings.Split(encoded, "$")
+	if len(parts) != 6 || parts[0] != "" || parts[1] != "argon2id" || parts[2] != fmt.Sprintf("v=%d", argon2.Version) {
+		return false
+	}
+	var p Argon2Params
+	if _, err := fmt.Sscanf(parts[3], "m=%d,t=%d,p=%d", &p.Memory, &p.Time, &p.Threads); err != nil {
+		return false
+	}
+	if p.Memory < 8 || p.Memory > 2*DefaultArgon2.Memory || p.Time < 1 || p.Time > 10 || p.Threads < 1 || p.Threads > 16 {
+		return false
+	}
+	salt, err := base64.RawStdEncoding.DecodeString(parts[4])
+	if err != nil || len(salt) < 8 || len(salt) > 64 {
+		return false
+	}
+	sum, err := base64.RawStdEncoding.DecodeString(parts[5])
+	return err == nil && len(sum) >= 16 && len(sum) <= 64
+}
+
 // VerifyPassword checks pw against a PHC-formatted Argon2id hash in constant time.
 func VerifyPassword(pw, encoded string) (bool, error) {
 	parts := strings.Split(encoded, "$")

@@ -4,6 +4,7 @@ import (
 	"context"
 	"database/sql"
 	"errors"
+	"maps"
 	"net"
 	"net/http"
 	"net/url"
@@ -181,6 +182,28 @@ func (h *handlers) checkRouteOwner(ctx context.Context, tenantID, routeID string
 	return err
 }
 
+// askRouteOwner is checkRouteOwner for requests that takenGuard does not see
+// as such: a domain given for an app, a stack or a wildcard certificate.
+// Whose names exist is answered as rarely as there; asking again for the
+// same name (the preview of an app) counts once.
+func (h *handlers) askRouteOwner(ctx context.Context, tenantID, name string) error {
+	p, ok := principalFrom(ctx)
+	if !h.opts.Cloud.Enabled || !ok || p.Grants == nil || p.Grants.PlatformAdmin() {
+		return h.checkRouteOwner(ctx, tenantID, "", []string{name})
+	}
+	l := h.taken.get(p.Grants.Tenant())
+	last, _ := h.takenLast.Load(p.Grants.Tenant())
+	if last != name && l.Tokens() < 1 {
+		return errTakenOften
+	}
+	err := h.checkRouteOwner(ctx, tenantID, "", []string{name})
+	if (errors.Is(err, errDomainReserved) || errors.Is(err, errDomainConflict)) && last != name {
+		l.Allow()
+		h.takenLast.Store(p.Grants.Tenant(), name)
+	}
+	return err
+}
+
 // checkZoneOwner is checkRouteOwner for a DNS zone. A customer may not have
 // one for a public suffix.
 func (h *handlers) checkZoneOwner(ctx context.Context, tenantID, name string) error {
@@ -190,9 +213,57 @@ func (h *handlers) checkZoneOwner(ctx context.Context, tenantID, name string) er
 	return h.checkRouteOwner(ctx, tenantID, "", []string{name})
 }
 
-// checkWildcardOwner is checkRouteOwner for a certificate for *.domain.
+// checkWildcardOwner is askRouteOwner for a certificate for *.domain.
 func (h *handlers) checkWildcardOwner(ctx context.Context, tenantID, domain string) error {
-	return h.checkRouteOwner(ctx, tenantID, "", []string{"*." + domain})
+	return h.askRouteOwner(ctx, tenantID, "*."+domain)
+}
+
+// fbNames are the policies for the names an import writes, prepared before
+// its transaction: for routes by host, for zones by tenant.
+type fbNames struct{ routes, zones map[string]store.NamePolicy }
+
+func (h *handlers) fbNamePolicies(ctx context.Context, plan *fbPlan, settings fbPlanSettings) (fbNames, error) {
+	n := fbNames{zones: map[string]store.NamePolicy{}}
+	var err error
+	if n.routes, err = h.opts.Store.RoutePolicies(ctx, slices.Collect(maps.Values(settings.Environments))...); err != nil {
+		return n, err
+	}
+	for _, it := range plan.Items {
+		if it.Table != "dns_zones" && it.Table != "edge_wildcards" {
+			continue
+		}
+		if _, ok := n.zones[it.targetTenant]; ok {
+			continue
+		}
+		if n.zones[it.targetTenant], err = h.namePolicy(ctx, it.targetTenant); err != nil {
+			return n, err
+		}
+	}
+	return n, nil
+}
+
+// fbCheckOwners checks the names of the written items inside the
+// transaction. With a guard those that belong to others are added to bad and
+// left out like any other refused item, else the import ends.
+func (h *handlers) fbCheckOwners(ctx context.Context, tx *sql.Tx, plan *fbPlan, written []*fbItem, names fbNames, g *fbGuard, bad map[*fbItem]error) error {
+	for _, it := range written {
+		if bad[it] != nil {
+			continue
+		}
+		one := &fbPlan{Items: []*fbItem{it}, server: plan.server}
+		err := h.fbCheckNames(ctx, tx, one, names.routes)
+		if err == nil {
+			err = h.fbCheckZones(ctx, tx, one, names.zones)
+		}
+		var refused *httpError
+		if err != nil && (g == nil || !errors.As(err, &refused)) {
+			return err
+		}
+		if err != nil {
+			bad[it] = err
+		}
+	}
+	return nil
 }
 
 // fbCheckZones checks imported DNS zones and wildcard certificates in the

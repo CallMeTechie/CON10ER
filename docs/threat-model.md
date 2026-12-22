@@ -66,7 +66,7 @@ Der Browser ist nicht vertrauenswürdig; jede Anfrage wird serverseitig authenti
 |---|---|---|
 | S | Passwort raten, Credential Stuffing | Argon2id (64 MiB, t=2), Mindestlänge 12 (`internal/auth/password.go`); Ratenbegrenzung pro IP (10, dann 1/6 s) und Kontosperre ab 5 Fehlversuchen mit exponentieller Dauer (`internal/auth/service.go`); gleiche Laufzeit für unbekannte Benutzer (Dummy-Hash) |
 | S | Zweiten Faktor raten | Höchstens 5 Versuche je Anmeldung, Fehlversuche zählen zur Kontosperre, TOTP-Zeitschritte nur einmal verwendbar (`internal/auth/mfa.go`); Step-up-Bestätigung, Passwortänderung und TOTP-Abschaltung pro Konto ratenbegrenzt (`allowUser` in `internal/auth/service.go`, Test `TestSessionSecretChecksRateLimited`) |
-| S | Sitzungsdiebstahl | Zufällige Tokens, nur SHA-256-Hash in der DB (`internal/auth/service.go`, `HashToken`); Cookie `HttpOnly`, `SameSite=Lax`, `Secure` (`internal/server/auth_handlers.go`); Leerlauf- und Maximaldauer; Passwortänderung beendet andere Sitzungen; Liste und Widerruf eigener Sitzungen |
+| S | Sitzungsdiebstahl | Zufällige Tokens, nur SHA-256-Hash in der DB (`internal/auth/service.go`, `HashToken`); Cookie `HttpOnly`, `SameSite=Lax`, `Secure`, über HTTPS mit `__Host-` (`internal/server/cookies.go`); Leerlauf- und Maximaldauer; Passwortänderung beendet andere Sitzungen; Liste und Widerruf eigener Sitzungen |
 | S | Sitzung ohne frischen Faktor für gefährliche Aktionen | Step-up innerhalb von 5 Minuten für Host-Terminal, Wiederherstellungscodes und Faktor-Verwaltung (`internal/server/mfa.go`, `internal/server/hostshell.go`) |
 | T | CSRF | `http.CrossOriginProtection` auf allen `/api/v1`-Routen (`internal/server/server.go`); WebSocket-Handshakes prüfen die Origin (`coder/websocket`, `internal/server/logs_ws.go`, `terminal.go`, `hostshell.go`, `stats_ws.go`); Downloads verweigern `Sec-Fetch-Site: cross-site` (`internal/server/files_http.go`) |
 | T | XSS, Clickjacking | SPA ohne Inline-Skripte mit CSP-Hashes (SvelteKit), `frame-ancestors 'none'`, `X-Frame-Options: DENY`, `nosniff`, CORP/COOP (`internal/server/middleware.go`); API-Antworten mit `default-src 'none'` |
@@ -264,6 +264,9 @@ Release ist sie per Tag gepinnt, noch nicht per Digest.
 13. **Hauptschlüssel-Rotation** ist noch nicht vorgesehen.
 14. **Keine Hochverfügbarkeit:** genau eine Server-Instanz je Datenbank.
 15. **Externer Penetrationstest** steht vor kommerziellem Einsatz noch aus (Konzept, Abschnitt 9).
+16. **E-Mail-Adressen sind je Server eindeutig und werden nicht nach Domain geprüft.** Administratoren eines Mandanten
+    können ein Konto mit einer freien fremden Adresse anlegen; deren Inhaber braucht dann den Betreiber. Bestehende
+    Konten lassen sich so nicht übernehmen.
 
 ## 7. Pflege
 

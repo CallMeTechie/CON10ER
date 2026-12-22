@@ -198,7 +198,7 @@ func (h *handlers) pullHelperImage(ctx context.Context, envID string, c *client.
 		return fail(cleanDockerMessage(err))
 	}
 	defer func() { _ = rc.Close() }()
-	for msg, err := range rc.JSONMessages(pctx) {
+	for msg, err := range docker.Progress(pctx, rc) {
 		if err != nil {
 			return fail(err.Error())
 		}

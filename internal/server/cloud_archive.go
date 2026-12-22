@@ -58,13 +58,9 @@ func (h *handlers) cloudBackupEnv(ctx context.Context) (string, error) {
 	if err != nil {
 		return "", err
 	}
-	hosts, err := h.opts.Store.ListCloudHosts(store.Unscoped(ctx))
+	cloud, err := h.cloudHostIDs(ctx)
 	if err != nil {
 		return "", err
-	}
-	cloud := map[string]bool{}
-	for _, c := range hosts {
-		cloud[c.EnvID] = true
 	}
 	other := ""
 	for _, e := range envs {
@@ -85,6 +81,19 @@ func (h *handlers) cloudBackupEnv(ctx context.Context) (string, error) {
 		return "", errNoBackupHost
 	}
 	return other, nil
+}
+
+// cloudHostIDs are the hosts with stacks of customers of CON10ER Cloud.
+func (h *handlers) cloudHostIDs(ctx context.Context) (map[string]bool, error) {
+	hosts, err := h.opts.Store.ListCloudHosts(store.Unscoped(ctx))
+	if err != nil {
+		return nil, err
+	}
+	out := map[string]bool{}
+	for _, c := range hosts {
+		out[c.EnvID] = true
+	}
+	return out, nil
 }
 
 func cloudRepoAAD(tenantID, repoID string) string { return "cloud-repo:" + tenantID + ":" + repoID }

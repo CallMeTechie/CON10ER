@@ -11,6 +11,8 @@ import (
 	"github.com/moby/moby/api/types/swarm"
 	"github.com/moby/moby/api/types/system"
 	"github.com/moby/moby/api/types/volume"
+
+	"github.com/callmetechie/con10er/internal/docker"
 )
 
 // hostName stands in for everything that would describe the host.
@@ -125,7 +127,7 @@ func (c *call) events() error {
 	c.w.WriteHeader(http.StatusOK)
 	out := flushWriter{c.w}
 	out.flush()
-	dec, enc := json.NewDecoder(res.Body), json.NewEncoder(out)
+	dec, enc := json.NewDecoder(docker.Messages(res.Body)), json.NewEncoder(out)
 	for {
 		var ev events.Message
 		if err := dec.Decode(&ev); err != nil {

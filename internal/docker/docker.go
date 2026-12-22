@@ -78,13 +78,13 @@ func (r *Registry) AddRemote(envID string, dial func(ctx context.Context) (net.C
 	return nil
 }
 
-// NewDialed returns a client whose connections come from dial.
+// NewDialed returns a client whose connections come from dial, with the
+// limits for a remote host.
 func NewDialed(dial func(ctx context.Context) (net.Conn, error)) (*client.Client, error) {
-	return client.New(
+	return client.New(append([]client.Opt{
 		client.WithHost("tcp://agent.con10er.invalid:2375"),
-		client.WithDialContext(func(ctx context.Context, _, _ string) (net.Conn, error) { return dial(ctx) }),
-		client.WithUserAgent("con10er/"+version.Version),
-	)
+		client.WithUserAgent("con10er/" + version.Version),
+	}, (&hostLimits{}).opts(dial)...)...)
 }
 
 // AddShared registers an environment whose Docker API is reached through dial,

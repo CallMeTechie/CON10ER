@@ -88,6 +88,13 @@ func (h *handlers) CreateUser(ctx context.Context, req api.CreateUserRequestObje
 	case !invite && password == "":
 		return nil, badRequest("Lege ein Passwort fest (mindestens 12 Zeichen) oder sende eine Einladung per E-Mail")
 	}
+	mine, err := h.grantsIn(ctx, p, tenantOfCtx(ctx))
+	if err != nil {
+		return nil, err
+	}
+	if err := h.checkRoleGrant(ctx, mine, b.Role); err != nil {
+		return nil, err
+	}
 	// CON10ER Cloud: the plan limits the people of a tenant.
 	defer h.cloudHoldLimits(ctx, tenantOfCtx(ctx))()
 	if err := h.cloudCheckUsers(ctx, tenantOfCtx(ctx)); err != nil {
@@ -210,6 +217,9 @@ func (h *handlers) UpdateUser(ctx context.Context, req api.UpdateUserRequestObje
 	if err != nil {
 		return nil, err
 	}
+	if err := h.checkAccountCovered(ctx, p, u); err != nil {
+		return nil, err
+	}
 	b := req.Body
 	if b.ResetMfa != nil && *b.ResetMfa && u.ID == p.User.ID {
 		return nil, errStatus(http.StatusConflict, "self_change", "Die eigenen zweiten Faktoren werden unter „Konto“ verwaltet")
@@ -224,10 +234,12 @@ func (h *handlers) UpdateUser(ctx context.Context, req api.UpdateUserRequestObje
 		changes["displayName"] = u.DisplayName
 	}
 	if b.Role != nil && *b.Role != u.Role {
-		if ok, err := h.opts.Auth.RoleExists(ctx, *b.Role); err != nil {
+		mine, err := h.grantsIn(ctx, p, u.TenantID)
+		if err != nil {
 			return nil, err
-		} else if !ok {
-			return nil, badRequest("Unbekannte Rolle")
+		}
+		if err := h.checkRoleGrant(ctx, mine, *b.Role); err != nil {
+			return nil, err
 		}
 		if u.ID == p.User.ID {
 			return nil, errStatus(http.StatusConflict, "self_change", "Die eigene Rolle kann nicht geändert werden")
@@ -356,6 +368,9 @@ func (h *handlers) DeleteUser(ctx context.Context, req api.DeleteUserRequestObje
 		return nil, errNotFound
 	}
 	if err != nil {
+		return nil, err
+	}
+	if err := h.checkAccountCovered(ctx, p, u); err != nil {
 		return nil, err
 	}
 	gone := u

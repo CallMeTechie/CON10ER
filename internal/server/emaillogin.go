@@ -120,6 +120,9 @@ func (h *handlers) ResendUserInvitation(ctx context.Context, req api.ResendUserI
 	if err != nil {
 		return nil, err
 	}
+	if err := h.checkAccountCovered(ctx, p, u); err != nil {
+		return nil, err
+	}
 	switch {
 	case u.AuthSource == store.AuthSourceExternal:
 		return nil, errEmailManaged

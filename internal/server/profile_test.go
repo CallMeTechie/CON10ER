@@ -13,6 +13,7 @@ import (
 	"net"
 	"net/http"
 	"regexp"
+	"slices"
 	"strings"
 	"sync"
 	"testing"
@@ -31,6 +32,9 @@ type mailbox struct {
 	mu   sync.Mutex
 	msgs []sentMail
 	wg   sync.WaitGroup
+	// delay holds a message back before it is accepted, by its number.
+	delay func(n int) time.Duration
+	seen  int
 }
 
 type sentMail struct {
@@ -100,6 +104,13 @@ func (mb *mailbox) serve(c net.Conn) {
 				data.WriteString(strings.TrimPrefix(l, "."))
 			}
 			dec, _ := io.ReadAll(quotedprintable.NewReader(strings.NewReader(data.String())))
+			mb.mu.Lock()
+			mb.seen++
+			n, delay := mb.seen, mb.delay
+			mb.mu.Unlock()
+			if delay != nil {
+				time.Sleep(delay(n))
+			}
 			mb.mu.Lock()
 			mb.msgs = append(mb.msgs, sentMail{to: strings.Join(to, ","), body: string(dec)})
 			mb.mu.Unlock()
@@ -361,7 +372,13 @@ func TestForgotPassword(t *testing.T) {
 	if got := len(mb.to("bob@example.com")); got != 3 {
 		t.Fatalf("rate limit: %d mails", got)
 	}
-	tok := mailToken(t, mb.to("bob@example.com")[2]) // only the newest link works
+	links := mb.to("bob@example.com")
+	for i, old := range links[:2] {
+		if code := anon.do("POST", "/auth/password/reset", api.ResetPasswordRequest{Token: mailToken(t, old), NewPassword: "brand new password 1"}, nil); code != 400 {
+			t.Fatalf("superseded link %d: %d", i, code)
+		}
+	}
+	tok := mailToken(t, links[2]) // only the newest link works
 	if code := anon.do("POST", "/auth/password/reset", api.ResetPasswordRequest{Token: tok, NewPassword: "short"}, nil); code != 400 {
 		t.Fatalf("weak password: %d", code)
 	}
@@ -394,6 +411,36 @@ func TestForgotPassword(t *testing.T) {
 	}
 	if !found {
 		t.Fatal("reset not audited")
+	}
+}
+
+// Of several links asked for in a row the one that arrives last works, also
+// when the mail server takes longer for an earlier one.
+func TestForgotPasswordLastMailWorks(t *testing.T) {
+	e, admin, mb := mailEnv(t)
+	e.verifiedUser(admin, "bob", "bob@example.com", "viewer")
+	mb.mu.Lock()
+	first := mb.seen + 1
+	mb.delay = func(n int) time.Duration {
+		if n == first {
+			return 500 * time.Millisecond
+		}
+		return 0
+	}
+	mb.mu.Unlock()
+	anon := e.client()
+	for range 3 {
+		if code := anon.do("POST", "/auth/password/forgot", api.ForgotPasswordRequest{Login: "bob@example.com"}, nil); code != 202 {
+			t.Fatal(code)
+		}
+	}
+	mails := mb.wait(t, "bob@example.com", 3)
+	var codes []int
+	for _, m := range mails {
+		codes = append(codes, anon.do("POST", "/auth/password/reset", api.ResetPasswordRequest{Token: mailToken(t, m), NewPassword: "brand new password 1"}, nil))
+	}
+	if !slices.Equal(codes, []int{400, 400, 204}) {
+		t.Fatalf("links in the order of arrival: %v, want only the last one to work", codes)
 	}
 }
 

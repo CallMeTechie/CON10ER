@@ -251,6 +251,20 @@ func TestCloudPublicSuffix(t *testing.T) {
 			if err := s.h.fbCheckZones(ctx, tx, &fbPlan{Items: []*fbItem{{Table: c.table, Action: fbActNew, finalID: id}}}, policies); !errors.Is(err, c.want) {
 				t.Errorf("import %s %s: %v, want %v", c.table, c.name, err, c.want)
 			}
+			// With a guard the item is left out, else the import ends.
+			it := &fbItem{Table: c.table, Action: fbActNew, finalID: id, targetTenant: lena.TenantId}
+			plan := &fbPlan{Items: []*fbItem{it}}
+			names, err := s.h.fbNamePolicies(ctx, plan, fbPlanSettings{})
+			if err != nil {
+				return err
+			}
+			bad := map[*fbItem]error{}
+			if err := s.h.fbCheckOwners(ctx, tx, plan, plan.Items, names, &fbGuard{}, bad); err != nil || !errors.Is(bad[it], c.want) {
+				t.Errorf("import %s %s: %v, refused %v, want %v", c.table, c.name, err, bad[it], c.want)
+			}
+			if err := s.h.fbCheckOwners(ctx, tx, plan, plan.Items, names, nil, nil); !errors.Is(err, c.want) {
+				t.Errorf("import %s %s without a guard: %v, want %v", c.table, c.name, err, c.want)
+			}
 			return errUndo
 		})
 		if !errors.Is(err, errUndo) {
@@ -301,5 +315,54 @@ func TestCloudZonesAtTheSameTime(t *testing.T) {
 		if len(owners) != 1 {
 			t.Fatalf("%s belongs to %v: %v", d, owners, errs)
 		}
+	}
+}
+
+// Whose domains exist is answered rarely, on every way; the normal way of a
+// customer with one taken domain is not disturbed.
+func TestCloudTakenDomainsAreNotEnumerable(t *testing.T) {
+	s := newStackCloud(t, 10)
+	ctx := store.Unscoped(context.Background())
+	bert, _ := s.order(t, cloudOrder("bert"))
+	for i := range takenBurst + 2 {
+		if err := s.db.CreateEdgeWildcard(store.WithTenant(ctx, bert.TenantId), store.EdgeWildcard{ID: newUUID(), Domain: fmt.Sprintf("b%d.example", i), Method: "cname"}); err != nil {
+			t.Fatal(err)
+		}
+	}
+	_, jana := s.order(t, cloudOrder("lena"))
+	ask := func(c *cl, domain string) string {
+		var e api.Error
+		c.do("POST", "/edge/wildcards", map[string]any{"domain": domain, "method": "cname"}, &e)
+		return e.Code
+	}
+	for range takenBurst + 5 {
+		if got := ask(jana, "www.b0.example"); got != "domain_conflict" {
+			t.Fatalf("the same domain again: %q", got)
+		}
+	}
+	for i := 1; i < takenBurst; i++ {
+		if got := ask(jana, fmt.Sprintf("www.b%d.example", i)); got != "domain_conflict" {
+			t.Fatalf("domain %d: %q", i, got)
+		}
+	}
+	for _, d := range []string{fmt.Sprintf("www.b%d.example", takenBurst), "frei.example"} {
+		if got := ask(jana, d); got != "rate_limited" {
+			t.Errorf("%s: %q", d, got)
+		}
+		if _, body := jana.keyed("POST", "/apps/uptime-kuma/preview", map[string]any{"environmentId": cloudTarget, "stackName": "kuma", "domain": d,
+			"values": map[string]any{}}, ""); !strings.Contains(body, errMessage(errTakenOften)) {
+			t.Errorf("preview with %s: %s", d, body)
+		}
+		if code, body := jana.keyed("POST", "/environments/cloud/stacks", map[string]any{"name": "kuma", "compose": "services: {}", "domain": d}, ""); code != 429 {
+			t.Errorf("stack with %s: %d %s", d, code, body)
+		}
+	}
+	// Without such a domain everything goes on.
+	if _, code, _ := s.stack(t, jana, "shop"); code != 201 {
+		t.Errorf("a stack: %d", code)
+	}
+	_, eve := s.order(t, cloudOrder("eve"))
+	if got := ask(eve, "frei.example"); got == "rate_limited" || got == "domain_conflict" {
+		t.Errorf("another customer: %q", got)
 	}
 }

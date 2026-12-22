@@ -207,11 +207,11 @@ func (h *handlers) fbRunPolicies(ctx context.Context, tenant string) {
 		if err != nil {
 			continue
 		}
-		envID, err := h.helperEnv(ctx, "", r.EnvironmentID)
+		rctx, envID, err := h.repoHelperEnv(ctx, r)
 		if err != nil {
 			continue
 		}
-		if rr, err := h.resticOn(ctx, envID, r, nil, nil, nil); err == nil {
+		if rr, err := h.resticOn(rctx, envID, r, nil, nil, nil); err == nil {
 			_, _ = h.refreshSnapshots(ctx, rr, r.ID)
 		}
 	}
@@ -242,15 +242,8 @@ func (h *handlers) fbCheckStored(ctx context.Context, f store.FullBackupFile) (f
 		}
 		p = filepath.Join(dir, uuid.NewString()+fullbackup.Extension)
 		defer func() { _ = os.Remove(p) }()
-		out, err := os.OpenFile(p, os.O_CREATE|os.O_EXCL|os.O_WRONLY, 0o600) //nolint:gosec // path built by the server
-		if err != nil {
-			return fbCheckResult{}, err
-		}
-		err = h.fbFetch(ctx, f, out)
-		if cerr := out.Close(); err == nil {
-			err = cerr
-		}
-		if err != nil {
+		// Checks count for themselves: they must not close an open import.
+		if err := h.fbFetchTemp(ctx, "check/"+f.Scope, f.Scope == store.FullBackupServerScope, f, p); err != nil {
 			return fbCheckResult{}, err
 		}
 	}

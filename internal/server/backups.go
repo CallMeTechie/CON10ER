@@ -209,6 +209,9 @@ func (h *handlers) applyBackupRepoConfig(ctx context.Context, r *store.BackupRep
 // effort: restic connects from the Docker host, whose DNS and network may
 // differ from the server's.
 func (h *handlers) checkBackupTarget(ctx context.Context, repo restic.Repository) error {
+	if ctx.Value(fbTargetCheckedKey{}) != nil {
+		return nil
+	}
 	var raw string
 	switch repo.Kind {
 	case restic.KindLocal:
@@ -385,8 +388,12 @@ func (h *handlers) checkRepoEnv(ctx context.Context, envID *string) (string, err
 	if id == "" {
 		return "", nil
 	}
-	if _, err := h.opts.Store.GetEnvironment(ctx, id); err != nil {
+	e, err := h.opts.Store.GetEnvironment(ctx, id)
+	if err != nil {
 		return "", envNotFound(err)
+	}
+	if isSlot(e) {
+		return "", errTargetInCloud
 	}
 	return id, nil
 }
@@ -554,6 +561,15 @@ func (h *handlers) resticFor(ctx context.Context, envID, repoID string, repo res
 ) (*resticRun, error) {
 	c, e, err := h.engine(ctx, envID)
 	if err != nil {
+		return nil, err
+	}
+	if isSlot(e) {
+		return nil, errTargetInCloud
+	}
+	// The access data of a target only ever reach hosts of its own tenant.
+	// The backups of CON10ER Cloud run on a host of the operator, who also
+	// owns the target; the repository in it is of one customer.
+	if err := h.checkRepoTenant(ctx, repoID, e.TenantID, repo.Kind); err != nil {
 		return nil, err
 	}
 	if err := h.checkBackupTarget(ctx, repo); err != nil {

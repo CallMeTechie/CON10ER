@@ -68,7 +68,7 @@ Schlägt eine Sicherung oder Prüfung fehl, bekommen die Admins des Mandanten ei
 
 ## Einspielen mit Vorschau {#import}
 
-1. Klicke auf **Importieren** und wähle die Datei (bis 5 GB direkt hochladen, größere Dateien aus einem Backup-Ziel öffnen).
+1. Klicke auf **Importieren** und wähle die Datei (bis 5 GB direkt hochladen, größere Dateien aus einem Backup-Ziel öffnen). Je Mandant bleiben drei Dateien offen; eine weitere schließt die älteste. Hochgeladene Dateien mit mehr als 128 MiB Konfiguration (Daten zählen nicht) spielt nur der Betreiber ein.
 2. **Entsperren:** Passphrase oder Wiederherstellungscode eingeben.
 3. **Vorschau:** CON10ER vergleicht die Datei mit dem heutigen Stand und zeigt je Eintrag *neu*, *ersetzen*, *unverändert* oder *Konflikt*. Wähle den Modus:
    - **Nur fehlende** legt an, was fehlt, und lässt Bestehendes stehen.
@@ -102,3 +102,11 @@ Eine Datei aus einer **neueren CON10ER-Version** lehnt der Import ab: „Bitte z
 ## Rechte und Protokoll {#rechte}
 
 Sichern braucht das Recht `backup:full-export`, Einspielen `backup:full-import`. Mandanten-Admins sichern und importieren nur ihren eigenen Mandanten; die Server-Sicherung bleibt dem Betreiber vorbehalten. Jede Sicherung, jeder Download, jeder Import und jedes Rückgängigmachen steht im Audit-Log.
+
+**Einspielen darf nie mehr, als du selbst darfst.** `backup:full-import` öffnet den Import. Für jeden Eintrag prüft CON10ER zusätzlich das Recht, mit dem du ihn von Hand anlegen würdest, zum Beispiel `vault:manage` für den Tresor oder `user:manage` für Benutzer, und prüft die Werte wie in der Oberfläche. Benutzer, Rollen und Gruppen mit mehr Rechten, als du hast, werden nicht eingespielt. Was CON10ER ausgelassen hat, steht mit Grund im Bericht.
+
+- Alles landet im Mandanten, in den du einspielst. Backup-Ziele, Tresor-Einträge und Hosts anderer Mandanten lassen sich nicht zuordnen.
+- Fehlt dir das Recht zu deployen oder braucht ein Deploy hier eine Vier-Augen-Freigabe, kommt nur der **Entwurf** eines Stacks zurück. Brauchen Wiederherstellungen eine Freigabe, holst du Daten einzeln unter **Backups** zurück.
+- Einträge des Audit-Logs aus der Datei tragen den Hinweis **Aus einer Sicherung eingespielt**. CON10ER kann nicht belegen, dass sie echt sind.
+
+Die Wiederherstellung eines ganzen Servers durch den Betreiber übernimmt weiterhin alles.

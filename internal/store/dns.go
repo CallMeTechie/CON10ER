@@ -21,7 +21,9 @@ const (
 
 // DNSZone is a zone managed by CON10ER.
 type DNSZone struct {
-	ID       string
+	ID string
+	// TenantID is set on reading only.
+	TenantID string
 	Name     string
 	Mode     string
 	State    string
@@ -69,7 +71,7 @@ func scanDNSZone(row interface{ Scan(...any) error }) (DNSZone, error) {
 	err := row.Scan(&z.ID, &z.Name, &z.Mode, &z.State, &z.Provider, &z.Token, &z.TokenOK, &z.TokenInfo, &checked, &wildcards,
 		&z.TargetIPv4, &z.TargetIPv6, &z.DynDNS, &z.DynDNSState, &z.TTL, &serial0, &z.ContentHash, &z.SecondaryName,
 		&secondaries, &z.TransferTSIG, &z.Notify, &z.TSIGSecret, &z.LastTransfer, &z.LastCheck, &z.CreatedBy,
-		&created, &z.UpdatedBy, &updated)
+		&created, &z.UpdatedBy, &updated, &z.TenantID)
 	if errors.Is(err, sql.ErrNoRows) {
 		return z, ErrNotFound
 	}
@@ -87,7 +89,7 @@ func scanDNSZone(row interface{ Scan(...any) error }) (DNSZone, error) {
 // ListDNSZones returns all zones by name.
 func (d *DB) ListDNSZones(ctx context.Context) ([]DNSZone, error) {
 	cond, args := tenantCond(ctx, "tenant_id")
-	rows, err := d.QueryContext(ctx, d.q(`SELECT `+dnsZoneColumns+` FROM dns_zones WHERE 1 = 1`+cond+` ORDER BY name`), args...)
+	rows, err := d.QueryContext(ctx, d.q(`SELECT `+dnsZoneColumns+`, tenant_id FROM dns_zones WHERE 1 = 1`+cond+` ORDER BY name`), args...)
 	if err != nil {
 		return nil, err
 	}
@@ -106,7 +108,7 @@ func (d *DB) ListDNSZones(ctx context.Context) ([]DNSZone, error) {
 // GetDNSZone returns one zone.
 func (d *DB) GetDNSZone(ctx context.Context, id string) (DNSZone, error) {
 	cond, args := tenantCond(ctx, "tenant_id")
-	return scanDNSZone(d.QueryRowContext(ctx, d.q(`SELECT `+dnsZoneColumns+` FROM dns_zones WHERE id = ?`+cond), append([]any{id}, args...)...))
+	return scanDNSZone(d.QueryRowContext(ctx, d.q(`SELECT `+dnsZoneColumns+`, tenant_id FROM dns_zones WHERE id = ?`+cond), append([]any{id}, args...)...))
 }
 
 func nullBytes(b []byte) any {

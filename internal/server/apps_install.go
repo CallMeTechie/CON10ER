@@ -364,7 +364,7 @@ func (h *handlers) planApp(ctx context.Context, sourceID, appID string, b api.Ap
 		}
 	}
 	if p.domain != "" {
-		if oerr := h.checkRouteOwner(ctx, env.TenantID, "", []string{p.domain}); oerr != nil {
+		if oerr := h.askRouteOwner(ctx, env.TenantID, p.domain); oerr != nil {
 			problem("domain", errMessage(oerr))
 		}
 	}
@@ -536,7 +536,7 @@ func (h *handlers) InstallApp(ctx context.Context, req api.InstallAppRequestObje
 		if _, err := h.targetEnv(ctx, auth.PermProxyManage, p.env.ID); err != nil {
 			return nil, err
 		}
-		if err := h.checkRouteOwner(ctx, p.env.TenantID, "", []string{p.domain}); err != nil {
+		if err := h.askRouteOwner(ctx, p.env.TenantID, p.domain); err != nil {
 			return nil, err
 		}
 	}

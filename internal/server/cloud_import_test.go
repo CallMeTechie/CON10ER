@@ -28,6 +28,15 @@ func TestCloudFullBackupImport(t *testing.T) {
 		"target": map[string]any{"kind": "service", "project": "shop", "service": "web", "port": 80}}, ""); code != 201 {
 		t.Fatalf("route: %d %s", code, body)
 	}
+	zone := func(c *cl, name string) {
+		t.Helper()
+		if code, body := c.keyed("POST", "/dns/zones", map[string]any{"name": name, "mode": "authoritative", "targetIpv4": "192.0.2.1"}, ""); code != 201 {
+			t.Fatalf("zone %s: %d %s", name, code, body)
+		}
+	}
+	for _, n := range []string{"weg.example", "spaeter.example", "frei.example"} {
+		zone(jana, n)
+	}
 	var rec api.FullBackupFile
 	code, body := jana.keyed("POST", "/full-backups", map[string]any{"kind": "tenant", "encryption": "passphrase", "passphrase": fbPass, "destination": "download"}, "")
 	if code != 202 {
@@ -51,6 +60,7 @@ func TestCloudFullBackupImport(t *testing.T) {
 		"target": map[string]any{"kind": "service", "project": "shop", "service": "web", "port": 80}}, ""); code != 201 {
 		t.Fatalf("route: %d %s", code, body)
 	}
+	zone(eve, "www.weg.example")
 	again := cloudOrder("lena")
 	again.ExternalRef, again.AdminEmail = "lena-again", "neu@lena.example"
 	bt, bert := s.order(t, again)
@@ -80,6 +90,9 @@ func TestCloudFullBackupImport(t *testing.T) {
 	if it := planItem(imp.Plan, "proxy_routes", "shop.lena.example"); it == nil || it.Action != "skip" {
 		t.Errorf("domain of another customer: %s", asJSON(it))
 	}
+	if it := planItem(imp.Plan, "dns_zones", "weg.example"); it == nil || it.Action != "skip" {
+		t.Errorf("zone above that of another customer: %s", asJSON(it))
+	}
 	// Two stacks here already: with three more it is over the plan.
 	for _, n := range []string{"eins", "zwei"} {
 		if _, code, _ := s.stack(t, bert, n); code != 201 {
@@ -100,6 +113,7 @@ func TestCloudFullBackupImport(t *testing.T) {
 	if n := count(); n != 2 {
 		t.Errorf("%d stacks after a refused import", n)
 	}
+	zone(eve, "spaeter.example") // after the preview was made
 	s.patch(t, bt.TenantId, map[string]any{"plan": "team"})
 	code, body = bert.keyed("POST", "/full-backups/imports/"+imp.Id+"/apply", nil, "")
 	if code != 202 {
@@ -112,6 +126,10 @@ func TestCloudFullBackupImport(t *testing.T) {
 	noHostSecrets(t, "report", asJSON(done))
 	if n := count(); n != 5 {
 		t.Errorf("%d stacks after the import, want 5", n)
+	}
+	zones, err := s.db.ListDNSZones(store.WithTenant(context.Background(), bt.TenantId))
+	if err != nil || len(zones) != 1 || zones[0].Name != "frei.example" {
+		t.Errorf("zones: %+v %v", zones, err)
 	}
 	var list []api.StackSummary
 	bert.do("GET", "/environments/cloud/stacks", nil, &list)

@@ -725,20 +725,23 @@ func (h *handlers) fbOpenStored(ctx context.Context, c fbCaller, f store.FullBac
 			return nil, err
 		}
 		p, temp = filepath.Join(dir, uuid.NewString()+fullbackup.Extension), true
-		out, err := os.OpenFile(p, os.O_CREATE|os.O_EXCL|os.O_WRONLY, 0o600) //nolint:gosec // path built by the server
-		if err != nil {
-			return nil, err
-		}
-		err = h.fbFetch(store.Unscoped(ctx), f, out)
-		if cerr := out.Close(); err == nil {
-			err = cerr
-		}
-		if err != nil {
-			_ = os.Remove(p)
+		if err := h.fbFetchTemp(store.Unscoped(ctx), c.scope, c.fbOperator(), f, p); err != nil {
+			var he *httpError
+			if errors.As(err, &he) {
+				return nil, he
+			}
 			return nil, errStatus(502, "fetch_failed", "Die Datei ließ sich nicht vom Backup-Ziel holen: "+errMessage(err))
 		}
 	}
-	return h.fbOpenImport(ctx, c.p, c.scope, c.tenant, p, f.Name, temp, f.ID)
+	imp, err := h.fbOpenImport(ctx, c.p, c.scope, c.tenant, p, f.Name, temp, f.ID)
+	if err != nil {
+		if temp {
+			_ = os.Remove(p)
+		}
+		return nil, err
+	}
+	imp.ownFile = f.SHA256 != "" && f.SHA256 == imp.file.End.SHA256 && imp.verify.OK()
+	return imp, nil
 }
 
 func (h *handlers) TestRestoreFullBackup(ctx context.Context, req api.TestRestoreFullBackupRequestObject) (api.TestRestoreFullBackupResponseObject, error) {
@@ -1143,7 +1146,7 @@ func (h *handlers) fbImportOptions(ctx context.Context, imp *fbImport) *api.Full
 	repos, _ := h.opts.Store.ListBackupRepositories(uctx)
 	repoTenant := h.fbRepoTenants(ctx)
 	for _, r := range repos {
-		if imp.server || imp.platform || targets[repoTenant[r.ID]] {
+		if imp.server || targets[repoTenant[r.ID]] {
 			var one api.FullBackupImportOptions
 			jsonConvert(map[string]any{"repositories": []any{map[string]any{"id": r.ID, "name": r.Name}}}, &one)
 			out.Repositories = append(out.Repositories, one.Repositories...)
@@ -1433,7 +1436,7 @@ func (h *handlers) fbValidateSettings(ctx context.Context, imp *fbImport, s fbPl
 			continue
 		}
 		r, err := h.opts.Store.GetBackupRepository(uctx, to)
-		if err != nil || (!imp.platform && !allowed[h.fbRepoTenants(ctx)[r.ID]]) {
+		if err != nil || (!imp.server && !allowed[h.fbRepoTenants(ctx)[r.ID]]) {
 			return s, badRequest("Backup-Ziel nicht erlaubt")
 		}
 	}
@@ -1544,8 +1547,16 @@ func (h *handlers) fbUndo(ctx context.Context, c fbCaller, r store.FullBackupRun
 	}
 	s := imp.settings
 	s.Mode, s.DeleteMissing, s.RestoreData, s.StartStacks = fbModeReplace, true, false, true
+	hosts, err := h.opts.Store.EnvironmentTenants(store.Unscoped(ctx))
+	if err != nil {
+		return nil, err
+	}
 	for _, e := range imp.content.Index.Environments {
-		s.Environments[e.ID] = e.ID
+		if hosts[e.ID] == r.TenantID {
+			s.Environments[e.ID] = e.ID
+		} else {
+			s.Environments[e.ID] = "" // gone or moved since
+		}
 	}
 	s.Tenants = map[string]string{"t0": r.TenantID}
 	for _, sec := range imp.content.Sections {

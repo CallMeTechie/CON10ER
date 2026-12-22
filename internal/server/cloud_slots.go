@@ -239,6 +239,10 @@ func errNotInCloud(what string) error {
 	return errStatus(http.StatusForbidden, "cloud_not_supported", what+" gibt es in der CON10ER Cloud nicht")
 }
 
+// errTargetInCloud keeps the access data of every backup target, also those of
+// a customer, off the shared hosts.
+var errTargetInCloud = errNotInCloud("Ein eigenes Backup-Ziel")
+
 func isSlot(e store.Environment) bool { return e.Kind == store.EnvironmentCloud }
 
 // slotReady reports whether the host of a slot answers.

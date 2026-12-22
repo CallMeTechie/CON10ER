@@ -2,16 +2,12 @@ package gitsync
 
 import (
 	"context"
-	"errors"
 	"fmt"
 	"io"
 	"strings"
 	"time"
 
-	"github.com/go-git/go-git/v5"
-	"github.com/go-git/go-git/v5/plumbing"
 	"github.com/go-git/go-git/v5/plumbing/object"
-	"github.com/go-git/go-git/v5/storage/memory"
 )
 
 // TreeLimits bound what FetchTree reads.
@@ -36,19 +32,14 @@ func FetchTree(ctx context.Context, s Source, dir string, lim TreeLimits, keep f
 		}
 		prefix = clean + "/"
 	}
-	opts := &git.CloneOptions{URL: s.URL, Auth: am, Depth: 1, SingleBranch: true, Tags: git.NoTags}
-	if s.Ref != "" {
-		opts.ReferenceName = plumbing.NewBranchReferenceName(s.Ref)
-	}
-	ctx, cancel := context.WithTimeout(ctx, 2*time.Minute)
-	defer cancel()
-	repo, err := git.CloneContext(ctx, memory.NewStorage(), nil, opts)
-	if err != nil && s.Ref != "" && (errors.Is(err, plumbing.ErrReferenceNotFound) || strings.Contains(err.Error(), "couldn't find remote ref")) {
-		opts.ReferenceName = plumbing.NewTagReferenceName(s.Ref)
-		repo, err = git.CloneContext(ctx, memory.NewStorage(), nil, opts)
-	}
+	ctx, o, end, err := s.begin(ctx, 2*time.Minute, true)
 	if err != nil {
-		return Result{}, nil, cleanErr(err, s)
+		return Result{}, nil, err
+	}
+	defer end()
+	repo, err := s.clone(ctx, o, am)
+	if err != nil {
+		return Result{}, nil, cleanErr(err, o, s)
 	}
 	head, err := repo.Head()
 	if err != nil {

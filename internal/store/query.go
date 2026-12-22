@@ -93,6 +93,9 @@ func (d *DB) InReadTx(ctx context.Context, fn func(tx *sql.Tx) error) error {
 }
 
 func (d *DB) inTx(ctx context.Context, opts *sql.TxOptions, fn func(tx *sql.Tx) error) error {
+	if tx := txOf(ctx); tx != nil {
+		return fn(tx) // part of the running transaction
+	}
 	tx, err := d.BeginTx(ctx, opts)
 	if err != nil {
 		return err

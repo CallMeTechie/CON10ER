@@ -286,7 +286,7 @@ func (r *Runner) Ls(ctx context.Context, repo Repository, snapshotID, dir string
 		op: "ls", args: []string{"--json", "--no-lock", "--", snapshotID, dir}, repo: &repo,
 		stdout: func(rd io.Reader) error {
 			var err error
-			snap, nodes, err = parseLs(rd, dir)
+			snap, nodes, err = parseLs(io.LimitReader(rd, maxOutput), dir)
 			return err
 		},
 	})
@@ -477,10 +477,18 @@ func (r *Runner) Unlock(ctx context.Context, repo Repository, removeAll bool) er
 	return r.run(ctx, call{op: "unlock", args: args, repo: &repo})
 }
 
+// maxOutput limits what one command may answer: restic runs on hosts that
+// the operator of CON10ER does not control.
+const maxOutput = 64 << 20
+
+var errOutput = fmt.Errorf("the output is larger than %d MiB", maxOutput>>20)
+
 func readAll(dst *[]byte) func(io.Reader) error {
 	return func(r io.Reader) error {
 		var err error
-		*dst, err = io.ReadAll(r)
+		if *dst, err = io.ReadAll(io.LimitReader(r, maxOutput+1)); err == nil && len(*dst) > maxOutput {
+			return errOutput
+		}
 		return err
 	}
 }
