@@ -1,16 +1,13 @@
 package compose
 
 import (
-	"bytes"
 	"context"
 	"encoding/json"
 	"fmt"
-	"os"
 	"reflect"
 	"regexp"
 	"sort"
 	"strings"
-	"time"
 )
 
 // Plan actions of a service.
@@ -42,16 +39,12 @@ func (r *Runner) Services(ctx context.Context, p Project) (map[string]json.RawMe
 	if err != nil {
 		return nil, err
 	}
-	defer func() { _ = os.RemoveAll(dir) }()
-	ctx, cancel := context.WithTimeout(ctx, 30*time.Second)
-	defer cancel()
-	cmd := r.command(ctx, "", p, dir, append(args, "config", "--format", "json"))
-	var stdout, stderr bytes.Buffer
-	cmd.Stdout, cmd.Stderr = &stdout, &stderr
-	if err := cmd.Run(); err != nil {
-		return nil, fmt.Errorf("compose config: %w: %s", err, strings.TrimSpace(stderr.String()))
+	defer removeDir(dir)
+	stdout, stderr, err := r.config(ctx, p, dir, args)
+	if err != nil {
+		return nil, fmt.Errorf("compose config: %w: %s", err, strings.TrimSpace(stderr))
 	}
-	out := stdout.String()
+	out := string(stdout)
 	for _, v := range p.Secrets {
 		if len(v) >= 4 {
 			out = strings.ReplaceAll(out, v, "***")

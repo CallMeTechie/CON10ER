@@ -246,7 +246,7 @@ func (h *handlers) project(ctx context.Context, envID string, p compose.Project)
 	if !h.opts.Cloud.Enabled || h.opts.Store == nil {
 		return p
 	}
-	p.Guard = compose.GuardServer
+	p.Guard, p.Owner = compose.GuardServer, tenantOfCtx(ctx)
 	uctx := store.Unscoped(ctx)
 	e, err := h.opts.Store.GetEnvironment(uctx, envID)
 	if envID == cloudTarget {
@@ -260,6 +260,7 @@ func (h *handlers) project(ctx context.Context, envID string, p compose.Project)
 	if err != nil {
 		return p
 	}
+	p.Owner = e.TenantID
 	if isSlot(e) {
 		p.Guard = compose.GuardCloud
 		if s, err := h.opts.Store.GetCloudSlot(uctx, envID); err == nil {
