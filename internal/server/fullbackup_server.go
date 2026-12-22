@@ -146,6 +146,7 @@ var fbServerTables = []struct{ name, where string }{
 	{"cloud_images", ""},
 	{"cloud_cleanups", ""},
 	{"cloud_backups", ""},
+	{"cloud_repos", ""},
 	{"cloud_no_address", ""},
 	{"settings", ""},
 	{"identity_providers", ""},
@@ -199,6 +200,16 @@ func (h *handlers) fbGatherServer(ctx context.Context, envs []store.Environment)
 					}
 				}
 			}
+		case "cloud_repos":
+			// Without its password a repository is lost.
+			rows = slices.DeleteFunc(rows, func(r store.Row) bool {
+				plain, err := h.opts.Secrets.Open(r.Bytes("password"), cloudRepoAAD(r.Str("tenant_id"), r.Str("repository_id")))
+				if err != nil {
+					h.log.ErrorContext(ctx, "full backup: password of a customer's cloud backups", "tenant", r.Str("tenant_id"), "error", err)
+				}
+				r["password"] = plain
+				return err != nil
+			})
 		case "identity_providers":
 			for _, r := range rows {
 				if raw := r.Bytes("secrets"); len(raw) > 0 {
@@ -372,6 +383,9 @@ func (h *handlers) fbRestoreServerTables(ctx context.Context, srv *fbServerConte
 			}
 			for _, r := range rows {
 				r = fbRemapRow(r, remap)
+				if t.name == "cloud_repos" {
+					r["password"] = h.opts.Secrets.Seal(r.Bytes("password"), cloudRepoAAD(r.Str("tenant_id"), r.Str("repository_id")))
+				}
 				if t.name == "identity_providers" {
 					if plain := r.Bytes("secrets"); len(plain) > 0 {
 						r["secrets"] = h.opts.Secrets.Seal(plain, idpAAD(r.Str("id")))

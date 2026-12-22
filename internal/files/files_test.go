@@ -485,7 +485,7 @@ func TestWriteTar(t *testing.T) {
 		t.Fatalf("puts: %d", len(f.puts))
 	}
 	p := f.puts[0]
-	if p.container != "web" || p.opts.DestinationPath != "/app" || p.opts.AllowOverwriteDirWithFile || !p.opts.CopyUIDGID {
+	if p.container != "web" || p.opts.DestinationPath != "/app" || p.opts.AllowOverwriteDirWithFile || p.opts.CopyUIDGID {
 		t.Errorf("put options: %+v", p.opts)
 	}
 	if len(p.headers) != 1 {
@@ -689,5 +689,27 @@ func TestCleanupStale(t *testing.T) {
 	n, err := b.CleanupStale(ctx, 10*time.Minute)
 	if err != nil || n != 1 || len(f.removed) != 1 || f.removed[0] != "old" {
 		t.Errorf("cleanup: %d %v %v", n, err, f.removed)
+	}
+}
+
+// With userns-remap Docker reports owners of the host and expects those of
+// the container.
+func TestWriteRemapped(t *testing.T) {
+	f := newFake()
+	f.add("/", fs.ModeDir|0o755, "").uid = 100000
+	f.add("/app", fs.ModeDir|0o755, "").uid = 101000
+	f.add("/root", fs.ModeDir|0o755, "").uid = 100000
+	f.add("/lost", fs.ModeDir|0o755, "").uid = 70000 // of nobody in the container
+	b := New(f, Options{})
+	for i, want := range []struct {
+		dir string
+		uid int
+	}{{"/app", 1000}, {"/root", 0}, {"/lost", 70000}} {
+		if err := b.Write(ctx, Container("web"), want.dir+"/new.txt", []byte("x"), 0); err != nil {
+			t.Fatal(err)
+		}
+		if h := f.puts[i].headers[0]; h.Uid != want.uid || h.Gid != want.uid {
+			t.Errorf("%s: owner %d:%d, want %d", want.dir, h.Uid, h.Gid, want.uid)
+		}
 	}
 }

@@ -36,6 +36,7 @@ type dockerHost struct {
 	calls      []string          // start, stop and update, in order
 	broken     bool              // refuses to start and stop
 	noStart    bool
+	uses       map[string]string // container → volume, else that of its stack
 	onStop     func()
 	addr       string
 }
@@ -130,8 +131,12 @@ func (d *dockerHost) ServeHTTP(w http.ResponseWriter, r *http.Request) {
 	type m = map[string]any
 	id := func(n string) string { return fmt.Sprintf("%064x", []byte((n + strings.Repeat("_", 32))[:32])) }
 	ct := func(n string, l map[string]string) m {
+		vol := d.uses[n]
+		if vol == "" {
+			vol = strings.TrimSuffix(n, "-web-1") + "_data"
+		}
 		return m{"Id": id(n), "Names": []string{"/" + n}, "Labels": l, "State": d.stateOf(n), "Status": "Up", "Image": "alpine:3.22",
-			"Mounts": []m{{"Type": "volume", "Name": strings.TrimSuffix(n, "-web-1") + "_data", "Source": "/var/lib/docker/x"}}}
+			"Mounts": []m{{"Type": "volume", "Name": vol, "Source": "/var/lib/docker/x"}}}
 	}
 	var flt struct {
 		Label map[string]bool `json:"label"`

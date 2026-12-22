@@ -293,6 +293,21 @@ func (r Repository) URL() string {
 	return ""
 }
 
+// Sub is the repository of the given name below r, with the same access.
+func (r Repository) Sub(name string) Repository {
+	switch r.Kind {
+	case KindLocal, KindSFTP:
+		r.Path = strings.TrimRight(r.Path, "/") + "/" + name
+	case KindS3, KindB2:
+		r.Prefix = strings.TrimLeft(strings.Trim(r.Prefix, "/")+"/"+name, "/")
+	case KindREST:
+		if u, err := url.Parse(r.RESTURL); err == nil {
+			r.RESTURL = u.JoinPath(name).String()
+		}
+	}
+	return r
+}
+
 // Env returns the environment variables restic needs to open the
 // repository, including RESTIC_REPOSITORY and RESTIC_PASSWORD.
 func (r Repository) Env() []string {

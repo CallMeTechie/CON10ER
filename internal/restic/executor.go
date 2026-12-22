@@ -26,6 +26,8 @@ type Command struct {
 	// Execute returns, never afterwards.
 	Stdout io.Writer
 	Stderr io.Writer
+	// Stdin is what restic reads (backup --stdin); nil for nothing.
+	Stdin io.Reader
 }
 
 // Executor runs restic somewhere: as a local process (LocalExecutor) or,
@@ -72,7 +74,7 @@ func (e *LocalExecutor) Execute(ctx context.Context, c Command) (int, error) {
 	cmd.Env = append(env, c.Env...)
 	cmd.Cancel = func() error { return cmd.Process.Signal(os.Interrupt) }
 	cmd.WaitDelay = CancelGrace
-	cmd.Stdout, cmd.Stderr = c.Stdout, c.Stderr
+	cmd.Stdin, cmd.Stdout, cmd.Stderr = c.Stdin, c.Stdout, c.Stderr
 	if err := cmd.Start(); err != nil {
 		if errors.Is(err, exec.ErrNotFound) || errors.Is(err, os.ErrNotExist) {
 			return -1, fmt.Errorf("%w: %s", ErrNotFound, e.binary())

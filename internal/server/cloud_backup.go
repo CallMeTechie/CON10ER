@@ -25,21 +25,20 @@ import (
 )
 
 // The daily backup of the stacks in CON10ER Cloud: the volumes go to the
-// backup target of the operator with the same restic helper as other backups.
+// backup target of the operator (cloud_archive.go says how).
 // Customers see when it ran and can put a stack back, never where it lies.
 
 const (
 	cloudBackupHost    = "con10er-cloud"
 	cloudBackupTimeout = 4 * time.Hour
 	// cloudPauseMax is how long the containers of a stack may stand still
-	// for the second pass.
+	// for a backup.
 	cloudPauseMax   = 5 * time.Minute
 	cloudPausedKey  = "cloud.paused."
 	cloudBackupText = "Die Sicherung hat nicht geklappt. Wir kümmern uns darum."
 )
 
-func cloudTenantTag(id string) string { return "cloud-tenant:" + id }
-func cloudStackTag(id string) string  { return "cloud-stack:" + id }
+func cloudStackTag(id string) string { return "cloud-stack:" + id }
 
 // cloudBackupWarning says what is wrong with the backup target, "" if nothing.
 func (h *handlers) cloudBackupWarning(ctx context.Context, c cloudConfig) string {
@@ -49,6 +48,9 @@ func (h *handlers) cloudBackupWarning(ctx context.Context, c cloudConfig) string
 	uctx := store.Unscoped(ctx)
 	if _, err := h.opts.Store.GetBackupRepository(uctx, c.BackupRepositoryID); err != nil {
 		return "Das Backup-Ziel der CON10ER Cloud gibt es nicht mehr. Wähle ein anderes."
+	}
+	if _, err := h.cloudBackupEnv(uctx); errors.Is(err, errNoBackupHost) {
+		return errMessage(err) + "."
 	}
 	recent, err := h.opts.Store.CloudBackupsSince(uctx, h.cloudNow().Add(-26*time.Hour))
 	if err != nil {
@@ -145,13 +147,6 @@ func (h *handlers) backupDueStacks(ctx context.Context, repo store.BackupReposit
 			}
 		}
 	}
-	if len(byHost) > 0 && repo.InitializedAt == nil {
-		if err := h.initCloudRepo(ctx, repo); err != nil {
-			h.tellOperators(ctx, "backup_failed:init", "CON10ER Cloud ohne Sicherung",
-				"Das Backup-Ziel „"+repo.Name+"“ ließ sich nicht einrichten. Einzelheiten stehen im Protokoll des Servers.")
-			return err
-		}
-	}
 	var (
 		wg     sync.WaitGroup
 		mu     sync.Mutex
@@ -169,7 +164,7 @@ func (h *handlers) backupDueStacks(ctx context.Context, repo store.BackupReposit
 				if h.ops.get(t.stack.ID) != nil {
 					continue
 				}
-				if b, err := h.backupCloudStack(ctx, t.slot, t.stack, repo, true); err != nil {
+				if b, err := h.backupCloudStack(ctx, t.slot, t.stack, repo, true); err != nil && !errors.Is(err, errCloudBusy) {
 					h.log.WarnContext(ctx, "cloud backup failed", "tenant", b.TenantID, "stack", t.stack.Name, "error", err)
 					mu.Lock()
 					failed++
@@ -184,44 +179,6 @@ func (h *handlers) backupDueStacks(ctx context.Context, repo store.BackupReposit
 			fmt.Sprintf("Bei %d Stacks hat die tägliche Sicherung nicht geklappt. Einzelheiten stehen im Protokoll des Servers.", failed))
 	}
 	return nil
-}
-
-// initCloudRepo makes the target usable, if nobody did it yet.
-func (h *handlers) initCloudRepo(ctx context.Context, r store.BackupRepository) error {
-	rr, err := h.operatorRestic(ctx, r.ID)
-	if err != nil {
-		return err
-	}
-	ictx, cancel := context.WithTimeout(ctx, backupSyncTimeout)
-	defer cancel()
-	id, err := rr.runner.Init(ictx, rr.repo)
-	if err != nil && !errors.Is(err, restic.ErrRepoExists) {
-		return errors.New(rr.repo.Redactor().Redact(err.Error()))
-	}
-	return h.opts.Store.MarkBackupRepositoryInitialized(ctx, r.ID, id, time.Now().UTC())
-}
-
-// cloudRestic prepares restic in a slot. It runs in a helper container that
-// the customer does not see.
-func (h *handlers) cloudRestic(sl store.CloudSlot, r store.BackupRepository, mounts []backup.Mount, caps []string) (*restic.Runner, restic.Repository, error) {
-	repo, err := h.openBackupRepo(r)
-	if err != nil {
-		return nil, repo, err
-	}
-	if repo.Kind == restic.KindLocal {
-		return nil, repo, errors.New("das Backup-Ziel ist ein Ordner auf einem Host")
-	}
-	c, err := h.helperEngine(sl.EnvID)
-	if err != nil {
-		return nil, repo, err
-	}
-	// Without the cache volume: it would be shared between customers.
-	ex := &backup.ContainerExecutor{Client: c, Image: h.backupImage(), Mounts: mounts, Files: backup.SFTPFiles(repo), CapAdd: caps}
-	var exec restic.Executor = ex
-	if h.opts.BackupExecutor != nil {
-		exec = h.opts.BackupExecutor(c, ex)
-	}
-	return &restic.Runner{Executor: exec, Timeout: cloudBackupTimeout}, repo, nil
 }
 
 // cloudStackVolumes are the named volumes of a stack: created by it or used
@@ -255,10 +212,26 @@ func anonymousVolume(name string) bool {
 	return len(name) == 64 && strings.Trim(name, "0123456789abcdef") == ""
 }
 
-// backupCloudStack makes and records a backup. The first pass runs next to
-// the running stack; for the second, which only adds what changed meanwhile,
-// the containers pause, so that databases are saved in a state they recover
-// from.
+// volumeUsers are the containers of the customer, of whatever stack, that use
+// one of the volumes and run or pause.
+func volumeUsers(ctx context.Context, c *client.Client, vols []string) ([]container.Summary, error) {
+	cs, err := c.ContainerList(ctx, client.ContainerListOptions{})
+	if err != nil {
+		return nil, err
+	}
+	return slices.DeleteFunc(cs.Items, func(x container.Summary) bool {
+		return x.Labels[backup.HelperLabel] != "" || x.State != container.StateRunning && x.State != container.StatePaused ||
+			!slices.ContainsFunc(x.Mounts, func(m container.MountPoint) bool { return slices.Contains(vols, m.Name) })
+	}), nil
+}
+
+// errCloudBusy: another operation has the stack, the backup follows later.
+var errCloudBusy = errors.New("the stack is busy")
+
+// backupCloudStack makes and records a backup. With pause every container
+// that uses the volumes pauses meanwhile, so that databases are saved in a
+// state they recover from; when that takes too long, the backup is made next
+// to the running stack.
 func (h *handlers) backupCloudStack(ctx context.Context, sl store.CloudSlot, s store.Stack, r store.BackupRepository, pause bool) (store.CloudBackup, error) {
 	b := store.CloudBackup{ID: uuid.NewString(), StackID: s.ID, TenantID: sl.TenantID, RepositoryID: r.ID, CreatedAt: h.cloudNow()}
 	err := func() error {
@@ -266,7 +239,7 @@ func (h *handlers) backupCloudStack(ctx context.Context, sl store.CloudSlot, s s
 		if err != nil {
 			return err
 		}
-		vols, cs, err := cloudStackVolumes(ctx, c, s.Name)
+		vols, _, err := cloudStackVolumes(ctx, c, s.Name)
 		if err != nil {
 			return err
 		}
@@ -274,45 +247,27 @@ func (h *handlers) backupCloudStack(ctx context.Context, sl store.CloudSlot, s s
 		if len(vols) == 0 {
 			return nil // the stack itself is in the database
 		}
-		mounts, paths := make([]backup.Mount, len(vols)), make([]string, len(vols))
-		for i, v := range vols {
-			mounts[i], paths[i] = backup.Mount{Volume: true, Source: v, Target: backup.VolumePath(v), ReadOnly: true}, backup.VolumePath(v)
-		}
-		run, repo, err := h.cloudRestic(sl, r, mounts, nil)
+		rr, err := h.cloudRepo(ctx, sl.TenantID, r, true)
 		if err != nil {
 			return err
 		}
-		opts := restic.BackupOptions{Host: cloudBackupHost, Tags: []string{cloudTenantTag(sl.TenantID), cloudStackTag(s.ID)}}
-		sum, err := run.Backup(ctx, repo, paths, opts)
-		if err != nil {
-			return errors.New(repo.Redactor().Redact(err.Error()))
-		}
-		b.SnapshotID = sum.SnapshotID
-		running := []string{}
-		for _, x := range cs {
-			if x.State == container.StateRunning && slices.ContainsFunc(x.Mounts, func(m container.MountPoint) bool { return slices.Contains(vols, m.Name) }) {
-				running = append(running, x.ID)
+		opts := restic.BackupOptions{Host: cloudBackupHost, Tags: []string{cloudStackTag(s.ID)}}
+		if pause {
+			b.SnapshotID, err = h.pausedBackup(ctx, sl, s, c, vols, func(pctx context.Context) (string, error) {
+				return h.saveVolumes(pctx, sl, rr, vols, opts, false)
+			})
+			if err == nil || ctx.Err() != nil || errors.Is(err, errCloudBusy) {
+				return err
 			}
+			h.log.WarnContext(ctx, "cloud backup: not while the containers pause", "stack", s.ID, "error", err)
 		}
-		if !pause || len(running) == 0 {
-			return nil
-		}
-		second, err := h.pausedBackup(ctx, sl, c, running, func(pctx context.Context) (restic.BackupSummary, error) { return run.Backup(pctx, repo, paths, opts) })
-		if err != nil || second.SnapshotID == "" {
-			// The first pass is a backup all the same.
-			h.log.WarnContext(ctx, "cloud backup: second pass", "stack", s.ID, "error", err)
-			return nil
-		}
-		b.SnapshotID = second.SnapshotID
-		if err := run.ForgetSnapshots(ctx, repo, []string{sum.SnapshotID}, false); err != nil {
-			h.log.WarnContext(ctx, "cloud backup: forgetting the first pass", "stack", s.ID, "error", repo.Redactor().Redact(err.Error()))
-		}
-		return nil
+		b.SnapshotID, err = h.saveVolumes(ctx, sl, rr, vols, opts, pause)
+		return err
 	}()
 	b.Status = store.CloudBackupOK
 	if err != nil {
 		b.Status, b.Message, b.SnapshotID = store.CloudBackupFailed, cloudBackupText, ""
-		if ctx.Err() != nil || h.slotReady(sl.EnvID) != nil {
+		if ctx.Err() != nil || errors.Is(err, errCloudBusy) || h.slotReady(sl.EnvID) != nil {
 			return b, err // interrupted: once more later
 		}
 	}
@@ -322,26 +277,40 @@ func (h *handlers) backupCloudStack(ctx context.Context, sl store.CloudSlot, s s
 	return b, err
 }
 
-// pausedBackup runs fn while containers pause. Which ones is on record, so
-// that they go on even when the server stops in between.
-func (h *handlers) pausedBackup(ctx context.Context, sl store.CloudSlot, c *client.Client, ids []string,
-	fn func(context.Context) (restic.BackupSummary, error),
-) (restic.BackupSummary, error) {
+// pausedBackup runs fn while the containers that use the volumes pause, and
+// no deploy starts. Which ones is on record, so that they go on even when the
+// server stops in between.
+func (h *handlers) pausedBackup(ctx context.Context, sl store.CloudSlot, s store.Stack, c *client.Client, vols []string,
+	fn func(context.Context) (string, error),
+) (string, error) {
+	if _, ok := h.ops.start(s.ID, "backup-"+uuid.NewString()); !ok {
+		return "", errCloudBusy
+	}
+	defer h.ops.done(s.ID)
+	users, err := volumeUsers(ctx, c, vols)
+	if err != nil {
+		return "", err
+	}
+	ids := []string{}
+	for _, x := range users {
+		if x.State == container.StateRunning {
+			ids = append(ids, x.ID)
+		}
+	}
 	bg := store.Unscoped(context.WithoutCancel(ctx))
 	raw, err := json.Marshal(ids)
 	if err != nil {
-		return restic.BackupSummary{}, err
+		return "", err
 	}
-	key := cloudPausedKey + sl.EnvID
-	if err := h.opts.Store.SetSetting(bg, key, string(raw)); err != nil {
-		return restic.BackupSummary{}, err
+	if err := h.opts.Store.SetSetting(bg, cloudPausedKey+sl.EnvID, string(raw)); err != nil {
+		return "", err
 	}
 	defer h.unpauseIn(bg, sl.EnvID, c, ids)
 	pctx, cancel := context.WithTimeout(ctx, cloudPauseMax)
 	defer cancel()
 	for _, id := range ids {
 		if _, err := c.ContainerPause(pctx, id, client.ContainerPauseOptions{}); err != nil && !docker.IsNotFound(err) && !docker.IsConflict(err) {
-			return restic.BackupSummary{}, err
+			return "", err
 		}
 	}
 	return fn(pctx)
@@ -385,28 +354,6 @@ func (h *handlers) cloudUnpause(ctx context.Context) {
 	}
 }
 
-// operatorRestic runs restic for the whole repository on a cloud host that is
-// online, as the operator.
-func (h *handlers) operatorRestic(ctx context.Context, repoID string) (*resticRun, error) {
-	octx := store.WithTenant(ctx, store.DefaultTenantID)
-	r, err := h.opts.Store.GetBackupRepository(octx, repoID)
-	if err != nil {
-		return nil, err
-	}
-	hosts, err := h.onlineCloudHosts(store.Unscoped(ctx))
-	if err != nil {
-		return nil, err
-	}
-	for _, id := range hosts {
-		rr, err := h.resticOn(octx, id, r, nil, nil, nil)
-		if err == nil {
-			return rr, nil
-		}
-		h.log.WarnContext(ctx, "cloud backup: restic", "host", id, "error", err)
-	}
-	return nil, errCloudOffline
-}
-
 // forgetCloudBackups removes backups from before t.
 func (h *handlers) forgetCloudBackups(ctx context.Context, t time.Time) {
 	old, err := h.opts.Store.ListOldCloudBackups(ctx, t)
@@ -414,30 +361,23 @@ func (h *handlers) forgetCloudBackups(ctx context.Context, t time.Time) {
 		h.log.WarnContext(ctx, "cloud backup", "error", err)
 		return
 	}
-	byRepo := map[string][]store.CloudBackup{}
+	type place struct{ tenant, repo string }
+	byRepo := map[place][]store.CloudBackup{}
 	for _, b := range old {
-		byRepo[b.RepositoryID] = append(byRepo[b.RepositoryID], b)
+		p := place{b.TenantID, b.RepositoryID}
+		byRepo[p] = append(byRepo[p], b)
 	}
-	for id, list := range byRepo {
+	for p, list := range byRepo {
 		var snaps []string
 		for _, b := range list {
 			if b.SnapshotID != "" {
 				snaps = append(snaps, b.SnapshotID)
 			}
 		}
-		if len(snaps) > 0 {
-			rr, err := h.operatorRestic(ctx, id)
-			if err == nil {
-				err = rr.runner.ForgetSnapshots(ctx, rr.repo, snaps, true)
-				if err != nil {
-					err = errors.New(rr.repo.Redactor().Redact(err.Error()))
-				}
-			}
-			// A target that was removed took its backups with it.
-			if err != nil && !isStoreNotFound(err) {
-				h.log.WarnContext(ctx, "cloud backup: forgetting old ones", "error", err)
-				continue
-			}
+		// A target that was removed took its backups with it.
+		if err := h.forgetSnapshots(ctx, p.tenant, p.repo, snaps); err != nil && !isStoreNotFound(err) {
+			h.log.WarnContext(ctx, "cloud backup: forgetting old ones", "error", err)
+			continue
 		}
 		for _, b := range list {
 			if err := h.opts.Store.DeleteCloudBackup(ctx, b.ID); err != nil {
@@ -447,29 +387,57 @@ func (h *handlers) forgetCloudBackups(ctx context.Context, t time.Time) {
 	}
 }
 
-// dropCloudBackups removes every backup of a deleted customer from a target.
-func (h *handlers) dropCloudBackups(ctx context.Context, c store.CloudCleanup) error {
-	rr, err := h.operatorRestic(ctx, c.RepositoryID)
-	if isStoreNotFound(err) {
+func (h *handlers) forgetSnapshots(ctx context.Context, tenantID, repoID string, ids []string) error {
+	if len(ids) == 0 {
 		return nil
 	}
+	r, err := h.opts.Store.GetBackupRepository(store.WithTenant(ctx, store.DefaultTenantID), repoID)
 	if err != nil {
 		return err
 	}
-	list, err := rr.runner.Snapshots(ctx, rr.repo, restic.SnapshotFilter{Tags: []string{cloudTenantTag(c.TenantID)}})
+	rr, err := h.cloudRepo(ctx, tenantID, r, false)
 	if err != nil {
-		return errors.New(rr.repo.Redactor().Redact(err.Error()))
+		return err
 	}
-	ids := []string{}
-	for _, s := range list {
-		if slices.Contains(s.Tags, cloudTenantTag(c.TenantID)) {
-			ids = append(ids, s.ID)
+	return rr.redact(rr.unlocked(ctx, func() error { return rr.runner.ForgetSnapshots(ctx, rr.repo, ids, true) }))
+}
+
+// dropCloudBackups removes the repository of a deleted customer: first all
+// data in it, then the password. What restic leaves (its settings) opens
+// nothing any more.
+func (h *handlers) dropCloudBackups(ctx context.Context, c store.CloudCleanup) error {
+	err := func() error {
+		r, err := h.opts.Store.GetBackupRepository(store.WithTenant(ctx, store.DefaultTenantID), c.RepositoryID)
+		if err != nil {
+			return err
 		}
+		rr, err := h.cloudRepo(ctx, c.TenantID, r, false)
+		if err != nil {
+			return err
+		}
+		return rr.redact(rr.unlocked(ctx, func() error {
+			list, err := rr.runner.Snapshots(ctx, rr.repo, restic.SnapshotFilter{})
+			if errors.Is(err, restic.ErrRepoNotFound) {
+				return nil
+			}
+			if err != nil {
+				return err
+			}
+			ids := []string{}
+			for _, s := range list {
+				ids = append(ids, s.ID)
+			}
+			if err := rr.runner.ForgetSnapshots(ctx, rr.repo, ids, false); err != nil {
+				return err
+			}
+			// Also what an interrupted backup left.
+			return rr.runner.Prune(ctx, rr.repo)
+		}))
+	}()
+	if err != nil && !isStoreNotFound(err) {
+		return err
 	}
-	if err := rr.runner.ForgetSnapshots(ctx, rr.repo, ids, true); err != nil {
-		return errors.New(rr.repo.Redactor().Redact(err.Error()))
-	}
-	return nil
+	return h.opts.Store.DeleteCloudRepo(ctx, c.TenantID, c.RepositoryID)
 }
 
 // ---- customers ----
@@ -554,18 +522,34 @@ func (h *handlers) restoreCloudStack(ctx context.Context, log io.Writer, sl stor
 	if err != nil {
 		return errCloudOffline
 	}
-	_, cs, err := cloudStackVolumes(ctx, c, s.Name)
+	rr, err := h.cloudRepo(ctx, sl.TenantID, r, false)
 	if err != nil {
 		return fail(err)
 	}
+	now, cs, err := cloudStackVolumes(ctx, c, s.Name)
+	if err != nil {
+		return fail(err)
+	}
+	// Other stacks of the customer may use the volumes too.
+	users, err := volumeUsers(ctx, c, slices.Concat(now, b.Volumes))
+	if err != nil {
+		return fail(err)
+	}
+	for _, x := range users {
+		if !slices.ContainsFunc(cs, func(y container.Summary) bool { return y.ID == x.ID }) {
+			cs = append(cs, x)
+		}
+	}
 	// Networks and containers stay; only what was running starts again.
-	var stopped []string
+	stopped := map[string][]string{} // by stack
 	defer func() {
 		sctx, cancel := context.WithTimeout(context.WithoutCancel(ctx), 2*time.Minute)
 		defer cancel()
-		if err := h.startAfterWork(sctx, sl, s.Name, c, stopped); err != nil {
-			h.log.WarnContext(ctx, "cloud restore: starting", "stack", s.ID, "error", err)
-			say("Ein Container ließ sich nicht starten. Starte den Stack von Hand neu.")
+		for stack, ids := range stopped {
+			if err := h.startAfterWork(sctx, sl, stack, c, ids); err != nil {
+				h.log.WarnContext(ctx, "cloud restore: starting", "stack", s.ID, "error", err)
+				say("Ein Container ließ sich nicht starten. Starte den Stack %s von Hand neu.", stack)
+			}
 		}
 	}()
 	say("Stack wird angehalten …")
@@ -576,14 +560,14 @@ func (h *handlers) restoreCloudStack(ctx context.Context, log io.Writer, sl stor
 		if _, err := c.ContainerStop(ctx, x.ID, client.ContainerStopOptions{}); err != nil && !docker.IsNotFound(err) {
 			return fail(err)
 		}
-		stopped = append(stopped, x.ID)
+		p := x.Labels[docker.ComposeProjectLabel]
+		stopped[p] = append(stopped[p], x.ID)
 	}
 	say("Der jetzige Stand wird vorher gesichert …")
 	if _, err := h.backupCloudStack(ctx, sl, s, r, false); err != nil {
 		return fail(err)
 	}
-	for i, v := range b.Volumes {
-		say("Daten %d von %d werden zurückgesetzt: %s", i+1, len(b.Volumes), v)
+	for _, v := range b.Volumes {
 		if _, err := c.VolumeInspect(ctx, v, client.VolumeInspectOptions{}); docker.IsNotFound(err) {
 			_, err := c.VolumeCreate(ctx, client.VolumeCreateOptions{Name: v, Labels: map[string]string{docker.ComposeProjectLabel: s.Name,
 				"com.docker.compose.volume": strings.TrimPrefix(v, s.Name+"_")}})
@@ -593,13 +577,10 @@ func (h *handlers) restoreCloudStack(ctx context.Context, log io.Writer, sl stor
 		} else if err != nil {
 			return fail(err)
 		}
-		run, repo, err := h.cloudRestic(sl, r, []backup.Mount{{Volume: true, Source: v, Target: backup.RestoreDir}}, backup.RestoreCaps)
-		if err != nil {
-			return fail(err)
-		}
-		if _, err := run.RestoreExact(ctx, repo, b.SnapshotID+":"+backup.VolumePath(v), backup.RestoreDir); err != nil {
-			return fail(errors.New(repo.Redactor().Redact(err.Error())))
-		}
+	}
+	say("Daten werden zurückgesetzt: %s", strings.Join(b.Volumes, ", "))
+	if err := h.loadVolumes(ctx, sl, rr, b.SnapshotID, b.Volumes); err != nil {
+		return fail(err)
 	}
 	say("Fertig. Der Stack startet wieder.")
 	return nil
