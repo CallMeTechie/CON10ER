@@ -293,19 +293,27 @@ func (r Repository) URL() string {
 	return ""
 }
 
-// Sub is the repository of the given name below r, with the same access.
-func (r Repository) Sub(name string) Repository {
+var subNameRe = regexp.MustCompile(`^[a-z0-9]+(-[a-z0-9]+)*$`)
+
+// Sub is the repository of the given name below r, with the same access. The
+// name is one step of a path: lower case letters, digits and single dashes.
+func (r Repository) Sub(name string) (Repository, error) {
+	if !subNameRe.MatchString(name) {
+		return Repository{}, fmt.Errorf("invalid name of a repository %q", name)
+	}
 	switch r.Kind {
 	case KindLocal, KindSFTP:
 		r.Path = strings.TrimRight(r.Path, "/") + "/" + name
 	case KindS3, KindB2:
 		r.Prefix = strings.TrimLeft(strings.Trim(r.Prefix, "/")+"/"+name, "/")
 	case KindREST:
-		if u, err := url.Parse(r.RESTURL); err == nil {
-			r.RESTURL = u.JoinPath(name).String()
+		u, err := r.restURL()
+		if err != nil {
+			return Repository{}, err
 		}
+		r.RESTURL = u.JoinPath(url.PathEscape(name)).String()
 	}
-	return r
+	return r, nil
 }
 
 // Env returns the environment variables restic needs to open the

@@ -468,8 +468,14 @@ func TestRepositorySub(t *testing.T) {
 		{Repository{Kind: KindB2, Bucket: "bucket1"}, "b2:bucket1:t1"},
 		{Repository{Kind: KindREST, RESTURL: "https://u@r.example/main/"}, "rest:https://r.example/main/t1"},
 	} {
-		if got := c.repo.Sub("t1").URL(); got != c.want {
-			t.Errorf("%s, want %s", got, c.want)
+		got, err := c.repo.Sub("t1")
+		if err != nil || got.URL() != c.want {
+			t.Errorf("%s %v, want %s", got.URL(), err, c.want)
+		}
+		for _, bad := range []string{"", "..", ".", "a/b", "../x", "a/../../x", "%2e%2e", "a b", "A", "a\n", "-a", "a--b", "/a", `a\b`} {
+			if got, err := c.repo.Sub(bad); err == nil {
+				t.Errorf("%q gives %s", bad, got.URL())
+			}
 		}
 	}
 }

@@ -96,9 +96,11 @@ func (h *handlers) fbPlaceStacks(ctx context.Context, imp *fbImport) error {
 		if it.NewName != "" {
 			name = it.NewName
 		}
-		if err := h.finishCleanups(ctx, env, name); err != nil {
+		done, err := h.takeName(ctx, env, name)
+		if err != nil {
 			return err
 		}
+		done()
 	}
 	return nil
 }

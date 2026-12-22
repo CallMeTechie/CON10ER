@@ -29,11 +29,11 @@ const (
 )
 
 type keepState struct {
-	cleaning  sync.Mutex // one round of removals at a time
+	places    keyLocks // work on one place: placeKey
+	rounds    keyLocks // one round of removals or backups per host at a time
 	kick      chan struct{}
 	measuring sync.Mutex
 	cpu       map[string]cpuSample // by container ID, guarded by measuring
-	backup    sync.Mutex           // one round of backups at a time
 }
 
 type cpuSample struct {
@@ -41,8 +41,12 @@ type cpuSample struct {
 	used uint64 // nanoseconds
 }
 
-// cloudKeep is the loop. Backups have their own round, so that a slow one
-// does not hold up removals.
+// placeKey names the objects of a customer on a host in keepState.places. Who
+// removes something or gives a name to a new stack holds the lock.
+func placeKey(hostEnvID, prefix string) string { return hostEnvID + "/" + prefix }
+
+// cloudKeep is the loop. Every kind of work and every host has its own
+// rounds, so that a slow one does not hold up the others.
 func (h *handlers) cloudKeep(ctx context.Context) {
 	t := time.NewTicker(cloudKeepEvery)
 	defer t.Stop()
@@ -54,18 +58,21 @@ func (h *handlers) cloudKeep(ctx context.Context) {
 		case <-ctx.Done():
 			return
 		case <-h.cloud.keep.kick:
-			h.cloudCleanups(ctx)
+			wg.Add(1)
+			go func() {
+				defer wg.Done()
+				h.cloudCleanups(ctx)
+			}()
 		case <-t.C:
-			h.cloudCleanups(ctx)
-			if h.cloud.keep.backup.TryLock() {
-				wg.Add(1)
-				go func() {
-					defer wg.Done()
-					defer h.cloud.keep.backup.Unlock()
-					h.cloudUnpause(ctx) // what a stopped server left paused
-					h.cloudBackups(ctx)
-				}()
-			}
+			wg.Add(2)
+			go func() {
+				defer wg.Done()
+				h.cloudCleanups(ctx)
+			}()
+			go func() {
+				defer wg.Done()
+				h.cloudBackups(ctx)
+			}()
 			if time.Since(measured) >= cloudMeasureEvery {
 				measured = time.Now()
 				wg.Add(1)
@@ -102,31 +109,68 @@ type noImages struct{}
 func (noImages) Allowed(context.Context, string) (bool, error) { return false, nil }
 func (noImages) Pulled(context.Context, string, string) error  { return nil }
 
-// cloudCleanups tries every open removal whose host is online.
+// cloudCleanups tries every open removal whose host is online, host by host
+// at the same time.
 func (h *handlers) cloudCleanups(ctx context.Context) {
-	h.cloud.keep.cleaning.Lock()
-	defer h.cloud.keep.cleaning.Unlock()
 	uctx := store.Unscoped(ctx)
 	list, err := h.opts.Store.ListCloudCleanups(uctx)
 	if err != nil {
 		h.log.WarnContext(ctx, "cloud cleanup", "error", err)
 		return
 	}
+	groups := map[string][]store.CloudCleanup{} // by host or backup target
 	for _, c := range list {
-		if ctx.Err() != nil {
-			return
-		}
 		// Removals wait longer after failures, at most an hour.
 		if c.LastTryAt != nil && time.Since(*c.LastTryAt) < min(time.Hour, time.Duration(c.Attempts)*time.Minute) {
 			continue
 		}
-		_ = h.cloudCleanup(uctx, c)
+		groups[c.HostEnvID+"/"+c.RepositoryID] = append(groups[c.HostEnvID+"/"+c.RepositoryID], c)
 	}
+	var wg sync.WaitGroup
+	for key, list := range groups {
+		done, ok := h.cloud.keep.rounds.try("clean/" + key)
+		if !ok {
+			continue // the round before is still busy there
+		}
+		wg.Add(1)
+		go func() {
+			defer wg.Done()
+			defer done()
+			for _, c := range list {
+				if ctx.Err() == nil {
+					_ = h.cloudCleanup(uctx, c)
+				}
+			}
+		}()
+	}
+	wg.Wait()
 }
+
+const cloudCleanupTimeout = 5 * time.Minute
 
 // cloudCleanup does one removal and records how it went. An offline host is
 // not a failure: the removal waits.
 func (h *handlers) cloudCleanup(ctx context.Context, c store.CloudCleanup) error {
+	if c.Kind != store.CloudCleanupBackups {
+		done, err := h.cloud.keep.places.lock(ctx, placeKey(c.HostEnvID, c.Prefix))
+		if err != nil {
+			return errCloudOffline
+		}
+		defer done()
+	}
+	// Somebody may have done it meanwhile, and the name may be in use again.
+	open, err := h.opts.Store.ListCloudCleanups(ctx)
+	if err != nil {
+		return err
+	}
+	if !slices.ContainsFunc(open, func(x store.CloudCleanup) bool { return x.ID == c.ID }) {
+		return nil
+	}
+	return h.cleanupLocked(ctx, c)
+}
+
+// cleanupLocked is cloudCleanup for who has the lock of the place.
+func (h *handlers) cleanupLocked(ctx context.Context, c store.CloudCleanup) error {
 	var err error
 	if c.Kind == store.CloudCleanupBackups {
 		err = h.dropCloudBackups(ctx, c)
@@ -136,7 +180,7 @@ func (h *handlers) cloudCleanup(ctx context.Context, c store.CloudCleanup) error
 		}
 		var cl *client.Client
 		if cl, err = h.cloudCleaner(c.HostEnvID, c.TenantID, c.Prefix); err == nil {
-			dctx, cancel := context.WithTimeout(ctx, 5*time.Minute)
+			dctx, cancel := context.WithTimeout(ctx, cloudCleanupTimeout)
 			err = removeObjects(dctx, cl, c.Project, c.Kind != store.CloudCleanupKeep)
 			cancel()
 			_ = cl.Close()
@@ -248,28 +292,42 @@ func (h *handlers) removeCloudStack(ctx context.Context, s store.Stack, e store.
 		Label: c.Name + " / " + s.Name, Prefix: sl.Prefix, Project: sl.Prefix + s.Name, CreatedAt: time.Now()})
 }
 
-// finishCleanups removes what an earlier stack with this name left in a slot
-// before a new one takes the name: later it would hit the new one.
-func (h *handlers) finishCleanups(ctx context.Context, envID, name string) error {
+// cloudNameTimeout is how long a new stack waits for what is left of an
+// earlier one with its name.
+const cloudNameTimeout = 45 * time.Second
+
+// takeName removes what an earlier stack with this name left in a slot
+// before a new one takes the name: later it would hit the new one. The place
+// stays locked until the returned function is called.
+func (h *handlers) takeName(ctx context.Context, envID, name string) (_ func(), err error) {
 	uctx := store.Unscoped(ctx)
 	sl, err := h.opts.Store.GetCloudSlot(uctx, envID)
 	if err != nil {
-		return err
+		return nil, err
 	}
-	h.cloud.keep.cleaning.Lock()
-	defer h.cloud.keep.cleaning.Unlock()
+	uctx, cancel := context.WithTimeout(uctx, cloudNameTimeout)
+	defer cancel()
+	done, err := h.cloud.keep.places.lock(uctx, placeKey(sl.HostEnvID, sl.Prefix))
+	if err != nil {
+		return nil, errCloudOffline
+	}
+	defer func() {
+		if err != nil {
+			done()
+		}
+	}()
 	list, err := h.opts.Store.ListCloudCleanups(uctx)
 	if err != nil {
-		return err
+		return nil, err
 	}
 	for _, c := range list {
 		if c.HostEnvID == sl.HostEnvID && c.Prefix == sl.Prefix && c.Project == sl.Prefix+name {
-			if err := h.cloudCleanup(uctx, c); err != nil {
-				return errCloudOffline
+			if err := h.cleanupLocked(uctx, c); err != nil {
+				return nil, errCloudOffline
 			}
 		}
 	}
-	return nil
+	return done, nil
 }
 
 // ---- upper limits ----

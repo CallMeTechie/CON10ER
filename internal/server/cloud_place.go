@@ -73,20 +73,7 @@ func (h *handlers) createStack(ctx context.Context, s *store.Stack, e store.Envi
 		}
 	}
 	for try := 0; ; try++ {
-		env := e
-		if e.ID == cloudTarget {
-			var err error
-			if env, err = h.placeStack(ctx, e.TenantID); err != nil {
-				return e, err
-			}
-		}
-		s.EnvironmentID = env.ID
-		if isSlot(env) {
-			if err := h.finishCleanups(ctx, env.ID, s.Name); err != nil {
-				return env, err
-			}
-		}
-		err := h.opts.Store.CreateStack(ctx, *s)
+		env, err := h.createStackOnce(ctx, s, e)
 		if errors.Is(err, store.ErrCloudFull) && e.ID == cloudTarget && try < 5 {
 			continue // somebody was faster: the next host
 		}
@@ -95,6 +82,25 @@ func (h *handlers) createStack(ctx context.Context, s *store.Stack, e store.Envi
 		}
 		return env, nil
 	}
+}
+
+func (h *handlers) createStackOnce(ctx context.Context, s *store.Stack, e store.Environment) (store.Environment, error) {
+	env := e
+	if e.ID == cloudTarget {
+		var err error
+		if env, err = h.placeStack(ctx, e.TenantID); err != nil {
+			return e, err
+		}
+	}
+	s.EnvironmentID = env.ID
+	if isSlot(env) {
+		done, err := h.takeName(ctx, env.ID, s.Name)
+		if err != nil {
+			return env, err
+		}
+		defer done()
+	}
+	return env, h.opts.Store.CreateStack(ctx, *s)
 }
 
 func errStackExists(e store.Environment) error {

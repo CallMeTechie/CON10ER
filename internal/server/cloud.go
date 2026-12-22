@@ -83,7 +83,7 @@ var cloudPlans = map[string]cloudPlan{
 // counts against a limit between the check and the new row.
 type cloudState struct {
 	tenants sync.Mutex
-	limits  sync.Mutex
+	limits  keyLocks // by tenant
 	slots   slotState
 	keep    keepState
 	holds   holdState
@@ -282,8 +282,11 @@ func (h *handlers) cloudHoldLimits(ctx context.Context, tenantID string) func() 
 	if _, ok := h.cloudOf(ctx, tenantID); !ok {
 		return func() {}
 	}
-	h.cloud.limits.Lock()
-	return h.cloud.limits.Unlock
+	done, err := h.cloud.limits.lock(context.WithoutCancel(ctx), tenantID)
+	if err != nil {
+		return func() {} // cannot happen: the context has no end
+	}
+	return done
 }
 
 // cloudCheckUsers refuses another person above the plan of a cloud tenant.
