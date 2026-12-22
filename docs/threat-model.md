@@ -264,6 +264,9 @@ Release ist sie per Tag gepinnt, noch nicht per Digest.
 13. **Hauptschlüssel-Rotation** ist noch nicht vorgesehen.
 14. **Keine Hochverfügbarkeit:** genau eine Server-Instanz je Datenbank.
 15. **Externer Penetrationstest** steht vor kommerziellem Einsatz noch aus (Konzept, Abschnitt 9).
+16. **E-Mail-Adressen sind je Server eindeutig und werden nicht nach Domain geprüft.** Administratoren eines Mandanten
+    können ein Konto mit einer freien fremden Adresse anlegen; deren Inhaber braucht dann den Betreiber. Bestehende
+    Konten lassen sich so nicht übernehmen.
 
 ## 7. Pflege
 
