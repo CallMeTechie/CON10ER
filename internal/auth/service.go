@@ -529,7 +529,7 @@ func (s *Service) recordFailure(ctx context.Context, u *store.User) error {
 }
 
 func (s *Service) startSession(ctx context.Context, u *store.User, meta ClientMeta, mfaAt *time.Time) (string, error) {
-	raw := randomToken(32)
+	raw := newSession + randomToken(32)
 	now := s.now().UTC()
 	ua := meta.UserAgent
 	if len(ua) > 256 {
@@ -666,6 +666,13 @@ func HashToken(raw string) string {
 	sum := sha256.Sum256([]byte(raw))
 	return hex.EncodeToString(sum[:])
 }
+
+// newSession marks tokens issued since cookies are bound to the host over
+// HTTPS ("__Host-"). The dot does not occur in older tokens.
+const newSession = "2."
+
+// HostBoundSession reports whether a session token was issued since then.
+func HostBoundSession(raw string) bool { return strings.HasPrefix(raw, newSession) }
 
 func randomToken(n int) string {
 	b := make([]byte, n)

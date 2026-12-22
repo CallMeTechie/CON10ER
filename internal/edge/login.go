@@ -10,6 +10,7 @@ import (
 	"html/template"
 	"net/http"
 	"net/url"
+	"slices"
 	"strings"
 	"sync"
 	"time"
@@ -41,11 +42,39 @@ const (
 // CookieName is the cookie of a route login (host-only: one per domain).
 const CookieName = "con10er_route"
 
+// cookieName returns the name for a request. Over HTTPS the prefix keeps
+// pages on other hosts of the same domain from replacing the cookie.
+func cookieName(r *http.Request) string {
+	if r.TLS != nil {
+		return "__Host-" + CookieName
+	}
+	return CookieName
+}
+
+// current returns the session of a request.
+func (l *login) current(r *http.Request) (session, bool) {
+	if c, err := r.Cookie(cookieName(r)); err == nil {
+		return l.verify(c.Value)
+	}
+	if r.TLS == nil {
+		return session{}, false
+	}
+	// A cookie of a version without the prefix stays valid until it ends.
+	c, err := r.Cookie(CookieName)
+	if err != nil {
+		return session{}, false
+	}
+	s, ok := l.verify(c.Value)
+	return s, ok && s.Version == 0
+}
+
 type session struct {
 	User    string `json:"u"`
 	Method  string `json:"m"`
 	Host    string `json:"h"`
 	Expires int64  `json:"e"`
+	// Version is 1 since cookies have the prefix over HTTPS.
+	Version int `json:"v,omitempty"`
 }
 
 type grant struct {
@@ -160,8 +189,8 @@ func (l *login) setCookie(w http.ResponseWriter, r *http.Request, user, method s
 	}
 	exp := l.now().Add(time.Duration(hours) * time.Hour)
 	// Secure on HTTPS; routes with TLS none have only plain HTTP.
-	http.SetCookie(w, &http.Cookie{Name: CookieName, Value: l.sign(session{User: user, Method: method, Host: hostOnly(r.Host), //nolint:gosec // see above
-		Expires: exp.Unix()}), Path: "/", HttpOnly: true, Secure: r.TLS != nil, SameSite: http.SameSiteLaxMode, Expires: exp})
+	http.SetCookie(w, &http.Cookie{Name: cookieName(r), Value: l.sign(session{User: user, Method: method, Host: hostOnly(r.Host), //nolint:gosec // see above
+		Expires: exp.Unix(), Version: 1}), Path: "/", HttpOnly: true, Secure: r.TLS != nil, SameSite: http.SameSiteLaxMode, Expires: exp})
 }
 
 // check answers whether the request may pass the route login. When it
@@ -172,10 +201,8 @@ func (l *login) check(w http.ResponseWriter, r *http.Request, rt *Route) (user s
 		return "", true
 	}
 	host := hostOnly(r.Host)
-	if c, err := r.Cookie(CookieName); err == nil {
-		if s, valid := l.verify(c.Value); valid && s.Host == host && s.Method == method && l.isAllowed(r.Context(), rt, method, s.User) {
-			return s.User, true
-		}
+	if s, valid := l.current(r); valid && s.Host == host && s.Method == method && l.isAllowed(r.Context(), rt, method, s.User) {
+		return s.User, true
 	}
 	if method == LoginUsers {
 		if u, p, has := r.BasicAuth(); has {
@@ -269,8 +296,10 @@ func writeLoginPage(w http.ResponseWriter, host, rd, msg string, status int) {
 func (l *login) serveLogin(w http.ResponseWriter, r *http.Request, lookup func(path string) *Route, hours int) bool {
 	switch r.URL.Path {
 	case pathLogout:
-		http.SetCookie(w, &http.Cookie{Name: CookieName, Value: "", Path: "/", MaxAge: -1, HttpOnly: true, Secure: r.TLS != nil, //nolint:gosec // deletes the cookie
-			SameSite: http.SameSiteLaxMode})
+		for _, name := range slices.Compact([]string{cookieName(r), CookieName}) {
+			http.SetCookie(w, &http.Cookie{Name: name, Value: "", Path: "/", MaxAge: -1, HttpOnly: true, Secure: r.TLS != nil, //nolint:gosec // deletes the cookie
+				SameSite: http.SameSiteLaxMode})
+		}
 		http.Redirect(w, r, "/", http.StatusSeeOther)
 		return true
 	case pathSSO:
