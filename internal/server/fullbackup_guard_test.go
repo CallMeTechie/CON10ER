@@ -423,6 +423,8 @@ func TestFullBackupImportTakesEverythingOfTheAPI(t *testing.T) {
 	zone := post("/dns/zones", `{"name":"zone.example.org","mode":"authoritative","targetIpv4":"203.0.113.9"}`)
 	post("/dns/zones/"+id(zone)+"/records", `{"name":"mail","type":"A","value":"203.0.113.9"}`)
 	post("/edge/wildcards", `{"domain":"zone.example.org","method":"con10er_dns","enabled":true}`)
+	post("/dns/zones", `{"name":"provider.example.org","mode":"provider","provider":"ovh","token":"eu:0123456789abcdef:0123456789abcdef0123456789abcdef:fedcba9876543210fedcba9876543210"}`)
+	post("/edge/wildcards", `{"domain":"apps.provider.example.org","method":"provider_api"}`)
 	post("/edge/route-users", `{"username":"gast","password":"ein langes passwort","routeIds":["`+fx.routeID+`"]}`)
 	post("/schedules", `{"name":"prüfen","jobType":"scan","environmentId":"`+e.envID+`","target":{"allImages":true},"cron":"0 3 * * *"}`)
 	post("/assistant/windows", `{"name":"nachts","start":"22:00","end":"04:00","weekdays":["sat","sun"],"labels":["a=b"]}`)
@@ -491,6 +493,19 @@ func TestFullBackupImportTakesEverythingOfTheAPI(t *testing.T) {
 	}
 	if rows, _ := e.db.SelectRows(context.Background(), nil, "uptime_checks", ""); len(rows) != 1 || !fbBool(rows[0], "allow_internal") {
 		t.Errorf("the operator's exception is gone: %+v", rows)
+	}
+	// The certificate finds its zone at the provider and the access still opens.
+	wcs, _ := e.db.SelectRows(context.Background(), nil, "edge_wildcards", "method = 'provider_api'")
+	zones, _ := e.db.SelectRows(context.Background(), nil, "dns_zones", "name = 'provider.example.org'")
+	if len(wcs) != 1 || len(zones) != 1 || wcs[0].Str("zone_id") != zones[0].Str("id") {
+		t.Fatalf("wildcard at the provider: %+v %+v", wcs, zones)
+	}
+	w, err := e.db.GetEdgeWildcard(store.Unscoped(context.Background()), wcs[0].Str("id"))
+	if err != nil {
+		t.Fatal(err)
+	}
+	if _, _, err := e.h.challengeProvider(context.Background(), w); err != nil {
+		t.Errorf("access after the import: %v", err)
 	}
 }
 
