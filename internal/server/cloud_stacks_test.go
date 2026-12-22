@@ -38,6 +38,7 @@ type dockerHost struct {
 	noStart    bool
 	uses       map[string]string // container → volume, else that of its stack
 	onStop     func()
+	onRemove   func()
 	addr       string
 }
 
@@ -180,6 +181,12 @@ func (d *dockerHost) ServeHTTP(w http.ResponseWriter, r *http.Request) {
 				continue
 			}
 			if r.Method == http.MethodDelete {
+				if fn := d.onRemove; fn != nil {
+					d.onRemove = nil
+					d.mu.Unlock() // it may ask this host too
+					fn()
+					d.mu.Lock()
+				}
 				delete(d.containers, n)
 				answer(204, nil)
 				return

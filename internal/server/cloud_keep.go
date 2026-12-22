@@ -31,6 +31,7 @@ const (
 type keepState struct {
 	places    keyLocks // work on one place: placeKey
 	rounds    keyLocks // one round of removals or backups per host at a time
+	orphans   orphanState
 	kick      chan struct{}
 	measuring sync.Mutex
 	cpu       map[string]cpuSample // by container ID, guarded by measuring
@@ -52,7 +53,7 @@ func (h *handlers) cloudKeep(ctx context.Context) {
 	defer t.Stop()
 	var wg sync.WaitGroup
 	defer wg.Wait()
-	measured := time.Now()
+	measured, compared := time.Now(), time.Now()
 	for {
 		select {
 		case <-ctx.Done():
@@ -73,6 +74,14 @@ func (h *handlers) cloudKeep(ctx context.Context) {
 				defer wg.Done()
 				h.cloudBackups(ctx)
 			}()
+			if time.Since(compared) >= cloudOrphanEvery {
+				compared = time.Now()
+				wg.Add(1)
+				go func() {
+					defer wg.Done()
+					h.cloudOrphans(ctx)
+				}()
+			}
 			if time.Since(measured) >= cloudMeasureEvery {
 				measured = time.Now()
 				wg.Add(1)

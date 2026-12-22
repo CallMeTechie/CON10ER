@@ -714,7 +714,15 @@ func (h *handlers) startOperation(ctx context.Context, s store.Stack, kind strin
 	if !ok {
 		return api.StackOperation{}, nil, errStatus(http.StatusConflict, "busy", "Für diesen Stack läuft bereits ein Vorgang")
 	}
-	if err := h.opts.Store.CreateStackOperation(ctx, op); err != nil {
+	// It may have been deleted since the caller read it.
+	_, err := h.opts.Store.GetStack(ctx, s.ID)
+	if isStoreNotFound(err) {
+		err = errStatus(http.StatusNotFound, "not_found", "Stack nicht gefunden")
+	}
+	if err == nil {
+		err = h.opts.Store.CreateStackOperation(ctx, op)
+	}
+	if err != nil {
 		h.ops.done(s.ID)
 		return api.StackOperation{}, nil, err
 	}
@@ -1130,12 +1138,19 @@ func (h *handlers) DeleteStack(ctx context.Context, req api.DeleteStackRequestOb
 	if _, err := require(ctx, ""); err != nil {
 		return nil, err
 	}
-	s, e, err := h.loadStack(ctx, auth.PermStackDeploy, req.StackId)
+	s, _, err := h.loadStack(ctx, auth.PermStackDeploy, req.StackId)
 	if err != nil {
 		return nil, err
 	}
-	if h.ops.get(s.ID) != nil {
+	// No deploy starts until the stack is gone: it would bring back containers
+	// that belong to no stack.
+	if _, ok := h.ops.start(s.ID, "delete-"+uuid.NewString()); !ok {
 		return nil, errStatus(http.StatusConflict, "busy", "Für diesen Stack läuft gerade ein Vorgang")
+	}
+	defer h.ops.done(s.ID)
+	s, e, err := h.loadStack(ctx, auth.PermStackDeploy, req.StackId)
+	if err != nil {
+		return nil, err // somebody else was faster
 	}
 	down := req.Params.Down == nil || *req.Params.Down || isSlot(e)
 	if down {

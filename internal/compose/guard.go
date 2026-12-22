@@ -130,8 +130,10 @@ func ControlVariable(name string) bool {
 
 // envControlRE finds such variables in a .env file, wherever they are in it:
 // Compose takes COMPOSE_* from there into its own environment. It is stricter
-// than any parser of the file, so none can find one that it does not.
-var envControlRE = regexp.MustCompile(`(?:^|[^A-Za-z0-9_])((?:COMPOSE|OTEL|BUILDX|BUILDKIT)_[A-Za-z0-9_]*|DOCKER_(?:HOST|CONTEXT|CONFIG|TLS|TLS_VERIFY|CERT_PATH|API_VERSION|AUTH_CONFIG|CUSTOM_HEADERS|CLI_[A-Za-z0-9_]*))[ \t]*[=:]`)
+// than any parser of the file, so none can find one that it does not: what
+// counts as a space before the = differs (U+00A0, a carriage return, …), so
+// everything that is no part of a name does.
+var envControlRE = regexp.MustCompile(`(?:^|[^A-Za-z0-9_])((?:COMPOSE|OTEL|BUILDX|BUILDKIT)_[A-Za-z0-9_]*|DOCKER_(?:HOST|CONTEXT|CONFIG|TLS|TLS_VERIFY|CERT_PATH|API_VERSION|AUTH_CONFIG|CUSTOM_HEADERS|CLI_[A-Za-z0-9_]*))[^A-Za-z0-9_=:]*[=:]`)
 
 func guardEnv(env string) []Issue {
 	var out []Issue
