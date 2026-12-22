@@ -348,3 +348,75 @@ func TestMigrateCloudStacks(t *testing.T) {
 		}
 	})
 }
+
+func TestCloudHolds(t *testing.T) {
+	eachEmptyDB(t, func(t *testing.T, db *DB) {
+		ctx := Unscoped(context.Background())
+		if _, err := db.Migrate(ctx, quiet); err != nil {
+			t.Fatal(err)
+		}
+		now := time.Now()
+		if err := db.CreateTenant(ctx, Tenant{ID: "t1", Slug: "acme", Name: "Acme", CreatedAt: now, UpdatedAt: now}); err != nil {
+			t.Fatal(err)
+		}
+		if err := db.CreateEnvironment(ctx, Environment{ID: "host", Name: "fsn1", Kind: EnvironmentAgent, CreatedAt: now}); err != nil {
+			t.Fatal(err)
+		}
+		if err := db.AddCloudHost(ctx, CloudHost{EnvID: "host", MaxStacks: 5, Isolation: CloudIsolationUserns, CreatedAt: now}); err != nil {
+			t.Fatal(err)
+		}
+		for _, q := range []string{
+			`INSERT INTO environments (id, name, kind, tenant_id, created_at) VALUES ('slot', 'CON10ER Cloud', 'cloud', 't1', 1)`,
+			`INSERT INTO cloud_slots (env_id, host_env_id, tenant_id, prefix, created_at) VALUES ('slot', 'host', 't1', 'cabcdefghij-', 1)`,
+		} {
+			if _, err := db.ExecContext(ctx, q); err != nil {
+				t.Fatalf("%s: %v", q, err)
+			}
+		}
+		h := CloudHold{EnvID: "slot", ContainerID: "a", Project: "shop", Running: true, RestartPolicy: "on-failure", RestartRetries: 3, HeldAt: now}
+		again := h // the second round sees it stopped and without a policy
+		again.Running, again.RestartPolicy, again.RestartRetries = false, "", 0
+		late := CloudHold{EnvID: "slot", ContainerID: "b", Project: "shop", HeldAt: now}
+		started := late
+		started.Running, started.RestartPolicy = true, "always"
+		for _, x := range []CloudHold{h, again, late, started} {
+			if err := db.HoldCloudContainer(ctx, x); err != nil {
+				t.Fatal(err)
+			}
+		}
+		if err := db.FailCloudHold(ctx, "slot", "b"); err != nil {
+			t.Fatal(err)
+		}
+		l, err := db.ListCloudHolds(ctx, "slot")
+		if err != nil || len(l) != 2 || !l[0].Running || l[0].RestartPolicy != "on-failure" || l[0].RestartRetries != 3 || l[0].Project != "shop" ||
+			!l[1].Running || l[1].RestartPolicy != "always" || l[1].Attempts != 1 {
+			t.Fatalf("records: %v %+v", err, l)
+		}
+		if err := db.DeleteCloudHold(ctx, "slot", "a"); err != nil {
+			t.Fatal(err)
+		}
+		// The rest goes with the place.
+		if _, err := db.ExecContext(ctx, `DELETE FROM environments WHERE id = 'slot'`); err != nil {
+			t.Fatal(err)
+		}
+		if l, err := db.ListCloudHolds(ctx, ""); err != nil || len(l) != 0 {
+			t.Errorf("after the place: %v %+v", err, l)
+		}
+		p, err := db.migrationProvider()
+		if err != nil {
+			t.Fatal(err)
+		}
+		if _, err := p.DownTo(ctx, 79); err != nil {
+			t.Fatal(err)
+		}
+		if _, err := db.ListCloudHolds(ctx, ""); err == nil {
+			t.Error("the table is still there after down")
+		}
+		if _, err := db.Migrate(ctx, quiet); err != nil {
+			t.Fatal(err)
+		}
+		if _, err := db.ListCloudHolds(ctx, ""); err != nil {
+			t.Error(err)
+		}
+	})
+}

@@ -107,7 +107,7 @@ func TestCloudWithDocker(t *testing.T) {
 		o.Files.HelperImage, o.BackupImage = alpine, image("RESTIC", "restic/restic:0.18.1")
 	})
 	if e.h.opts.Compose == nil {
-		t.Skip("docker-compose not available")
+		t.Fatal("docker-compose not available")
 	}
 
 	// The operator adds a host with an agent.
@@ -169,8 +169,8 @@ func TestCloudWithDocker(t *testing.T) {
 	// The customer creates and deploys a stack.
 	ct, jana := e.order(t, cloudOrder("lena"))
 	const secret = "correct horse battery"
-	text := "services:\n  web:\n    image: " + whoami + "\n    ports: [\"8080:80\"]\n  db:\n    image: " + alpine +
-		"\n    container_name: datenbank\n    command: [\"sh\", \"-c\", \"trap 'exit 0' TERM; while :; do sleep 0.2; done\"]\n    environment:\n      PW: ${DB_PW}\n    volumes: [\"data:/data\"]\nvolumes:\n  data: {}\n"
+	text := "services:\n  web:\n    image: " + whoami + "\n    restart: unless-stopped\n    ports: [\"8080:80\"]\n  db:\n    image: " + alpine +
+		"\n    restart: always\n    container_name: datenbank\n    command: [\"sh\", \"-c\", \"trap 'exit 0' TERM; while :; do sleep 0.2; done\"]\n    environment:\n      PW: ${DB_PW}\n    volumes: [\"data:/data\"]\nvolumes:\n  data: {}\n"
 	var st api.StackDetail
 	if code := jana.do("POST", "/environments/cloud/stacks", api.CreateStackRequest{Name: "shop", Compose: text}, &st); code != 201 {
 		t.Fatalf("stack: %d", code)
@@ -342,8 +342,27 @@ func TestCloudWithDocker(t *testing.T) {
 		t.Errorf("overview: %d %s", code, asJSON(ov))
 	}
 
-	// Read only: open terminals end, the containers run on.
-	e.patch(t, ct.TenantId, map[string]any{"state": "read_only"})
+	// Read only: open terminals end, the containers stop and stay stopped, the
+	// data can still be read. One of them the customer had stopped before.
+	if code := jana.do("POST", "/environments/"+sl.EnvID+"/containers/shop-web-1/actions/stop", map[string]any{}, nil); code >= 300 {
+		t.Fatalf("stop: %d", code)
+	}
+	state := func(name string) string {
+		t.Helper()
+		res, err := raw.ContainerInspect(ctx, sl.Prefix+name, client.ContainerInspectOptions{})
+		if err != nil {
+			t.Fatal(err)
+		}
+		return string(res.Container.State.Status) + " " + string(res.Container.HostConfig.RestartPolicy.Name)
+	}
+	hold := func(st string) {
+		t.Helper()
+		e.patch(t, ct.TenantId, map[string]any{"state": st})
+		var wg sync.WaitGroup
+		e.h.cloudHoldRound(ctx, &wg)
+		wg.Wait()
+	}
+	hold("read_only")
 	rctx, cancel := context.WithTimeout(ctx, 5*time.Second)
 	defer cancel()
 	for {
@@ -354,8 +373,31 @@ func TestCloudWithDocker(t *testing.T) {
 			break
 		}
 	}
-	if insp, err = raw.ContainerInspect(ctx, sl.Prefix+"datenbank", client.ContainerInspectOptions{}); err != nil || !insp.Container.State.Running {
-		t.Errorf("stopped by read_only: %v", err)
+	if db, web := state("datenbank"), state("shop-web-1"); db != "exited no" || web != "exited no" {
+		t.Errorf("read_only: db %q, web %q", db, web)
+	}
+	if v := read(); v != "eins" {
+		t.Errorf("the volume while held: %q", v)
+	}
+	if err := e.h.backupDueStacks(ctx, repoRow, time.Now().Add(time.Second)); err != nil {
+		t.Errorf("backup while held: %v", err)
+	}
+	if n := list(); len(n) != 3 || n[0].Status != "ok" {
+		t.Errorf("backup while held: %s", asJSON(n))
+	}
+	if cfgEdge, problems, _, _, err = e.h.buildEdgeConfig(ctx, e.h.loadEdgeSettings(ctx)); err != nil || len(cfgEdge.Routes) != 1 || !cfgEdge.Routes[0].Off {
+		t.Errorf("edge while held: %v %+v %v", err, cfgEdge.Routes, problems)
+	}
+	if db := state("datenbank"); db != "exited no" {
+		t.Errorf("after the backup: %q", db)
+	}
+	hold("active")
+	if db, web := state("datenbank"), state("shop-web-1"); db != "running always" || web != "exited unless-stopped" {
+		t.Errorf("active again: db %q, web %q", db, web)
+	}
+	hold("suspended")
+	if db := state("datenbank"); db != "exited no" {
+		t.Errorf("suspended: %q", db)
 	}
 
 	// The end: everything goes, the backups too.

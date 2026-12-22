@@ -130,6 +130,9 @@ type Route struct {
 	// RedirectTo is set on the entries of redirecting aliases: the
 	// hostname requests are sent to (permanent redirect, same path).
 	RedirectTo string
+	// Off answers every request with a neutral page instead of the target:
+	// what is behind the address stands still on purpose.
+	Off bool
 }
 
 // Config is everything Edge serves; Apply replaces it as a whole.

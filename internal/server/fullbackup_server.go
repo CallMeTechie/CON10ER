@@ -142,6 +142,7 @@ var fbServerTables = []struct{ name, where string }{
 	{"environment_labels", ""},
 	{"cloud_hosts", ""},
 	{"cloud_slots", ""},
+	{"cloud_holds", ""},
 	{"cloud_images", ""},
 	{"cloud_cleanups", ""},
 	{"cloud_backups", ""},

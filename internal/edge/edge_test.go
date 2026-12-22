@@ -586,3 +586,28 @@ func TestEdgeAliases(t *testing.T) {
 		t.Fatalf("alias path: %d %q", code, body)
 	}
 }
+
+// Off answers with a neutral page: nothing reaches the target.
+func TestEdgeOff(t *testing.T) {
+	web := backend(t, "web")
+	e := startEdge(t, Config{Routes: []Route{
+		{ID: "off", TenantID: "default", Kind: KindHTTP, Hostname: "shop.example.de", Aliases: []string{"laden.example.de"}, Off: true,
+			Login: Login{Method: LoginUsers}, Target: target("web", web.Listener.Addr().String())},
+		{ID: "on", TenantID: "default", Kind: KindHTTP, Hostname: "other.example.de", Target: target("web", web.Listener.Addr().String())},
+	}}, nil)
+	c := e.client("127.0.0.1", false, nil)
+	for _, u := range []string{"http://shop.example.de/x", "http://laden.example.de/"} {
+		code, body, _ := get(t, c, u)
+		if code != http.StatusServiceUnavailable || !strings.Contains(body, "im Moment nicht verfügbar") {
+			t.Errorf("%s: %d %q", u, code, body)
+		}
+		for _, no := range []string{"gekündigt", "gesperrt", "Zahlung", "Abo"} {
+			if strings.Contains(body, no) {
+				t.Errorf("%s says why: %q", u, body)
+			}
+		}
+	}
+	if code, body, _ := get(t, c, "http://other.example.de/x"); code != 200 || !strings.HasPrefix(body, "web /x") {
+		t.Errorf("the other route: %d %q", code, body)
+	}
+}

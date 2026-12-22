@@ -93,11 +93,15 @@ If you do not want to change the plan, delete a stack or an account you no longe
 
 ## Payment due and suspension {#zahlung}
 
-While a payment is outstanding, a note appears at the top of every page. Everything keeps working. If it stays outstanding, the workspace is **suspended**: sign-in and API tokens stop working. Your stacks in CON10ER Cloud stop, the data stays. Stacks on your own hosts keep running.
+While a payment is outstanding, a note appears at the top of every page. Everything keeps working. If it stays outstanding, the workspace is **suspended**: sign-in and API tokens stop working, and your stacks in CON10ER Cloud stop. Their data stays. As soon as the payment arrives they start again by themselves. Containers on your own hosts always keep running.
 
 ## After you cancel {#kuendigung}
 
-After the end of the term the workspace is **read-only for 30 days**. You can sign in, look at everything, change your password, and create and download a **full backup**. CON10ER refuses changes. Your stacks in CON10ER Cloud are **stopped** and cannot be reached; you can start them again only once you resume the subscription. Stacks on your own hosts keep running. The deletion date and **Download everything** are at the top of every page.
+After the end of the term **your stacks in CON10ER Cloud stop** and can no longer be reached; visitors see a neutral page. Volumes and backups stay. CON10ER does not touch containers on your own hosts.
+
+The workspace is then **read-only for 30 days**. You can sign in, look at everything, change your password, and create and download a **full backup** including the data of the volumes. CON10ER refuses changes. The deletion date and **Download everything** are at the top of every page.
+
+When your subscription runs again, the stacks that CON10ER stopped start by themselves after a short while. What you had stopped yourself before stays stopped.
 
 All administrators get an e-mail 7 days and 1 day before the deletion. On that day CON10ER removes the workspace with all data: your **stacks in CON10ER Cloud with their volumes and daily backups** and your full backups, **including those on your backup targets**. So download the file before and keep it somewhere else. The snapshots of your backup policies on your own targets stay, and so do the containers on your own hosts.
 

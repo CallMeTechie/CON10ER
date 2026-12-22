@@ -563,11 +563,9 @@ func (h *handlers) restoreCloudStack(ctx context.Context, log io.Writer, sl stor
 	defer func() {
 		sctx, cancel := context.WithTimeout(context.WithoutCancel(ctx), 2*time.Minute)
 		defer cancel()
-		for _, id := range slices.Backward(stopped) {
-			if _, err := c.ContainerStart(sctx, id, client.ContainerStartOptions{}); err != nil && !docker.IsNotFound(err) {
-				h.log.WarnContext(ctx, "cloud restore: starting", "stack", s.ID, "error", err)
-				say("Ein Container ließ sich nicht starten. Starte den Stack von Hand neu.")
-			}
+		if err := h.startAfterWork(sctx, sl, s.Name, c, stopped); err != nil {
+			h.log.WarnContext(ctx, "cloud restore: starting", "stack", s.ID, "error", err)
+			say("Ein Container ließ sich nicht starten. Starte den Stack von Hand neu.")
 		}
 	}()
 	say("Stack wird angehalten …")

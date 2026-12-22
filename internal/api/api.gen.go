@@ -6308,6 +6308,27 @@ func (e StackDomainServiceProposedMode) Valid() bool {
 	}
 }
 
+// Defines values for StackHold.
+const (
+	StackHoldCancelled StackHold = "cancelled"
+	StackHoldResuming  StackHold = "resuming"
+	StackHoldSuspended StackHold = "suspended"
+)
+
+// Valid indicates whether the value is a known member of the StackHold enum.
+func (e StackHold) Valid() bool {
+	switch e {
+	case StackHoldCancelled:
+		return true
+	case StackHoldResuming:
+		return true
+	case StackHoldSuspended:
+		return true
+	default:
+		return false
+	}
+}
+
 // Defines values for StackOperationKind.
 const (
 	StackOperationKindDeploy   StackOperationKind = "deploy"
@@ -18541,6 +18562,9 @@ type StackDetail struct {
 	// Group Stack group the project belongs to (0.8.1, only visual)
 	Group *StackGroupRef `json:"group,omitempty"`
 
+	// Hold CON10ER stopped the stack, which was running in CON10ER Cloud. `cancelled`: the subscription ended (tenant `read_only`); `suspended`: the tenant is suspended; `resuming`: the subscription runs again and the stack starts by itself in a moment. Missing for every other stack, also for those the customer had stopped before: they stay stopped.
+	Hold *StackHold `json:"hold,omitempty"`
+
 	// Id Missing for unmanaged Compose projects
 	Id *string `json:"id,omitempty"`
 
@@ -18971,6 +18995,9 @@ type StackGroupRef struct {
 	Name string `json:"name"`
 }
 
+// StackHold CON10ER stopped the stack, which was running in CON10ER Cloud. `cancelled`: the subscription ended (tenant `read_only`); `suspended`: the tenant is suspended; `resuming`: the subscription runs again and the stack starts by itself in a moment. Missing for every other stack, also for those the customer had stopped before: they stay stopped.
+type StackHold string
+
 // StackLayout defines model for StackLayout.
 type StackLayout struct {
 	// Positions Node positions by node key (`service:<name>` or `volume:<name>`)
@@ -19105,6 +19132,9 @@ type StackSummary struct {
 
 	// Group Stack group the project belongs to (0.8.1, only visual)
 	Group *StackGroupRef `json:"group,omitempty"`
+
+	// Hold CON10ER stopped the stack, which was running in CON10ER Cloud. `cancelled`: the subscription ended (tenant `read_only`); `suspended`: the tenant is suspended; `resuming`: the subscription runs again and the stack starts by itself in a moment. Missing for every other stack, also for those the customer had stopped before: they stay stopped.
+	Hold *StackHold `json:"hold,omitempty"`
 
 	// Id Missing for unmanaged Compose projects
 	Id *string `json:"id,omitempty"`
