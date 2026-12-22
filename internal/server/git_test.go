@@ -382,7 +382,7 @@ func TestGitSyncAndWebhook(t *testing.T) {
 		EnvPath: ptr("deploy/.env"), PollIntervalSeconds: ptr(60)}, &g)
 	waitGit(t, admin, id, func(g api.StackGit) bool { return g.LastCheckedAt != nil && deref(g.LastCommit) == c3 })
 	c4 := repo.commit("fourth", map[string]string{"deploy/.env": "A=2\n"})
-	if _, err := e.db.ExecContext(context.Background(), `UPDATE stack_git SET last_checked_at = 0 WHERE stack_id = ?`, id); err != nil {
+	if _, err := e.db.ExecContext(context.Background(), sqlFor(e.db, `UPDATE stack_git SET last_checked_at = 0 WHERE stack_id = ?`), id); err != nil {
 		t.Fatal(err)
 	}
 	waitGit(t, admin, id, func(g api.StackGit) bool { return deref(g.SyncedCommit) == c4 })

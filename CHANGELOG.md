@@ -31,6 +31,8 @@ Alle nennenswerten Änderungen an CON10ER stehen in dieser Datei. Das Format fol
 - Schlägt eine Sicherung oder Wiederherstellung fehl, stehen die Fehlerzeilen von `restic` im Server-Log.
 - Zusatznamen (Aliasse) von Proxy-Hosts prüft CON10ER beim Speichern in derselben Transaktion. Zwei gleichzeitige Anfragen können denselben Namen nicht mehr doppelt vergeben.
 - Die Server-Komplettsicherung enthält jetzt auch die Verknüpfungen von Konten mit Anmeldeanbietern (OIDC/LDAP). Bisher fehlten sie, und betroffene Personen mussten nach dem Einspielen neu verknüpft werden.
+- **Komplettsicherung mit PostgreSQL:** Das Wiederherstellen eines ganzen Servers brach auf PostgreSQL immer mit „current transaction is aborted“ ab. Betroffen waren alle Versionen mit Server-Komplettsicherung bis 0.10.2, Server mit SQLite nicht. Die Sicherungsdateien sind in Ordnung und lassen sich jetzt einspielen. Beim Einspielen einzelner Mandanten führt eine fehlgeschlagene Prüfung auf PostgreSQL nicht mehr dazu, dass auch alle folgenden Einträge fehlen.
+- Die Server-Wiederherstellung übernimmt jetzt auch die geänderte Standard-Scan-Richtlinie. Bisher blieb stillschweigend die Vorgabe des neuen Servers stehen.
 
 ## [0.10.2] – 2026-12-22
 

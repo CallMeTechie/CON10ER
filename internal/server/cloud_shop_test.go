@@ -132,7 +132,7 @@ func TestShopConnect(t *testing.T) {
 		t.Error("no last use")
 	}
 	// Deployed: nothing to do any more.
-	if _, err := e.db.Exec(`UPDATE stacks SET deployed_at = ? WHERE id = ?`, time.Now().Add(time.Second).UnixMicro(), e.stack.ID); err != nil {
+	if _, err := e.db.Exec(sqlFor(e.db, `UPDATE stacks SET deployed_at = ? WHERE id = ?`), time.Now().Add(time.Second).UnixMicro(), e.stack.ID); err != nil {
 		t.Fatal(err)
 	}
 	if _, l, _ = e.call(t, e.admin, "GET", "", nil); deref(l.DeployNeeded) {
@@ -167,8 +167,12 @@ func (e *shopTest) noLeak(t *testing.T, tokens ...string) {
 		}
 		// Neither in the clear anywhere in the settings or secrets.
 		var n int
-		if err := e.db.QueryRow(`SELECT (SELECT COUNT(*) FROM settings WHERE value LIKE '%' || ? || '%') +
-			(SELECT COUNT(*) FROM stack_secrets WHERE CAST(value AS TEXT) LIKE '%' || ? || '%')`, tok, tok).Scan(&n); err != nil || n != 0 {
+		text := `CAST(value AS TEXT)`
+		if onPostgres(e.db) {
+			text = `encode(value, 'escape')`
+		}
+		if err := e.db.QueryRow(sqlFor(e.db, `SELECT (SELECT COUNT(*) FROM settings WHERE value LIKE '%' || ? || '%') +
+			(SELECT COUNT(*) FROM stack_secrets WHERE `+text+` LIKE '%' || ? || '%')`), tok, tok).Scan(&n); err != nil || n != 0 {
 			t.Errorf("the token is stored in the clear: %d %v", n, err)
 		}
 	}
@@ -214,7 +218,7 @@ func TestShopRotate(t *testing.T) {
 	// Never used: the old one ends by itself.
 	e.call(t, e.admin, "POST", "/rotate", map[string]any{"password": adminPass})
 	third := e.secret(t)
-	if _, err := e.db.Exec(`UPDATE api_tokens SET expires_at = expires_at - ? WHERE expires_at IS NOT NULL`, (25 * time.Hour).Microseconds()); err != nil {
+	if _, err := e.db.Exec(sqlFor(e.db, `UPDATE api_tokens SET expires_at = expires_at - ? WHERE expires_at IS NOT NULL`), (25 * time.Hour).Microseconds()); err != nil {
 		t.Fatal(err)
 	}
 	if st := e.asShop(second).do("GET", "/cloud/tenants", nil, nil); st != 401 {
@@ -233,7 +237,7 @@ func TestShopRotate(t *testing.T) {
 	e.noLeak(t, first, second, third, fourth)
 
 	// Without its stack there is nothing to renew.
-	if _, err := e.db.Exec(`DELETE FROM stacks WHERE id = ?`, e.stack.ID); err != nil {
+	if _, err := e.db.Exec(sqlFor(e.db, `DELETE FROM stacks WHERE id = ?`), e.stack.ID); err != nil {
 		t.Fatal(err)
 	}
 	if st, _, code := e.call(t, e.admin, "POST", "/rotate", map[string]any{"password": adminPass}); st != 409 || code != "shop_stack_gone" {
@@ -324,7 +328,7 @@ func TestShopWhoMay(t *testing.T) {
 	}
 	// … or a second factor confirmed a moment ago; the password is not enough then.
 	enableTOTP(t, e.admin)
-	if _, err := e.db.Exec(`UPDATE sessions SET mfa_at = ?`, time.Now().Add(-StepUpWindow-time.Minute).UnixMicro()); err != nil {
+	if _, err := e.db.Exec(sqlFor(e.db, `UPDATE sessions SET mfa_at = ?`), time.Now().Add(-StepUpWindow-time.Minute).UnixMicro()); err != nil {
 		t.Fatal(err)
 	}
 	for _, p := range []string{"", "/rotate", "/disconnect"} {
@@ -335,7 +339,7 @@ func TestShopWhoMay(t *testing.T) {
 	if e.secret(t) != "" {
 		t.Fatal("a refused attempt wrote a secret")
 	}
-	if _, err := e.db.Exec(`UPDATE sessions SET mfa_at = ?`, time.Now().UnixMicro()); err != nil {
+	if _, err := e.db.Exec(sqlFor(e.db, `UPDATE sessions SET mfa_at = ?`), time.Now().UnixMicro()); err != nil {
 		t.Fatal(err)
 	}
 	if st, _, code := e.call(t, e.admin, "POST", "", map[string]any{"stackId": e.stack.ID}); st != 200 {
@@ -381,7 +385,7 @@ func TestShopForeign(t *testing.T) {
 		t.Fatal(err)
 	}
 	refused("account with other rights")
-	if _, err := e.db.Exec(`UPDATE users SET role = ? WHERE username = 'shop'`, shopRoleName); err != nil {
+	if _, err := e.db.Exec(sqlFor(e.db, `UPDATE users SET role = ? WHERE username = 'shop'`), shopRoleName); err != nil {
 		t.Fatal(err)
 	}
 	u, _ := e.db.GetUserByUsername(ctx, "shop")

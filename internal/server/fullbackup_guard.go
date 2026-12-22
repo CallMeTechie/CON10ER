@@ -241,11 +241,21 @@ func (g *fbGuard) check(ctx context.Context, tx *sql.Tx, items []*fbItem) (map[*
 	g.quota = map[string]int{}
 	bad := map[*fbItem]error{}
 	for _, it := range items {
+		// A statement that fails in a check would end the transaction on
+		// PostgreSQL, and every item after it would be left out as well.
+		if _, err := tx.ExecContext(ctx, "SAVEPOINT fbcheck"); err != nil {
+			return nil, err
+		}
+		end := "RELEASE SAVEPOINT fbcheck"
 		if err := g.checkItem(ctx, tx, it); err != nil {
 			if ctx.Err() != nil {
 				return nil, ctx.Err()
 			}
 			bad[it] = err
+			end = "ROLLBACK TO SAVEPOINT fbcheck"
+		}
+		if _, err := tx.ExecContext(ctx, end); err != nil {
+			return nil, err
 		}
 	}
 	return bad, nil

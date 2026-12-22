@@ -359,7 +359,11 @@ func (h *handlers) fbInsertChildren(ctx context.Context, tx *sql.Tx, plan *fbPla
 			}
 			set := map[string]any{ct.fk: parentID}
 			if ct.pk[0] == "id" {
-				if rows, err := h.opts.Store.SelectRows(ctx, tx, ct.name, "id = ?", src.Str("id")); err == nil && len(rows) > 0 {
+				rows, err := h.opts.Store.SelectRows(ctx, tx, ct.name, "id = ?", src.Str("id"))
+				if err != nil {
+					return err
+				}
+				if len(rows) > 0 {
 					set["id"] = newUUID()
 				}
 			}

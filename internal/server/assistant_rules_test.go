@@ -269,7 +269,7 @@ func TestPartialApprovalAndSchedule(t *testing.T) {
 	id = approvalOf(t, e.mcpTool(token, "container_start", map[string]any{"environmentId": e.envID, "containerId": a}))
 	admin2.do("POST", "/approvals/"+id+"/approve", api.ApprovalDecisionRequest{Schedule: &api.ApprovalScheduleChoice{
 		Mode: api.ApprovalScheduleChoiceModeAt, At: &later}}, &p)
-	if _, err := e.db.ExecContext(context.Background(), `UPDATE approval_requests SET run_until = ? WHERE id = ?`,
+	if _, err := e.db.ExecContext(context.Background(), sqlFor(e.db, `UPDATE approval_requests SET run_until = ? WHERE id = ?`),
 		time.Now().Add(-time.Second).UnixMicro(), id); err != nil {
 		t.Fatal(err)
 	}

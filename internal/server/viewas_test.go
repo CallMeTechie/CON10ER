@@ -369,7 +369,7 @@ func TestViewAsBoundToSession(t *testing.T) {
 
 	// Expiry: the next request is the operator's own again.
 	ctx := context.Background()
-	if _, err := f.e.db.ExecContext(ctx, `UPDATE view_sessions SET expires_at = ? WHERE id = ?`, time.Now().Add(-time.Second).UnixMicro(), v.Id); err != nil {
+	if _, err := f.e.db.ExecContext(ctx, sqlFor(f.e.db, `UPDATE view_sessions SET expires_at = ? WHERE id = ?`), time.Now().Add(-time.Second).UnixMicro(), v.Id); err != nil {
 		t.Fatal(err)
 	}
 	me = api.Me{}

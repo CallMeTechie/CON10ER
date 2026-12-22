@@ -428,7 +428,7 @@ Für die Arbeit an der Oberfläche mit Hot-Reload in einem zweiten Terminal `mak
 
 | Befehl | Zweck |
 |---|---|
-| `make test` | Go-Tests (PostgreSQL-Test nur mit `CON10ER_TEST_POSTGRES_DSN`) |
+| `make test` | Go-Tests (PostgreSQL-Test nur mit `CON10ER_TEST_POSTGRES_DSN`, Servertests dort mit `CON10ER_TEST_DRIVER=postgres`) |
 | `make lint` | `go vet`, golangci-lint, Prettier und svelte-check |
 | `make generate` | Go-Server-Code und TypeScript-Typen aus `api/openapi.yaml` erzeugen |
 | `make build` | `bin/con10er-server` und `bin/con10er-agent` bauen |

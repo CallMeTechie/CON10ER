@@ -308,12 +308,26 @@ func (d *DB) rowValues(ctx context.Context, table string, r Row) (names []string
 // InsertRow inserts r into table and returns the columns of r the table
 // does not have (dropped).
 func (d *DB) InsertRow(ctx context.Context, q Querier, table string, r Row) ([]string, error) {
+	_, dropped, err := d.insertRow(ctx, q, table, r, "")
+	return dropped, err
+}
+
+// InsertRowIfNew inserts r unless a row with one of its unique values is
+// there already, and reports whether it did. Inside a transaction use it
+// instead of ignoring ErrConflict: on PostgreSQL a failed statement ends the
+// whole transaction.
+func (d *DB) InsertRowIfNew(ctx context.Context, q Querier, table string, r Row) (bool, error) {
+	n, _, err := d.insertRow(ctx, q, table, r, " ON CONFLICT DO NOTHING")
+	return n > 0, err
+}
+
+func (d *DB) insertRow(ctx context.Context, q Querier, table string, r Row, conflict string) (int64, []string, error) {
 	names, vals, dropped, err := d.rowValues(ctx, table, r)
 	if err != nil {
-		return nil, err
+		return 0, nil, err
 	}
 	if len(names) == 0 {
-		return dropped, errors.New("empty row")
+		return 0, dropped, errors.New("empty row")
 	}
 	quoted := make([]string, len(names))
 	for i, n := range names {
@@ -322,14 +336,15 @@ func (d *DB) InsertRow(ctx context.Context, q Querier, table string, r Row) ([]s
 	if q == nil {
 		q = d
 	}
-	_, err = q.ExecContext(ctx, d.q(`INSERT INTO `+table+` (`+strings.Join(quoted, ", ")+`) VALUES (`+placeholders(len(names))+`)`), vals...)
+	res, err := q.ExecContext(ctx, d.q(`INSERT INTO `+table+` (`+strings.Join(quoted, ", ")+`) VALUES (`+placeholders(len(names))+`)`+conflict), vals...)
 	if isUniqueViolation(err) {
-		return dropped, fmt.Errorf("%w: %s: %w", ErrConflict, table, err)
+		return 0, dropped, fmt.Errorf("%w: %s: %w", ErrConflict, table, err)
 	}
 	if err != nil {
-		return dropped, fmt.Errorf("insert %s: %w", table, err)
+		return 0, dropped, fmt.Errorf("insert %s: %w", table, err)
 	}
-	return dropped, nil
+	n, err := res.RowsAffected()
+	return n, dropped, err
 }
 
 // UpdateRow sets every column of r except the key columns on the row

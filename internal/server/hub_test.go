@@ -7,14 +7,12 @@ import (
 	"net/http"
 	"net/http/httptest"
 	"os"
-	"path/filepath"
 	"testing"
 	"time"
 
 	"github.com/moby/moby/client"
 
 	"github.com/callmetechie/con10er/internal/agent"
-	"github.com/callmetechie/con10er/internal/config"
 	"github.com/callmetechie/con10er/internal/docker"
 	"github.com/callmetechie/con10er/internal/pki"
 	"github.com/callmetechie/con10er/internal/store"
@@ -27,11 +25,7 @@ func TestAgentTunnel(t *testing.T) {
 	ctx, cancel := context.WithCancel(context.Background())
 	defer cancel()
 	log := slog.New(slog.NewTextHandler(io.Discard, nil))
-	db, err := store.Open(ctx, config.DriverSQLite, filepath.Join(t.TempDir(), "c.db"))
-	if err != nil {
-		t.Fatal(err)
-	}
-	defer func() { _ = db.Close() }()
+	db, _ := openTestDB(t)
 	if _, err := db.Migrate(ctx, log); err != nil {
 		t.Fatal(err)
 	}

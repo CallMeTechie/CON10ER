@@ -18,13 +18,19 @@ import (
 func (f *remoteFixture) breakEnd(t *testing.T, table string) func() {
 	t.Helper()
 	ctx := context.Background()
-	if _, err := f.e.db.ExecContext(ctx, `CREATE TRIGGER no_end_`+table+` BEFORE UPDATE OF ended_at ON `+table+`
-		BEGIN SELECT RAISE(ABORT, 'forced error'); END`); err != nil {
+	create, drop := `CREATE TRIGGER no_end_`+table+` BEFORE UPDATE OF ended_at ON `+table+`
+		BEGIN SELECT RAISE(ABORT, 'forced error'); END`, `DROP TRIGGER no_end_`+table
+	if onPostgres(f.e.db) {
+		create, drop = `CREATE FUNCTION no_end_`+table+`() RETURNS trigger LANGUAGE plpgsql AS $$ BEGIN RAISE EXCEPTION 'forced error'; END $$;
+			CREATE TRIGGER no_end_`+table+` BEFORE UPDATE OF ended_at ON `+table+` FOR EACH ROW EXECUTE FUNCTION no_end_`+table+`()`,
+			`DROP FUNCTION no_end_`+table+` CASCADE`
+	}
+	if _, err := f.e.db.ExecContext(ctx, create); err != nil {
 		t.Fatal(err)
 	}
 	return func() {
 		t.Helper()
-		if _, err := f.e.db.ExecContext(ctx, `DROP TRIGGER no_end_`+table); err != nil {
+		if _, err := f.e.db.ExecContext(ctx, drop); err != nil {
 			t.Fatal(err)
 		}
 	}

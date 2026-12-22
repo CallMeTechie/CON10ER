@@ -5,7 +5,6 @@ import (
 	"database/sql"
 	"encoding/base64"
 	"encoding/json"
-	"errors"
 	"slices"
 	"strings"
 
@@ -293,7 +292,11 @@ func (h *handlers) fbRestoreServerTables(ctx context.Context, srv *fbServerConte
 					if r.Str("kind") == store.EnvironmentLocal {
 						// This server's own local host stays; it takes the old
 						// one's name, tenant and settings.
-						if existing, err := h.opts.Store.SelectRows(ctx, tx, "environments", "id = ?", r.Str("id")); err == nil && len(existing) > 0 {
+						existing, err := h.opts.Store.SelectRows(ctx, tx, "environments", "id = ?", r.Str("id"))
+						if err != nil {
+							return err
+						}
+						if len(existing) > 0 {
 							delete(r, "docker_host")
 							delete(r, "tls")
 							if err := h.opts.Store.UpdateRow(ctx, tx, "environments", r, []string{"id"}); err != nil {
@@ -335,7 +338,11 @@ func (h *handlers) fbRestoreServerTables(ctx context.Context, srv *fbServerConte
 					if _, err := h.opts.Store.DeleteRows(ctx, tx, "role_permissions", "role = ?", r.Str("name")); err != nil {
 						return err
 					}
-					if ex, err := h.opts.Store.SelectRows(ctx, tx, "roles", "name = ?", r.Str("name")); err == nil && len(ex) > 0 {
+					ex, err := h.opts.Store.SelectRows(ctx, tx, "roles", "name = ?", r.Str("name"))
+					if err != nil {
+						return err
+					}
+					if len(ex) > 0 {
 						if err := h.opts.Store.UpdateRow(ctx, tx, "roles", r, []string{"name"}); err != nil {
 							return err
 						}
@@ -351,11 +358,14 @@ func (h *handlers) fbRestoreServerTables(ctx context.Context, srv *fbServerConte
 				// file brings the platform administrators.
 				for _, r := range rows {
 					r = fbRemapRow(r, remap)
-					if ex, err := h.opts.Store.SelectRows(ctx, tx, "users", "id = ?", r.Str("subject_id")); r.Str("subject_type") == store.SubjectUser &&
-						(err != nil || len(ex) == 0) {
+					ex, err := h.opts.Store.SelectRows(ctx, tx, "users", "id = ?", r.Str("subject_id"))
+					if err != nil {
+						return err
+					}
+					if r.Str("subject_type") == store.SubjectUser && len(ex) == 0 {
 						continue
 					}
-					if _, err := h.opts.Store.InsertRow(ctx, tx, "role_bindings", r); err != nil && !errors.Is(err, store.ErrConflict) {
+					if _, err := h.opts.Store.InsertRowIfNew(ctx, tx, "role_bindings", r); err != nil {
 						return err
 					}
 				}
@@ -377,7 +387,7 @@ func (h *handlers) fbRestoreServerTables(ctx context.Context, srv *fbServerConte
 					if t := idp[0].Str("tenant_id"); t != "" && t != user[0].Str("tenant_id") {
 						continue
 					}
-					if _, err := h.opts.Store.InsertRow(ctx, tx, "user_identities", r); err != nil && !errors.Is(err, store.ErrConflict) {
+					if _, err := h.opts.Store.InsertRowIfNew(ctx, tx, "user_identities", r); err != nil {
 						return err
 					}
 				}
@@ -393,8 +403,16 @@ func (h *handlers) fbRestoreServerTables(ctx context.Context, srv *fbServerConte
 						r["secrets"] = h.opts.Secrets.Seal(plain, idpAAD(r.Str("id")))
 					}
 				}
-				if _, err := h.opts.Store.InsertRow(ctx, tx, t.name, r); err != nil && !errors.Is(err, store.ErrConflict) {
+				isNew, err := h.opts.Store.InsertRowIfNew(ctx, tx, t.name, r)
+				if err != nil {
 					return err
+				}
+				// The default scan policy is there from the start; the one of
+				// the file replaces it.
+				if !isNew && t.name == "scan_policies" {
+					if err := h.opts.Store.UpdateRow(ctx, tx, t.name, r, []string{"id"}); err != nil {
+						return err
+					}
 				}
 			}
 		}
