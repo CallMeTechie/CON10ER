@@ -1135,7 +1135,7 @@ func (h *handlers) fbImportOptions(ctx context.Context, imp *fbImport) *api.Full
 	repos, _ := h.opts.Store.ListBackupRepositories(uctx)
 	repoTenant := h.fbRepoTenants(ctx)
 	for _, r := range repos {
-		if imp.server || imp.platform || targets[repoTenant[r.ID]] {
+		if imp.server || targets[repoTenant[r.ID]] {
 			var one api.FullBackupImportOptions
 			jsonConvert(map[string]any{"repositories": []any{map[string]any{"id": r.ID, "name": r.Name}}}, &one)
 			out.Repositories = append(out.Repositories, one.Repositories...)
@@ -1414,7 +1414,7 @@ func (h *handlers) fbValidateSettings(ctx context.Context, imp *fbImport, s fbPl
 			continue
 		}
 		r, err := h.opts.Store.GetBackupRepository(uctx, to)
-		if err != nil || (!imp.platform && !allowed[h.fbRepoTenants(ctx)[r.ID]]) {
+		if err != nil || (!imp.server && !allowed[h.fbRepoTenants(ctx)[r.ID]]) {
 			return s, badRequest("Backup-Ziel nicht erlaubt")
 		}
 	}
@@ -1525,8 +1525,16 @@ func (h *handlers) fbUndo(ctx context.Context, c fbCaller, r store.FullBackupRun
 	}
 	s := imp.settings
 	s.Mode, s.DeleteMissing, s.RestoreData, s.StartStacks = fbModeReplace, true, false, true
+	hosts, err := h.opts.Store.EnvironmentTenants(store.Unscoped(ctx))
+	if err != nil {
+		return nil, err
+	}
 	for _, e := range imp.content.Index.Environments {
-		s.Environments[e.ID] = e.ID
+		if hosts[e.ID] == r.TenantID {
+			s.Environments[e.ID] = e.ID
+		} else {
+			s.Environments[e.ID] = "" // gone or moved since
+		}
 	}
 	s.Tenants = map[string]string{"t0": r.TenantID}
 	for _, sec := range imp.content.Sections {

@@ -563,6 +563,10 @@
 				return m.fb_n_data_failed({ error: s('error') });
 			case 'delete_refused':
 				return m.fb_n_delete_refused({ label: s('label') });
+			case 'import_refused':
+				return m.fb_n_refused({ label: s('label'), reason: s('reason') });
+			case 'import_draft_only':
+				return m.fb_n_draft_only({ stack: s('stack') });
 			case 'new_ip':
 				return m.fb_n_new_ip({ old: s('old'), new: s('new'), n: s('domains') });
 			case 'certificates_reissued':

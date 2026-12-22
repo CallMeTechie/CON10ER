@@ -393,6 +393,11 @@
 															})}
 											</span>
 										{/if}
+										{#if e.details?.['importedBy']}
+											<span class="block text-xs text-warning-ink" data-testid="audit-imported">
+												{m.audit_imported()}
+											</span>
+										{/if}
 										{#if e.actorType === 'assistant' && Array.isArray(e.details?.['approvedBy']) && (e.details['approvedBy'] as unknown[]).length}
 											<span class="block text-xs text-ink-muted" data-testid="audit-by-assistant">
 												{m.dock_audit_by_assistant({

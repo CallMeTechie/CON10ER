@@ -75,6 +75,9 @@ type fbImport struct {
 	report fbReport
 	// sourceFileID is the file record the import came from ("" for uploads).
 	sourceFileID string
+	// guard holds the rights of the person who started Einspielen (nil for
+	// the restore of a whole server).
+	guard *fbGuard
 	// server is set for the restore of a whole server.
 	server bool
 	// setupToken lets the person of a fresh-server restore follow it.
@@ -414,6 +417,20 @@ func (h *handlers) fbDefaultSettings(ctx context.Context, imp *fbImport) fbPlanS
 		}
 	}
 	repos, _ := h.opts.Store.ListBackupRepositories(ctx)
+	if !imp.server {
+		// Only targets of the tenants imported into: a file must not find out
+		// or use those of others.
+		tenantOf := h.fbRepoTenants(ctx)
+		repos = slices.DeleteFunc(repos, func(r store.BackupRepository) bool {
+			t := tenantOf[r.ID]
+			for _, to := range s.Tenants {
+				if to != "" && to == t {
+					return false
+				}
+			}
+			return true
+		})
+	}
 	for _, r := range c.Index.Snapshots {
 		if _, ok := s.DataFrom[r.RepositoryID]; ok {
 			continue
@@ -488,6 +505,17 @@ func (h *handlers) fbStartApply(ctx context.Context, imp *fbImport, checkpoint b
 	}
 	if imp.run.Status != fbRunPreview {
 		return errStatus(409, "wrong_state", "Dieser Import läuft schon oder ist abgeschlossen")
+	}
+	// Checked again with what holds now, also when no plan was ever sent.
+	if !imp.server {
+		p, err := requireAccount(ctx)
+		if err != nil {
+			return err
+		}
+		if imp.settings, err = h.fbValidateSettings(ctx, imp, imp.settings); err != nil {
+			return err
+		}
+		imp.guard = h.fbNewGuard(p, imp.undoOf != "")
 	}
 	// The preview is computed again: nothing may have changed unseen.
 	if err := h.fbPreview(ctx, imp); err != nil {
@@ -607,8 +635,14 @@ func (h *handlers) fbRunApply(ctx context.Context, imp *fbImport, checkpoint boo
 			return
 		}
 	}
+	if imp.guard != nil {
+		imp.guard.before(ctx, plan)
+	}
 	// Stacks that disappear are taken down first.
 	for _, it := range plan.Items {
+		if imp.guard != nil && imp.guard.skip[it] != nil {
+			continue
+		}
 		if it.Action == fbActDelete && it.Table == "stacks" {
 			h.fbStackDown(ctx, it.target, imp)
 		}
@@ -616,7 +650,7 @@ func (h *handlers) fbRunApply(ctx context.Context, imp *fbImport, checkpoint boo
 	var res *fbApplyResult
 	err := timed("vault", func(st *fbStep) error {
 		var err error
-		res, err = h.fbApplyDB(ctx, plan, s)
+		res, err = h.fbApplyDB(ctx, plan, s, imp.guard, imp.run.ID)
 		if err != nil {
 			return err
 		}
@@ -715,6 +749,16 @@ func (h *handlers) fbRunApply(ctx context.Context, imp *fbImport, checkpoint boo
 	}
 	for _, it := range plan.OnlyHere {
 		imp.report.OnlyHere = append(imp.report.OnlyHere, fbReportItem{Category: it.Category, Label: it.Label})
+	}
+	for _, r := range res.Refused {
+		imp.logf("warn    %s %q nicht eingespielt: %s", r.Kind, r.Label, r.Reason)
+		imp.report.Notes = append(imp.report.Notes, fbNote{Level: "warn", Code: "import_refused",
+			Args: map[string]any{"category": r.Category, "label": r.Label, "reason": r.Reason}})
+	}
+	for _, it := range plan.Items {
+		if it.draftOnly {
+			imp.report.Notes = append(imp.report.Notes, fbNote{Level: "warn", Code: "import_draft_only", Args: map[string]any{"stack": it.Label}})
+		}
 	}
 	for _, w := range res.Warnings {
 		code, arg, _ := strings.Cut(w, ":")
@@ -834,7 +878,12 @@ func (h *handlers) fbRestoreData(ctx context.Context, imp *fbImport, st *fbStep)
 		if v.Action != fbActNew && v.Action != fbChoiceOverwrite {
 			continue
 		}
-		var err error
+		err := imp.guard.checkVolume(ctx, v)
+		if err != nil {
+			imp.logf("fail    restore %s: %s", v.Name, errMessage(err))
+			errs = append(errs, v.Name+": "+errMessage(err))
+			continue
+		}
 		switch v.Source {
 		case "file":
 			var size int64
@@ -972,7 +1021,7 @@ func (h *handlers) fbStartStacks(ctx context.Context, imp *fbImport, res *fbAppl
 			continue
 		}
 		e, err := h.opts.Store.GetEnvironment(ctx, st.EnvironmentID)
-		if err != nil {
+		if err != nil || !imp.guard.mayDeploy(ctx, e.TenantID, e.ID) {
 			continue
 		}
 		rev, err := h.opts.Store.GetStackRevision(ctx, st.ID, *st.ActiveRevision)

@@ -239,7 +239,7 @@ func (d *DB) SelectRows(ctx context.Context, q Querier, table, where string, arg
 	}
 	query += ` ORDER BY 1`
 	if q == nil {
-		q = d.DB
+		q = d
 	}
 	rows, err := q.QueryContext(ctx, d.q(query), args...)
 	if err != nil {
@@ -320,7 +320,7 @@ func (d *DB) InsertRow(ctx context.Context, q Querier, table string, r Row) ([]s
 		quoted[i] = quoteIdent(n)
 	}
 	if q == nil {
-		q = d.DB
+		q = d
 	}
 	_, err = q.ExecContext(ctx, d.q(`INSERT INTO `+table+` (`+strings.Join(quoted, ", ")+`) VALUES (`+placeholders(len(names))+`)`), vals...)
 	if isUniqueViolation(err) {
@@ -361,7 +361,7 @@ func (d *DB) UpdateRow(ctx context.Context, q Querier, table string, r Row, key 
 		args = append(args, v)
 	}
 	if q == nil {
-		q = d.DB
+		q = d
 	}
 	_, err = q.ExecContext(ctx, d.q(`UPDATE `+table+` SET `+strings.Join(sets, ", ")+` WHERE `+strings.Join(conds, " AND ")), args...)
 	if isUniqueViolation(err) {
@@ -379,7 +379,7 @@ func (d *DB) DeleteRows(ctx context.Context, q Querier, table, where string, arg
 		return 0, errors.New("invalid delete")
 	}
 	if q == nil {
-		q = d.DB
+		q = d
 	}
 	res, err := q.ExecContext(ctx, d.q(`DELETE FROM `+table+` WHERE `+where), args...)
 	if err != nil {

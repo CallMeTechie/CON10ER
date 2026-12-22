@@ -57,7 +57,7 @@ func fbFill(t *testing.T, e *env, admin *cl) fbFixture {
 	now := time.Now().UTC()
 	f.routeID = newUUID()
 	if err := e.db.CreateProxyRoute(ctx, store.ProxyRoute{ID: f.routeID, EnvironmentID: e.envID, Kind: "http", Hostname: "git.kanzlei-weber.test",
-		TargetKind: "stack", TargetProject: f.stackName, TargetService: "app", TargetPort: 3000, TLSMode: "auto", Options: "{}",
+		TargetKind: "service", TargetProject: f.stackName, TargetService: "app", TargetPort: 3000, TLSMode: "auto", Options: "{}",
 		Enabled: true, Source: "manual", CreatedAt: now, UpdatedAt: now}); err != nil {
 		t.Fatal(err)
 	}
