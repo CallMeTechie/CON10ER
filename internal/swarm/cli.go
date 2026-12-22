@@ -13,6 +13,8 @@ import (
 	"sort"
 	"strings"
 	"time"
+
+	"github.com/callmetechie/con10er/internal/compose"
 )
 
 // CLI runs docker stack deploy and docker stack rm with the docker command
@@ -94,6 +96,9 @@ func (c *CLI) Deploy(ctx context.Context, dockerHost string, d Deployment, out i
 	if !ValidStackName(d.Name) {
 		return fmt.Errorf("invalid stack name %q", d.Name)
 	}
+	if err := compose.CheckServerAccess(d.Compose, ""); err != nil {
+		return err
+	}
 	dir, err := c.workdir(d.Name, d.DockerConfig)
 	if err != nil {
 		return err
@@ -164,8 +169,7 @@ func (c *CLI) Command(ctx context.Context, dockerHost, dir string, env map[strin
 	}
 	sort.Strings(keys)
 	for _, k := range keys {
-		switch k {
-		case "PATH", "HOME", "DOCKER_CONFIG", "DOCKER_HOST", "DOCKER_CONTEXT", "DOCKER_TLS_VERIFY", "DOCKER_CERT_PATH":
+		if compose.ReservedEnv(k) {
 			continue // the environment of the CLI itself is not the stack's
 		}
 		vars = append(vars, k+"="+env[k])
