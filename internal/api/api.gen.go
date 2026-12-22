@@ -11524,6 +11524,12 @@ type CloudCleanup struct {
 	What string `json:"what"`
 }
 
+// CloudDomainGrant defines model for CloudDomainGrant.
+type CloudDomainGrant struct {
+	Domain   string `json:"domain"`
+	TenantId string `json:"tenantId"`
+}
+
 // CloudFeatures defines model for CloudFeatures.
 type CloudFeatures struct {
 	Alerts      bool `json:"alerts"`
@@ -11687,6 +11693,9 @@ type CloudSettings struct {
 	// DiskMb Volumes and writable layers per stack, measured only; 0 = none
 	DiskMb int `json:"diskMb"`
 
+	// DomainGrants Domains that a tenant may use, with everything below them, although another tenant has a domain above or below. Without the field a change keeps what is stored
+	DomainGrants *[]CloudDomainGrant `json:"domainGrants,omitempty"`
+
 	// MaxContainers Containers per stack, 0 = none
 	MaxContainers int `json:"maxContainers"`
 
@@ -11695,6 +11704,9 @@ type CloudSettings struct {
 
 	// Pids Processes per container, 0 = none
 	Pids int `json:"pids"`
+
+	// TenantDiskMb Volumes, writable layers and images per tenant on all cloud hosts, 0 = none, default 51200. Above it pulls, deploys and new stacks are refused (`storage_full`); what runs keeps running. Without the field a change keeps what is stored
+	TenantDiskMb *int `json:"tenantDiskMb,omitempty"`
 }
 
 // CloudShopConfirm defines model for CloudShopConfirm.
@@ -11841,7 +11853,13 @@ type CloudTenant struct {
 	State         CloudTenantState `json:"state"`
 
 	// StateSince When the tenant got its current state
-	StateSince  time.Time  `json:"stateSince"`
+	StateSince time.Time `json:"stateSince"`
+
+	// StorageFull Above `tenantDiskMb` of the settings; pulls, deploys and new stacks are refused
+	StorageFull *bool `json:"storageFull,omitempty"`
+
+	// StorageMb Disk space on all cloud hosts as last measured (volumes, writable layers, images)
+	StorageMb   *int       `json:"storageMb,omitempty"`
 	TenantId    string     `json:"tenantId"`
 	TrialEndsAt *time.Time `json:"trialEndsAt"`
 	UpdatedAt   time.Time  `json:"updatedAt"`
@@ -11870,6 +11888,10 @@ type CloudTenantState string
 // CloudTenantUpdate defines model for CloudTenantUpdate.
 type CloudTenantUpdate struct {
 	DeleteAt *time.Time `json:"deleteAt"`
+
+	// ExternalRef New reference of the shop, e.g. when a new subscription takes over a read-only tenant.
+	// Unique over all cloud tenants, also deleted ones.
+	ExternalRef *string `json:"externalRef,omitempty"`
 
 	// Limits -1 = unlimited
 	Limits        *CloudLimits `json:"limits,omitempty"`
@@ -11939,8 +11961,11 @@ type CloudWorkspace struct {
 	ReadOnlyUntil *time.Time       `json:"readOnlyUntil,omitempty"`
 	Slug          string           `json:"slug"`
 	State         CloudTenantState `json:"state"`
-	TenantId      string           `json:"tenantId"`
-	TrialEndsAt   *time.Time       `json:"trialEndsAt,omitempty"`
+
+	// StorageFull The disk space in CON10ER Cloud is used up. New images, deploys and stacks are refused with `storage_full` until there is room
+	StorageFull *bool      `json:"storageFull,omitempty"`
+	TenantId    string     `json:"tenantId"`
+	TrialEndsAt *time.Time `json:"trialEndsAt,omitempty"`
 
 	// UpgradeUrl Where the tenant changes its plan (the shop)
 	UpgradeUrl string     `json:"upgradeUrl"`

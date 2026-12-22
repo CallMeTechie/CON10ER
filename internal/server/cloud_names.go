@@ -1,0 +1,225 @@
+package server
+
+import (
+	"context"
+	"database/sql"
+	"errors"
+	"net"
+	"net/http"
+	"net/url"
+	"slices"
+	"strings"
+
+	"golang.org/x/net/publicsuffix"
+
+	"github.com/callmetechie/con10er/internal/routes"
+	"github.com/callmetechie/con10er/internal/store"
+)
+
+// Who has a domain may use everything below it: cookies of shop.example reach
+// a.shop.example, and a route for *.shop.example would take over the names of
+// others. In CON10ER Cloud a domain, those below it and those above it
+// therefore belong to one tenant, unless the operator allows more.
+
+var (
+	errDomainReserved = errStatus(http.StatusConflict, "domain_reserved", "Diese Domain gehört schon zu einem anderen Arbeitsbereich")
+	errDomainConflict = errStatus(http.StatusConflict, "domain_conflict",
+		"Diese Domain überschneidet sich mit der Domain eines anderen Arbeitsbereichs. Gehört sie dir, melde dich bitte beim Support: Der Betreiber kann sie für dich freigeben.")
+)
+
+// domainGrant lets a tenant use a domain and everything below it although
+// another tenant has one above or below.
+type domainGrant struct {
+	Domain   string `json:"domain"`
+	TenantID string `json:"tenantId"`
+}
+
+func belowDomain(name, domain string) bool {
+	return domain != "" && (name == domain || strings.HasSuffix(name, "."+domain))
+}
+
+// namesOverlap reports whether two names cannot belong to different tenants:
+// they are the same or one is below the other. Below a public suffix such as
+// co.uk or github.io everybody has names; a wildcard there is refused.
+func namesOverlap(a, b string) bool {
+	if a == b {
+		return true
+	}
+	upper, lower := a, b
+	if len(strings.TrimPrefix(a, "*.")) > len(strings.TrimPrefix(b, "*.")) {
+		upper, lower = b, a
+	}
+	base, wild := strings.CutPrefix(upper, "*.")
+	if !belowDomain(strings.TrimPrefix(lower, "*."), base) {
+		return false
+	}
+	if wild {
+		return true
+	}
+	suffix, _ := publicsuffix.PublicSuffix(base)
+	return suffix != base
+}
+
+// namePolicy prepares what a tenant may use, nil without CON10ER Cloud.
+func (h *handlers) namePolicy(ctx context.Context, tenantID string) (store.NamePolicy, error) {
+	if !h.opts.Cloud.Enabled {
+		return nil, nil
+	}
+	if tenantID == "" {
+		tenantID = store.DefaultTenantID
+	}
+	set, err := h.cloudSettings(ctx)
+	if err != nil {
+		return nil, err
+	}
+	var customer *store.CloudTenant
+	var slugs map[string]bool
+	if h.guardedTenant(ctx, tenantID) {
+		c, err := h.opts.Store.GetCloudTenant(store.Unscoped(ctx), tenantID)
+		if err != nil {
+			return nil, err
+		}
+		list, err := h.opts.Store.ListCloudTenants(store.Unscoped(ctx), store.CloudTenantFilter{})
+		if err != nil {
+			return nil, err
+		}
+		customer, slugs = &c, map[string]bool{}
+		for _, t := range list {
+			slugs[t.Slug] = true
+		}
+	}
+	granted := func(tenant, name string) bool {
+		name = strings.TrimPrefix(name, "*.")
+		return slices.ContainsFunc(set.DomainGrants, func(g domainGrant) bool { return g.TenantID == tenant && belowDomain(name, g.Domain) })
+	}
+	// Names of the operator that are in no table.
+	var own []store.NameClaim
+	if set.AppDomain != "" {
+		own = append(own, store.NameClaim{Name: set.AppDomain, TenantID: store.DefaultTenantID})
+	}
+	if u, err := url.Parse(h.opts.PublicURL); err == nil && u.Hostname() != "" && net.ParseIP(u.Hostname()) == nil {
+		own = append(own, store.NameClaim{Name: strings.ToLower(u.Hostname()), TenantID: store.DefaultTenantID})
+	}
+	return func(names []string, others []store.NameClaim) error {
+		for _, n := range names {
+			inApps := belowDomain(strings.TrimPrefix(n, "*."), set.AppDomain)
+			if inApps && customer != nil && !ownsAppAddress(*customer, slugs, strings.TrimSuffix(n, "."+set.AppDomain)) {
+				return errDomainReserved
+			}
+			for _, c := range slices.Concat(own, others) {
+				if c.TenantID == tenantID {
+					continue
+				}
+				if c.Name == n {
+					return errDomainReserved
+				}
+				// Below the app domain the short name says whose a name is.
+				if inApps || !namesOverlap(n, c.Name) || granted(tenantID, n) || granted(c.TenantID, c.Name) {
+					continue
+				}
+				return errDomainConflict
+			}
+		}
+		return nil
+	}, nil
+}
+
+// ownsAppAddress reports whether name below the app domain is one of the
+// tenant: "<label>-<short name>". "a-b-c" could be of "c" or of "b-c": the
+// longest short name wins.
+func ownsAppAddress(c store.CloudTenant, slugs map[string]bool, name string) bool {
+	if strings.Contains(name, ".") {
+		return false
+	}
+	for i := 1; i < len(name); i++ {
+		if name[i] == '-' && slugs[name[i+1:]] {
+			return name[i+1:] == c.Slug
+		}
+	}
+	return false
+}
+
+// checkRouteOwner keeps tenants from taking a hostname that belongs to
+// another one, before anything else is done. The store checks again when it
+// writes a route.
+func (h *handlers) checkRouteOwner(ctx context.Context, tenantID, routeID string, names []string) error {
+	policy, err := h.namePolicy(ctx, tenantID)
+	if err != nil || policy == nil {
+		return err
+	}
+	if tenantID == "" {
+		tenantID = store.DefaultTenantID
+	}
+	all, err := h.opts.Store.ListNameClaims(store.Unscoped(ctx))
+	if err != nil {
+		return err
+	}
+	// A route keeps the names it has.
+	names = slices.DeleteFunc(slices.Clone(names), func(n string) bool {
+		return n == "" || routeID != "" && slices.ContainsFunc(all, func(c store.NameClaim) bool {
+			return c.RouteID == routeID && c.TenantID == tenantID && c.Name == n
+		})
+	})
+	err = policy(names, slices.DeleteFunc(all, func(c store.NameClaim) bool { return routeID != "" && c.RouteID == routeID }))
+	if errors.Is(err, errDomainConflict) {
+		h.tellOperators(ctx, "domain_conflict:"+tenantID, "Zwei Mandanten möchten dieselbe Domain nutzen",
+			"„"+strings.Join(names, ", ")+"“ von "+h.cloudTenantName(ctx, tenantID)+" überschneidet sich mit der Domain eines anderen Mandanten. "+
+				"Unter Einstellungen › Server › Cloud-Hosts lässt sie sich für einen Mandanten freigeben.")
+	}
+	return err
+}
+
+// reservedName refuses DNS zones and certificates for names of others.
+func (h *handlers) reservedName(ctx context.Context, name string) error {
+	return h.checkRouteOwner(ctx, tenantOfCtx(ctx), "", []string{name})
+}
+
+// fbCheckNames checks the names of imported routes in the transaction of the
+// import.
+func (h *handlers) fbCheckNames(ctx context.Context, tx *sql.Tx, plan *fbPlan, policies map[string]store.NamePolicy) error {
+	if !h.opts.Cloud.Enabled {
+		return nil
+	}
+	var list []store.ProxyRoute
+	for _, it := range plan.Items {
+		if it.Table != "proxy_routes" || it.Action != fbActNew && it.Action != fbActCopy && it.Action != fbActReplace {
+			continue
+		}
+		rows, err := h.opts.Store.SelectRows(ctx, tx, "proxy_routes", "id = ?", it.finalID)
+		if err != nil {
+			return err
+		}
+		for _, r := range rows {
+			list = append(list, store.ProxyRoute{ID: r.Str("id"), EnvironmentID: r.Str("environment_id"), Kind: r.Str("kind"),
+				Hostname: r.Str("hostname"), Options: r.Str("options")})
+		}
+	}
+	if len(list) == 0 {
+		return nil
+	}
+	return routeConflict(h.opts.Store.CheckRouteNames(ctx, tx, list, policies))
+}
+
+// cleanGrants normalises the domains that the operator allows, and forgets
+// those of tenants that are gone.
+func (h *handlers) cleanGrants(ctx context.Context, in []domainGrant) ([]domainGrant, error) {
+	if len(in) > 500 {
+		return nil, errors.New("höchstens 500 freigegebene Domains")
+	}
+	var out []domainGrant
+	for _, g := range in {
+		g.Domain = strings.TrimPrefix(normDomain(g.Domain), "*.")
+		if g.Domain == "" || !strings.Contains(g.Domain, ".") || !routes.ValidHostname(g.Domain) {
+			return nil, errors.New("ungültige Domain: " + g.Domain)
+		}
+		if _, err := h.opts.Store.GetTenant(store.Unscoped(ctx), g.TenantID); isStoreNotFound(err) {
+			continue
+		} else if err != nil {
+			return nil, err
+		}
+		if !slices.Contains(out, g) {
+			out = append(out, g)
+		}
+	}
+	return out, nil
+}

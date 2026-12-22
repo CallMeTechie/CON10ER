@@ -70,6 +70,9 @@ func (h *handlers) fbPlaceStacks(ctx context.Context, imp *fbImport) error {
 			return err
 		}
 		if unplaced > 0 {
+			if err := h.checkStorage(ctx, tenant); err != nil {
+				return err
+			}
 			e, err := h.placeStacks(ctx, tenant, unplaced)
 			if err != nil {
 				return err
@@ -138,9 +141,9 @@ func (h *handlers) fbCloudRefuses(ctx context.Context, it *fbItem, env string) s
 		names = append(names, toRoute(store.ProxyRoute{Options: it.file.Str("options")}).Options.Aliases...)
 		err = h.checkRouteOwner(ctx, it.targetTenant, it.target.Str("id"), names)
 	case "dns_zones":
-		err = h.reservedNameOf(ctx, it.targetTenant, it.file.Str("name"))
+		err = h.checkRouteOwner(ctx, it.targetTenant, "", []string{it.file.Str("name")})
 	case "edge_wildcards":
-		err = h.reservedNameOf(ctx, it.targetTenant, it.file.Str("domain"))
+		err = h.checkRouteOwner(ctx, it.targetTenant, "", []string{"*." + it.file.Str("domain")})
 	}
 	if err != nil {
 		return "taken"

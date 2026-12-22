@@ -5502,7 +5502,10 @@ export interface paths {
 		 *     stay. Back in a working state exactly those containers start again. Containers on the
 		 *     tenant's own hosts are never touched. `deleted` is not set
 		 *     here: use DELETE. Errors: 422 `invalid_plan`, 422 `invalid_state`, 422 `invalid_limits`,
-		 *     409 `tenant_deleted`.
+		 *     409 `tenant_deleted`, 409 `external_ref_taken` (another tenant has this `externalRef`),
+		 *     400 `bad_request` (`externalRef` empty or too long). To take a cancelled tenant back within its
+		 *     time send `state: active` with the new `plan` and `externalRef` together: `readOnlyUntil` and
+		 *     `deleteAt` are cleared. Everything in a request applies or nothing.
 		 */
 		patch: operations['updateCloudTenant'];
 		trace?: never;
@@ -14518,6 +14521,10 @@ export interface components {
 			planLimits: components['schemas']['CloudLimits'];
 			/** @description The operator set the limits; plan changes keep them */
 			limitsOverridden: boolean;
+			/** @description Disk space on all cloud hosts as last measured (volumes, writable layers, images) */
+			storageMb?: number;
+			/** @description Above `tenantDiskMb` of the settings; pulls, deploys and new stacks are refused */
+			storageFull?: boolean;
 			features: components['schemas']['CloudFeatures'];
 			state: components['schemas']['CloudTenantState'];
 			/**
@@ -14561,6 +14568,11 @@ export interface components {
 			/** Format: date-time */
 			deleteAt?: string | null;
 			name?: string;
+			/**
+			 * @description New reference of the shop, e.g. when a new subscription takes over a read-only tenant.
+			 *     Unique over all cloud tenants, also deleted ones.
+			 */
+			externalRef?: string;
 			/** @description Why the operator changed something (audit log; e.g. overriding the limits) */
 			reason?: string;
 		};
@@ -14660,6 +14672,8 @@ export interface components {
 			addressSuffix?: string;
 			/** @description Stacks in CON10ER Cloud are backed up every day */
 			backupEnabled: boolean;
+			/** @description The disk space in CON10ER Cloud is used up. New images, deploys and stacks are refused with `storage_full` until there is room */
+			storageFull?: boolean;
 			backupKeepDays?: number;
 			/**
 			 * Format: date-time
@@ -14817,6 +14831,8 @@ export interface components {
 			maxContainers: number;
 			/** @description Volumes and writable layers per stack, measured only; 0 = none */
 			diskMb: number;
+			/** @description Volumes, writable layers and images per tenant on all cloud hosts, 0 = none, default 51200. Above it pulls, deploys and new stacks are refused (`storage_full`); what runs keeps running. Without the field a change keeps what is stored */
+			tenantDiskMb?: number;
 			/** @description Domain below which stacks get an address by themselves, e.g. con10er.cloud ("" = off). `*.<domain>` must point to the edge */
 			appDomain: string;
 			/** @description Backup target of the operator for the daily backup ("" = no backup) */
@@ -14826,6 +14842,12 @@ export interface components {
 			backupKeepDays: number;
 			/** @description Why there is no backup right now */
 			readonly backupWarning?: string;
+			/** @description Domains that a tenant may use, with everything below them, although another tenant has a domain above or below. Without the field a change keeps what is stored */
+			domainGrants?: components['schemas']['CloudDomainGrant'][];
+		};
+		CloudDomainGrant: {
+			domain: string;
+			tenantId: string;
 		};
 		CloudSso: {
 			/** @description The plan includes SSO; otherwise providers are shown but cannot be used or changed (only deleted) */

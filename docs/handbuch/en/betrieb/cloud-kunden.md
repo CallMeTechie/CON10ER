@@ -36,9 +36,11 @@ Only platform administrators change cloud hosts and their settings, not the shop
 
 ## Upper limits, addresses and backup {#obergrenzen}
 
-- **Upper limits** apply to every stack of all customers: memory, CPU and processes per container, containers per stack and disk space. CON10ER measures every hour. When a stack hits a limit, the customer gets a notice without figures, and you see the measured values. Disk space is not enforced. New values apply to a container once its stack is deployed again. Of the apps in the catalog only Immich asks for more than the default of 2048 MB: 3 GB each for the server and machine learning. CON10ER lowers that to your limit; set 3072 MB if customers are meant to use Immich seriously.
+- **Upper limits** apply to every stack of all customers: memory, CPU and processes per container, containers per stack and disk space. CON10ER measures every hour. When a stack hits a limit, the customer gets a notice without figures, and you see the measured values. New values apply to a container once its stack is deployed again. The default of 3072 MB per container is enough for every app in the catalog; the limits together may exceed the memory of the host. `docs/cloud-hosts.md` explains what to watch then.
+- **Disk space per customer** (default 50 GB): counts volumes, containers and pulled images on all cloud hosts. Above it CON10ER refuses new images, deployments and stacks until the customer has made room. What runs keeps running. A host that is nearly full gets no new stacks, and you are warned.
+- **Domains:** if a customer or you yourself use a domain, no other customer gets one below or above it. You enter exceptions in the settings of the cloud hosts under **Allowed domains**.
 - **App domain:** new stacks get an address such as `blog-acme.con10er.cloud`. You need a DNS record `*.<app domain>` pointing to CON10ER Edge and a wildcard certificate. No customer can take over the address of another.
-- **Backup target:** CON10ER backs up the volumes of all stacks every night and keeps them for 7 days. Every cloud host has to reach the target (S3, SFTP or REST). Without a target there is no backup.
+- **Backup target:** CON10ER backs up the volumes of all stacks every night and keeps them for 7 days. Every customer has a repository of their own there, with a password of its own. Only your CON10ER server has to reach the target (S3, SFTP or REST); its credentials never go to a cloud host. Without a target there is no backup.
 
 ## Connecting the shop {#shop-verbinden}
 
@@ -108,7 +110,7 @@ When the customer is active again, exactly the containers that CON10ER stopped s
 
 ## Deletion {#loeschung}
 
-A cancelled customer is deleted automatically on the deletion date. Its administrators get an e-mail 7 days and 1 day before. CON10ER checks once an hour.
+A cancelled customer is deleted automatically on the deletion date. Its administrators get an e-mail 7 days and 1 day before, saying that they can **reactivate** the subscription in the customer area of the shop until then. CON10ER checks once an hour.
 
 On the cloud hosts CON10ER removes all containers, volumes and networks of the customer and then its daily backups. If a host or the backup target cannot be reached right now, CON10ER catches up as soon as it can. Until then the removal is listed in the overview of the cloud hosts.
 

@@ -28,6 +28,8 @@ There is nothing else to set. CON10ER creates passwords itself; name, time zone 
 
 If you have a Compose file of your own, click **Paste a Compose file** or **Start from Git**. Some apps need access to the host and therefore do not run in CON10ER Cloud. CON10ER tells you before the start.
 
+CON10ER may refuse a **domain of your own** because another workspace uses a domain above or below it. Contact support then: we allow it for you if it is yours.
+
 ### Apps without a sign-in of their own {#anmeldung-davor}
 
 Node-RED, Prometheus, Loki, Homepage and Stirling-PDF do not ask for a password themselves. CON10ER therefore puts its own sign-in in front: you open the address and sign in with your CON10ER account, including the second factor. All other users of your workspace can do that too.
@@ -89,6 +91,10 @@ Enter the e-mail address and a role. The person gets a link and sets their passw
 
 Every stack may use a normal amount of resources. You only get a notice if one keeps hitting an upper limit.
 
+### Disk space used up {#speicherplatz}
+
+If your volumes and images take too much space, your apps keep running, but CON10ER pulls no new images and accepts no deployments and new stacks. Delete data, volumes or stacks you no longer need. Deleting a stack keeps its volumes unless you select them too. After a few minutes you can go on.
+
 In Team and Business you set up the [company sign-in through SSO](hb:zugriff/firmenanmeldung) yourself.
 
 You manage your plan in the shop under **Manage the plan in the shop**.
@@ -109,7 +115,7 @@ After the end of the term **your stacks in CON10ER Cloud stop** and can no longe
 
 The workspace is then **read-only for 30 days**. You can sign in, look at everything, change your password, and create and download a **full backup** including the data of the volumes. CON10ER refuses changes. The deletion date and **Download everything** are at the top of every page.
 
-When your subscription runs again, the stacks that CON10ER stopped start by themselves after a short while. What you had stopped yourself before stays stopped.
+If you want to stay, choose **Reactivate** in the customer area of the shop during this time. When your subscription runs again, the stacks that CON10ER stopped start by themselves after a short while. What you had stopped yourself before stays stopped.
 
 All administrators get an e-mail 7 days and 1 day before the deletion. On that day CON10ER removes the workspace with all data: your **stacks in CON10ER Cloud with their volumes and daily backups** and your full backups, **including those on your backup targets**. So download the file before and keep it somewhere else. The snapshots of your backup policies on your own targets stay, and so do the containers on your own hosts.
 

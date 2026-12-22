@@ -28,6 +28,8 @@ Mehr musst du nicht einstellen. Passwörter erzeugt CON10ER selbst; Name, Zeitzo
 
 Hast du eine eigene Compose-Datei, klicke auf **Compose-Datei einfügen** oder **Aus Git starten**. Manche Apps brauchen Zugriff auf den Host und laufen deshalb nicht in der CON10ER Cloud. CON10ER sagt dir das vor dem Start.
 
+Eine **eigene Domain** kann CON10ER ablehnen, weil ein anderer Arbeitsbereich eine Domain darüber oder darunter benutzt. Melde dich dann beim Support: Wir geben sie dir frei, wenn sie dir gehört.
+
 ### Apps ohne eigene Anmeldung {#anmeldung-davor}
 
 Node-RED, Prometheus, Loki, Homepage und Stirling-PDF fragen selbst nicht nach einem Passwort. CON10ER schaltet deshalb seine Anmeldung davor: Du öffnest die Adresse und meldest dich mit deinem CON10ER-Konto an, samt zweitem Faktor. Das können auch alle anderen Benutzer deines Arbeitsbereichs.
@@ -89,6 +91,10 @@ Gib die E-Mail-Adresse und eine Rolle an. Die Person bekommt einen Link und legt
 
 Jeder Stack darf normal viel verbrauchen. Nur wenn einer dauerhaft an eine Obergrenze stößt, bekommst du einen Hinweis am Stack.
 
+### Speicherplatz aufgebraucht {#speicherplatz}
+
+Belegen deine Volumes und Images zu viel Platz, laufen deine Apps weiter, aber CON10ER lädt keine neuen Images und nimmt keine Deploys und neuen Stacks an. Lösch Daten, Volumes oder Stacks, die du nicht mehr brauchst. Beim Löschen eines Stacks bleiben seine Volumes, wenn du sie nicht mit auswählst. Nach ein paar Minuten geht es weiter.
+
 In Team und Business richtest du die [Firmenanmeldung über SSO](hb:zugriff/firmenanmeldung) selbst ein.
 
 Deinen Plan verwaltest du im Shop unter **Plan im Shop verwalten**.
@@ -109,7 +115,7 @@ Nach dem Ende der Laufzeit **halten deine Stacks in der CON10ER Cloud an** und s
 
 Der Arbeitsbereich ist dann **30 Tage nur lesbar**. Du kannst dich anmelden, alles ansehen, dein Passwort ändern und eine **Komplettsicherung** samt Daten aus den Volumes anlegen und herunterladen. Änderungen lehnt CON10ER ab. Oben auf jeder Seite stehen der Löschtag und **Alles herunterladen**.
 
-Läuft dein Abo wieder, starten die Stacks, die CON10ER angehalten hat, nach kurzer Zeit von selbst. Was du vorher selbst gestoppt hattest, bleibt gestoppt.
+Willst du bleiben, klicke in dieser Zeit im Kundenbereich des Shops auf **Wieder aktivieren**. Läuft dein Abo wieder, starten die Stacks, die CON10ER angehalten hat, nach kurzer Zeit von selbst. Was du vorher selbst gestoppt hattest, bleibt gestoppt.
 
 Alle Administratoren bekommen 7 Tage und 1 Tag vor der Löschung eine E-Mail. Am Löschtag entfernt CON10ER den Arbeitsbereich mit allen Daten: deine **Stacks in der CON10ER Cloud mit ihren Volumes und täglichen Sicherungen** und deine Komplettsicherungen, **auch die auf deinen Backup-Zielen**. Lade die Datei deshalb vorher herunter und bewahre sie an einem anderen Ort auf. Die Snapshots deiner Backup-Richtlinien auf deinen eigenen Zielen bleiben, ebenso die Container auf deinen eigenen Hosts.
 

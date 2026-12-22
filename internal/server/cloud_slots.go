@@ -7,6 +7,7 @@ import (
 	"net"
 	"net/http"
 	"sync"
+	"sync/atomic"
 	"time"
 
 	"github.com/moby/moby/client"
@@ -47,8 +48,9 @@ type slot struct {
 
 // slotImages remembers which images the customer pulled.
 type slotImages struct {
-	db    *store.DB
-	envID string
+	db      *store.DB
+	envID   string
+	measure *atomic.Bool // a new image takes space
 }
 
 func (i slotImages) Allowed(ctx context.Context, ref string) (bool, error) {
@@ -56,6 +58,7 @@ func (i slotImages) Allowed(ctx context.Context, ref string) (bool, error) {
 }
 
 func (i slotImages) Pulled(ctx context.Context, ref, id string) error {
+	i.measure.Store(true)
 	return i.db.AddCloudImage(store.Unscoped(context.WithoutCancel(ctx)), i.envID, ref, id, time.Now())
 }
 
@@ -81,6 +84,9 @@ func (h *handlers) cloudHostOnline(hostEnvID string) bool {
 
 // startCloudSlots connects all slots.
 func (h *handlers) startCloudSlots() {
+	if h.opts.Cloud.Enabled && h.opts.Store != nil {
+		h.opts.Store.NamePolicyOf = h.namePolicy
+	}
 	if !h.opts.Cloud.Enabled || h.opts.Store == nil || h.opts.Docker == nil {
 		return
 	}
@@ -111,7 +117,7 @@ func (h *handlers) openSlot(s store.CloudSlot) error {
 		return docker.ErrUnknownEnvironment
 	}
 	dial := h.cloudHostDial(s.HostEnvID)
-	images := slotImages{h.opts.Store, s.EnvID}
+	images := slotImages{h.opts.Store, s.EnvID, &h.cloud.keep.measureSoon}
 	sl := &slot{CloudSlot: s}
 	sl.filter = cloudproxy.New(func(ctx context.Context) (cloudproxy.Policy, error) { return h.slotPolicy(ctx, s, false) }, images, dial, h.log)
 	own := cloudproxy.New(func(ctx context.Context) (cloudproxy.Policy, error) { return h.slotPolicy(ctx, s, true) }, images, dial, h.log)
@@ -196,6 +202,11 @@ func (h *handlers) slotPolicy(ctx context.Context, s store.CloudSlot, system boo
 	switch c.State {
 	case store.CloudReadOnly, store.CloudSuspended, store.CloudDeleted:
 		p.ReadOnly = true
+	}
+	if _, full, err := h.storageUse(ctx, s.TenantID, set); err != nil {
+		return cloudproxy.Policy{}, err
+	} else if full {
+		p.NoPull = cloudStorageText
 	}
 	return p, nil
 }
@@ -293,19 +304,21 @@ const cloudSettingsKey = "cloud.settings"
 
 // cloudConfig is api.CloudSettings as it is stored.
 type cloudConfig struct {
-	MemoryMb           int     `json:"memoryMb"`
-	Cpus               float64 `json:"cpus"`
-	Pids               int     `json:"pids"`
-	MaxContainers      int     `json:"maxContainers"`
-	DiskMb             int     `json:"diskMb"`
-	AppDomain          string  `json:"appDomain"`
-	BackupRepositoryID string  `json:"backupRepositoryId"`
-	BackupTime         string  `json:"backupTime"`
-	BackupKeepDays     int     `json:"backupKeepDays"`
+	MemoryMb           int           `json:"memoryMb"`
+	Cpus               float64       `json:"cpus"`
+	Pids               int           `json:"pids"`
+	MaxContainers      int           `json:"maxContainers"`
+	DiskMb             int           `json:"diskMb"`
+	TenantDiskMb       int           `json:"tenantDiskMb"`
+	AppDomain          string        `json:"appDomain"`
+	BackupRepositoryID string        `json:"backupRepositoryId"`
+	BackupTime         string        `json:"backupTime"`
+	BackupKeepDays     int           `json:"backupKeepDays"`
+	DomainGrants       []domainGrant `json:"domainGrants,omitempty"`
 }
 
 func defaultCloudConfig() cloudConfig {
-	return cloudConfig{MemoryMb: 2048, Cpus: 2, Pids: 512, MaxContainers: 10, DiskMb: 20480, BackupTime: "03:10", BackupKeepDays: 7}
+	return cloudConfig{MemoryMb: 3072, Cpus: 2, Pids: 512, MaxContainers: 10, DiskMb: 20480, TenantDiskMb: 51200, BackupTime: "03:10", BackupKeepDays: 7}
 }
 
 func (h *handlers) cloudSettings(ctx context.Context) (cloudConfig, error) {

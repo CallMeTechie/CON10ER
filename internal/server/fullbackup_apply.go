@@ -5,6 +5,7 @@ import (
 	"database/sql"
 	"errors"
 	"fmt"
+	"maps"
 	"slices"
 	"strings"
 	"time"
@@ -45,7 +46,11 @@ func (r *fbApplyResult) add(m map[string][]string, cat, label string) { m[cat] =
 func (h *handlers) fbApplyDB(ctx context.Context, plan *fbPlan, settings fbPlanSettings) (*fbApplyResult, error) {
 	ctx = store.Unscoped(ctx)
 	var res *fbApplyResult
-	err := h.opts.Store.InTx(ctx, func(tx *sql.Tx) error {
+	policies, err := h.opts.Store.RoutePolicies(ctx, slices.Collect(maps.Values(settings.Environments))...)
+	if err != nil {
+		return nil, err
+	}
+	err = h.opts.Store.InTx(ctx, func(tx *sql.Tx) error {
 		res = &fbApplyResult{Created: map[string][]string{}, Replaced: map[string][]string{}, Deleted: map[string][]string{}}
 		// Deletions first, in reverse order of the categories.
 		dels := slices.DeleteFunc(slices.Clone(plan.Items), func(it *fbItem) bool { return it.Action != fbActDelete })
@@ -92,6 +97,9 @@ func (h *handlers) fbApplyDB(ctx context.Context, plan *fbPlan, settings fbPlanS
 			}
 		}
 		if !plan.server {
+			if err := h.fbCheckNames(ctx, tx, plan, policies); err != nil {
+				return err
+			}
 			return h.fbCheckStacks(ctx, tx, plan, settings)
 		}
 		return nil

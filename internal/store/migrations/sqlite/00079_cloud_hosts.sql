@@ -36,6 +36,21 @@ CREATE TABLE cloud_images (
     PRIMARY KEY (slot_env_id, ref, image_id)
 );
 
+-- Images that customers brought to a host. They stay on record when the
+-- customer is gone, until they are removed from the host.
+CREATE TABLE cloud_host_images (
+    host_env_id TEXT NOT NULL REFERENCES cloud_hosts (env_id) ON DELETE CASCADE,
+    image_id    TEXT NOT NULL,
+    PRIMARY KEY (host_env_id, image_id)
+);
+
+-- What a customer takes on the disk of a host, as last measured.
+CREATE TABLE cloud_usage (
+    slot_env_id TEXT PRIMARY KEY REFERENCES cloud_slots (env_id) ON DELETE CASCADE,
+    disk_mb     INTEGER NOT NULL,
+    measured_at INTEGER NOT NULL
+);
+
 -- What still has to be removed: objects on a cloud host (kind 'objects',
 -- project '' = everything with the prefix) or backups (kind 'backups').
 -- Tried again until it is gone; survives the tenant.
@@ -102,6 +117,8 @@ DROP TABLE cloud_notices;
 DROP TABLE cloud_repos;
 DROP TABLE cloud_backups;
 DROP TABLE cloud_cleanups;
+DROP TABLE cloud_usage;
+DROP TABLE cloud_host_images;
 DROP TABLE cloud_images;
 DELETE FROM environments WHERE kind = 'cloud';
 DROP TABLE cloud_slots;

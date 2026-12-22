@@ -5,7 +5,6 @@ import (
 	"errors"
 	"fmt"
 	"net/http"
-	"net/url"
 	"regexp"
 	"slices"
 	"strings"
@@ -147,6 +146,9 @@ func (h *handlers) placeStack(ctx context.Context, tenantID string) (store.Envir
 	if err := h.checkStackPlan(ctx, tenantID, 1); err != nil {
 		return store.Environment{}, err
 	}
+	if err := h.checkStorage(ctx, tenantID); err != nil {
+		return store.Environment{}, err
+	}
 	return h.placeStacks(ctx, tenantID, 1)
 }
 
@@ -156,6 +158,7 @@ func (h *handlers) placeStacks(ctx context.Context, tenantID string, n int) (sto
 	if err != nil {
 		return store.Environment{}, err
 	}
+	online = slices.DeleteFunc(online, h.hostFull)
 	s, err := h.opts.Store.PlaceCloudStack(uctx, tenantID, online, n, time.Now())
 	if err != nil {
 		return store.Environment{}, h.stackRoomError(ctx, store.Environment{Kind: store.EnvironmentCloud}, err)
@@ -190,7 +193,7 @@ func (h *handlers) cloudRoom(ctx context.Context) (bool, error) {
 		return false, err
 	}
 	return slices.ContainsFunc(hosts, func(c store.CloudHost) bool {
-		return !c.Drain && c.Stacks < c.MaxStacks && h.cloudHostOnline(c.EnvID)
+		return !c.Drain && c.Stacks < c.MaxStacks && h.cloudHostOnline(c.EnvID) && !h.hostFull(c.EnvID)
 	}), nil
 }
 
@@ -204,7 +207,7 @@ func (h *handlers) cloudSlotsOf(ctx context.Context, tenantID string) ([]store.C
 // tellCloudFull tells the operators, at most once in 6 hours.
 func (h *handlers) tellCloudFull(ctx context.Context) {
 	h.tellOperators(ctx, "cloud_full", "Kein Platz in der CON10ER Cloud",
-		"Ein Kunde konnte keinen Stack anlegen: Alle Hosts sind voll, werden geleert oder sind nicht erreichbar.")
+		"Ein Kunde konnte keinen Stack anlegen: Alle Hosts sind voll, werden geleert, haben kaum noch Speicherplatz oder sind nicht erreichbar.")
 }
 
 const operatorNoticeEvery = 6 * time.Hour
@@ -241,8 +244,6 @@ func (h *handlers) tellOperators(ctx context.Context, key, title, body string) {
 
 var addressLabelRE = regexp.MustCompile(`^[a-z0-9]([a-z0-9-]*[a-z0-9])?$`)
 
-var errDomainReserved = errStatus(http.StatusConflict, "domain_reserved", "Diese Domain gehört schon zu einem anderen Arbeitsbereich")
-
 // cloudAddress is the address of a label for a tenant, "" when it is invalid.
 func cloudAddress(c store.CloudTenant, appDomain, label string) string {
 	full := label + "-" + c.Slug
@@ -250,88 +251,6 @@ func cloudAddress(c store.CloudTenant, appDomain, label string) string {
 		return ""
 	}
 	return full + "." + appDomain
-}
-
-// ownsAppAddress reports whether name below the app domain is one of the
-// tenant: "<label>-<short name>". "a-b-c" could be of "c" or of "b-c": the
-// longest short name wins.
-func (h *handlers) ownsAppAddress(ctx context.Context, c store.CloudTenant, name string) (bool, error) {
-	if strings.Contains(name, ".") {
-		return false, nil
-	}
-	for i := 0; i < len(name); i++ {
-		if name[i] != '-' || i == 0 {
-			continue
-		}
-		slug := name[i+1:]
-		if slug == c.Slug {
-			return true, nil
-		}
-		if _, err := h.opts.Store.GetCloudTenantBySlug(store.Unscoped(ctx), slug); err == nil {
-			return false, nil
-		} else if !isStoreNotFound(err) {
-			return false, err
-		}
-	}
-	return false, nil
-}
-
-// checkRouteOwner keeps customers from taking a hostname that belongs to
-// another tenant, to the operator, or is meant for another customer.
-func (h *handlers) checkRouteOwner(ctx context.Context, tenantID, routeID string, names []string) error {
-	if !h.opts.Cloud.Enabled {
-		return nil
-	}
-	if tenantID == "" {
-		tenantID = store.DefaultTenantID
-	}
-	uctx := store.Unscoped(ctx)
-	rows, err := h.opts.Store.ListProxyRoutes(uctx, "")
-	if err != nil {
-		return err
-	}
-	tenants, err := h.opts.Store.EnvironmentTenants(uctx)
-	if err != nil {
-		return err
-	}
-	for _, r := range rows {
-		if r.ID == routeID || tenants[r.EnvironmentID] == tenantID {
-			continue
-		}
-		if slices.Contains(names, r.Hostname) || slices.ContainsFunc(toRoute(r).Options.Aliases, func(a string) bool { return slices.Contains(names, a) }) {
-			return errDomainReserved
-		}
-	}
-	if !h.guardedTenant(ctx, tenantID) {
-		return nil
-	}
-	c, err := h.opts.Store.GetCloudTenant(uctx, tenantID)
-	if err != nil {
-		return err
-	}
-	set, err := h.cloudSettings(ctx)
-	if err != nil {
-		return err
-	}
-	server := ""
-	if u, err := url.Parse(h.opts.PublicURL); err == nil {
-		server = strings.ToLower(u.Hostname())
-	}
-	for _, n := range names {
-		if server != "" && n == server {
-			return errDomainReserved
-		}
-		if d := set.AppDomain; d != "" && (n == d || strings.HasSuffix(n, "."+d)) {
-			own, err := h.ownsAppAddress(ctx, c, strings.TrimSuffix(n, "."+d))
-			if err != nil {
-				return err
-			}
-			if !own {
-				return errDomainReserved
-			}
-		}
-	}
-	return nil
 }
 
 func (h *handlers) hostnameUsed(ctx context.Context, name string) (bool, error) {
@@ -351,6 +270,14 @@ func (h *handlers) freeCloudAddress(ctx context.Context, c store.CloudTenant, ap
 	if room := 63 - len(c.Slug) - 4; len(label) > room {
 		label = strings.Trim(label[:max(room, 0)], "-")
 	}
+	list, err := h.opts.Store.ListCloudTenants(store.Unscoped(ctx), store.CloudTenantFilter{})
+	if err != nil {
+		return "", "", err
+	}
+	slugs := map[string]bool{}
+	for _, t := range list {
+		slugs[t.Slug] = true
+	}
 	for i := 1; i < 100; i++ {
 		l := label
 		if i > 1 {
@@ -360,15 +287,11 @@ func (h *handlers) freeCloudAddress(ctx context.Context, c store.CloudTenant, ap
 		if addr == "" {
 			return "", "", nil
 		}
-		own, err := h.ownsAppAddress(ctx, c, l+"-"+c.Slug)
-		if err != nil {
-			return "", "", err
-		}
 		used, err := h.hostnameUsed(ctx, addr)
 		if err != nil {
 			return "", "", err
 		}
-		if own && !used {
+		if !used && ownsAppAddress(c, slugs, l+"-"+c.Slug) {
 			return l, addr, nil
 		}
 	}
@@ -469,6 +392,11 @@ func (h *handlers) describeCloudPlaces(ctx context.Context, c store.CloudTenant,
 	if err != nil {
 		return err
 	}
+	_, full, err := h.storageUse(ctx, c.TenantID, set)
+	if err != nil {
+		return err
+	}
+	out.StorageFull = ptr(full)
 	if out.CloudAvailable, err = h.cloudRoom(ctx); err != nil {
 		return err
 	}

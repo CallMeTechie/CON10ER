@@ -6,9 +6,11 @@ import (
 	"errors"
 	"fmt"
 	"io"
+	"maps"
 	"net"
 	"net/http"
 	"net/http/httptest"
+	"slices"
 	"strings"
 	"sync"
 	"testing"
@@ -39,6 +41,9 @@ type dockerHost struct {
 	uses       map[string]string // container → volume, else that of its stack
 	onStop     func()
 	onRemove   func()
+	images     map[string]int64  // ID → bytes, all share 10 MB
+	usesImage  map[string]string // container → image ID
+	sizes      map[string]int64  // of containers and volumes
 	addr       string
 }
 
@@ -137,6 +142,7 @@ func (d *dockerHost) ServeHTTP(w http.ResponseWriter, r *http.Request) {
 			vol = strings.TrimSuffix(n, "-web-1") + "_data"
 		}
 		return m{"Id": id(n), "Names": []string{"/" + n}, "Labels": l, "State": d.stateOf(n), "Status": "Up", "Image": "alpine:3.22",
+			"ImageID": d.usesImage[n], "SizeRw": d.sizes[n],
 			"Mounts": []m{{"Type": "volume", "Name": vol, "Source": "/var/lib/docker/x"}}}
 	}
 	var flt struct {
@@ -259,6 +265,33 @@ func (d *dockerHost) ServeHTTP(w http.ResponseWriter, r *http.Request) {
 		answer(404, m{"message": "not found"})
 	case path == "/images/json":
 		answer(200, []m{})
+	case path == "/system/df":
+		var cs, vs, is []m
+		for n, l := range d.containers {
+			cs = append(cs, ct(n, l))
+		}
+		for n := range d.volumes {
+			vs = append(vs, m{"Name": n, "UsageData": m{"Size": d.sizes[n], "RefCount": 1}})
+		}
+		for i, size := range d.images {
+			is = append(is, m{"Id": i, "Size": size, "SharedSize": 10 << 20})
+		}
+		answer(200, m{"ContainerUsage": m{"Items": cs}, "VolumeUsage": m{"Items": vs}, "ImageUsage": m{"Items": is},
+			"Containers": cs, "Volumes": vs, "Images": is})
+	case seg[0] == "images" && len(seg) >= 2:
+		i := strings.TrimSuffix(strings.TrimPrefix(path, "/images/"), "/json")
+		_, there := d.images[i]
+		switch inUse := slices.Contains(slices.Collect(maps.Values(d.usesImage)), i); {
+		case !there:
+			answer(404, m{"message": "no such image"})
+		case r.Method == http.MethodDelete && inUse:
+			answer(409, m{"message": "image is being used"})
+		case r.Method == http.MethodDelete:
+			delete(d.images, i)
+			answer(200, []m{})
+		default:
+			answer(200, m{"Id": i})
+		}
 	default:
 		answer(404, m{"message": "host-secret: " + path})
 	}

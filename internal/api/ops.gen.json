@@ -17749,6 +17749,26 @@
      "minimum": 0,
      "type": "integer"
     },
+    "domainGrants": {
+     "description": "Domains that a tenant may use, with everything below them, although another tenant has a domain above or below. Without the field a change keeps what is stored",
+     "items": {
+      "properties": {
+       "domain": {
+        "type": "string"
+       },
+       "tenantId": {
+        "type": "string"
+       }
+      },
+      "required": [
+       "domain",
+       "tenantId"
+      ],
+      "type": "object"
+     },
+     "maxItems": 500,
+     "type": "array"
+    },
     "maxContainers": {
      "description": "Containers per stack, 0 = none",
      "minimum": 0,
@@ -17761,6 +17781,11 @@
     },
     "pids": {
      "description": "Processes per container, 0 = none",
+     "minimum": 0,
+     "type": "integer"
+    },
+    "tenantDiskMb": {
+     "description": "Volumes, writable layers and images per tenant on all cloud hosts, 0 = none, default 51200. Above it pulls, deploys and new stacks are refused (`storage_full`); what runs keeps running. Without the field a change keeps what is stored",
      "minimum": 0,
      "type": "integer"
     }
@@ -17991,6 +18016,10 @@
    "properties": {
     "deleteAt": {
      "format": "date-time",
+     "type": "string"
+    },
+    "externalRef": {
+     "description": "New reference of the shop, e.g. when a new subscription takes over a read-only tenant.\nUnique over all cloud tenants, also deleted ones.\n",
      "type": "string"
     },
     "limits": {

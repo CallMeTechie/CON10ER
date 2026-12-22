@@ -145,11 +145,13 @@ laufen, Obergrenzen je Stack, App-Domain und Backup-Ziel. Wie du einen Host daf�
 
 | Einstellung | Standard | Bedeutung |
 |---|---|---|
-| Arbeitsspeicher je Container | 2048 MB | harte Grenze, 0 = keine |
+| Arbeitsspeicher je Container | 3072 MB | harte Grenze, 0 = keine |
 | CPU-Kerne je Container | 2 | harte Grenze, 0 = keine |
 | Prozesse je Container | 512 | harte Grenze, 0 = keine |
 | Container je Stack | 10 | harte Grenze, 0 = keine |
 | Speicherplatz je Stack | 20 GB | wird stündlich gemessen, nur Hinweis |
+| Speicherplatz je Kunde | 50 GB | Volumes, Container und Images zusammen; darüber keine neuen Images, Deploys und Stacks |
+| Freigegebene Domains | leer | Domains, die ein Kunde benutzen darf, obwohl jemand anderes eine darüber oder darunter hat |
 | App-Domain | leer | automatische Adressen `<stack>-<kurzname>.<App-Domain>`; leer = keine |
 | Backup-Ziel | leer | S3, SFTP oder REST; leer = keine Sicherung |
 | Uhrzeit, Aufbewahrung | 03:10, 7 Tage | tägliche Sicherung (Zeitzone Europe/Berlin) |

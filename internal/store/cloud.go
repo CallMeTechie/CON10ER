@@ -83,10 +83,10 @@ func (d *DB) CreateCloudTenant(ctx context.Context, c CloudTenant) error {
 
 // UpdateCloudTenant writes every field of c except the IDs and the creation time.
 func (d *DB) UpdateCloudTenant(ctx context.Context, c CloudTenant) error {
-	res, err := d.ExecContext(ctx, d.q(`UPDATE cloud_tenants SET slug = ?, name = ?, plan = ?, limit_stacks = ?, limit_users = ?,
+	res, err := d.ExecContext(ctx, d.q(`UPDATE cloud_tenants SET slug = ?, name = ?, external_ref = ?, plan = ?, limit_stacks = ?, limit_users = ?,
 		limits_overridden = ?, state = ?, state_since = ?, trial_ends_at = ?, read_only_until = ?, delete_at = ?, admin_user_id = ?, admin_email = ?,
 		reminded_7d_at = ?, reminded_1d_at = ?, trial_noticed_at = ?, updated_at = ? WHERE tenant_id = ?`),
-		c.Slug, c.Name, c.Plan, c.LimitStacks, c.LimitUsers, c.LimitsOverridden, c.State, micros(c.StateSince), nullMicros(c.TrialEndsAt),
+		c.Slug, c.Name, c.ExternalRef, c.Plan, c.LimitStacks, c.LimitUsers, c.LimitsOverridden, c.State, micros(c.StateSince), nullMicros(c.TrialEndsAt),
 		nullMicros(c.ReadOnlyUntil), nullMicros(c.DeleteAt), c.AdminUserID, c.AdminEmail, nullMicros(c.Reminded7dAt),
 		nullMicros(c.Reminded1dAt), nullMicros(c.TrialNoticedAt), micros(c.UpdatedAt), c.TenantID)
 	if err != nil {
