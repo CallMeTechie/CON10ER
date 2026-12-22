@@ -46,7 +46,7 @@ func (c *cloudflare) id(ctx context.Context) (string, error) {
 				return
 			}
 		}
-		c.err = fmt.Errorf("die Zone %s ist mit diesem Token nicht sichtbar", c.zone)
+		c.err = zoneError("die Zone %s ist mit diesem Token nicht sichtbar", c.zone)
 	})
 	return c.zoneID, c.err
 }
@@ -108,16 +108,50 @@ func (c *cloudflare) Set(ctx context.Context, name, typ string, values []string,
 		}
 		have[v] = true
 	}
-	f := false
 	for _, v := range values {
 		if have[v] {
 			continue
 		}
-		rec := cfRecord{Type: typ, Name: FQDN(name, c.zone), Content: v, TTL: ttl}
-		if typ == "A" || typ == "AAAA" || typ == "CNAME" {
-			rec.Proxied = &f
+		if err := c.create(ctx, id, name, typ, v, ttl); err != nil {
+			return err
 		}
-		if err := c.do(ctx, http.MethodPost, "/zones/"+url.PathEscape(id)+"/dns_records", rec, nil); err != nil {
+	}
+	return nil
+}
+
+func (c *cloudflare) create(ctx context.Context, id, name, typ, v string, ttl int) error {
+	rec := cfRecord{Type: typ, Name: FQDN(name, c.zone), Content: v, TTL: ttl}
+	if typ == "A" || typ == "AAAA" || typ == "CNAME" {
+		rec.Proxied = new(bool)
+	}
+	return c.do(ctx, http.MethodPost, "/zones/"+url.PathEscape(id)+"/dns_records", rec, nil)
+}
+
+func (c *cloudflare) Add(ctx context.Context, name, typ, value string, ttl int) error {
+	value = readHost(typ, value)
+	id, recs, err := c.list(ctx, name, typ)
+	if err != nil {
+		return err
+	}
+	for _, r := range recs {
+		if readHost(typ, unquoteTXT(typ, r.Content)) == value {
+			return nil
+		}
+	}
+	return c.create(ctx, id, name, typ, value, ttl)
+}
+
+func (c *cloudflare) Remove(ctx context.Context, name, typ, value string) error {
+	id, recs, err := c.list(ctx, name, typ)
+	if err != nil {
+		return err
+	}
+	for _, r := range recs {
+		if readHost(typ, unquoteTXT(typ, r.Content)) != readHost(typ, value) {
+			continue
+		}
+		err := c.do(ctx, http.MethodDelete, "/zones/"+url.PathEscape(id)+"/dns_records/"+url.PathEscape(r.ID), nil, nil)
+		if err != nil && !IsNotFound(err) {
 			return err
 		}
 	}
@@ -151,7 +185,7 @@ func (h *hetzner) Verify(ctx context.Context) (string, error) {
 	}
 	if err := h.do(ctx, http.MethodGet, h.zonePath(), nil, &out); err != nil {
 		if IsNotFound(err) {
-			return "", fmt.Errorf("die Zone %s ist mit diesem Token nicht sichtbar", h.zone)
+			return "", zoneError("die Zone %s ist mit diesem Token nicht sichtbar", h.zone)
 		}
 		return "", err
 	}
@@ -217,6 +251,42 @@ func (h *hetzner) Delete(ctx context.Context, name, typ string) error {
 	return err
 }
 
+// Add uses the action of the API: it creates the RRset when there is none
+// and leaves the other records alone. An existing RRset keeps its TTL (a
+// different one is refused).
+func (h *hetzner) Add(ctx context.Context, name, typ, value string, ttl int) error {
+	cur, err := h.Get(ctx, name, typ)
+	if err != nil {
+		return err
+	}
+	if slices.Contains(cur, readHost(typ, value)) {
+		return nil
+	}
+	in := map[string]any{"records": hzRecords(typ, hostValues(typ, []string{value}, true))}
+	if len(cur) == 0 {
+		in["ttl"] = ttl
+	}
+	return h.do(ctx, http.MethodPost, h.rrsetPath(name, typ)+"/actions/add_records", in, nil)
+}
+
+// Remove leaves the other records alone; the API deletes an empty RRset.
+func (h *hetzner) Remove(ctx context.Context, name, typ, value string) error {
+	cur, err := h.Get(ctx, name, typ)
+	if err != nil || !slices.Contains(cur, readHost(typ, value)) {
+		return err
+	}
+	err = h.do(ctx, http.MethodPost, h.rrsetPath(name, typ)+"/actions/remove_records",
+		map[string]any{"records": hzRecords(typ, hostValues(typ, []string{value}, true))}, nil)
+	if IsNotFound(err) {
+		return nil
+	}
+	return err
+}
+
+func (h *hetzner) rrsetPath(name, typ string) string {
+	return h.zonePath() + "/rrsets/" + url.PathEscape(relName(name)) + "/" + typ
+}
+
 // ---- IONOS (Hosting DNS API) ----
 
 type ionos struct {
@@ -251,7 +321,7 @@ func (i *ionos) id(ctx context.Context) (string, error) {
 				return
 			}
 		}
-		i.err = fmt.Errorf("die Zone %s ist mit diesem Schlüssel nicht sichtbar", i.zone)
+		i.err = zoneError("die Zone %s ist mit diesem Schlüssel nicht sichtbar", i.zone)
 	})
 	return i.zoneID, i.err
 }
@@ -324,6 +394,38 @@ func (i *ionos) Delete(ctx context.Context, name, typ string) error {
 	return i.Set(ctx, name, typ, nil, 0)
 }
 
+func (i *ionos) Add(ctx context.Context, name, typ, value string, ttl int) error {
+	value = readHost(typ, value)
+	id, recs, err := i.list(ctx, name, typ)
+	if err != nil {
+		return err
+	}
+	for _, r := range recs {
+		if readHost(typ, unquoteTXT(typ, r.Content)) == value {
+			return nil
+		}
+	}
+	return i.do(ctx, http.MethodPost, "/zones/"+url.PathEscape(id)+"/records",
+		[]ionosRecord{{Name: FQDN(name, i.zone), Type: typ, Content: value, TTL: ttl}}, nil)
+}
+
+func (i *ionos) Remove(ctx context.Context, name, typ, value string) error {
+	id, recs, err := i.list(ctx, name, typ)
+	if err != nil {
+		return err
+	}
+	for _, r := range recs {
+		if readHost(typ, unquoteTXT(typ, r.Content)) != readHost(typ, value) {
+			continue
+		}
+		err := i.do(ctx, http.MethodDelete, "/zones/"+url.PathEscape(id)+"/records/"+url.PathEscape(r.ID), nil, nil)
+		if err != nil && !IsNotFound(err) {
+			return err
+		}
+	}
+	return nil
+}
+
 // ---- deSEC ----
 
 type desec struct{ base }
@@ -341,7 +443,7 @@ func (d *desec) Verify(ctx context.Context) (string, error) {
 	}
 	if err := d.do(ctx, http.MethodGet, "/domains/"+url.PathEscape(d.zone)+"/", nil, &out); err != nil {
 		if IsNotFound(err) {
-			return "", fmt.Errorf("die Domain %s ist mit diesem Token nicht sichtbar", d.zone)
+			return "", zoneError("die Domain %s ist mit diesem Token nicht sichtbar", d.zone)
 		}
 		return "", err
 	}
@@ -382,6 +484,59 @@ func (d *desec) Delete(ctx context.Context, name, typ string) error {
 	return d.Set(ctx, name, typ, nil, 3600)
 }
 
+// desecLocks serializes read-modify-write per domain: deSEC only replaces
+// whole RRsets, so two challenges at once would lose one of them.
+var desecLocks sync.Map // domain -> *sync.Mutex
+
+// change rewrites the records of name/type as they are stored (quoting and
+// long TXT values of others untouched); f returns the new list.
+func (d *desec) change(ctx context.Context, name, typ string, ttl int, f func([]string) []string) error {
+	l, _ := desecLocks.LoadOrStore(d.zone, &sync.Mutex{})
+	mu := l.(*sync.Mutex)
+	mu.Lock()
+	defer mu.Unlock()
+	var cur struct {
+		TTL     int      `json:"ttl"`
+		Records []string `json:"records"`
+	}
+	sub := relName(desecSub(name))
+	err := d.do(ctx, http.MethodGet, "/domains/"+url.PathEscape(d.zone)+"/rrsets/"+url.PathEscape(sub)+"/"+typ+"/", nil, &cur)
+	if err != nil && !IsNotFound(err) {
+		return err
+	}
+	next := f(slices.Clone(cur.Records))
+	if slices.Equal(next, cur.Records) {
+		return nil
+	}
+	if next == nil {
+		next = []string{}
+	}
+	if cur.TTL > 0 {
+		ttl = cur.TTL
+	} else {
+		ttl = max(ttl, 3600)
+	}
+	body := []map[string]any{{"subname": desecSub(name), "type": typ, "ttl": ttl, "records": next}}
+	return d.do(ctx, http.MethodPatch, "/domains/"+url.PathEscape(d.zone)+"/rrsets/", body, nil)
+}
+
+func (d *desec) Add(ctx context.Context, name, typ, value string, ttl int) error {
+	return d.change(ctx, name, typ, ttl, func(recs []string) []string {
+		for _, r := range recs {
+			if readHost(typ, unquoteTXT(typ, r)) == readHost(typ, value) {
+				return recs
+			}
+		}
+		return append(recs, quoteTXT(typ, hostValues(typ, []string{value}, true)[0]))
+	})
+}
+
+func (d *desec) Remove(ctx context.Context, name, typ, value string) error {
+	return d.change(ctx, name, typ, 0, func(recs []string) []string {
+		return slices.DeleteFunc(recs, func(r string) bool { return readHost(typ, unquoteTXT(typ, r)) == readHost(typ, value) })
+	})
+}
+
 // ---- INWX (JSON-RPC, user and password; accounts with 2FA need an API user without it) ----
 
 type inwx struct {
@@ -417,7 +572,12 @@ func (n *inwx) call(ctx context.Context, method string, params map[string]any, o
 	}
 	if r.Code < 1000 || r.Code >= 2000 {
 		if r.Code == 2200 || r.Code == 2201 {
-			return &APIError{Status: http.StatusForbidden, Message: r.Msg}
+			// 2200: login refused, 2201: the user may not do this.
+			status := http.StatusUnauthorized
+			if r.Code == 2201 {
+				status = http.StatusForbidden
+			}
+			return &APIError{Status: status, Message: r.Msg}
 		}
 		return fmt.Errorf("INWX: %s (%d)", r.Msg, r.Code)
 	}
@@ -465,7 +625,11 @@ func (n *inwx) Verify(ctx context.Context) (string, error) {
 		Record []inwxRecord `json:"record"`
 	}
 	if err := n.call(ctx, "nameserver.info", map[string]any{"domain": n.zone, "type": "SOA"}, &res); err != nil {
-		return "", fmt.Errorf("die Zone %s wurde nicht gefunden: %w", n.zone, err)
+		var ae *APIError
+		if errors.As(err, &ae) {
+			return "", err
+		}
+		return "", zoneError("die Zone %s wurde in diesem Konto nicht gefunden: %s", n.zone, err)
 	}
 	return "Zugriff auf Zone " + n.zone, nil
 }
@@ -510,8 +674,52 @@ func (n *inwx) Set(ctx context.Context, name, typ string, values []string, ttl i
 		if have[v] {
 			continue
 		}
-		if err := n.call(ctx, "nameserver.createRecord", map[string]any{"domain": n.zone, "type": typ,
-			"name": FQDN(name, n.zone), "content": v, "ttl": max(ttl, 300)}, nil); err != nil {
+		if err := n.create(ctx, name, typ, v, ttl); err != nil {
+			return err
+		}
+	}
+	return nil
+}
+
+func (n *inwx) create(ctx context.Context, name, typ, v string, ttl int) error {
+	return n.call(ctx, "nameserver.createRecord", map[string]any{"domain": n.zone, "type": typ,
+		"name": FQDN(name, n.zone), "content": v, "ttl": max(ttl, 300)}, nil)
+}
+
+func (n *inwx) Add(ctx context.Context, name, typ, value string, ttl int) error {
+	value = readHost(typ, value)
+	n.mu.Lock()
+	defer n.mu.Unlock()
+	if err := n.login(ctx); err != nil {
+		return err
+	}
+	recs, err := n.records(ctx, name, typ)
+	if err != nil {
+		return err
+	}
+	for _, r := range recs {
+		if readHost(typ, unquoteTXT(typ, r.Content)) == value {
+			return nil
+		}
+	}
+	return n.create(ctx, name, typ, value, ttl)
+}
+
+func (n *inwx) Remove(ctx context.Context, name, typ, value string) error {
+	n.mu.Lock()
+	defer n.mu.Unlock()
+	if err := n.login(ctx); err != nil {
+		return err
+	}
+	recs, err := n.records(ctx, name, typ)
+	if err != nil {
+		return err
+	}
+	for _, r := range recs {
+		if readHost(typ, unquoteTXT(typ, r.Content)) != readHost(typ, value) {
+			continue
+		}
+		if err := n.call(ctx, "nameserver.deleteRecord", map[string]any{"id": r.ID}, nil); err != nil {
 			return err
 		}
 	}

@@ -230,7 +230,8 @@ Diese Werte gelten für alle Cloud-Hosts:
   32 Prüfungen und Deploys). Ein Kunde belegt höchstens 4 Prüfungen und 3 Deploys und nie mehr als die Hälfte; wer wartet, kommt der Reihe
   nach dran. Dateien, die durch Variablen auf mehr als 8 MB anwachsen, lehnt CON10ER ab.
 - **App-Domain**, zum Beispiel `con10er.cloud`: Jeder Stack bekommt eine Adresse `<stack>-<kurzname>.con10er.cloud`. Richte
-  einen DNS-Eintrag `*.con10er.cloud` auf CON10ER Edge ein und unter **DNS & Zertifikate** ein **Wildcard-Zertifikat**. Ohne
+  einen DNS-Eintrag `*.con10er.cloud` auf CON10ER Edge ein und unter **DNS & Zertifikate** ein **Wildcard-Zertifikat**, am einfachsten auf dem Weg „Beim Anbieter per API“. Die
+  Einstellungen der Cloud-Hosts zeigen unter der App-Domain, ob beides passt, und führen zum Einrichten. Ohne
   das Wildcard-Zertifikat braucht jede Adresse ein eigenes, und Let's Encrypt stellt je Domain nur 50 pro Woche aus. Nimm
   eine eigene Domain, auf der sonst nichts läuft: Kunden veröffentlichen darunter eigene Seiten.
 - **Backup-Ziel**: ein S3-, SFTP- oder REST-Ziel. Ein Ordner auf einem Host geht nicht. Ohne Ziel gibt es keine Sicherung, und

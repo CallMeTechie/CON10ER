@@ -190,6 +190,13 @@
 <div class="flex flex-col gap-4">
 	<PageHeader title={m.cloud_ch_title()} subtitle={m.cloud_ch_text()}>
 		{#snippet actions()}
+			<button
+				type="button"
+				class="btn btn-secondary text-ink"
+				onclick={() => (settingsOpen = true)}
+			>
+				{m.nav_settings()}
+			</button>
 			<button type="button" class="btn btn-primary" onclick={() => dialog()}>
 				<Plus class="size-4" aria-hidden="true" />{m.hosts_add()}
 			</button>

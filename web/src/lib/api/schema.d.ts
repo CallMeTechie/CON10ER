@@ -5790,6 +5790,27 @@ export interface paths {
 		patch?: never;
 		trace?: never;
 	};
+	'/cloud/app-domain': {
+		parameters: {
+			query?: never;
+			header?: never;
+			path?: never;
+			cookie?: never;
+		};
+		/**
+		 * Whether DNS and the wildcard certificate of the app domain are in place (platform administrators)
+		 * @description Asks public resolvers for a random name below the app domain, so `*.<domain>` answers, and looks at the wildcard
+		 *     certificate of the operator. Changes nothing. Customers get 403 and never see anything about the app domain.
+		 */
+		get: operations['getCloudAppDomain'];
+		put?: never;
+		post?: never;
+		delete?: never;
+		options?: never;
+		head?: never;
+		patch?: never;
+		trace?: never;
+	};
 	'/stacks/{stackId}/cloud-backups': {
 		parameters: {
 			query?: never;
@@ -13690,7 +13711,7 @@ export interface components {
 		 */
 		DnsZoneMode: 'provider' | 'authoritative';
 		/** @enum {string} */
-		DnsProvider: 'cloudflare' | 'hetzner' | 'inwx' | 'ionos' | 'strato' | 'desec' | 'other';
+		DnsProvider: 'cloudflare' | 'hetzner' | 'inwx' | 'ionos' | 'ovh' | 'strato' | 'desec' | 'other';
 		DnsZone: {
 			id: string;
 			/** @description Zone, e.g. example.de (provider) or apps.example.de (authoritative) */
@@ -13766,7 +13787,7 @@ export interface components {
 			name: string;
 			mode: components['schemas']['DnsZoneMode'];
 			provider?: components['schemas']['DnsProvider'];
-			/** @description API token of the provider (INWX user:password); stored encrypted, never returned */
+			/** @description API token of the provider (INWX user:password; OVH region:applicationKey:applicationSecret:consumerKey with region eu, ca or us); stored encrypted, never returned */
 			token?: string;
 			wildcardNames?: string[];
 			targetIpv4?: string;
@@ -14922,6 +14943,43 @@ export interface components {
 			readonly backupWarningDetail?: components['schemas']['CloudMessage'];
 			/** @description Domains that a tenant may use, with everything below them, although another tenant has a domain above or below. Without the field a change keeps what is stored */
 			domainGrants?: components['schemas']['CloudDomainGrant'][];
+		};
+		/** @description Zone of the operator at a DNS provider the domain lies in, if there is one */
+		CloudAppDomainZone: {
+			id: string;
+			name: string;
+			provider: components['schemas']['DnsProvider'];
+			/** @description CON10ER can set `*.<domain>` through the API of the provider (`applyDNSWildcard`) */
+			canApply: boolean;
+		};
+		CloudAppDomain: {
+			/** @description App domain of the settings ("" = none, the rest is empty then) */
+			domain: string;
+			/** @description The session works in the operator's tenant; only there the app domain can be set up */
+			ownTenant: boolean;
+			zone?: components['schemas']['CloudAppDomainZone'];
+			dns: {
+				/**
+				 * @description unknown = no answer from the resolvers, or the address of the entrance is not known
+				 * @enum {string}
+				 */
+				state: 'none' | 'ok' | 'missing' | 'different' | 'unknown';
+				/** @description Addresses of the entrance `*.<domain>` should point to */
+				expected: string[];
+				found: string[];
+			};
+			certificate: {
+				/**
+				 * @description none = no wildcard certificate, else as `EdgeWildcard.state`
+				 * @enum {string}
+				 */
+				state: 'none' | 'setup' | 'pending' | 'valid' | 'expiring' | 'failed';
+				method?: components['schemas']['EdgeWildcardMethod'];
+				/** Format: date-time */
+				notAfter?: string;
+				/** @description Last error, or what it waits for */
+				message?: string;
+			};
 		};
 		CloudDomainGrant: {
 			domain: string;
@@ -16419,11 +16477,12 @@ export interface components {
 			message?: string;
 		};
 		/**
-		 * @description Where the DNS-01 record is written: con10er_dns = zone of the built-in DNS server, rfc2136 = DNS server of the
+		 * @description Where the DNS-01 record is written: provider_api = zone at the DNS provider, CON10ER sets and removes the record through
+		 *     its API (access of the zone, see `DnsZone`), con10er_dns = zone of the built-in DNS server, rfc2136 = DNS server of the
 		 *     customer (dynamic update with TSIG), cname = CNAME _acme-challenge at the provider into a zone of the built-in DNS server
 		 * @enum {string}
 		 */
-		EdgeWildcardMethod: 'con10er_dns' | 'rfc2136' | 'cname';
+		EdgeWildcardMethod: 'provider_api' | 'con10er_dns' | 'rfc2136' | 'cname';
 		EdgeWildcardRfc2136: {
 			/** @description host or host:port of the DNS server */
 			server: string;
@@ -16459,7 +16518,7 @@ export interface components {
 			/** @description The certificate covers *.domain and domain */
 			domain: string;
 			method: components['schemas']['EdgeWildcardMethod'];
-			/** @description Zone of the built-in DNS server (con10er_dns, cname) */
+			/** @description Zone of the built-in DNS server (con10er_dns, cname) or zone at the provider (provider_api) */
 			zoneId?: string;
 			zoneName?: string;
 			/** @description false while the way is being set up */
@@ -16498,7 +16557,7 @@ export interface components {
 			/** @description Domain (only when creating), e.g. example.de for *.example.de */
 			domain?: string;
 			method: components['schemas']['EdgeWildcardMethod'];
-			/** @description con10er_dns: zone the domain lies in (default: found by name); cname: zone the CNAME points into (default: the first zone of the built-in DNS server) */
+			/** @description provider_api: zone at the provider the domain lies in, with mode `provider` and an API access (default: found by name); con10er_dns: zone the domain lies in (default: found by name); cname: zone the CNAME points into (default: the first zone of the built-in DNS server) */
 			zoneId?: string;
 			rfc2136?: components['schemas']['EdgeWildcardRfc2136Input'];
 			/** @description Obtain and renew the certificate automatically (default false = still being set up) */
@@ -28292,6 +28351,26 @@ export interface operations {
 				};
 				content: {
 					'application/json': components['schemas']['CloudSettings'];
+				};
+			};
+		};
+	};
+	getCloudAppDomain: {
+		parameters: {
+			query?: never;
+			header?: never;
+			path?: never;
+			cookie?: never;
+		};
+		requestBody?: never;
+		responses: {
+			/** @description State */
+			200: {
+				headers: {
+					[name: string]: unknown;
+				};
+				content: {
+					'application/json': components['schemas']['CloudAppDomain'];
 				};
 			};
 		};

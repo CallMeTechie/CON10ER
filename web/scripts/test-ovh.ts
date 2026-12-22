@@ -1,0 +1,31 @@
+// Tests for src/lib/ovh.ts (run with node; types are stripped): the link to the token page asks
+// for the rights the server checks, for one zone only.
+import assert from 'node:assert/strict';
+import { readFileSync } from 'node:fs';
+import { ovhRights, ovhToken, ovhTokenUrl } from '../src/lib/ovh.ts';
+
+assert.equal(
+	ovhTokenUrl('eu', ' Example.com. '),
+	'https://auth.eu.ovhcloud.com/api/createToken?GET=/domain/zone/example.com/record' +
+		'&GET=/domain/zone/example.com/record/*&POST=/domain/zone/example.com/record' +
+		'&DELETE=/domain/zone/example.com/record/*&POST=/domain/zone/example.com/refresh'
+);
+assert.match(ovhTokenUrl('us', 'example.com'), /^https:\/\/auth\.us\.ovhcloud\.com\//);
+for (const bad of ['', 'example', '*', 'a.de&GET=/me', 'a.de/x', '*.example.com', '../me.de'])
+	assert.equal(ovhTokenUrl('eu', bad), '', bad);
+assert.equal(ovhToken('ca', ' k ', 's', 'c'), 'ca:k:s:c');
+assert.equal(ovhToken('eu', 'k', '', 'c'), '');
+
+// The same rights as in the server.
+const go = readFileSync(
+	new URL('../../internal/dnsprovider/ovh.go', import.meta.url),
+	'utf8'
+).split('func ovhRights')[1];
+const server = [...go.split('\n}\n')[0].matchAll(/http\.Method(\w+), p \+ "([^"]+)"/g)].map(
+	(x) => ({
+		method: x[1].toUpperCase(),
+		path: '/domain/zone/example.com' + x[2]
+	})
+);
+assert.deepEqual(ovhRights('example.com'), server);
+console.log('ovh: ok');

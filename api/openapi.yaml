@@ -7332,6 +7332,21 @@ paths:
             application/json:
               schema:
                 $ref: "#/components/schemas/CloudSettings"
+  /cloud/app-domain:
+    get:
+      operationId: getCloudAppDomain
+      tags: [cloud]
+      summary: Whether DNS and the wildcard certificate of the app domain are in place (platform administrators)
+      description: |
+        Asks public resolvers for a random name below the app domain, so `*.<domain>` answers, and looks at the wildcard
+        certificate of the operator. Changes nothing. Customers get 403 and never see anything about the app domain.
+      responses:
+        "200":
+          description: State
+          content:
+            application/json:
+              schema:
+                $ref: "#/components/schemas/CloudAppDomain"
   /stacks/{stackId}/cloud-backups:
     parameters:
       - $ref: "#/components/parameters/StackId"
@@ -19254,7 +19269,7 @@ components:
       description: provider = wildcard record at the own DNS provider; authoritative = CON10ER is the DNS server of a delegated zone
     DnsProvider:
       type: string
-      enum: [cloudflare, hetzner, inwx, ionos, strato, desec, other]
+      enum: [cloudflare, hetzner, inwx, ionos, ovh, strato, desec, other]
     DnsZone:
       type: object
       required: [id, name, mode, state, hasToken, tokenOk, wildcardNames, dyndns, ttl, serial, nameservers, secondaryIps,
@@ -19390,7 +19405,7 @@ components:
         token:
           type: string
           maxLength: 4096
-          description: API token of the provider (INWX user:password); stored encrypted, never returned
+          description: API token of the provider (INWX user:password; OVH region:applicationKey:applicationSecret:consumerKey with region eu, ca or us); stored encrypted, never returned
         wildcardNames:
           type: array
           maxItems: 20
@@ -21433,6 +21448,65 @@ components:
             Without the field a change keeps what is stored
           items:
             $ref: "#/components/schemas/CloudDomainGrant"
+    CloudAppDomainZone:
+      type: object
+      description: Zone of the operator at a DNS provider the domain lies in, if there is one
+      required: [id, name, provider, canApply]
+      properties:
+        id:
+          type: string
+        name:
+          type: string
+        provider:
+          $ref: "#/components/schemas/DnsProvider"
+        canApply:
+          type: boolean
+          description: CON10ER can set `*.<domain>` through the API of the provider (`applyDNSWildcard`)
+    CloudAppDomain:
+      type: object
+      required: [domain, ownTenant, dns, certificate]
+      properties:
+        domain:
+          type: string
+          description: App domain of the settings ("" = none, the rest is empty then)
+        ownTenant:
+          type: boolean
+          description: The session works in the operator's tenant; only there the app domain can be set up
+        zone:
+          $ref: "#/components/schemas/CloudAppDomainZone"
+        dns:
+          type: object
+          required: [state, expected, found]
+          properties:
+            state:
+              type: string
+              enum: [none, ok, missing, different, unknown]
+              description: unknown = no answer from the resolvers, or the address of the entrance is not known
+            expected:
+              type: array
+              description: Addresses of the entrance `*.<domain>` should point to
+              items:
+                type: string
+            found:
+              type: array
+              items:
+                type: string
+        certificate:
+          type: object
+          required: [state]
+          properties:
+            state:
+              type: string
+              enum: [none, setup, pending, valid, expiring, failed]
+              description: none = no wildcard certificate, else as `EdgeWildcard.state`
+            method:
+              $ref: "#/components/schemas/EdgeWildcardMethod"
+            notAfter:
+              type: string
+              format: date-time
+            message:
+              type: string
+              description: Last error, or what it waits for
     CloudDomainGrant:
       type: object
       required: [domain, tenantId]
@@ -24137,9 +24211,10 @@ components:
 
     EdgeWildcardMethod:
       type: string
-      enum: [con10er_dns, rfc2136, cname]
+      enum: [provider_api, con10er_dns, rfc2136, cname]
       description: |
-        Where the DNS-01 record is written: con10er_dns = zone of the built-in DNS server, rfc2136 = DNS server of the
+        Where the DNS-01 record is written: provider_api = zone at the DNS provider, CON10ER sets and removes the record through
+        its API (access of the zone, see `DnsZone`), con10er_dns = zone of the built-in DNS server, rfc2136 = DNS server of the
         customer (dynamic update with TSIG), cname = CNAME _acme-challenge at the provider into a zone of the built-in DNS server
     EdgeWildcardRfc2136:
       type: object
@@ -24205,7 +24280,7 @@ components:
           $ref: "#/components/schemas/EdgeWildcardMethod"
         zoneId:
           type: string
-          description: Zone of the built-in DNS server (con10er_dns, cname)
+          description: Zone of the built-in DNS server (con10er_dns, cname) or zone at the provider (provider_api)
         zoneName:
           type: string
         enabled:
@@ -24268,7 +24343,7 @@ components:
           $ref: "#/components/schemas/EdgeWildcardMethod"
         zoneId:
           type: string
-          description: "con10er_dns: zone the domain lies in (default: found by name); cname: zone the CNAME points into (default: the first zone of the built-in DNS server)"
+          description: "provider_api: zone at the provider the domain lies in, with mode `provider` and an API access (default: found by name); con10er_dns: zone the domain lies in (default: found by name); cname: zone the CNAME points into (default: the first zone of the built-in DNS server)"
         rfc2136:
           $ref: "#/components/schemas/EdgeWildcardRfc2136Input"
         enabled:

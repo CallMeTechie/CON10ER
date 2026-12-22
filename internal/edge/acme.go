@@ -895,6 +895,70 @@ func pickSolver(solvers []Solver, z *acme.Authorization) (Solver, *acme.Challeng
 	return nil, nil
 }
 
+// authorize proves the names of an order. All proofs are in place before
+// the first one is offered: a wildcard and its domain share one TXT name,
+// and the CA may answer the second question from its cache of the first.
+func authorize(ctx context.Context, c *acme.Client, urls []string, solvers []Solver) error {
+	type proof struct {
+		solver  Solver
+		z       *acme.Authorization
+		ch      *acme.Challenge
+		keyAuth string
+	}
+	var proofs []proof
+	defer func() {
+		for _, p := range proofs {
+			_ = p.solver.CleanUp(context.WithoutCancel(ctx), p.z.Identifier.Value, p.ch.Token, p.keyAuth)
+		}
+	}()
+	for _, u := range urls {
+		z, err := c.GetAuthorization(ctx, u)
+		if err != nil {
+			return err
+		}
+		if z.Status == acme.StatusValid {
+			continue
+		}
+		s, ch := pickSolver(solvers, z)
+		if s == nil {
+			return fmt.Errorf("die CA bietet für %s keinen passenden Nachweis an", z.Identifier.Value)
+		}
+		var keyAuth string
+		switch ch.Type {
+		case "http-01":
+			keyAuth, err = c.HTTP01ChallengeResponse(ch.Token)
+		case "dns-01":
+			keyAuth, err = c.DNS01ChallengeRecord(ch.Token)
+		default:
+			err = fmt.Errorf("nachweis %s wird nicht unterstützt", ch.Type)
+		}
+		if err != nil {
+			return err
+		}
+		// Also after a failure: the record may have been written half way.
+		proofs = append(proofs, proof{s, z, ch, keyAuth})
+		if err := s.Present(ctx, z.Identifier.Value, ch.Token, keyAuth); err != nil {
+			return err
+		}
+	}
+	for _, p := range proofs {
+		if wt, ok := p.solver.(Waiter); ok {
+			if err := wt.Wait(ctx, p.z.Identifier.Value, p.keyAuth); err != nil {
+				return err
+			}
+		}
+	}
+	for _, p := range proofs {
+		if _, err := c.Accept(ctx, p.ch); err != nil {
+			return err
+		}
+		if _, err := c.WaitAuthorization(ctx, p.z.URI); err != nil {
+			return err
+		}
+	}
+	return nil
+}
+
 // issue obtains a certificate for one hostname or wildcard.
 func (m *CertManager) issue(ctx context.Context, host string) (*tls.Certificate, error) {
 	ctx, cancel := context.WithTimeout(ctx, 5*time.Minute)
@@ -921,46 +985,8 @@ func (m *CertManager) issue(ctx context.Context, host string) (*tls.Certificate,
 	if err != nil {
 		return nil, err
 	}
-	for _, u := range order.AuthzURLs {
-		z, err := c.GetAuthorization(ctx, u)
-		if err != nil {
-			return nil, err
-		}
-		if z.Status == acme.StatusValid {
-			continue
-		}
-		s, ch := pickSolver(solvers, z)
-		if s == nil {
-			return nil, fmt.Errorf("die CA bietet für %s keinen passenden Nachweis an", z.Identifier.Value)
-		}
-		var keyAuth string
-		switch ch.Type {
-		case "http-01":
-			keyAuth, err = c.HTTP01ChallengeResponse(ch.Token)
-		case "dns-01":
-			keyAuth, err = c.DNS01ChallengeRecord(ch.Token)
-		default:
-			err = fmt.Errorf("nachweis %s wird nicht unterstützt", ch.Type)
-		}
-		if err != nil {
-			return nil, err
-		}
-		if err := s.Present(ctx, z.Identifier.Value, ch.Token, keyAuth); err != nil {
-			return nil, err
-		}
-		if wt, ok := s.(Waiter); ok {
-			err = wt.Wait(ctx, z.Identifier.Value, keyAuth)
-		}
-		if err == nil {
-			_, err = c.Accept(ctx, ch)
-		}
-		if err == nil {
-			_, err = c.WaitAuthorization(ctx, z.URI)
-		}
-		_ = s.CleanUp(context.WithoutCancel(ctx), z.Identifier.Value, ch.Token, keyAuth)
-		if err != nil {
-			return nil, err
-		}
+	if err := authorize(ctx, c, order.AuthzURLs, solvers); err != nil {
+		return nil, err
 	}
 	order, err = c.WaitOrder(ctx, order.URI)
 	if err != nil {

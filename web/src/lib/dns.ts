@@ -25,6 +25,7 @@ export const PROVIDERS: { id: DnsProvider; api: boolean }[] = [
 	{ id: 'hetzner', api: true },
 	{ id: 'inwx', api: true },
 	{ id: 'ionos', api: true },
+	{ id: 'ovh', api: true },
 	{ id: 'strato', api: false },
 	{ id: 'desec', api: true },
 	{ id: 'other', api: false }
@@ -40,6 +41,8 @@ export function providerLabel(p: DnsProvider | undefined): string {
 			return 'INWX';
 		case 'ionos':
 			return 'IONOS';
+		case 'ovh':
+			return 'OVH';
 		case 'strato':
 			return 'Strato';
 		case 'desec':
@@ -60,9 +63,21 @@ export function providerFromLabel(label: string): DnsProvider | undefined {
 	if (l.includes('cloudflare')) return 'cloudflare';
 	if (l.includes('inwx')) return 'inwx';
 	if (l.includes('ionos')) return 'ionos';
+	if (l.includes('ovh')) return 'ovh';
 	if (l.includes('strato')) return 'strato';
 	if (l.includes('desec')) return 'desec';
 	return undefined;
+}
+
+/** Which provider answers for a domain (from its NS records). */
+export async function detectProvider(
+	domain: string
+): Promise<{ host: string; provider?: DnsProvider } | undefined> {
+	const r = await call(api.POST('/dns/lookups', { body: { name: domain, type: 'NS' } })).catch(
+		() => undefined
+	);
+	const host = r?.rows[0]?.cells.find((c) => c.values?.length)?.values?.[0];
+	return host ? { host: host.replace(/\.$/, ''), provider: providerFromLabel(host) } : undefined;
 }
 
 export function parentOf(zone: string): string {

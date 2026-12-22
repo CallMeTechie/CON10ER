@@ -2,8 +2,8 @@
 # Tests the certificates of CON10ER Edge (M30, M36) against local Pebble
 # servers: real HTTP-01 validation on the HTTP listener of Edge, serving on
 # HTTPS with SNI and renewal; wildcard certificates with real DNS-01
-# validations for the three ways (own DNS server, RFC 2136 with TSIG, CNAME
-# delegation). No real Let's Encrypt; high ports only.
+# validations for all ways (own DNS server, RFC 2136 with TSIG, CNAME
+# delegation, API of a provider). No real Let's Encrypt; high ports only.
 #
 # Starts ghcr.io/letsencrypt/pebble twice (HTTP-01 against
 # pebble-challtestsrv; DNS-01 against a resolver the test itself runs) and

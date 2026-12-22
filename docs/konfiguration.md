@@ -326,5 +326,5 @@ Domains › GateControl ein; die WAF braucht in GateControl den Lizenzwert `waf`
 
 Ausgehend nutzt CON10ER DNS (UDP/TCP 53) zu `1.1.1.1`, `8.8.8.8`, `9.9.9.9`, `208.67.222.222`, `216.239.32.10` und den
 Nameservern der übergeordneten Zonen sowie HTTPS zu `api.cloudflare.com`, `api.hetzner.cloud`, `api.domrobot.com`,
-`api.hosting.ionos.com` und `desec.io`, wenn eine Zone den jeweiligen Anbieter nutzt.
+`api.hosting.ionos.com`, `api.eu.ovhcloud.com`, `api.ca.ovhcloud.com`, `api.us.ovhcloud.com` und `desec.io`, wenn eine Zone den jeweiligen Anbieter nutzt.
 

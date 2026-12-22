@@ -31,7 +31,7 @@ You find the IP of GateControl under **Domains › GateControl** and in every ch
 
 Your domain stays where it is. You enter a **wildcard record** such as `*.example.de` once, pointing to GateControl. From then on every name under `example.de` that is not entered otherwise answers with GateControl's IP. CON10ER checks live whether the record arrives and sets it via your provider's API if you like.
 
-Well suited if your domain already lives at Cloudflare, Hetzner, INWX, IONOS or deSEC, if port 53 is not free or your server is behind NAT. Details: [Wildcard at the provider](hb:dns/wildcard).
+Well suited if your domain already lives at Cloudflare, Hetzner, INWX, IONOS, OVH or deSEC, if port 53 is not free or your server is behind NAT. Details: [Wildcard at the provider](hb:dns/wildcard).
 
 ## CON10ER as DNS server {#dns-server}
 

@@ -53,6 +53,8 @@ type DNSOptions struct {
 	// RouteHosts returns the host names of the routes (M25/M26) so that
 	// authoritative zones answer for them; nil means gatewayRouteHosts.
 	RouteHosts func(ctx context.Context) ([]RouteHost, error)
+	// providerWait shortens the waiting for records at a provider (tests).
+	providerWait providerWait
 }
 
 // RouteHost is a host name served by a project, for RecordsForZone.
@@ -101,6 +103,7 @@ type dnsState struct {
 	cache    map[string]cachedCheck
 	bindErr  string
 	notified map[string]bool
+	probes   map[string]*dnsProbe // live checks of wildcards by id
 }
 
 type cachedCheck struct {

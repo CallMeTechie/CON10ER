@@ -1,20 +1,21 @@
 <script lang="ts">
-	import { secretField } from '#lib/autofill.ts';
 	import { Check, LoaderCircle } from '@lucide/svelte';
+	import { onMount } from 'svelte';
 	import { goto } from '$app/navigation';
 	import { page } from '$app/state';
 	import HelpButton from '#lib/components/HelpButton.svelte';
 	import Toggle from '#lib/components/Toggle.svelte';
+	import DnsAccessFields from './DnsAccessFields.svelte';
 	import DnsHelpAside from './DnsHelpAside.svelte';
 	import DnsRich from './DnsRich.svelte';
 	import { api, call, errorMessage } from '#lib/api/client.ts';
 	import { handbookHref } from '#lib/handbook.ts';
 	import {
 		PROVIDERS,
+		detectProvider,
 		hasApi,
 		loadZone,
 		patchZone,
-		providerFromLabel,
 		providerLabel,
 		runCheck,
 		type DnsProvider,
@@ -52,21 +53,20 @@
 			.catch((err) => toasts.error(errorMessage(err)));
 	});
 
-	/** Which provider answers for the domain (from its NS records). */
+	// A link may name the domain (the app domain of CON10ER Cloud).
+	onMount(() => {
+		const d = page.url.searchParams.get('domain');
+		if (d && !zoneId) {
+			domain = d;
+			void detect();
+		}
+	});
+
 	async function detect() {
 		const d = domain.trim().toLowerCase();
 		if (!d.includes('.')) return;
-		try {
-			const r = await call(api.POST('/dns/lookups', { body: { name: d, type: 'NS' } }));
-			const host = r.rows[0]?.cells.find((c) => c.values?.length)?.values?.[0];
-			if (host) {
-				const p = providerFromLabel(host);
-				detected = { host: host.replace(/\.$/, ''), provider: p };
-				if (!provider && p) provider = p;
-			}
-		} catch {
-			detected = undefined;
-		}
+		detected = await detectProvider(d);
+		if (!provider && detected?.provider) provider = detected.provider;
 	}
 
 	async function choose(p: DnsProvider) {
@@ -93,6 +93,8 @@
 	}
 
 	async function saveToken() {
+		// The provider may be known from the name servers before the zone exists.
+		if (!zone && provider) await choose(provider);
 		if (!zone) return;
 		busy = true;
 		try {
@@ -284,41 +286,31 @@
 							</h2>
 							{@render status(tokenDone)}
 						</div>
-						<label class="text-xs font-semibold text-ink-muted" for="ww-token">
-							{m.dns_token_for({ provider: providerLabel(provider) })}
-						</label>
-						<div class="flex gap-2">
-							<input
-								id="ww-token"
-								class="input h-[42px] {zone?.hasToken ? 'placeholder:text-ink' : ''}"
-								disabled={!zone || (tokenDone && !editToken)}
-								placeholder={zone?.hasToken
-									? '••••••••••••••••••••••••'
-									: provider === 'inwx'
-										? m.dns_token_inwx()
-										: ''}
+						{#if tokenDone && !editToken}
+							<button
+								type="button"
+								class="btn btn-secondary self-start text-ink"
+								onclick={() => (editToken = true)}
+							>
+								{m.dns_change()}
+							</button>
+						{:else}
+							<DnsAccessFields
+								{provider}
+								zone={zone?.name ?? domain.trim()}
+								stored={!!zone?.hasToken}
+								disabled={!zone && !(provider && domain.trim())}
 								bind:value={token}
-								{...secretField('dns-api-token')}
 							/>
-							{#if tokenDone && !editToken}
-								<button
-									type="button"
-									class="btn btn-secondary h-[42px] text-ink"
-									onclick={() => (editToken = true)}
-								>
-									{m.dns_change()}
-								</button>
-							{:else}
-								<button
-									type="button"
-									class="btn btn-secondary h-[42px]"
-									disabled={!zone || busy || (!token && !zone?.hasToken)}
-									onclick={saveToken}
-								>
-									{m.dns_token_check()}
-								</button>
-							{/if}
-						</div>
+							<button
+								type="button"
+								class="btn btn-secondary self-start"
+								disabled={busy || (!token && !zone?.hasToken)}
+								onclick={saveToken}
+							>
+								{m.dns_token_check()}
+							</button>
+						{/if}
 						<p class="text-xs text-ink-muted">
 							{#if tokenDone}
 								<span class="mr-1 inline-flex items-center gap-1.5 font-semibold text-success-ink">

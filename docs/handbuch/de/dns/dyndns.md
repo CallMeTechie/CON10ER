@@ -13,7 +13,7 @@ Ein VPS hat meist eine feste IP. Zu Hause oder bei manchen Anbietern ändert sie
 
 ## Wann brauche ich das? {#wann}
 
-Nur wenn sich die öffentliche IP von **GateControl** ändern kann: Alle Einträge zeigen auf GateControl. Hosts im Heimnetz brauchen es nicht, sie nutzen das Gateway im Modus Tunnel. Ohne GateControl-Verbindung folgt DynDNS der IP dieses Servers (etwa hinter einem eigenen Reverse-Proxy). Mit fester IP lässt du es aus. DynDNS gibt es für den Wildcard-Weg mit einem Anbieter, der eine API hat (Cloudflare, Hetzner, INWX, IONOS, deSEC), und mit hinterlegtem Token.
+Nur wenn sich die öffentliche IP von **GateControl** ändern kann: Alle Einträge zeigen auf GateControl. Hosts im Heimnetz brauchen es nicht, sie nutzen das Gateway im Modus Tunnel. Ohne GateControl-Verbindung folgt DynDNS der IP dieses Servers (etwa hinter einem eigenen Reverse-Proxy). Mit fester IP lässt du es aus. DynDNS gibt es für den Wildcard-Weg mit einem Anbieter, der eine API hat (Cloudflare, Hetzner, INWX, IONOS, OVH, deSEC), und mit hinterlegtem Token.
 
 ## Einschalten {#einrichten}
 

@@ -1,12 +1,12 @@
 ---
 title: Wildcard beim Anbieter
-summary: Einen Wildcard-Eintrag bei Cloudflare, Hetzner, INWX, IONOS, deSEC, Strato oder einem anderen Anbieter setzen, das API-Token anlegen und live prüfen.
+summary: Einen Wildcard-Eintrag bei Cloudflare, Hetzner, INWX, IONOS, OVH, deSEC, Strato oder einem anderen Anbieter setzen, das API-Token anlegen und live prüfen.
 order: 30
 related: [dns/weg-waehlen, dns/dyndns, dns/probleme]
 open_in: /domains/dns/new?way=wildcard
 open_in_label: DNS einrichten: Wildcard
-keywords: [wildcard, stern, api token, cloudflare, hetzner, inwx, ionos, desec, strato, a-record, aaaa, gatecontrol]
-updated: 0.3.0
+keywords: [wildcard, stern, api token, cloudflare, hetzner, inwx, ionos, ovh, ovhcloud, desec, strato, a-record, aaaa, gatecontrol]
+updated: 0.11.0
 ---
 
 Beim Wildcard-Weg bleibt deine Domain bei deinem DNS-Anbieter. Du setzt einmal `*.example.de` auf die IP von GateControl, und jedes Projekt unter `example.de` ist ohne weitere DNS-Arbeit erreichbar.
@@ -15,14 +15,14 @@ Beim Wildcard-Weg bleibt deine Domain bei deinem DNS-Anbieter. Du setzt einmal `
 
 1. Öffne **Domains › DNS & Zertifikate** und klicke auf **Zone einrichten (geführt)**, dann **Zum Wildcard-Weg**. [In CON10ER öffnen: Wildcard einrichten](app:/domains/dns/new?way=wildcard)
 2. Trag deine Domain ein, z. B. `example.de`. CON10ER schaut nach, welche Nameserver sie hat, und schlägt den Anbieter vor („Erkannt über die Nameserver von example.de“).
-3. Wähle den **DNS-Anbieter**. Bei Cloudflare, Hetzner, INWX, IONOS und deSEC kann CON10ER Einträge über die API setzen; bei Strato und anderen trägst du sie selbst ein.
+3. Wähle den **DNS-Anbieter**. Bei Cloudflare, Hetzner, INWX, IONOS, OVH und deSEC kann CON10ER Einträge über die API setzen; bei Strato und anderen trägst du sie selbst ein.
 4. Hinterlege das **API-Token** (siehe unten) und klicke auf **Prüfen**.
 5. Im Schritt **Wildcard-Eintrag prüfen** siehst du Soll und Ist. Klicke auf **Per API eintragen** oder trage die Einträge selbst ein: Name `*`, Typ `A` mit der IPv4 von GateControl und, falls vorhanden, Typ `AAAA` mit seiner IPv6, TTL 300.
 6. Sobald die Einträge sichtbar sind, wird **Fertig** aktiv.
 
 ## API-Token {#token}
 
-Das Token braucht CON10ER für zwei Dinge: die Wildcard per API setzen und DynDNS. Es wird verschlüsselt gespeichert und nie wieder angezeigt. Gib dem Token so wenig Rechte wie möglich – nur die eine Zone, nur DNS.
+Das Token braucht CON10ER, um die Wildcard per API zu setzen, für DynDNS und für [Wildcard-Zertifikate](hb:domains/wildcard-zertifikate#anbieter-api). Es wird verschlüsselt gespeichert und nie wieder angezeigt. Gib dem Token so wenig Rechte wie möglich – nur die eine Zone, nur DNS.
 
 ### Cloudflare {#cloudflare}
 
@@ -39,6 +39,16 @@ INWX arbeitet mit Benutzername und Passwort. Lege im INWX-Konto am besten einen 
 ### IONOS {#ionos}
 
 Im IONOS-Entwicklerportal einen **API-Schlüssel** erzeugen. Er besteht aus Präfix und Secret; in CON10ER trägst du beides als `präfix.secret` ein. Die Domain muss im selben Vertrag liegen.
+
+### OVH {#ovh}
+
+OVH arbeitet mit drei Schlüsseln statt mit einem Token. CON10ER gibt dir einen Link, bei dem alles schon ausgefüllt ist:
+
+1. Wähle die **Region** deines OVH-Kontos (Europa, Kanada oder USA) und klicke auf **Schlüssel bei OVH erstellen**. Melde dich bei OVH an. Die Rechte sind schon eingetragen und gelten nur für die DNS-Einträge dieser einen Zone.
+2. Gib der Anwendung einen Namen, z. B. `CON10ER`, wähle bei der Gültigkeit **unbegrenzt** und erstelle die Schlüssel.
+3. Kopiere **Application Key**, **Application Secret** und **Consumer Key** in CON10ER und klicke auf **Prüfen**. OVH zeigt sie nur einmal an.
+
+Der Zugang darf Einträge der Zone lesen, anlegen und löschen und die Zone neu laden (`/domain/zone/<zone>/record` und `/refresh`), sonst nichts. Hast du eine begrenzte Gültigkeit gewählt, zeigt CON10ER das Ablaufdatum an; danach brauchst du neue Schlüssel. Nicht mehr gebrauchte Schlüssel löschst du in deinem OVH-Konto.
 
 ### deSEC {#desec}
 
@@ -62,4 +72,4 @@ CON10ER fragt alle 15 Sekunden `1.1.1.1`, `8.8.8.8` und die Nameserver deiner Zo
 
 ## Zertifikate {#dns-01}
 
-Zertifikate holt GateControl per HTTP-01 pro Hostname. Ein Wildcard-Zertifikat gibt es nicht; das Token dient nur den DNS-Einträgen.
+Zertifikate holt GateControl per HTTP-01 pro Hostname. Ist **CON10ER Edge** der Eingang, holt CON10ER mit demselben API-Zugang auch ein [Wildcard-Zertifikat](hb:domains/wildcard-zertifikate#anbieter-api) (Edition Pro).

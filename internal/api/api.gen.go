@@ -1118,6 +1118,63 @@ func (e CloudAdminInviteStatus) Valid() bool {
 	}
 }
 
+// Defines values for CloudAppDomainCertificateState.
+const (
+	CloudAppDomainCertificateStateExpiring CloudAppDomainCertificateState = "expiring"
+	CloudAppDomainCertificateStateFailed   CloudAppDomainCertificateState = "failed"
+	CloudAppDomainCertificateStateNone     CloudAppDomainCertificateState = "none"
+	CloudAppDomainCertificateStatePending  CloudAppDomainCertificateState = "pending"
+	CloudAppDomainCertificateStateSetup    CloudAppDomainCertificateState = "setup"
+	CloudAppDomainCertificateStateValid    CloudAppDomainCertificateState = "valid"
+)
+
+// Valid indicates whether the value is a known member of the CloudAppDomainCertificateState enum.
+func (e CloudAppDomainCertificateState) Valid() bool {
+	switch e {
+	case CloudAppDomainCertificateStateExpiring:
+		return true
+	case CloudAppDomainCertificateStateFailed:
+		return true
+	case CloudAppDomainCertificateStateNone:
+		return true
+	case CloudAppDomainCertificateStatePending:
+		return true
+	case CloudAppDomainCertificateStateSetup:
+		return true
+	case CloudAppDomainCertificateStateValid:
+		return true
+	default:
+		return false
+	}
+}
+
+// Defines values for CloudAppDomainDnsState.
+const (
+	CloudAppDomainDnsStateDifferent CloudAppDomainDnsState = "different"
+	CloudAppDomainDnsStateMissing   CloudAppDomainDnsState = "missing"
+	CloudAppDomainDnsStateNone      CloudAppDomainDnsState = "none"
+	CloudAppDomainDnsStateOk        CloudAppDomainDnsState = "ok"
+	CloudAppDomainDnsStateUnknown   CloudAppDomainDnsState = "unknown"
+)
+
+// Valid indicates whether the value is a known member of the CloudAppDomainDnsState enum.
+func (e CloudAppDomainDnsState) Valid() bool {
+	switch e {
+	case CloudAppDomainDnsStateDifferent:
+		return true
+	case CloudAppDomainDnsStateMissing:
+		return true
+	case CloudAppDomainDnsStateNone:
+		return true
+	case CloudAppDomainDnsStateOk:
+		return true
+	case CloudAppDomainDnsStateUnknown:
+		return true
+	default:
+		return false
+	}
+}
+
 // Defines values for CloudHostIsolation.
 const (
 	CloudHostIsolationRunsc  CloudHostIsolation = "runsc"
@@ -1594,6 +1651,7 @@ const (
 	DnsProviderInwx       DnsProvider = "inwx"
 	DnsProviderIonos      DnsProvider = "ionos"
 	DnsProviderOther      DnsProvider = "other"
+	DnsProviderOvh        DnsProvider = "ovh"
 	DnsProviderStrato     DnsProvider = "strato"
 )
 
@@ -1611,6 +1669,8 @@ func (e DnsProvider) Valid() bool {
 	case DnsProviderIonos:
 		return true
 	case DnsProviderOther:
+		return true
+	case DnsProviderOvh:
 		return true
 	case DnsProviderStrato:
 		return true
@@ -1969,9 +2029,10 @@ func (e EdgeWildcardListIngress) Valid() bool {
 
 // Defines values for EdgeWildcardMethod.
 const (
-	EdgeWildcardMethodCname      EdgeWildcardMethod = "cname"
-	EdgeWildcardMethodCon10erDns EdgeWildcardMethod = "con10er_dns"
-	EdgeWildcardMethodRfc2136    EdgeWildcardMethod = "rfc2136"
+	EdgeWildcardMethodCname       EdgeWildcardMethod = "cname"
+	EdgeWildcardMethodCon10erDns  EdgeWildcardMethod = "con10er_dns"
+	EdgeWildcardMethodProviderApi EdgeWildcardMethod = "provider_api"
+	EdgeWildcardMethodRfc2136     EdgeWildcardMethod = "rfc2136"
 )
 
 // Valid indicates whether the value is a known member of the EdgeWildcardMethod enum.
@@ -1980,6 +2041,8 @@ func (e EdgeWildcardMethod) Valid() bool {
 	case EdgeWildcardMethodCname:
 		return true
 	case EdgeWildcardMethodCon10erDns:
+		return true
+	case EdgeWildcardMethodProviderApi:
 		return true
 	case EdgeWildcardMethodRfc2136:
 		return true
@@ -11556,6 +11619,55 @@ type CloudAdmin struct {
 // CloudAdminInviteStatus defines model for CloudAdmin.InviteStatus.
 type CloudAdminInviteStatus string
 
+// CloudAppDomain defines model for CloudAppDomain.
+type CloudAppDomain struct {
+	Certificate struct {
+		// Message Last error, or what it waits for
+		Message *string `json:"message,omitempty"`
+
+		// Method Where the DNS-01 record is written: provider_api = zone at the DNS provider, CON10ER sets and removes the record through
+		// its API (access of the zone, see `DnsZone`), con10er_dns = zone of the built-in DNS server, rfc2136 = DNS server of the
+		// customer (dynamic update with TSIG), cname = CNAME _acme-challenge at the provider into a zone of the built-in DNS server
+		Method   *EdgeWildcardMethod `json:"method,omitempty"`
+		NotAfter *time.Time          `json:"notAfter,omitempty"`
+
+		// State none = no wildcard certificate, else as `EdgeWildcard.state`
+		State CloudAppDomainCertificateState `json:"state"`
+	} `json:"certificate"`
+	Dns struct {
+		// Expected Addresses of the entrance `*.<domain>` should point to
+		Expected []string `json:"expected"`
+		Found    []string `json:"found"`
+
+		// State unknown = no answer from the resolvers, or the address of the entrance is not known
+		State CloudAppDomainDnsState `json:"state"`
+	} `json:"dns"`
+
+	// Domain App domain of the settings ("" = none, the rest is empty then)
+	Domain string `json:"domain"`
+
+	// OwnTenant The session works in the operator's tenant; only there the app domain can be set up
+	OwnTenant bool `json:"ownTenant"`
+
+	// Zone Zone of the operator at a DNS provider the domain lies in, if there is one
+	Zone *CloudAppDomainZone `json:"zone,omitempty"`
+}
+
+// CloudAppDomainCertificateState none = no wildcard certificate, else as `EdgeWildcard.state`
+type CloudAppDomainCertificateState string
+
+// CloudAppDomainDnsState unknown = no answer from the resolvers, or the address of the entrance is not known
+type CloudAppDomainDnsState string
+
+// CloudAppDomainZone Zone of the operator at a DNS provider the domain lies in, if there is one
+type CloudAppDomainZone struct {
+	// CanApply CON10ER can set `*.<domain>` through the API of the provider (`applyDNSWildcard`)
+	CanApply bool        `json:"canApply"`
+	Id       string      `json:"id"`
+	Name     string      `json:"name"`
+	Provider DnsProvider `json:"provider"`
+}
+
 // CloudAvailability defines model for CloudAvailability.
 type CloudAvailability struct {
 	Available bool `json:"available"`
@@ -12736,7 +12848,7 @@ type DnsZoneInput struct {
 	TargetIpv4    *string      `json:"targetIpv4,omitempty"`
 	TargetIpv6    *string      `json:"targetIpv6,omitempty"`
 
-	// Token API token of the provider (INWX user:password); stored encrypted, never returned
+	// Token API token of the provider (INWX user:password; OVH region:applicationKey:applicationSecret:consumerKey with region eu, ca or us); stored encrypted, never returned
 	Token         *string   `json:"token,omitempty"`
 	TransferTsig  *bool     `json:"transferTsig,omitempty"`
 	WildcardNames *[]string `json:"wildcardNames,omitempty"`
@@ -12948,7 +13060,8 @@ type EdgeWildcard struct {
 	Id        string             `json:"id"`
 	LastCheck *EdgeWildcardCheck `json:"lastCheck,omitempty"`
 
-	// Method Where the DNS-01 record is written: con10er_dns = zone of the built-in DNS server, rfc2136 = DNS server of the
+	// Method Where the DNS-01 record is written: provider_api = zone at the DNS provider, CON10ER sets and removes the record through
+	// its API (access of the zone, see `DnsZone`), con10er_dns = zone of the built-in DNS server, rfc2136 = DNS server of the
 	// customer (dynamic update with TSIG), cname = CNAME _acme-challenge at the provider into a zone of the built-in DNS server
 	Method EdgeWildcardMethod `json:"method"`
 
@@ -12961,7 +13074,7 @@ type EdgeWildcard struct {
 	State     EdgeWildcardState `json:"state"`
 	UpdatedAt time.Time         `json:"updatedAt"`
 
-	// ZoneId Zone of the built-in DNS server (con10er_dns, cname)
+	// ZoneId Zone of the built-in DNS server (con10er_dns, cname) or zone at the provider (provider_api)
 	ZoneId   *string `json:"zoneId,omitempty"`
 	ZoneName *string `json:"zoneName,omitempty"`
 }
@@ -13002,12 +13115,13 @@ type EdgeWildcardInput struct {
 	// Enabled Obtain and renew the certificate automatically (default false = still being set up)
 	Enabled *bool `json:"enabled,omitempty"`
 
-	// Method Where the DNS-01 record is written: con10er_dns = zone of the built-in DNS server, rfc2136 = DNS server of the
+	// Method Where the DNS-01 record is written: provider_api = zone at the DNS provider, CON10ER sets and removes the record through
+	// its API (access of the zone, see `DnsZone`), con10er_dns = zone of the built-in DNS server, rfc2136 = DNS server of the
 	// customer (dynamic update with TSIG), cname = CNAME _acme-challenge at the provider into a zone of the built-in DNS server
 	Method  EdgeWildcardMethod        `json:"method"`
 	Rfc2136 *EdgeWildcardRfc2136Input `json:"rfc2136,omitempty"`
 
-	// ZoneId con10er_dns: zone the domain lies in (default: found by name); cname: zone the CNAME points into (default: the first zone of the built-in DNS server)
+	// ZoneId provider_api: zone at the provider the domain lies in, with mode `provider` and an API access (default: found by name); con10er_dns: zone the domain lies in (default: found by name); cname: zone the CNAME points into (default: the first zone of the built-in DNS server)
 	ZoneId *string `json:"zoneId,omitempty"`
 }
 
@@ -13026,7 +13140,8 @@ type EdgeWildcardList struct {
 // EdgeWildcardListIngress Wildcard certificates are obtained only while CON10ER Edge is the entrance
 type EdgeWildcardListIngress string
 
-// EdgeWildcardMethod Where the DNS-01 record is written: con10er_dns = zone of the built-in DNS server, rfc2136 = DNS server of the
+// EdgeWildcardMethod Where the DNS-01 record is written: provider_api = zone at the DNS provider, CON10ER sets and removes the record through
+// its API (access of the zone, see `DnsZone`), con10er_dns = zone of the built-in DNS server, rfc2136 = DNS server of the
 // customer (dynamic update with TSIG), cname = CNAME _acme-challenge at the provider into a zone of the built-in DNS server
 type EdgeWildcardMethod string
 
@@ -23957,6 +24072,9 @@ type ServerInterface interface {
 	// RefreshBackupUsage Start a `backup_usage` job that measures the storage usage of a target (needs `backup:run`)
 	// (POST /backup-repositories/{repositoryId}/usage)
 	RefreshBackupUsage(w http.ResponseWriter, r *http.Request, repositoryId RepositoryId)
+	// GetCloudAppDomain Whether DNS and the wildcard certificate of the app domain are in place (platform administrators)
+	// (GET /cloud/app-domain)
+	GetCloudAppDomain(w http.ResponseWriter, r *http.Request)
 	// CloudEmailAvailable Whether an e-mail address is free for the administrator of a new cloud tenant (needs `cloud:manage`)
 	// (GET /cloud/email-available)
 	CloudEmailAvailable(w http.ResponseWriter, r *http.Request, params CloudEmailAvailableParams)
@@ -26185,6 +26303,12 @@ func (_ Unimplemented) TestBackupRepository(w http.ResponseWriter, r *http.Reque
 // RefreshBackupUsage Start a `backup_usage` job that measures the storage usage of a target (needs `backup:run`)
 // (POST /backup-repositories/{repositoryId}/usage)
 func (_ Unimplemented) RefreshBackupUsage(w http.ResponseWriter, r *http.Request, repositoryId RepositoryId) {
+	w.WriteHeader(http.StatusNotImplemented)
+}
+
+// GetCloudAppDomain Whether DNS and the wildcard certificate of the app domain are in place (platform administrators)
+// (GET /cloud/app-domain)
+func (_ Unimplemented) GetCloudAppDomain(w http.ResponseWriter, r *http.Request) {
 	w.WriteHeader(http.StatusNotImplemented)
 }
 
@@ -32028,6 +32152,20 @@ func (siw *ServerInterfaceWrapper) RefreshBackupUsage(w http.ResponseWriter, r *
 
 	handler := http.Handler(http.HandlerFunc(func(w http.ResponseWriter, r *http.Request) {
 		siw.Handler.RefreshBackupUsage(w, r, repositoryId)
+	}))
+
+	for _, middleware := range siw.HandlerMiddlewares {
+		handler = middleware(handler)
+	}
+
+	handler.ServeHTTP(w, r)
+}
+
+// GetCloudAppDomain operation middleware
+func (siw *ServerInterfaceWrapper) GetCloudAppDomain(w http.ResponseWriter, r *http.Request) {
+
+	handler := http.Handler(http.HandlerFunc(func(w http.ResponseWriter, r *http.Request) {
+		siw.Handler.GetCloudAppDomain(w, r)
 	}))
 
 	for _, middleware := range siw.HandlerMiddlewares {
@@ -46846,6 +46984,9 @@ func HandlerWithOptions(si ServerInterface, options ChiServerOptions) http.Handl
 		r.Put(options.BaseURL+"/cloud/settings", wrapper.UpdateCloudSettings)
 	})
 	r.Group(func(r chi.Router) {
+		r.Get(options.BaseURL+"/cloud/app-domain", wrapper.GetCloudAppDomain)
+	})
+	r.Group(func(r chi.Router) {
 		r.Get(options.BaseURL+"/stacks/{stackId}/cloud-backups", wrapper.ListCloudStackBackups)
 	})
 	r.Group(func(r chi.Router) {
@@ -50320,6 +50461,27 @@ func (response RefreshBackupUsage202JSONResponse) VisitRefreshBackupUsageRespons
 	}
 	w.Header().Set("Content-Type", "application/json")
 	w.WriteHeader(202)
+	_, err := buf.WriteTo(w)
+	return err
+}
+
+type GetCloudAppDomainRequestObject struct {
+}
+
+type GetCloudAppDomainResponseObject interface {
+	VisitGetCloudAppDomainResponse(w http.ResponseWriter) error
+}
+
+type GetCloudAppDomain200JSONResponse CloudAppDomain
+
+func (response GetCloudAppDomain200JSONResponse) VisitGetCloudAppDomainResponse(w http.ResponseWriter) error {
+
+	var buf bytes.Buffer
+	if err := runtime.JSONMarshalWrite(&buf, response); err != nil {
+		return err
+	}
+	w.Header().Set("Content-Type", "application/json")
+	w.WriteHeader(200)
 	_, err := buf.WriteTo(w)
 	return err
 }
@@ -61307,6 +61469,9 @@ type StrictServerInterface interface {
 	// RefreshBackupUsage Start a `backup_usage` job that measures the storage usage of a target (needs `backup:run`)
 	// (POST /backup-repositories/{repositoryId}/usage)
 	RefreshBackupUsage(ctx context.Context, request RefreshBackupUsageRequestObject) (RefreshBackupUsageResponseObject, error)
+	// GetCloudAppDomain Whether DNS and the wildcard certificate of the app domain are in place (platform administrators)
+	// (GET /cloud/app-domain)
+	GetCloudAppDomain(ctx context.Context, request GetCloudAppDomainRequestObject) (GetCloudAppDomainResponseObject, error)
 	// CloudEmailAvailable Whether an e-mail address is free for the administrator of a new cloud tenant (needs `cloud:manage`)
 	// (GET /cloud/email-available)
 	CloudEmailAvailable(ctx context.Context, request CloudEmailAvailableRequestObject) (CloudEmailAvailableResponseObject, error)
@@ -66487,6 +66652,30 @@ func (sh *strictHandler) RefreshBackupUsage(w http.ResponseWriter, r *http.Reque
 		sh.options.ResponseErrorHandlerFunc(w, r, err)
 	} else if validResponse, ok := response.(RefreshBackupUsageResponseObject); ok {
 		if err := validResponse.VisitRefreshBackupUsageResponse(w); err != nil {
+			sh.options.ResponseErrorHandlerFunc(w, r, err)
+		}
+	} else if response != nil {
+		sh.options.ResponseErrorHandlerFunc(w, r, fmt.Errorf("unexpected response type: %T", response))
+	}
+}
+
+// GetCloudAppDomain operation middleware
+func (sh *strictHandler) GetCloudAppDomain(w http.ResponseWriter, r *http.Request) {
+	var request GetCloudAppDomainRequestObject
+
+	handler := func(ctx context.Context, w http.ResponseWriter, r *http.Request, request any) (any, error) {
+		return sh.ssi.GetCloudAppDomain(ctx, request.(GetCloudAppDomainRequestObject))
+	}
+	for _, middleware := range sh.middlewares {
+		handler = middleware(handler, "GetCloudAppDomain")
+	}
+
+	response, err := handler(r.Context(), w, r, request)
+
+	if err != nil {
+		sh.options.ResponseErrorHandlerFunc(w, r, err)
+	} else if validResponse, ok := response.(GetCloudAppDomainResponseObject); ok {
+		if err := validResponse.VisitGetCloudAppDomainResponse(w); err != nil {
 			sh.options.ResponseErrorHandlerFunc(w, r, err)
 		}
 	} else if response != nil {
