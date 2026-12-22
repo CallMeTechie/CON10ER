@@ -106,7 +106,7 @@ func (h *handlers) checkCloudHost(ctx context.Context, e store.Environment) clou
 		}
 	}
 	if len(out.problems) == 0 {
-		problems, hints := h.probeCloudHost(ctx, e.ID, c, i, out.isolation)
+		problems, hints := h.probeCloudHost(ctx, e.ID, c, out.isolation)
 		out.problems, out.hints = append(out.problems, problems...), append(out.hints, hints...)
 	}
 	hint("Nicht von hier prüfbar: Sperre ausgehende E-Mails (Port 25) und Verbindungen des Docker-Dienstes in dein internes Netz, siehe docs/cloud-hosts.md.")
@@ -132,7 +132,7 @@ const cloudProbeLabel = "cloud-probe"
 
 // probeCloudHost starts a small container like the ones of customers: does
 // the isolation work, and what of the host can it reach?
-func (h *handlers) probeCloudHost(ctx context.Context, envID string, c *client.Client, info system.Info, isolation string) (problems, hints []string) {
+func (h *handlers) probeCloudHost(ctx context.Context, envID string, c *client.Client, isolation string) (problems, hints []string) {
 	ctx, cancel := context.WithTimeout(ctx, 90*time.Second)
 	defer cancel()
 	skipped := []string{"Die Firewall ließ sich nicht prüfen: das Hilfs-Image " + h.opts.Files.HelperImage + " fehlt auf dem Host."}
@@ -167,7 +167,8 @@ echo done`
 	wait := c.ContainerWait(ctx, res.ID, client.ContainerWaitOptions{})
 	select {
 	case <-wait.Result:
-	case <-wait.Error:
+	case err := <-wait.Error:
+		h.log.WarnContext(ctx, "cloud host probe", "host", envID, "error", err)
 		return nil, skipped
 	}
 	logs, err := c.ContainerLogs(ctx, res.ID, client.ContainerLogsOptions{ShowStdout: true, ShowStderr: true})

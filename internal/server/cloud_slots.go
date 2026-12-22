@@ -220,18 +220,6 @@ func errNotInCloud(what string) error {
 
 func isSlot(e store.Environment) bool { return e.Kind == store.EnvironmentCloud }
 
-// notInCloud refuses what in a slot.
-func (h *handlers) notInCloud(ctx context.Context, envID, what string) error {
-	if !h.opts.Cloud.Enabled || h.opts.Store == nil {
-		return nil
-	}
-	e, err := h.opts.Store.GetEnvironment(store.Unscoped(ctx), envID)
-	if err == nil && isSlot(e) {
-		return errNotInCloud(what)
-	}
-	return nil
-}
-
 // slotReady reports whether the host of a slot answers.
 func (h *handlers) slotReady(envID string) error {
 	s := h.slotOf(envID)

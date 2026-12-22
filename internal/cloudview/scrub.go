@@ -21,6 +21,7 @@ type Scrubber struct {
 	held []byte
 }
 
+// NewScrubber returns a writer that scrubs what is written to w.
 func NewScrubber(w io.Writer) *Scrubber { return &Scrubber{w: w} }
 
 func (s *Scrubber) Write(b []byte) (int, error) {

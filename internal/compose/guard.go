@@ -88,7 +88,7 @@ var (
 )
 
 // reasons explain the settings that people miss.
-var reasons = map[string]string{
+var reasons = map[string]string{ //nolint:gosec // messages, no credentials
 	"build":           "build ist nicht möglich, bitte ein fertiges Image aus einer Registry angeben",
 	"env_file":        "env_file ist nicht möglich, bitte die Werte unter environment oder in der .env des Stacks eintragen",
 	"label_file":      "label_file ist nicht möglich, bitte die Labels unter labels eintragen",
