@@ -156,6 +156,7 @@ func (h *handlers) UpdateServerTLS(ctx context.Context, req api.UpdateServerTLSR
 		_ = h.opts.Store.AddTLSEvent(ctx, store.TLSEvent{Kind: store.TLSEventUploaded, Message: "Eigenes Zertifikat hochgeladen"})
 	}
 	h.audit(ctx, auditEntry{Action: "tls.update", ResourceType: "server", ResourceName: "tls", Outcome: outcomeSuccess, Details: details})
+	h.kickEdge() // the names of the certificate are names of CON10ER
 	out, err := h.tlsState(ctx)
 	if err != nil {
 		return nil, err

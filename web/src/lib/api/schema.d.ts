@@ -15279,6 +15279,22 @@ export interface components {
 			accessLogDays: number;
 			/** @description How long a route login lasts */
 			sessionHours: number;
+			/** @description Additional hostnames the web interface and the API answer to over CON10ER Edge, besides the public address and the domains of the server's own certificate (platform administrators only; left out in a request: unchanged) */
+			managementNames?: string[];
+		};
+		EdgeManagement: {
+			/** @description Hostnames CON10ER itself is reached by */
+			names: string[];
+			/** @description Other hostnames without a route get a neutral page. False while no public address of CON10ER is known: then every hostname without a route reaches the web interface */
+			restricted: boolean;
+		};
+		EdgeSharedAddress: {
+			/** @description Addresses of the Docker gateway */
+			addresses: string[];
+			/** @description Requests from these addresses since the start */
+			requests: number;
+			/** Format: date-time */
+			lastSeen: string;
 		};
 		EdgeListener: {
 			addr: string;
@@ -15308,6 +15324,8 @@ export interface components {
 			problems: components['schemas']['EdgeProblem'][];
 			/** @description Public address of the server (target of DNS records of tenants without an own address) */
 			serverAddress?: string;
+			management?: components['schemas']['EdgeManagement'];
+			sharedAddress?: components['schemas']['EdgeSharedAddress'];
 		};
 		IngressHost: {
 			environmentId: string;

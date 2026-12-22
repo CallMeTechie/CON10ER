@@ -22053,6 +22053,44 @@ components:
           minimum: 1
           maximum: 720
           description: How long a route login lasts
+        managementNames:
+          type: array
+          maxItems: 20
+          items:
+            type: string
+            maxLength: 253
+          description: >-
+            Additional hostnames the web interface and the API answer to over CON10ER Edge, besides the public address and the
+            domains of the server's own certificate (platform administrators only; left out in a request: unchanged)
+    EdgeManagement:
+      type: object
+      required: [names, restricted]
+      properties:
+        names:
+          type: array
+          items:
+            type: string
+          description: Hostnames CON10ER itself is reached by
+        restricted:
+          type: boolean
+          description: >-
+            Other hostnames without a route get a neutral page. False while no public address of CON10ER is known: then every
+            hostname without a route reaches the web interface
+    EdgeSharedAddress:
+      type: object
+      required: [addresses, requests, lastSeen]
+      properties:
+        addresses:
+          type: array
+          items:
+            type: string
+          description: Addresses of the Docker gateway
+        requests:
+          type: integer
+          description: Requests from these addresses since the start
+        lastSeen:
+          type: string
+          format: date-time
     EdgeListener:
       type: object
       required: [addr, kind]
@@ -22110,6 +22148,10 @@ components:
         serverAddress:
           type: string
           description: Public address of the server (target of DNS records of tenants without an own address)
+        management:
+          $ref: "#/components/schemas/EdgeManagement"
+        sharedAddress:
+          $ref: "#/components/schemas/EdgeSharedAddress"
     IngressHost:
       type: object
       required: [environmentId, name, runtime, state]

@@ -31,7 +31,7 @@ Formate:
 
 | Variable | Standard | Bedeutung |
 |---|---|---|
-| `CON10ER_PUBLIC_URL` | – | Adresse, unter der Browser und Agenten den Server erreichen, z. B. `https://con10er.example.com` (muss mit `http://` oder `https://` beginnen). Bestimmt Registrierungsbefehle der Agenten, Webhook-URLs, OIDC-Redirect-URL sowie Relying-Party-ID und Origin für WebAuthn. Ohne Angabe aus der Anfrage abgeleitet. **In Produktion setzen.** |
+| `CON10ER_PUBLIC_URL` | – | Adresse, unter der Browser und Agenten den Server erreichen, z. B. `https://con10er.example.com` (muss mit `http://` oder `https://` beginnen). Bestimmt Registrierungsbefehle der Agenten, Webhook-URLs, OIDC-Redirect-URL sowie Relying-Party-ID und Origin für WebAuthn. Ohne Angabe aus der Anfrage abgeleitet. **In Produktion setzen.** Ist sie gesetzt, zeigt CON10ER Edge die Oberfläche nur unter diesem Namen, den Namen des Server-Zertifikats, den weiteren Adressen (**Domains → Eingang**) sowie IP-Adressen und Heimnetz-Namen; andere Namen ohne Route bekommen eine neutrale Seite. |
 | `CON10ER_TRUSTED_PROXIES` | – | IPs oder CIDRs von Reverse-Proxys, deren `X-Forwarded-For` und `X-Forwarded-Proto` ausgewertet werden (z. B. `172.18.0.0/16`). Von anderen Absendern werden diese Header ignoriert. |
 | `CON10ER_COOKIE_SECURE` | `auto` | `auto`: Secure-Flag der Cookies, wenn die Anfrage über HTTPS kam (direkt oder laut vertrauenswürdigem Proxy); `true`: immer; `false`: nie. Hinter einem TLS-Proxy `true` setzen. |
 | `CON10ER_SESSION_IDLE` | `12h` | Sitzung endet nach dieser Zeit ohne Aktivität. |
@@ -265,6 +265,7 @@ Diese Variablen liest nicht der Server, sondern `docker compose` aus der `.env` 
 | `CON10ER_CONTAINER_NAME` | `con10er` | Name des Containers. |
 | `DOCKER_GID` | `999` | Gruppen-ID des Docker-Sockets (`stat -c %g /var/run/docker.sock`). |
 | `CON10ER_EDGE_HTTP_PORT`, `CON10ER_EDGE_HTTPS_PORT` | `80`, `443` | Nur mit `compose.edge.yaml` (`install.sh --edge`): Host-Ports für CON10ER Edge und das HTTPS des Servers. |
+| `CON10ER_IPV6` | – | `off` nach `install.sh --no-ipv6`: Das Skript schlägt das Netz mit IPv6 (`compose.ipv6.yaml`) nicht mehr vor, siehe [IPv6](installation.md#ipv6). |
 | `CON10ER_COMPOSE_SHA256` | – | Prüfsumme der von `install.sh` geschriebenen `compose.yaml`; weicht die Datei ab, ersetzt das Skript sie beim Update nicht. |
 
 ## Nur für Tests

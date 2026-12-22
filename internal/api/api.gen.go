@@ -12805,6 +12805,15 @@ type EdgeListener struct {
 // EdgeListenerKind defines model for EdgeListener.Kind.
 type EdgeListenerKind string
 
+// EdgeManagement defines model for EdgeManagement.
+type EdgeManagement struct {
+	// Names Hostnames CON10ER itself is reached by
+	Names []string `json:"names"`
+
+	// Restricted Other hostnames without a route get a neutral page. False while no public address of CON10ER is known: then every hostname without a route reaches the web interface
+	Restricted bool `json:"restricted"`
+}
+
 // EdgeProblem defines model for EdgeProblem.
 type EdgeProblem struct {
 	Hostname string `json:"hostname"`
@@ -12826,6 +12835,9 @@ type EdgeSettings struct {
 	// HstsMaxAge max-age of HSTS in seconds (default 6 months)
 	HstsMaxAge int `json:"hstsMaxAge"`
 
+	// ManagementNames Additional hostnames the web interface and the API answer to over CON10ER Edge, besides the public address and the domains of the server's own certificate (platform administrators only; left out in a request: unchanged)
+	ManagementNames *[]string `json:"managementNames,omitempty"`
+
 	// RateLimit Requests per minute and client address for routes without an own limit (0 = none)
 	RateLimit int `json:"rateLimit"`
 
@@ -12833,24 +12845,36 @@ type EdgeSettings struct {
 	SessionHours int `json:"sessionHours"`
 }
 
+// EdgeSharedAddress defines model for EdgeSharedAddress.
+type EdgeSharedAddress struct {
+	// Addresses Addresses of the Docker gateway
+	Addresses []string  `json:"addresses"`
+	LastSeen  time.Time `json:"lastSeen"`
+
+	// Requests Requests from these addresses since the start
+	Requests int `json:"requests"`
+}
+
 // EdgeStatus defines model for EdgeStatus.
 type EdgeStatus struct {
 	AcmeDirectory *string `json:"acmeDirectory,omitempty"`
 
 	// Certificates Hostnames that need a certificate
-	Certificates      int            `json:"certificates"`
-	CertificatesValid int            `json:"certificatesValid"`
-	HttpPort          int            `json:"httpPort"`
-	HttpsPort         int            `json:"httpsPort"`
-	Listeners         []EdgeListener `json:"listeners"`
-	Problems          []EdgeProblem  `json:"problems"`
+	Certificates      int             `json:"certificates"`
+	CertificatesValid int             `json:"certificatesValid"`
+	HttpPort          int             `json:"httpPort"`
+	HttpsPort         int             `json:"httpsPort"`
+	Listeners         []EdgeListener  `json:"listeners"`
+	Management        *EdgeManagement `json:"management,omitempty"`
+	Problems          []EdgeProblem   `json:"problems"`
 
 	// Routes Routes Edge serves
 	Routes  int  `json:"routes"`
 	Running bool `json:"running"`
 
 	// ServerAddress Public address of the server (target of DNS records of tenants without an own address)
-	ServerAddress *string `json:"serverAddress,omitempty"`
+	ServerAddress *string            `json:"serverAddress,omitempty"`
+	SharedAddress *EdgeSharedAddress `json:"sharedAddress,omitempty"`
 }
 
 // EdgeWildcard defines model for EdgeWildcard.

@@ -18778,6 +18778,15 @@
        "minimum": 0,
        "type": "integer"
       },
+      "managementNames": {
+       "description": "Additional hostnames the web interface and the API answer to over CON10ER Edge, besides the public address and the domains of the server's own certificate (platform administrators only; left out in a request: unchanged)",
+       "items": {
+        "maxLength": 253,
+        "type": "string"
+       },
+       "maxItems": 20,
+       "type": "array"
+      },
       "rateLimit": {
        "description": "Requests per minute and client address for routes without an own limit (0 = none)",
        "maximum": 100000,

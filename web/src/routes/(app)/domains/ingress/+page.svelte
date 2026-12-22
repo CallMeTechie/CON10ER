@@ -28,7 +28,8 @@
 	let switchTo = $state<Mode | undefined>();
 	let switchOpen = $state(false);
 	let editOpen = $state(false);
-	let form = $state<EdgeSettings & { hstsDays: number }>({
+	let form = $state<EdgeSettings & { hstsDays: number; names: string }>({
+		names: '',
 		hstsMaxAge: 0,
 		hstsDays: 180,
 		acmeEmail: '',
@@ -90,6 +91,7 @@
 		if (!data) return;
 		form = {
 			...data.edge,
+			names: (data.edge.managementNames ?? []).join('\n'),
 			hstsDays: Math.round((data.edge.hstsMaxAge > 0 ? data.edge.hstsMaxAge : 15552000) / 86400)
 		};
 		editOpen = true;
@@ -98,8 +100,12 @@
 	async function saveEdit(e: SubmitEvent) {
 		e.preventDefault();
 		if (!data) return;
-		const { hstsDays, ...rest } = form;
-		const edge = { ...rest, hstsMaxAge: Math.max(0, Math.round(hstsDays * 86400)) };
+		const { hstsDays, names, ...rest } = form;
+		const edge = {
+			...rest,
+			hstsMaxAge: Math.max(0, Math.round(hstsDays * 86400)),
+			managementNames: names.split(/[\s,]+/).filter(Boolean)
+		};
 		if (await save({ mode: data.mode, edge })) editOpen = false;
 	}
 
@@ -289,6 +295,26 @@
 							{m.edge_ports_text()}
 						{/snippet}
 						{@render row(m.edge_row_ports(), ports)}
+						{#if status?.management}
+							{@const mg = status.management}
+							{#snippet names()}
+								{#if mg.names.length}
+									<span class="block font-mono text-[13px] break-all">{mg.names.join(', ')}</span>
+								{/if}
+								<span class="text-xs {mg.restricted ? 'text-ink-muted' : 'text-[#92400e]'}">
+									{mg.restricted ? m.edge_names_restricted() : m.edge_names_open()}
+									{#if !mg.restricted}
+										<a
+											href="/handbook/domains/edge#unbekannte-namen"
+											class="font-semibold text-brand-blue"
+										>
+											{m.edge_names_link()}
+										</a>
+									{/if}
+								</span>
+							{/snippet}
+							{@render row(m.edge_row_names(), names)}
+						{/if}
 						{#snippet redirect()}
 							{@render sw(data!.defaults.redirectHttps, m.edge_row_redirect(), (v) =>
 								save({ mode: data!.mode, redirectHttps: v })
@@ -370,6 +396,17 @@
 				{/if}
 
 				{#if data.mode === 'edge'}
+					{#if status?.sharedAddress}
+						<Notice kind="warning" title={m.edge_shared_title()}>
+							{m.edge_shared_text({
+								n: status.sharedAddress.requests,
+								ip: status.sharedAddress.addresses.join(', ')
+							})}
+							<a href="/handbook/domains/edge#ipv6" class="font-semibold text-brand-blue">
+								{m.edge_shared_link()}
+							</a>
+						</Notice>
+					{/if}
 					{#each needsAgent as h (h.environmentId)}
 						<div
 							class="flex items-start gap-2.5 rounded-[10px] border border-[#f6ddb0] bg-[#fffaf0] px-3.5 py-3 text-[13px] leading-[1.55]"
@@ -457,6 +494,15 @@
 				<input class="input" type="number" min="1" max="720" bind:value={form.sessionHours} />
 			</label>
 		</div>
+		<label class="flex flex-col gap-1 text-sm font-medium">
+			{m.edge_f_names()}
+			<textarea
+				class="input h-auto min-h-[72px] py-2 font-mono text-[13px]"
+				rows="3"
+				spellcheck="false"
+				bind:value={form.names}></textarea>
+			<span class="text-xs font-normal text-ink-muted">{m.edge_f_names_hint()}</span>
+		</label>
 		<label class="flex items-center gap-2 text-sm">
 			<input type="checkbox" bind:checked={form.accessLog} class="accent-brand-blue" />
 			{m.edge_f_log()}

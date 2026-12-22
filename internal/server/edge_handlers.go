@@ -25,11 +25,12 @@ import (
 
 func toAPIEdgeSettings(s edgeSettings) api.EdgeSettings {
 	return api.EdgeSettings{HstsMaxAge: s.HSTSMaxAge, AcmeEmail: s.ACMEEmail, AcmeStaging: s.ACMEStaging, RateLimit: s.RateLimit,
-		AccessLog: s.AccessLog, AccessLogDays: s.AccessLogDays, SessionHours: s.SessionHours}
+		AccessLog: s.AccessLog, AccessLogDays: s.AccessLogDays, SessionHours: s.SessionHours, ManagementNames: ptr(append([]string{}, s.ManagementNames...))}
 }
 
-// edgeStatus describes what Edge serves now.
-func (h *handlers) edgeStatus(ctx context.Context) api.EdgeStatus {
+// edgeStatus describes what Edge serves now. The names of CON10ER and hints
+// about the installation are for platform administrators.
+func (h *handlers) edgeStatus(ctx context.Context, p *principal) api.EdgeStatus {
 	out := api.EdgeStatus{Listeners: []api.EdgeListener{}, Problems: []api.EdgeProblem{}}
 	if h.edge == nil || h.edge.srv == nil {
 		return out
@@ -70,6 +71,12 @@ func (h *handlers) edgeStatus(ctx context.Context) api.EdgeStatus {
 				out.CertificatesValid++
 			}
 		}
+	}
+	if p.Grants.PlatformAdmin() {
+		if n, err := h.edgeNames(store.Unscoped(ctx), h.loadEdgeSettings(store.Unscoped(ctx))); err == nil {
+			out.Management = &api.EdgeManagement{Names: append([]string{}, n.Hosts...), Restricted: n.Restrict}
+		}
+		out.SharedAddress = h.ipv6Hint()
 	}
 	if v4, v6, ok := h.edgeTargets(ctx, ""); ok {
 		out.ServerAddress = nonEmpty(v4)
@@ -128,10 +135,13 @@ func (h *handlers) ingressResponse(ctx context.Context, p *principal) (api.Ingre
 	}
 	_, connected, _ := h.loadGCConnection(ctx)
 	_, fixed := h.acmeDirectory(s)
-	out := api.Ingress{Mode: api.IngressMode(mode), Edge: toAPIEdgeSettings(s), Status: h.edgeStatus(ctx), GatecontrolConnected: connected,
+	out := api.Ingress{Mode: api.IngressMode(mode), Edge: toAPIEdgeSettings(s), Status: h.edgeStatus(ctx, p), GatecontrolConnected: connected,
 		Hosts: h.ingressHosts(ctx, p, mode), WafAvailable: mode == IngressGateControl, AcmeDirectoryFixed: ptr(fixed),
 		Defaults: api.ProxyDefaults{RedirectHttps: ps.Defaults.RedirectHTTPS, Hsts: ps.Defaults.HSTS, MaxUploadMb: ps.Defaults.MaxUploadMB,
 			Waf: ptr(ps.Defaults.WAF)}}
+	if !p.Grants.PlatformAdmin() {
+		out.Edge.ManagementNames = nil
+	}
 	// An example of the way of a request: the first enabled route to a
 	// service the caller may see.
 	rows, _ := h.opts.Store.ListProxyRoutes(ctx, "")
@@ -222,8 +232,14 @@ func (h *handlers) UpdateIngress(ctx context.Context, req api.UpdateIngressReque
 				return nil, badRequest("ACME-Konto: keine gültige E-Mail-Adresse")
 			}
 		}
-		raw, _ := json.Marshal(s)
-		if err := h.opts.Store.SetSetting(uctx, settingEdge, string(raw)); err != nil {
+		// Left out (older clients): the names stay.
+		s.ManagementNames = h.loadEdgeSettings(uctx).ManagementNames
+		if e.ManagementNames != nil {
+			if s.ManagementNames, err = cleanManagementNames(*e.ManagementNames); err != nil {
+				return nil, err
+			}
+		}
+		if err := h.saveEdgeSettings(uctx, s); err != nil {
 			return nil, err
 		}
 		details["edge"] = s
@@ -273,7 +289,7 @@ func (h *handlers) GetEdgeStatus(ctx context.Context, _ api.GetEdgeStatusRequest
 	if !p.Grants.HasAnyEnv(auth.PermProxyRead) {
 		return nil, errForbidden
 	}
-	return api.GetEdgeStatus200JSONResponse(h.edgeStatus(ctx)), nil
+	return api.GetEdgeStatus200JSONResponse(h.edgeStatus(ctx, p)), nil
 }
 
 // edgeAccessLog reads the access log of Edge for the routes the caller may read.
