@@ -36,5 +36,7 @@ Ein Bind-Mount bindet ein Verzeichnis des Hosts ein, etwa `./config:/config`. Da
 
 Relative Pfade wie `./config` zeigen auf dem Ziel-Host auf `/opt/con10er/stacks/<stack>/config`. Das Verzeichnis lässt sich mit `CON10ER_STACKS_HOST_DIR` ändern. Es muss auf dem jeweiligen Host existieren und die Dateien enthalten.
 
+Diese Pfade liest Docker auf dem Ziel-Host. Anders ist es bei `env_file`, `label_file` und `build`: Compose läuft auf dem CON10ER-Server und liest sie dort. Aus Sicherheitsgründen sind dafür nur Pfade im Verzeichnis des Stacks erlaubt, ohne Variablen. `include`, `extends` mit `file` und `provider` sind gesperrt. Trage Werte am einfachsten direkt im Reiter `.env` oder als Secret ein.
+
 > [!TIPP]
 > Auch Bind-Mounts kannst du sichern: In einer Backup-Richtlinie wählst du die Bind-Mounts eines Stacks einzeln aus, siehe [Backup-Richtlinien](hb:backups/richtlinien).

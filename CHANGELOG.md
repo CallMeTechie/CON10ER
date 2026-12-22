@@ -6,6 +6,10 @@ Alle nennenswerten Änderungen an CON10ER stehen in dieser Datei. Das Format fol
 
 ## [Unreleased]
 
+### Sicherheit
+
+- **Compose-Dateien greifen nicht mehr auf den CON10ER-Server zu.** Compose läuft auf dem Server, nicht auf dem Ziel-Host. Wer einen Stack bearbeiten durfte, konnte deshalb über `env_file`, `label_file`, `extends` mit `file`, `include`, `build` oder ein seccomp-Profil Dateien des Servers einlesen, mit `provider` dort ein Programm starten und mit einem Secret namens `DOCKER_HOST` eine andere Docker-Verbindung wählen. Bei Swarm galt das auch für `configs` und `secrets` mit `file`. CON10ER prüft jetzt jede Datei, bevor Compose startet. Lokale Pfade sind nur noch im Verzeichnis des Stacks erlaubt, ohne Variablen im Pfad; `include`, `extends` mit `file` und `provider` sind gesperrt. Betroffen sind alle Versionen bis 0.10.0, besonders Server mit mehreren Mandanten oder mit Benutzern, denen nicht der ganze Server anvertraut ist.
+
 ### Hinzugefügt
 
 - **CON10ER Cloud** (`CON10ER_CLOUD=on`, Standard aus): Ein Shop legt für jedes Abo über die Cloud-Schnittstelle einen Mandanten mit Administrator an und verschickt die Einladung. Pläne Start (3 Hosts, 3 Benutzer), Team (10/10, SSO, Vier-Augen-Freigaben, Alarme) und Business (30/unbegrenzt, Export des Audit-Logs, bevorzugter Support). Limits greifen beim Anbinden eines Hosts – auch bei der Registrierung des Agents –, beim Anlegen, Einladen und bei der ersten Anmeldung über SSO sowie beim Einspielen einer Komplettsicherung; Vorhandenes läuft immer weiter.

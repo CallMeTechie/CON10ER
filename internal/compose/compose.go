@@ -79,6 +79,13 @@ func (r *Runner) prepare(p Project) (dir string, args []string, err error) {
 	if !ValidName(p.Name) {
 		return "", nil, fmt.Errorf("invalid project name %q", p.Name)
 	}
+	stackDir := r.stackDir(p.Name)
+	if err := CheckServerAccess(p.Compose, stackDir); err != nil {
+		return "", nil, err
+	}
+	if err := checkSecretNames(p); err != nil {
+		return "", nil, err
+	}
 	if err := os.MkdirAll(r.WorkDir, 0o700); err != nil {
 		return "", nil, err
 	}
@@ -104,14 +111,19 @@ func (r *Runner) prepare(p Project) (dir string, args []string, err error) {
 			return "", nil, err
 		}
 	}
+	args = []string{"--ansi", "never", "--progress", "plain", "-p", p.Name,
+		"-f", filepath.Join(dir, "compose.yaml"), "--env-file", filepath.Join(dir, ".env"),
+		"--project-directory", stackDir}
+	return dir, args, nil
+}
+
+// stackDir is the directory relative paths of a stack resolve to.
+func (r *Runner) stackDir(name string) string {
 	hostDir := r.HostDir
 	if hostDir == "" {
 		hostDir = "/opt/con10er/stacks"
 	}
-	args = []string{"--ansi", "never", "--progress", "plain", "-p", p.Name,
-		"-f", filepath.Join(dir, "compose.yaml"), "--env-file", filepath.Join(dir, ".env"),
-		"--project-directory", path.Join(hostDir, p.Name)}
-	return dir, args, nil
+	return path.Join(hostDir, name)
 }
 
 func (r *Runner) command(ctx context.Context, dockerHost string, p Project, dir string, args []string) *exec.Cmd {
@@ -128,7 +140,9 @@ func (r *Runner) command(ctx context.Context, dockerHost string, p Project, dir 
 	}
 	names := make([]string, 0, len(p.Secrets))
 	for k := range p.Secrets {
-		names = append(names, k)
+		if !ReservedEnv(k) {
+			names = append(names, k)
+		}
 	}
 	sort.Strings(names)
 	for _, k := range names {
@@ -207,6 +221,13 @@ var (
 // Validate runs "compose config" and checks the result for risky settings.
 func (r *Runner) Validate(ctx context.Context, p Project) (Validation, error) {
 	dir, args, err := r.prepare(p)
+	if blocked := (*BlockedError)(nil); errors.As(err, &blocked) {
+		v := Validation{}
+		for _, b := range blocked.Found {
+			v.Issues = append(v.Issues, Issue{Severity: "error", Message: b.Message, Service: b.Service, Line: b.Line})
+		}
+		return v, nil
+	}
 	if err != nil {
 		return Validation{}, err
 	}
