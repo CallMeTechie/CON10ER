@@ -1,4 +1,5 @@
 <script lang="ts">
+	import { ownHosts } from '#lib/cloudenv.ts';
 	import { goto } from '$app/navigation';
 	import { page } from '$app/state';
 	import { ChevronDown, Download, ShieldCheck } from '@lucide/svelte';
@@ -91,7 +92,7 @@
 			]);
 			status = s;
 			overview = o;
-			environments = e;
+			environments = ownHosts(e);
 			if (t) imageScanner = scannerLabel(t.effective);
 			failure = '';
 		} catch (err) {

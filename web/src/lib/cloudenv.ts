@@ -114,3 +114,13 @@ export async function fromEnvironments<T extends object>(
 export function offers(e: Environment, f: Feature): boolean {
 	return !isCloud(e) || hasFeature(e, f);
 }
+
+/**
+ * Environments for a choice that stores one id (filters, rules, schedules): the hosts, and
+ * CON10ER Cloud when it is a single place. With several places one id would silently mean only
+ * a part of it, so the choice is left out then.
+ */
+export function pickable(envs: Environment[] | undefined): Environment[] {
+	const places = (envs ?? []).filter(isCloud);
+	return places.length === 1 ? (envs ?? []) : ownHosts(envs);
+}

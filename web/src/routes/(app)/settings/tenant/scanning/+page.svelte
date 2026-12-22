@@ -1,4 +1,5 @@
 <script lang="ts">
+	import { ownHosts } from '#lib/cloudenv.ts';
 	import { page } from '$app/state';
 	import { ArrowRight, Plus, Sparkles } from '@lucide/svelte';
 	import Modal from '#lib/components/Modal.svelte';
@@ -171,7 +172,7 @@
 		void Promise.all([call(api.GET('/schedules')), call(api.GET('/environments'))])
 			.then(([s, e]) => {
 				schedules = s.filter((x) => x.jobType === 'module_scan' || x.jobType === 'scan');
-				envs = e;
+				envs = ownHosts(e);
 				presetEnv ||= presetEnvs[0]?.id ?? '';
 			})
 			.catch((err) => (failure = errorMessage(err)));

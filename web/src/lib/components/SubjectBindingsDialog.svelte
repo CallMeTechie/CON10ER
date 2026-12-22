@@ -1,4 +1,5 @@
 <script lang="ts">
+	import { pickable } from '#lib/cloudenv.ts';
 	import { Plus } from '@lucide/svelte';
 	import BindingDialog from './BindingDialog.svelte';
 	import BindingsTable from './BindingsTable.svelte';
@@ -50,7 +51,7 @@
 				call(api.GET('/environments')).catch(() => [] as Environment[])
 			]);
 			bindings = list;
-			environments = envs;
+			environments = pickable(envs);
 			failure = '';
 		} catch (err) {
 			failure = errorMessage(err);

@@ -1,4 +1,5 @@
 <script lang="ts">
+	import { ownHosts } from '#lib/cloudenv.ts';
 	import { Plus } from '@lucide/svelte';
 	import EditionBadge from '#lib/components/EditionBadge.svelte';
 	import AlertRuleEditor from '#lib/components/monitoring/AlertRuleEditor.svelte';
@@ -51,7 +52,7 @@
 		void licenseInfo.refresh();
 		call(api.GET('/environments'))
 			.then(async (envs) => {
-				hosts = envs.map((e) => ({ id: e.id, name: e.name }));
+				hosts = ownHosts(envs).map((e) => ({ id: e.id, name: e.name }));
 				const names = new Set<string>();
 				await Promise.all(
 					envs

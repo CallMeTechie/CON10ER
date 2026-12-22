@@ -1,4 +1,5 @@
 <script lang="ts">
+	import { pickable } from '#lib/cloudenv.ts';
 	import { Plus, Trash2 } from '@lucide/svelte';
 	import Modal from './Modal.svelte';
 	import Notice from './Notice.svelte';
@@ -56,7 +57,7 @@
 				call(api.GET('/groups')).catch(() => [] as Group[]),
 				roles.load().catch(() => undefined)
 			]);
-			envs = e;
+			envs = pickable(e);
 			groups = g;
 			rows = list.map((x) => ({
 				key: nextKey++,

@@ -10796,5 +10796,6 @@
 	"cloud_cs_repo_none": "Keine Sicherung",
 	"cloud_cs_time": "Uhrzeit (Berlin)",
 	"cloud_cs_keep": "Tage aufbewahren",
-	"cloud_cs_saved": "Einstellungen gespeichert"
+	"cloud_cs_saved": "Einstellungen gespeichert",
+	"cloud_backup_note": "Stacks in der CON10ER Cloud sichern wir jeden Tag für dich. Zurücksetzen kannst du sie bei den Stacks."
 }

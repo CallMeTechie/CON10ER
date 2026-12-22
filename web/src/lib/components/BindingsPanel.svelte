@@ -1,4 +1,5 @@
 <script lang="ts">
+	import { pickable } from '#lib/cloudenv.ts';
 	import { userLabel } from '#lib/users.ts';
 	import { Plus } from '@lucide/svelte';
 	import BindingDialog from './BindingDialog.svelte';
@@ -52,7 +53,7 @@
 			);
 			users = [...people, ...services].sort((a, b) => userLabel(a).localeCompare(userLabel(b)));
 			groups = grps.sort((a, b) => a.name.localeCompare(b.name));
-			environments = envs.sort((a, b) => a.name.localeCompare(b.name));
+			environments = pickable(envs).sort((a, b) => a.name.localeCompare(b.name));
 			failure = '';
 		} catch (err) {
 			failure = errorMessage(err);

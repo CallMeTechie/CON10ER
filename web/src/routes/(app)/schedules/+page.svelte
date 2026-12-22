@@ -1,4 +1,5 @@
 <script lang="ts">
+	import { pickable } from '#lib/cloudenv.ts';
 	import { goto } from '$app/navigation';
 	import { page } from '$app/state';
 	import { EllipsisVertical, ListChecks, Pencil, Play, Plus, Trash2 } from '@lucide/svelte';
@@ -207,7 +208,7 @@
 			<JobsList />
 		</div>
 	{:else}
-		{#if (environments?.length ?? 0) > 1}
+		{#if pickable(environments).length > 1}
 			<label class="flex items-center gap-2 text-sm">
 				<span class="font-medium">{m.containers_host()}</span>
 				<select
@@ -216,7 +217,7 @@
 					onchange={(e) => pickEnv(e.currentTarget.value)}
 				>
 					<option value="">{m.jobs_filter_all_hosts()}</option>
-					{#each environments ?? [] as e (e.id)}
+					{#each pickable(environments) as e (e.id)}
 						<option value={e.id}>{e.name}</option>
 					{/each}
 				</select>

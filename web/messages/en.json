@@ -10796,5 +10796,6 @@
 	"cloud_cs_repo_none": "No backup",
 	"cloud_cs_time": "Time (Berlin)",
 	"cloud_cs_keep": "Days to keep",
-	"cloud_cs_saved": "Settings saved"
+	"cloud_cs_saved": "Settings saved",
+	"cloud_backup_note": "We back up stacks in CON10ER Cloud every day for you. You can reset them on the stacks page."
 }

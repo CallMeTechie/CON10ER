@@ -1,4 +1,5 @@
 <script lang="ts">
+	import { pickable } from '#lib/cloudenv.ts';
 	import { goto } from '$app/navigation';
 	import { page } from '$app/state';
 	import { Plus } from '@lucide/svelte';
@@ -168,7 +169,7 @@
 				onchange={(e) => setFilter('env', e.currentTarget.value)}
 			>
 				<option value="">{m.jobs_filter_all_hosts()}</option>
-				{#each environments ?? [] as e (e.id)}
+				{#each pickable(environments) as e (e.id)}
 					<option value={e.id}>{e.name}</option>
 				{/each}
 			</select>

@@ -1,4 +1,5 @@
 <script lang="ts">
+	import { ownHosts } from '#lib/cloudenv.ts';
 	import { goto } from '$app/navigation';
 	import { page } from '$app/state';
 	import { ChevronLeft, ChevronRight } from '@lucide/svelte';
@@ -97,7 +98,7 @@
 				onchange={(e) => setParams({ env: e.currentTarget.value })}
 			>
 				<option value="">{m.jobs_filter_all_hosts()}</option>
-				{#each environments ?? [] as e (e.id)}
+				{#each ownHosts(environments) as e (e.id)}
 					<option value={e.id}>{e.name}</option>
 				{/each}
 			</select>

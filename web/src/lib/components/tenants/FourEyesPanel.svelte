@@ -1,4 +1,5 @@
 <script lang="ts">
+	import { pickable } from '#lib/cloudenv.ts';
 	import { Info, X } from '@lucide/svelte';
 	import Notice from '../Notice.svelte';
 	import Spinner from '../Spinner.svelte';
@@ -27,7 +28,7 @@
 	async function load() {
 		try {
 			data = await call(api.GET('/approval-rules'));
-			hosts = await call(api.GET('/environments'));
+			hosts = pickable(await call(api.GET('/environments')));
 			pending = (
 				await call(api.GET('/approvals', { params: { query: { status: 'pending' } } }))
 			).filter((a) => a.fourEyes);
