@@ -14,7 +14,7 @@ In **CON10ER Cloud** we run the CON10ER server for you. Your containers keep run
 
 ## Signing in {#anmelden}
 
-After the order you get an e-mail with the link **Set a password** (valid for 7 days). From then on you sign in with your e-mail address. The short name of your workspace, e.g. `acme`, is only an identifier – you do not need it to sign in. Set up a second factor right away under **Settings › Security**.
+After the order you get an e-mail with the link **Set a password** (valid for 7 days). From then on you sign in with your e-mail address. The short name of your workspace, e.g. `acme`, is only an identifier – you only need it for the [company sign-in](hb:zugriff/firmenanmeldung). Set up a second factor right away under **Settings › Security**.
 
 ## Connecting the first server {#server}
 
@@ -45,6 +45,8 @@ Enter the e-mail address and a role. The person gets a link and sets their passw
 - **Containers** are not counted.
 - A **host** counts as soon as its agent has registered.
 - **Users** are people; service accounts do not count.
+
+In Team and Business you set up the [company sign-in through SSO](hb:zugriff/firmenanmeldung) yourself.
 
 You manage your plan in the shop under **Manage the plan in the shop**.
 

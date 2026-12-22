@@ -14,7 +14,7 @@ In **CON10ER Cloud** betreiben wir den Server von CON10ER für dich. Deine Conta
 
 ## Anmelden {#anmelden}
 
-Nach der Bestellung bekommst du eine E-Mail mit dem Link **Passwort festlegen** (7 Tage gültig). Danach meldest du dich mit deiner E-Mail-Adresse an. Der Kurzname deines Arbeitsbereichs, z. B. `acme`, ist nur eine Kennung – du brauchst ihn nicht zum Anmelden. Richte unter **Einstellungen › Sicherheit** gleich einen zweiten Faktor ein.
+Nach der Bestellung bekommst du eine E-Mail mit dem Link **Passwort festlegen** (7 Tage gültig). Danach meldest du dich mit deiner E-Mail-Adresse an. Der Kurzname deines Arbeitsbereichs, z. B. `acme`, ist nur eine Kennung – du brauchst ihn nur für die [Firmenanmeldung](hb:zugriff/firmenanmeldung). Richte unter **Einstellungen › Sicherheit** gleich einen zweiten Faktor ein.
 
 ## Ersten Server anbinden {#server}
 
@@ -45,6 +45,8 @@ Gib die E-Mail-Adresse und eine Rolle an. Die Person bekommt einen Link und legt
 - **Container** werden nicht gezählt.
 - Ein **Host** zählt, sobald sich sein Agent angemeldet hat.
 - **Benutzer** sind Menschen; Dienstkonten zählen nicht mit.
+
+In Team und Business richtest du die [Firmenanmeldung über SSO](hb:zugriff/firmenanmeldung) selbst ein.
 
 Deinen Plan verwaltest du im Shop unter **Plan im Shop verwalten**.
 

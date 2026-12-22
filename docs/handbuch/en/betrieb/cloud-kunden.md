@@ -67,6 +67,12 @@ Only a **platform administrator in their sign-in session** can connect, renew an
 
 **Change limits …** overrides hosts and users of the plan, e.g. as a goodwill gesture. The reason goes into the audit log. Your own limits stay when the plan changes; **Back to the plan** ends them. Features such as SSO or four-eyes approvals always follow the plan.
 
+## Company sign-in of customers {#sso}
+
+Administrators with the Team or Business plan set up their OIDC provider themselves, see [company sign-in](hb:zugriff/firmenanmeldung). Your server fetches the addresses of these providers, but only through `https` and only at public addresses; `CON10ER_IDP_ALLOW_PRIVATE` and `CON10ER_IDP_ALLOW_HOSTS` do not apply to them. Under **Settings › Server › Sign-in (SSO)** you only see your own, server-wide providers; these appear on the sign-in page as before.
+
+Deleting a tenant removes its providers and links. The full backup of the server contains them, the full backup of a tenant does not: after a move the customer sets up the provider again.
+
 ## Suspending {#sperren}
 
 **Suspend …** signs everyone in the tenant out and prevents new sign-ins. Open terminals end, new jobs on its hosts are refused. Containers keep running. **Lift the suspension** restores the state that fits the subscription. The shop may change the state again with the next subscription event.
