@@ -22,6 +22,7 @@ import (
 	"sort"
 	"strconv"
 	"strings"
+	"sync"
 	"time"
 
 	"go.yaml.in/yaml/v3"
@@ -66,7 +67,8 @@ type Runner struct {
 	// unless they say otherwise.
 	Guarded bool
 
-	owners ownerSlots
+	once        sync.Once
+	reads, runs *commandQueue
 }
 
 var nameRe = regexp.MustCompile(`^[a-z0-9][a-z0-9_-]{0,62}$`)
@@ -201,7 +203,6 @@ func (r *Runner) command(ctx context.Context, dockerHost string, p Project, dir 
 	if r.guardOf(p) != GuardOff {
 		// Nothing but what is listed here steers docker-compose. The secrets
 		// come first: the last value of a name counts.
-		env = append(env, guardedSoftMemory)
 		if dockerHost == "" {
 			dockerHost = "unix:///nonexistent/docker.sock"
 		}
@@ -247,15 +248,18 @@ func (r *Runner) Run(ctx context.Context, dockerHost string, p Project, out io.W
 			return err
 		}
 	}
-	cmd := r.command(ctx, dockerHost, p, dir, append(args, sub...))
 	scrub := cloudview.NewScrubber(out)
 	if p.Prefix != "" {
 		out = scrub // nor does the output tell about the host
 	}
 	strip := cloudview.NewStripper(out, p.Prefix)
 	w := &redactor{w: strip, secrets: p.Secrets}
-	cmd.Stdout, cmd.Stderr = w, w
-	err = r.start(ctx, p, cmd, maxOwnerRuns)
+	_, runs := r.queues()
+	err = r.start(ctx, p, runs, 0, func(ctx context.Context) *exec.Cmd {
+		cmd := r.command(ctx, dockerHost, p, dir, append(args, sub...))
+		cmd.Stdout, cmd.Stderr = w, w
+		return cmd
+	})
 	_ = strip.Flush()
 	_ = scrub.Flush()
 	if ctx.Err() != nil {

@@ -4,6 +4,7 @@ import (
 	"bytes"
 	"context"
 	"errors"
+	"fmt"
 	"os"
 	"path/filepath"
 	"strings"
@@ -83,34 +84,49 @@ func TestGuardedCommandsAreLimited(t *testing.T) {
 	if err := r.Run(context.Background(), "", p, &bytes.Buffer{}, "pull"); err != nil {
 		t.Fatal(err)
 	}
-	if got := read(); !strings.Contains(got, "limit 2097152 1GiB") {
+	if got := read(); !strings.Contains(got, "limit 1048576 512MiB") {
 		t.Errorf("limits: %q", got)
 	}
 	if err := r.Run(context.Background(), "", Project{Name: "shop", Compose: okFile, Guard: GuardOff}, &bytes.Buffer{}, "pull"); err != nil {
 		t.Fatal(err)
 	}
-	if got := read(); strings.Count(got, "2097152") != 1 {
+	if got := read(); strings.Count(got, "1048576") != 1 {
 		t.Errorf("limits of the operator: %q", got)
 	}
 
+	// "config" may take less, whatever a secret with that name says.
+	q := p
+	q.Secrets = map[string]string{"GOMEMLIMIT": "off"}
+	if _, err := r.Validate(context.Background(), p); err != nil {
+		t.Fatal(err)
+	}
+	if got := read(); !strings.Contains(got, "limit 524288 256MiB") {
+		t.Errorf("limits of config: %q", got)
+	}
+	if v, err := r.Validate(context.Background(), q); err != nil || v.Valid {
+		t.Errorf("a secret named GOMEMLIMIT: %+v %v", v, err)
+	}
+
+	_, runs := r.queues()
+	each := runs.each
 	_ = os.Remove(log)
 	done := make(chan error, 9)
 	for range 8 {
 		go func() { done <- r.Run(context.Background(), "", p, &bytes.Buffer{}, "pull") }()
 	}
-	for deadline := time.Now().Add(5 * time.Second); strings.Count(read(), "start") < maxOwnerRuns; {
+	for deadline := time.Now().Add(5 * time.Second); strings.Count(read(), "start") < each; {
 		if time.Now().After(deadline) {
 			t.Fatal("not started")
 		}
 		time.Sleep(10 * time.Millisecond)
 	}
-	if n := strings.Count(read(), "start"); n != maxOwnerRuns {
+	if n := strings.Count(read(), "start"); n != each {
 		t.Errorf("%d commands at a time", n)
 	}
 	// Somebody else does not wait, and who waits gives up in time.
 	other := p
 	other.Owner = "bob"
-	free, err := r.owners.take(context.Background(), other.Owner, maxOwnerRuns)
+	free, err := runs.take(context.Background(), other.Owner)
 	if err != nil {
 		t.Fatal(err)
 	}
@@ -129,5 +145,134 @@ func TestGuardedCommandsAreLimited(t *testing.T) {
 	b := &cappedBuffer{max: 10}
 	if _, err := b.Write(make([]byte, 11)); err == nil {
 		t.Error("the output has no limit")
+	}
+}
+
+// All customers together have a limit, and whoever has the least running is next.
+func TestCommandQueue(t *testing.T) {
+	ctx := context.Background()
+	q := &commandQueue{total: 4, each: 3}
+	var free []func()
+	for range 3 {
+		f, err := q.take(ctx, "lena")
+		if err != nil {
+			t.Fatal(err)
+		}
+		free = append(free, f)
+	}
+	bob, err := q.take(ctx, "bob")
+	if err != nil {
+		t.Fatal(err)
+	}
+	order := make(chan string, 9)
+	wait := func(owner string) {
+		q.mu.Lock()
+		n := len(q.waiting)
+		q.mu.Unlock()
+		go func() {
+			f, err := q.take(ctx, owner)
+			if err != nil {
+				t.Error(err)
+				return
+			}
+			order <- owner
+			time.Sleep(5 * time.Millisecond)
+			f()
+		}()
+		for {
+			q.mu.Lock()
+			now := len(q.waiting)
+			q.mu.Unlock()
+			if now > n {
+				return
+			}
+			time.Sleep(time.Millisecond)
+		}
+	}
+	for _, o := range []string{"lena", "lena", "bob", "bob", "eva"} {
+		wait(o)
+	}
+	// Five places are never taken, and who gives up leaves the queue.
+	short, cancel := context.WithTimeout(ctx, 20*time.Millisecond)
+	defer cancel()
+	if _, err := q.take(short, "kim"); !errors.Is(err, context.DeadlineExceeded) {
+		t.Errorf("a fifth command: %v", err)
+	}
+	if q.sum != 4 || len(q.waiting) != 5 {
+		t.Errorf("%d running, %d waiting", q.sum, len(q.waiting))
+	}
+	free[0]()
+	got := ""
+	for range 5 {
+		got += <-order + " "
+	}
+	if !strings.HasPrefix(got, "eva bob bob ") {
+		t.Errorf("order: %s", got)
+	}
+	free[1]()
+	free[2]()
+	bob()
+	time.Sleep(20 * time.Millisecond)
+	q.mu.Lock()
+	defer q.mu.Unlock()
+	if q.sum != 0 || len(q.running) != 0 {
+		t.Errorf("left: %d %v", q.sum, q.running)
+	}
+}
+
+func bomb(first, between string, lines int) string {
+	b := "A0=" + first + "\n"
+	for i := range lines {
+		ref := fmt.Sprintf("${A%d}", i)
+		b += fmt.Sprintf("A%d=%s\n", i+1, strings.ReplaceAll(between, "@", ref))
+	}
+	return b
+}
+
+// Variables and extends that grow without end are refused before
+// docker-compose starts; what is allowed fits into its memory.
+func TestGrowingProjects(t *testing.T) {
+	bin, err := Find("")
+	if err != nil {
+		t.Skip(err)
+	}
+	r := &Runner{Binary: bin, WorkDir: t.TempDir(), Timeout: time.Minute, Guarded: true}
+	use := func(v string) string { return okFile + "    environment: {X: \"" + v + "\"}\n" }
+	tail := strings.Repeat("x", 20)
+	chain := use(strings.Repeat("y", 100000))
+	for i := range 90 {
+		chain += fmt.Sprintf("  s%d: {extends: {service: web}, image: x}\n", i)
+	}
+	for name, c := range map[string]struct {
+		file, env string
+		secrets   map[string]string
+		ok        bool
+	}{
+		"plain":            {use("${A3}"), bomb("x", "@", 3), nil, true},
+		"unquoted":         {okFile, bomb(tail, "@@", 25), nil, false},
+		"double quotes":    {okFile, bomb(tail, `"@@"`, 25), nil, false},
+		"single quotes":    {okFile, bomb(tail, "'@@'", 25), nil, true}, // are not filled in
+		"several lines":    {okFile, bomb(tail, "\"\nB=@\nC=@\"", 25), nil, false},
+		"escaped dollar":   {okFile, strings.ReplaceAll(bomb(tail, `"@@"`, 25), "$", `\0044`), nil, false},
+		"with export":      {okFile, "export " + strings.ReplaceAll(bomb(tail, "@@", 25), "\n", "\nexport "), nil, false},
+		"defaults":         {okFile, strings.ReplaceAll(bomb(tail, "@@", 25), "}", ":-x}"), nil, false},
+		"as a secret":      {okFile, bomb("${S}${S}", "@@", 6), map[string]string{"S": strings.Repeat("x", 60000)}, false},
+		"in the file":      {use(strings.Repeat("${A1}", 1000)), "A1=" + strings.Repeat("x", 10000) + "\n", nil, false},
+		"by name only":     {okFile + "    environment: [A9]\n", bomb(strings.Repeat("x", 3000), "@@", 9), nil, true},
+		"extends":          {chain, "", nil, false},
+		"just what may be": {use("${A14}"), bomb(strings.Repeat("x", 100), "@@", 14), nil, true},
+	} {
+		t.Run(name, func(t *testing.T) {
+			for _, g := range []Guard{GuardServer, GuardCloud} {
+				p := Project{Name: "shop", Compose: c.file, Env: c.env, Secrets: c.secrets, Guard: g, Prefix: "cabcdefghij-"}
+				v, err := r.Validate(context.Background(), p)
+				if err != nil || v.Valid != c.ok {
+					t.Fatalf("valid %v, want %v (%v, %.300q)", v.Valid, c.ok, err, fmt.Sprint(v.Issues))
+				}
+				if !c.ok && v.Issues[0].Message != errExpanded {
+					t.Errorf("refused with %+v", v.Issues)
+				}
+			}
+		})
 	}
 }
