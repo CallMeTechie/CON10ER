@@ -413,7 +413,7 @@ func TestAssistantDockStopAndUndo(t *testing.T) {
 	}
 	var audit api.AuditPage
 	admin.do("GET", "/audit?action=approval.undo", nil, &audit)
-	if len(audit.Items) == 0 || audit.Items[0].ActorName != "op" {
+	if len(audit.Items) == 0 || audit.Items[0].ActorName != "o***" {
 		t.Fatalf("undo audit: %+v", audit.Items)
 	}
 }
