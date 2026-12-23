@@ -6,12 +6,25 @@ Alle nennenswerten Änderungen an CON10ER stehen in dieser Datei. Das Format fol
 
 ## [Unreleased]
 
+### Vor dem Update prüfen
+
+- **Der KI-Assistent arbeitet im eingebauten Chat jetzt standardmäßig „Selbständig“:** Wenige unkritische Aktionen führt er ohne Freigabe aus: Scans und Prüfungen ohne Kosten, eine Sicherung nach einer vorhandenen Richtlinie, ein schon geladenes Image erneut laden, nach neuen Image-Versionen sehen, einen gestoppten Container starten. Alles andere braucht weiter eine Freigabe. Willst du das nicht, stell unter Einstellungen › Mandant › KI-Assistent › Freigabe-Stufen die höchste Stufe auf „Immer fragen“; jede Person kann das auch für sich am Zahnrad im Chat. Gibt bei euch immer eine zweite Person Änderungen frei, ändert sich nichts. MCP, Tokens und Fernsupport brauchen weiter für jede Änderung eine Freigabe.
+
+### Hinzugefügt
+
+- **KI-Einstellungen am Zahnrad:** Oben im Chat und in der Seitenleiste wählst du, wie selbständig der Assistent für dich arbeitet: „Nur ansehen“, „Immer fragen“ oder „Selbständig“. Dazu stehen dort Backup vor Änderungen, Aktionen am Tag und das Modell. Der Mandant legt die höchste erlaubte Stufe fest.
+- **Ohne Nachfrage ausgeführt:** Was der Assistent selbständig macht, zeigt der Chat als eigene Karte. Im Audit-Log steht es als selbständig durch den Assistenten, mit der Person, für die er gehandelt hat. Auch jede Änderung der Stufe steht dort.
+- **Verlauf neben dem Chat:** Die Seite KI-Assistent zeigt deine letzten Unterhaltungen mit Datum als Liste; auf dem Handy stehen sie im Verlaufsmenü.
+
 ### Geändert
 
+- **Der KI-Assistent fragt weniger nach:** Er sieht nach, prüft und legt Pläne an, ohne vorher zu fragen. Die Freigabe des Plans ist die einzige Nachfrage. Ist ein Plan gelaufen, prüft er das Ergebnis selbst und berichtet kurz.
 - **Ankündigung der Löschung in der CON10ER Cloud:** Nur noch CON10ER schreibt 7 Tage und 1 Tag vorher, und zwar den Administratoren und dem Vertragspartner, den der Shop nennt; je Adresse eine E-Mail. API: `contactEmail` und `contactLang` bei `PATCH /cloud/tenants/{id}`, `contactEmail` in der Antwort. Migration 00082.
 
 ### Behoben
 
+- **KI-Assistent, Verlauf:** Ein Klick auf eine frühere Unterhaltung öffnet sie wieder. Vorher änderte sich nur die Adresse, der Chat blieb leer. Zurück, Vor, Neuladen und Links mit `?c=` funktionieren ebenso; der Link zu einer gelöschten Unterhaltung sagt, dass es sie nicht mehr gibt.
+- **Keine leeren Unterhaltungen mehr:** Eine Unterhaltung entsteht erst mit der ersten Nachricht. Bereits vorhandene leere erscheinen nicht mehr im Verlauf.
 - **Keine Löschung ohne Ankündigung:** CON10ER löscht einen gekündigten Cloud-Kunden erst, wenn der E-Mail-Server die Ankündigung für alle Empfänger angenommen hat und das genannte Datum erreicht ist. Fehlgeschlagene E-Mails wiederholt es stündlich; vorher ging eine solche E-Mail verloren und die Löschung lief trotzdem. Kommt die Ankündigung zu spät, verschiebt sich die Löschung auf 7 Tage danach. Wartet eine Löschung, steht ein Hinweis im Eingang des Betreibers.
 
 ## [0.11.0] – 2026-12-22

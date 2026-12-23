@@ -64,6 +64,11 @@ type assistantCtx struct {
 	// Acting is who the assistant acts for (actingUser, or
 	// actingRemoteSupport in a remote-support session, 0.8.0).
 	Acting string
+	// person is the signed-in person of the built-in chat with their own
+	// permissions, not those of the assistant (see mayRunAlone).
+	person *principal
+	// Autonomous marks a plan that runs without approval (0.12.0).
+	Autonomous bool
 }
 
 const ctxAssistant ctxKey = 100
@@ -87,6 +92,20 @@ type assistantConfig struct {
 	Access string `json:"access,omitempty"`
 	// Environments limits the assistant to these hosts (empty = all).
 	Environments []string `json:"environments,omitempty"`
+	// MaxAutonomy is the highest level people may choose in the built-in
+	// chat: ask or auto (default, 0.12.0).
+	MaxAutonomy string `json:"maxAutonomy,omitempty"`
+}
+
+// maxAutonomy is the highest level in the tenant; read only (Access) wins.
+func (c assistantConfig) maxAutonomy() string {
+	switch {
+	case c.access() == string(api.AssistantAccessRead):
+		return autonomyRead
+	case c.MaxAutonomy == autonomyAsk:
+		return autonomyAsk
+	}
+	return autonomyAuto
 }
 
 func (c assistantConfig) access() string {
@@ -96,7 +115,7 @@ func (c assistantConfig) access() string {
 	return string(api.AssistantAccessPropose)
 }
 
-// limitAssistant applies „Was darf der Assistent?“ to the grants of an
+// limitAssistant applies „Was darf der Assistent höchstens?“ to the grants of an
 // assistant (chat, MCP, tokens of assistant accounts, execution of their
 // plans): read only drops every changing permission, a host list hides all
 // other hosts. Changes still need approval in any case.
@@ -162,6 +181,7 @@ func (h *handlers) assistantConfig(ctx context.Context) (assistantConfig, error)
 		var t assistantConfig
 		if json.Unmarshal([]byte(v), &t) == nil {
 			c.Levels, c.ExpiryMinutes, c.Access, c.Environments = t.Levels, t.ExpiryMinutes, t.Access, t.Environments
+			c.MaxAutonomy = t.MaxAutonomy
 		}
 	}
 	def := defaultAssistantConfig()
@@ -355,8 +375,13 @@ func (h *handlers) toAPIAssistantSettings(ctx context.Context) (api.AssistantSet
 	if envs == nil {
 		envs = []string{}
 	}
+	highest := autonomyAuto
+	if cfg.MaxAutonomy == autonomyAsk {
+		highest = autonomyAsk
+	}
 	return api.AssistantSettings{Enabled: h.assistantEnabled(ctx), ExpiryMinutes: cfg.ExpiryMinutes, ProviderUrl: cfg.ProviderURL,
-		Model: cfg.Model, ApiKeySet: key != "", Access: api.AssistantAccess(cfg.access()), EnvironmentIds: envs, Levels: api.AssistantLevels{
+		Model: cfg.Model, ApiKeySet: key != "", Access: api.AssistantAccess(cfg.access()), EnvironmentIds: envs,
+		MaxAutonomy: api.AutonomyLevel(highest), Levels: api.AssistantLevels{
 			Change: api.LevelMode(cfg.Levels[catChange]), Critical: api.LevelMode(cfg.Levels[catCritical])}}, nil
 }
 
@@ -444,6 +469,13 @@ func (h *handlers) UpdateAssistantSettings(ctx context.Context, req api.UpdateAs
 		cfg.Access = string(*b.Access)
 		changed = append(changed, "access")
 	}
+	if b.MaxAutonomy != nil {
+		if m := string(*b.MaxAutonomy); m != autonomyAsk && m != autonomyAuto {
+			return nil, badRequest("Höchste Stufe: ask oder auto")
+		}
+		cfg.MaxAutonomy = string(*b.MaxAutonomy)
+		changed = append(changed, "maxAutonomy")
+	}
 	if b.EnvironmentIds != nil {
 		ids := []string{}
 		for _, id := range *b.EnvironmentIds {
@@ -496,7 +528,7 @@ func (h *handlers) UpdateAssistantSettings(ctx context.Context, req api.UpdateAs
 	h.audit(ctx, auditEntry{Action: "assistant.settings.update", ResourceType: "settings", ResourceID: "assistant",
 		ResourceName: "KI-Assistent", Outcome: outcomeSuccess, Details: map[string]any{"changed": changed,
 			"levels": cfg.Levels, "expiryMinutes": cfg.ExpiryMinutes, "providerUrl": cfg.ProviderURL, "model": cfg.Model,
-			"access": cfg.access(), "environments": cfg.Environments}})
+			"access": cfg.access(), "environments": cfg.Environments, "maxAutonomy": cfg.maxAutonomy()}})
 	s, err := h.toAPIAssistantSettings(ctx)
 	if err != nil {
 		return nil, err

@@ -168,12 +168,15 @@ func TestVendorAssistant(t *testing.T) {
 		t.Fatalf("stored vendor conversations: %v %v", list, err)
 	}
 	var convs []api.Conversation
-	if code := v.do("GET", "/assistant/conversations", nil, &convs); code != 200 || len(convs) != 1 {
-		t.Fatalf("vendor conversations: %d %+v", code, convs)
+	if code := v.do("GET", "/assistant/conversations", nil, &convs); code != 200 || len(convs) != 0 {
+		t.Fatalf("a conversation without messages is not history: %d %+v", code, convs)
 	}
 
 	// A plan: the support person decides it, without four eyes.
 	id := approvalIn(vendorSay(t, v, conv.Id, "Plan bitte"))
+	if code := v.do("GET", "/assistant/conversations", nil, &convs); code != 200 || len(convs) != 1 {
+		t.Fatalf("vendor conversations: %d %+v", code, convs)
+	}
 	if id == "" {
 		t.Fatalf("no plan: %s", fp.lastResult())
 	}

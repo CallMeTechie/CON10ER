@@ -858,6 +858,8 @@ func newRef() string { return uuid.NewString() }
 // excludedOperations are API operations without a tool, with the reason.
 var excludedOperations = map[string]string{ //nolint:gosec // reasons, not credentials
 	// CON10ER Cloud (0.11.0): customers and their subscriptions belong to the shop and the operator.
+	"getAssistantAutonomy":    "Wie selbständig der Assistent arbeitet, bestimmt der Mensch; dem Chat sagt es CON10ER selbst",
+	"updateAssistantAutonomy": "Der Assistent ändert seine eigene Stufe nie; das macht nur ein Mensch in seiner Sitzung",
 	"listCloudTenants":        "Cloud-Kunden verwaltet der Shop über sein Dienstkonto oder der Betreiber im Browser",
 	"getCloudTenant":          "Cloud-Kunden verwaltet der Shop über sein Dienstkonto oder der Betreiber im Browser",
 	"createCloudTenant":       "Cloud-Mandanten legt nur der Shop nach einer Bestellung an",

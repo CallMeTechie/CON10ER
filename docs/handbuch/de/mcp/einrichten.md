@@ -15,7 +15,7 @@ questions: Wie verbinde ich Claude Code mit CON10ER? | Wie verbinde ich Claude (
 ## Was du brauchst {#voraussetzungen}
 
 - Die Adresse des MCP-Servers: `<CON10ER_PUBLIC_URL>/mcp`, etwa `https://con10er.example.com/mcp`. Sie steht auch unter **Einstellungen › Server › KI-Anbindung**.
-- Sonst nichts: Den Zugang für jeden Client legt CON10ER selbst an. Was alle Clients dürfen, stellst du einmal unter **Einstellungen › Server › KI-Anbindung › Was darf der Assistent?** ein: **Nur lesen** oder **Lesen und Änderungen vorschlagen** (Standard), auf Wunsch nur für bestimmte Hosts.
+- Sonst nichts: Den Zugang für jeden Client legt CON10ER selbst an. Was alle Clients dürfen, stellst du einmal unter **Einstellungen › Server › KI-Anbindung › Was darf der Assistent höchstens?** ein: **Nur lesen** oder **Lesen und Änderungen vorschlagen** (Standard), auf Wunsch nur für bestimmte Hosts.
 
 ## Claude (claude.ai) per OAuth {#oauth}
 
@@ -26,7 +26,7 @@ Claude auf claude.ai, in der Desktop-App und auf dem Handy verbindet sich per **
 3. Wähle in den erweiterten Einstellungen als Anmeldemethode **OAuth** und als Client **OAuth-Client von Claude (CIMD)**. Client-ID und Client-Secret bleiben leer.
 4. Klicke auf **Hinzufügen** und dann auf **Verbinden**. Claude öffnet CON10ER im Browser.
 5. Melde dich an wie gewohnt: Passwort mit zweitem Faktor, Passkey oder über deinen Identitätsanbieter.
-6. Auf der Zustimmungsseite prüfst du, **wer** fragt (Adresse des Clients, bei Claude `claude.ai`) und **wohin** es danach weitergeht (bei Claude ebenfalls `claude.ai`). Die Seite nennt die Rechte aus „Was darf der Assistent?“. Klicke auf **Zugriff erlauben**.
+6. Auf der Zustimmungsseite prüfst du, **wer** fragt (Adresse des Clients, bei Claude `claude.ai`) und **wohin** es danach weitergeht (bei Claude ebenfalls `claude.ai`). Die Seite nennt die Rechte aus „Was darf der Assistent höchstens?“. Klicke auf **Zugriff erlauben**.
 7. Der Browser kehrt zu Claude zurück, und der Konnektor ist verbunden.
 
 Zustimmen darf nur, wer Dienstkonten und Tokens verwalten darf (Recht `token:manage`). Alle anderen sehen die Anfrage, können sie aber nur ablehnen.

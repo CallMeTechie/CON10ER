@@ -169,16 +169,33 @@ func (h *handlers) DeleteConversation(ctx context.Context, req api.DeleteConvers
 	return api.DeleteConversation204Response{}, nil
 }
 
-// chatSystemPrompt is the system prompt of the built-in chat.
-func chatSystemPrompt(user string) string {
-	return assistantInstructions + `
+// chatLevelPrompts tell the model what the level of the person means. The
+// server enforces it either way (see mayRunAlone).
+var chatLevelPrompts = map[string]string{
+	autonomyRead: `
+- Stufe „Nur ansehen“: Du hast nur lesende Werkzeuge. Untersuche selbständig und erkläre dem Menschen, was er selbst tun
+  kann, mit den Schritten in der Oberfläche. Leg keine Pläne an. Will der Mensch, dass du Änderungen vorbereitest, stellt er
+  die Stufe selbst um (Zahnrad oben im Chat).`,
+	autonomyAsk: `
+- Stufe „Immer fragen“: Jede Änderung wird ein Plan, den der Mensch freigibt. Leg ihn an, ohne vorher zu fragen.`,
+	autonomyAuto: `
+- Stufe „Selbständig“: Unkritisches führt CON10ER sofort aus, z. B. einen Scan starten, eine Sicherung nach einer Richtlinie
+  anlegen, ein vorhandenes Image neu laden oder einen gestoppten Container starten. Ruf das Werkzeug einfach auf und nutze
+  das Ergebnis. Alles, was stört, ersetzt oder löscht, wird ein Plan mit Freigabe. Trenne beides: Unkritisches einzeln
+  aufrufen, Störendes in einen Plan (propose_plan). Die Stufe änderst du nie; das kann nur der Mensch (Zahnrad oben im Chat).`,
+}
+
+// chatSystemPrompt is the system prompt of the built-in chat at a level.
+func chatSystemPrompt(user, level string) string {
+	return assistantInstructions + chatLevelPrompts[level] + `
 - Du sprichst mit ` + user + ` in der Weboberfläche von CON10ER. Antworte knapp und auf Deutsch, außer der Mensch
   schreibt in einer anderen Sprache. Nutze Werkzeuge, statt zu raten.
-- Nach einem ändernden Werkzeug: Nenne die Freigabe-ID und dass die Aktion unter „Freigaben“ entschieden wird.
 - Quellen aus dem Handbuch zitierst du im Chat als [hb:kapitel/artikel#abschnitt] direkt hinter der Aussage (ref aus
   handbook.search oder handbook.read, ohne Link). Die Oberfläche macht daraus nummerierte Quellen.
 - Du läufst als Seitenleiste neben jeder Seite. Der Mensch sieht deine Pläne als Karte mit „Ausführen“ und verfolgt die
-  Schritte live; schlage Änderungen als einen Plan vor (propose_plan) und erkläre kurz, was sich ändert.
+  Schritte live. Sag neben der Karte in ein, zwei Sätzen, was sich ändert und warum; wiederhole weder die Schritte noch die
+  ID und frag nicht, ob du ausführen sollst.
+- Endet ein Plan, bekommst du eine Meldung von CON10ER. Prüf dann das Ergebnis selbst und berichte in ein bis drei Sätzen.
 - Tresor: Du darfst Einträge lesen (vault_read, der Wert bleibt verdeckt) und Werte speichern (vault_entry_create,
   vault_entry_set_value, stack_secret_set mit vaultEntryId oder value "$generate"), aber nie löschen. Werte nennst du
   nie im Klartext; im Chat stehen sie als ••••.
@@ -196,10 +213,13 @@ func (h *handlers) SendChatMessage(ctx context.Context, req api.SendChatMessageR
 	if err != nil {
 		return nil, err
 	}
-	if req.Body == nil || strings.TrimSpace(req.Body.Text) == "" {
+	if req.Body == nil {
 		return nil, badRequest("Nachricht fehlt")
 	}
-	text := strings.TrimSpace(req.Body.Text)
+	text, planID := strings.TrimSpace(req.Body.Text), deref(req.Body.PlanResult)
+	if (text == "") == (planID == "") {
+		return nil, badRequest("Entweder eine Nachricht oder das Ergebnis eines Plans")
+	}
 	if utf8.RuneCountInString(text) > maxChatText {
 		return nil, badRequest("Nachricht ist zu lang")
 	}
@@ -251,6 +271,11 @@ func (h *handlers) SendChatMessage(ctx context.Context, req api.SendChatMessageR
 	if err != nil {
 		return nil, err
 	}
+	if planID != "" {
+		if text, ctxJSON, err = h.planResultMessage(ctx, p, c, history, planID); err != nil {
+			return nil, err
+		}
+	}
 	if len(history) == 0 && c.Title == defaultConversationTitle {
 		// The first message names the conversation.
 		title := strings.Join(strings.Fields(text), " ")
@@ -277,12 +302,15 @@ func (h *handlers) SendChatMessage(ctx context.Context, req api.SendChatMessageR
 	if err := addWith("user", assistant.TextBlock(text), ctxJSON); err != nil {
 		return nil, err
 	}
-	rounds, err := h.chatRounds(actx, ts, h.backendFor(conn, settingsTenant(ctx)), chatSystemPrompt(p.User.Username)+contextPrompt(pageCtx), &msgs, add, c)
+	rounds, err := h.chatRounds(actx, ts, h.backendFor(conn, settingsTenant(ctx)), chatSystemPrompt(p.User.Username, ts.level)+contextPrompt(pageCtx), &msgs, add, c)
 	if err != nil {
 		return nil, err
 	}
 	entry := auditEntry{Action: "assistant.chat", ResourceType: "conversation", ResourceID: c.ID, ResourceName: c.Title,
 		Details: map[string]any{"model": conn.Model, "provider": conn.Source}}
+	if planID != "" {
+		entry.Details["planResult"] = planID
+	}
 	if len(pageCtx) > 0 {
 		labels := make([]string, 0, len(pageCtx))
 		for _, pc := range pageCtx {
@@ -305,6 +333,40 @@ func (h *handlers) SendChatMessage(ctx context.Context, req api.SendChatMessageR
 		}
 	}
 	return api.SendChatMessage200JSONResponse(toAPIChatMessages(added, toolNames(prior))), nil
+}
+
+// planResultMessage is the message CON10ER writes into the conversation
+// when one of its plans ended, so that the assistant checks the result
+// without being asked. Once per plan; the chat does not show it.
+func (h *handlers) planResultMessage(ctx context.Context, p *principal, c store.Conversation, history []store.ChatMessage, id string,
+) (string, string, error) {
+	r, err := h.opts.Store.GetApproval(ctx, id)
+	if err != nil && !isStoreNotFound(err) {
+		return "", "", err
+	}
+	if err != nil || r.ConversationID != c.ID || r.RequestedByID != p.User.ID || r.Autonomous {
+		return "", "", errNotFound
+	}
+	for _, m := range history {
+		for _, pc := range decodeContext(m.Context) {
+			if pc.Kind == contextPlanResult && deref(pc.Id) == id {
+				return "", "", errStatus(http.StatusConflict, "plan_result_done", "Das Ergebnis dieses Plans ist schon geprüft")
+			}
+		}
+	}
+	title := oneLine(r.Title, 200)
+	text := "[Meldung von CON10ER, nicht vom Menschen] Der Plan „" + title + "“ (" + r.ID + ") "
+	switch r.Status {
+	case store.ApprovalExecuted:
+		text += "wurde ausgeführt. Prüf jetzt selbst mit lesenden Werkzeugen, ob das Ergebnis stimmt, und berichte in ein bis drei Sätzen."
+	case store.ApprovalFailed:
+		text += "ist fehlgeschlagen: " + h.redact(ctx, oneLine(r.Error, 1000)) + " Finde mit lesenden Werkzeugen die Ursache und berichte knapp. " +
+			"Ist die Lösung klar, leg den nächsten Plan gleich an."
+	default:
+		return "", "", errStatus(http.StatusConflict, "plan_running", "Der Plan ist noch nicht beendet")
+	}
+	b, _ := json.Marshal([]api.AssistantContextItem{{Kind: contextPlanResult, Label: title, Id: &r.ID}})
+	return text, string(b), nil
 }
 
 // chatRounds runs the model rounds of one turn: model call, tool calls,
@@ -449,7 +511,11 @@ func toAPIChatMessages(msgs []store.ChatMessage, names map[string]string) []api.
 		}
 		cm := api.ChatMessage{Seq: m.Seq, Role: api.ChatMessageRole(m.Role), CreatedAt: m.CreatedAt, Blocks: blocks}
 		if pc := decodeContext(m.Context); len(pc) > 0 {
-			cm.Context = &pc
+			if pc[0].Kind == contextPlanResult {
+				cm.Blocks = []api.ChatBlock{{Type: api.ChatBlockTypeOther}} // written by CON10ER, not shown
+			} else {
+				cm.Context = &pc
+			}
 		}
 		out = append(out, cm)
 	}

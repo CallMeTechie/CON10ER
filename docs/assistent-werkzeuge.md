@@ -99,6 +99,8 @@ also genau die der API.
 | `listAssistantProgramAccess` | `GET /assistant/access` | – | ausgeschlossen | – | Zugänge des Assistenten verwalten nur Menschen |
 | `createAssistantProgramAccess` | `POST /assistant/access` | – | ausgeschlossen | – | Zugänge des Assistenten legen nur Menschen an |
 | `listAssistantActivity` | `GET /assistant/activity` | `list_assistant_activity` | lesen (automatisch) | – | Aktivität des Assistenten |
+| `getAssistantAutonomy` | `GET /assistant/autonomy` | – | ausgeschlossen | – | Wie selbständig der Assistent arbeitet, bestimmt der Mensch; dem Chat sagt es CON10ER selbst |
+| `updateAssistantAutonomy` | `PUT /assistant/autonomy` | – | ausgeschlossen | – | Der Assistent ändert seine eigene Stufe nie; das macht nur ein Mensch in seiner Sitzung |
 | `sendChatMessage` | `POST /assistant/conversations/{conversationId}/messages` | – | ausgeschlossen | – | Chat-Verläufe: der Chat ist der Assistent |
 | `listConversationVault` | `GET /assistant/conversations/{conversationId}/vault` | – | ausgeschlossen | – | Chat-Verläufe: Tresor-Zugänge eines Gesprächs zeigt die Oberfläche |
 | `deleteConversation` | `DELETE /assistant/conversations/{conversationId}` | – | ausgeschlossen | – | Chat-Verläufe: der Chat ist der Assistent |
@@ -855,4 +857,4 @@ also genau die der API.
 
 ## Summe
 
-612 Operationen: 346 mit Werkzeug, 266 ausgeschlossen. 374 Werkzeuge.
+614 Operationen: 346 mit Werkzeug, 268 ausgeschlossen. 374 Werkzeuge.
