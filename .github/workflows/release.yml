@@ -1,7 +1,7 @@
 name: Release
 
 # Builds, signs and publishes a release for every version tag (v0.1.0, v0.2.0-rc.1, v1.0.0, …):
-#   - multi-arch images ghcr.io/callmetechie/con10er and ghcr.io/callmetechie/con10er-agent
+#   - multi-arch images ghcr.io/callmetechie/con10er, …/con10er-agent, …/con10er-relay and …/con10er-dev-box (app catalog)
 #   - keyless cosign signatures in the Sigstore bundle format (cosign 3, GitHub OIDC identity of this workflow)
 #   - SBOM (SPDX, syft) as signed cosign attestation
 #   - build provenance (SLSA) as GitHub attestation pushed to the registry (public repository only)
@@ -54,6 +54,8 @@ jobs:
             dockerfile: Dockerfile.agent
           - image: con10er-relay
             dockerfile: Dockerfile.relay
+          - image: con10er-dev-box
+            dockerfile: images/dev-box/Dockerfile
     steps:
       - uses: actions/checkout@v5
 
@@ -229,8 +231,27 @@ jobs:
     runs-on: ubuntu-latest
     permissions:
       contents: write
+      packages: read
     steps:
       - uses: actions/checkout@v5
+      # The Dev-Box template pins a version of our own image, which only this workflow builds. A version
+      # that was never released (0.12.0 in the template, but the tag became v0.11.1) would break the
+      # installation. In a pre-release the final version may still be missing. A new package on ghcr.io
+      # starts private: users can only pull it once it is public (package settings, once).
+      - name: Image of the Dev-Box template
+        env:
+          GH_TOKEN: ${{ secrets.GITHUB_TOKEN }}
+        run: |
+          image=$(sed -n 's/^ *image: //p' catalog/apps/dev-box/compose.yaml)
+          if DOCKER_CONFIG=$(mktemp -d) docker manifest inspect "$image" >/dev/null; then exit 0; fi
+          echo "$GH_TOKEN" | docker login ghcr.io -u "$GITHUB_ACTOR" --password-stdin
+          if docker manifest inspect "$image" >/dev/null; then
+            echo "::warning::$image is private: make the package public, or nobody can install the Dev-Box"
+            exit 0
+          fi
+          case "$GITHUB_REF_NAME" in *-*) echo "::warning::$image does not exist yet (pre-release)"; exit 0 ;; esac
+          echo "::error::$image does not exist: wrong tag in catalog/apps/dev-box"
+          exit 1
       # Only the release assets: docker/build-push-action also uploads *.dockerbuild build records to the run.
       # Separate directory: the checkout already has an assets/ folder (brand files).
       - name: Download SBOMs

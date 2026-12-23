@@ -24,8 +24,13 @@ func TestSetupCoversCatalog(t *testing.T) {
 				t.Errorf("%s: %s sets a password at the installation", id, p.Name)
 			}
 		}
-		// A default login is the one the description names.
-		if s := setupApps[id]; s.User != "" && (!strings.Contains(tpl.Details.DE, s.User) || !strings.Contains(tpl.Details.DE, "„"+s.Password+"“")) {
+		// A default login is the one the description or a note above the form names.
+		text := tpl.Details.DE
+		for _, n := range tpl.Notes {
+			text += "\n" + n.Text.DE
+		}
+		if s := setupApps[id]; s.User != "" && (!strings.Contains(text, s.User) ||
+			!strings.Contains(text, "„"+s.Password+"“") && !strings.Contains(text, "Passwort "+s.Password+".")) {
 			t.Errorf("%s: default login is not the one of the description", id)
 		}
 	}

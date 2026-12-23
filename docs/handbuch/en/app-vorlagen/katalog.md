@@ -7,7 +7,7 @@ related: [app-vorlagen/installieren, app-vorlagen/eigene-kataloge, vorlagen-schr
 open_in: /apps
 open_in_label: Apps
 keywords: [apps, app catalog, template, nextcloud, gitea, vaultwarden, paperless, immich, wordpress, signed, catalog]
-updated: 0.7.0
+updated: 0.11.0
 questions: Which apps can I install with one click? | What does “signed” mean for a catalog?
 ---
 
@@ -15,11 +15,11 @@ Under **Apps** you find ready-made stacks: templates that CON10ER turns into a n
 
 ## The apps use official images {#images}
 
-CON10ER does not ship third-party software. Every template uses the **official image** of its maker, always with a fixed tag (never `latest`). The only exception is BookStack: the project offers no image of its own and its documentation points to the LinuxServer.io image, which the template uses. Only when you install does the host pull the image from the maker's registry. You decide deliberately which software runs.
+CON10ER does not ship third-party software. Every template uses the **official image** of its maker, always with a fixed tag (never `latest`). The only exception is BookStack: the project offers no image of its own and its documentation points to the LinuxServer.io image, which the template uses. The CON10ER project builds the image of the [Dev-Box](hb:app-vorlagen/dev-box) itself. Only when you install does the host pull the image from the maker's registry. You decide deliberately which software runs.
 
 ## The official catalog {#offiziell}
 
-The official catalog is part of CON10ER. It contains 40 apps:
+The official catalog is part of CON10ER. It contains 42 apps:
 
 | App | Category | For |
 |---|---|---|
@@ -63,12 +63,14 @@ The official catalog is part of CON10ER. It contains 40 apps:
 | Zigbee2MQTT | Smart home | Zigbee devices over MQTT (USB adapter, see [USB devices](hb:app-vorlagen/besondere-anforderungen#usb)) |
 | Ghost | Web | Blog and newsletter (with MySQL) |
 | MariaDB | Databases | MySQL-compatible database |
+| DispliX | Productivity | Digital signage, door signs and screen sharing (with PostgreSQL; commercial, needs a licence key, see [DispliX](hb:app-vorlagen/besondere-anforderungen#displix)) |
+| Dev-Box (Debian) | Development | Debian for the terminal, prepared for Claude Code, with the GateControl agent (see [Dev-Box](hb:app-vorlagen/dev-box)) |
 
 The tile shows the logo of the app (otherwise its abbreviation), its version and how often it is installed in your tenant. The logos are part of the signed catalog and come from the official sources of the projects. Apps with special requirements – UDP ports, port 53, USB devices, host network – show a hint on the install page; more under [Apps with special requirements](hb:app-vorlagen/besondere-anforderungen).
 
 ## Apps in CON10ER Cloud {#cloud}
 
-As a customer of **CON10ER Cloud** you install 27 of the 40 apps right there. Paperless-ngx, Immich and Audiobookshelf then keep their files in volumes, and you upload documents, photos and audiobooks in the browser.
+As a customer of **CON10ER Cloud** you install 28 of the 42 apps right there. Paperless-ngx, Immich and Audiobookshelf then keep their files in volumes, and you upload documents, photos and audiobooks in the browser. DispliX runs there without DispliX Share, because the relay needs ports of its own.
 
 These apps run **on your own hosts only**:
 
@@ -78,6 +80,7 @@ These apps run **on your own hosts only**:
 | AdGuard Home, Pi-hole, WireGuard, Mosquitto | need a port of their own; CON10ER Cloud only has web addresses |
 | Dozzle, Woodpecker CI | need the Docker socket |
 | Home Assistant, Zigbee2MQTT | need devices or files of the host |
+| Dev-Box | sets up a network of its own for GateControl |
 | PostgreSQL, MariaDB, Redis | have no web interface and could not be reached by other stacks; add them to the Compose file of your application |
 
 Without hosts of your own the catalog only shows what runs in CON10ER Cloud. CON10ER sorts catalogs of your own by the same rules.

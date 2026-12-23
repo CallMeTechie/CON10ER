@@ -23,6 +23,7 @@
 		type AppInstallResult,
 		type AppParameter
 	} from '#lib/apps.ts';
+	import { secretField } from '#lib/autofill.ts';
 	import { useBreadcrumbs } from '#lib/breadcrumbs.svelte.ts';
 	import { canInEnvironment } from '#lib/git.ts';
 	import { shellData } from '#lib/shell.svelte.ts';
@@ -104,11 +105,14 @@
 
 	const group = (g: string) =>
 		(app?.parameters ?? []).filter(
-			(p) => p.group === g && p.type !== 'password' && p.type !== 'volume'
+			(p) => p.group === g && (p.type !== 'password' || p.optional) && p.type !== 'volume'
 		);
 	const valueParams = $derived(group('values'));
 	const resourceParams = $derived(group('resources'));
-	const secretParams = $derived((app?.parameters ?? []).filter((p) => p.type === 'password'));
+	// Optional ones are entered (e.g. a one-time code) and sit with the other values.
+	const secretParams = $derived(
+		(app?.parameters ?? []).filter((p) => p.type === 'password' && !p.optional)
+	);
 	const host = $derived(hosts.find((h) => h.id === hostId));
 
 	function input(forInstall = false): AppInstallInput {
@@ -397,6 +401,15 @@
 												<option value={o.value}>{appText(o.label) || o.value}</option>
 											{/each}
 										</select>
+									{:else if p.type === 'password'}
+										<input
+											{...secretField(`app-${p.name.toLowerCase().replaceAll('_', '-')}`)}
+											id="{id}-{p.name}"
+											class="input"
+											value={values[p.name] ?? ''}
+											oninput={(e) => setValue(p.name, e.currentTarget.value)}
+											aria-invalid={err ? 'true' : undefined}
+										/>
 									{:else}
 										<input
 											id="{id}-{p.name}"
@@ -436,10 +449,12 @@
 						<h2 class="mb-1.5 font-display text-base font-bold">{m.app_secrets()}</h2>
 						{#each secretParams as p (p.name)}
 							<div
-								class="grid grid-cols-[minmax(0,220px)_minmax(0,1fr)_auto] items-center gap-3 border-t border-line-soft py-3.5"
+								class="grid grid-cols-[minmax(0,1fr)_auto] items-center gap-x-3 gap-y-1.5 sm:grid-cols-[minmax(0,220px)_minmax(0,1fr)_auto] border-t border-line-soft py-3.5"
 							>
 								<span class="truncate font-mono text-xs">{p.name}</span>
-								<span class="text-[13px] text-ink-muted">
+								<span
+									class="order-last col-span-2 text-[13px] text-ink-muted sm:order-none sm:col-span-1"
+								>
 									{p.showOnce
 										? m.app_secret_once()
 										: appText(p.description) || m.app_secret_chars({ n: p.length ?? 0 })}
@@ -460,19 +475,19 @@
 						{#each preview.volumes as v (v.param)}
 							{@const err = problemFor(v.param)}
 							<div
-								class="grid grid-cols-[minmax(0,160px)_minmax(0,130px)_minmax(0,1fr)_auto] items-center gap-3 border-t border-line-soft py-3.5 text-[13px]"
+								class="grid grid-cols-[minmax(0,1fr)_auto_auto] items-center gap-x-3 gap-y-1.5 sm:grid-cols-[minmax(0,160px)_minmax(0,130px)_minmax(0,1fr)_auto] border-t border-line-soft py-3.5 text-[13px]"
 							>
 								<span class="font-mono text-xs">{v.label}</span>
 								<span>{v.bindMount ? m.app_bind_mount() : m.app_volume()}</span>
 								{#if editVolume === v.param}
 									<input
-										class="input h-8 font-mono text-xs"
+										class="input order-last col-span-3 h-8 font-mono text-xs sm:order-none sm:col-span-1"
 										value={values[v.param]}
 										aria-label={m.app_volume_value({ name: v.label })}
 										oninput={(e) => setValue(v.param, e.currentTarget.value)}
 									/>
 								{:else}
-									<span class="text-ink-muted">
+									<span class="order-last col-span-3 text-ink-muted sm:order-none sm:col-span-1">
 										{#if v.bindMount}<span class="font-mono text-xs text-ink">
 												{v.value}
 											</span>{' · '}{/if}{appText(v.description)}
@@ -485,7 +500,11 @@
 								>
 									{editVolume === v.param ? m.app_done() : m.app_change()}
 								</button>
-								{#if err}<p class="col-span-4 text-xs font-medium text-danger-ink">{err}</p>{/if}
+								{#if err}<p
+										class="order-last col-span-3 text-xs font-medium text-danger-ink sm:col-span-4"
+									>
+										{err}
+									</p>{/if}
 							</div>
 						{/each}
 					</section>

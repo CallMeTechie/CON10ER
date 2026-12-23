@@ -14,7 +14,7 @@ import (
 // CON10ER Cloud, everything else does.
 var ownHostsOnly = map[string]Text{
 	"adguard-home": cloudNeedsPort, "mosquitto": cloudNeedsPort, "pihole": cloudNeedsPort, "wg-easy": cloudNeedsPort,
-	"dozzle": cloudNeedsHost, "home-assistant": cloudNeedsHost, "woodpecker": cloudNeedsHost, "zigbee2mqtt": cloudNeedsHost,
+	"dev-box": cloudNeedsHost, "dozzle": cloudNeedsHost, "home-assistant": cloudNeedsHost, "woodpecker": cloudNeedsHost, "zigbee2mqtt": cloudNeedsHost,
 	"jellyfin": cloudNeedsFolder, "navidrome": cloudNeedsFolder,
 	"mariadb": cloudNoAddress, "postgresql": cloudNoAddress, "redis": cloudNoAddress,
 }
@@ -79,6 +79,9 @@ func TestOfficialCatalogCloud(t *testing.T) {
 		if a.ID == "zigbee2mqtt" {
 			values["ZIGBEE_DEVICE"] = "/dev/ttyUSB0"
 		}
+		if a.ID == "dev-box" { // NET_ADMIN
+			values["GATECONTROL_URL"] = "https://gate.example.net"
+		}
 		for i, p := range a.Parameters {
 			switch {
 			case p.Type == TypeHostPort:
@@ -117,7 +120,7 @@ func TestOfficialCatalogCloud(t *testing.T) {
 			}
 		}
 	}
-	if supported != 27 || len(c.Apps) != supported+len(ownHostsOnly) {
+	if supported != 28 || len(c.Apps) != supported+len(ownHostsOnly) {
 		t.Errorf("%d of %d apps run in the cloud", supported, len(c.Apps))
 	}
 }
@@ -162,5 +165,49 @@ func TestRenderCloud(t *testing.T) {
 	}
 	if out, err := render("gitea", true, map[string]string{"SSH_PORT": "2222"}); err != nil || strings.Contains(out.Compose, "ports:") {
 		t.Errorf("host port in the cloud: %v\n%s", err, out.Compose)
+	}
+}
+
+// TestCloudFixedPorts: DispliX runs in the cloud without its relay, which
+// needs fixed host ports, and the form does not ask for the relay.
+func TestCloudFixedPorts(t *testing.T) {
+	a, _ := officialCatalog(t).App("displix")
+	for name, hidden := range map[string]bool{"SHARE": true, "SHARE_PUBLIC_IP": true, "SHARE_RELAY_HOST": true, "SHARE_DOMAIN": true} {
+		if p, _ := a.Param(name); p.CloudHidden() != hidden {
+			t.Errorf("%s: hidden = %v", name, p.CloudHidden())
+		}
+	}
+	if _, err := a.Render(Input{Stack: "x", Cloud: true, Values: map[string]string{"SHARE": "true"}}); err == nil {
+		t.Error("the relay can be switched on in the cloud")
+	}
+}
+
+// TestDispliXShare: with the relay the ports are only bound to the address
+// entered; without an address Compose refuses the stack.
+func TestDispliXShare(t *testing.T) {
+	bin, err := compose.Find("")
+	if err != nil {
+		t.Skip(err)
+	}
+	r := &compose.Runner{Binary: bin, WorkDir: t.TempDir()}
+	a, _ := officialCatalog(t).App("displix")
+	for _, x := range []struct {
+		values map[string]string
+		valid  bool
+	}{
+		{map[string]string{"SHARE": "true"}, false},
+		{map[string]string{"SHARE": "true", "SHARE_PUBLIC_IP": "203.0.113.7"}, true},
+	} {
+		out, err := a.Render(Input{Stack: "x", Domain: "displix.example.net", Values: x.values})
+		if err != nil {
+			t.Fatal(err)
+		}
+		v, err := r.Validate(context.Background(), compose.Project{Name: "x", Compose: out.Compose, Env: out.Env, Secrets: out.Secrets})
+		if err != nil {
+			t.Fatal(err)
+		}
+		if v.Valid != x.valid {
+			t.Errorf("%v: valid = %v %+v", x.values, v.Valid, v.Issues)
+		}
 	}
 }

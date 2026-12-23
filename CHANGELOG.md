@@ -6,7 +6,7 @@ Alle nennenswerten Änderungen an CON10ER stehen in dieser Datei. Das Format fol
 
 ## [Unreleased]
 
-Persönliche Daten im Audit-Log sind verdeckt, getrennt gespeichert und löschbar.
+Der KI-Assistent fragt weniger nach, Scans sagen, ob etwas zu tun ist, persönliche Daten im Audit-Log sind verdeckt und löschbar, und der App-Katalog hat zwei neue Apps.
 
 ### Vor dem Update prüfen
 
@@ -17,6 +17,9 @@ Persönliche Daten im Audit-Log sind verdeckt, getrennt gespeichert und löschba
 
 ### Hinzugefügt
 
+- **DispliX im App-Katalog:** Digital Signage, Türschilder und Bildschirm teilen, mit PostgreSQL und auf Wunsch dem Relay für DispliX Share. Das Image ist privat; das Formular sagt vor dem Installieren, dass der Lizenzschlüssel als Registry-Zugang in den Tresor gehört.
+- **Dev-Box im App-Katalog:** ein Debian zum Entwickeln im Terminal mit Git, GitHub CLI, Node.js, Python und tmux, vorbereitet für Claude Code (der Container installiert es beim ersten Start mit dem Installer von Anthropic). Der GateControl-Agent ist dabei: Mit Adresse und Geräte-Code im Formular verbindet sich die Dev-Box von selbst und ist per SSH erreichbar, ohne offenen Port. Image `ghcr.io/callmetechie/con10er-dev-box` (`amd64`, `arm64`). Anleitung im Handbuch unter App-Vorlagen › Dev-Box.
+- **App-Vorlagen:** Passwörter mit `optional: true` gibt der Benutzer ein, leer bleiben sie leer.
 - **Cloud-Host mit einem Befehl:** Unter Einstellungen › Server › Cloud-Hosts zeigt **Neuen Cloud-Host einrichten** einen Befehl für einen leeren Linux-Server. Das Skript `cloud-host.sh` prüft den Server, installiert Docker und gVisor, ergänzt `daemon.json`, setzt Firewall und Grenzen für den Docker-Dienst, verbindet den Agent und testet das Ergebnis. Es bricht vor jeder Änderung ab, wenn der Server nicht leer ist, und ändert beim zweiten Lauf nichts mehr. `--check` prüft nur. Das Skript liegt signiert an jedem Release. Anleitung: [docs/cloud-hosts.md](docs/cloud-hosts.md).
 - **API:** `POST /environments/{id}/enrollment` liefert Plattform-Administratoren zusätzlich `cloudHostCommand`, solange CON10ER Cloud eingeschaltet ist.
 - **Aufdecken mit dem Auge:** Mit dem neuen Recht `audit:reveal` (vordefiniert nur in der Rolle Administrator) zeigst du die Angaben eines Eintrags oder aller gezeigten Einträge vollständig. Jedes Aufdecken steht selbst im Audit-Log. Verlässt du die Seite, sind sie wieder verdeckt.
@@ -32,6 +35,7 @@ Persönliche Daten im Audit-Log sind verdeckt, getrennt gespeichert und löschba
 
 ### Geändert
 
+- **App-Katalog:** jetzt 42 Apps, 28 davon auch in der CON10ER Cloud. DispliX bleibt nach der Installation hinter der Anmeldung von CON10ER, bis du das Standardpasswort geändert hast.
 - **Audit-Log teilweise verdeckt:** Namen, E-Mail- und IP-Adressen erscheinen überall als `ma***`, `m***@e***.de` oder `203.0.***.***`, der Browser nur mit Name und System. Der Server verdeckt sie; der KI-Assistent bekommt sie nie vollständig. System- und Dienstkonten bleiben lesbar.
 - **Der Filter „Akteur“** findet ohne `audit:reveal` nur System- und Dienstkonten und den eigenen Namen.
 - **Komplettsicherung mit Audit-Log** braucht zusätzlich `audit:reveal`, weil die verschlüsselte Datei alle Namen enthält. Bestehende Zeitpläne laufen weiter.
@@ -41,6 +45,8 @@ Persönliche Daten im Audit-Log sind verdeckt, getrennt gespeichert und löschba
 
 ### Behoben
 
+- **Dienste mit einem Port über UDP und TCP** (z. B. TURN, DNS, SIP) behalten beide Ports auf dem Host. Bisher machte CON10ER beim Einrichten der Domain aus dem TCP-Teil eine eigene Route und nahm ihn dem Container weg.
+- **App-Formular auf dem Handy:** Beschreibungen von Geheimnissen und Volumes überlappen nicht mehr mit den Knöpfen.
 - **`install.sh --update`** behauptete bei Installationen mit CON10ER Edge und laufendem HTTPS, die Weboberfläche sei nur auf dem Server selbst erreichbar. Jetzt steht dort die öffentliche Adresse.
 - **Ergebnisseite eines Scans:** Das Etikett „Vernachlässigbar“ läuft nicht mehr aus seinem Feld.
 - **KI-Assistent, Verlauf:** Ein Klick auf eine frühere Unterhaltung öffnet sie wieder. Vorher änderte sich nur die Adresse, der Chat blieb leer. Zurück, Vor, Neuladen und Links mit `?c=` funktionieren ebenso; der Link zu einer gelöschten Unterhaltung sagt, dass es sie nicht mehr gibt.

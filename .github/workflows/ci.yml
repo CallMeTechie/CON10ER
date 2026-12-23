@@ -166,8 +166,28 @@ jobs:
           shellcheck --version
           shellcheck scripts/*.sh
           shellcheck --shell=sh scripts/install.sh scripts/cloud-host.sh
+          shellcheck -x images/dev-box/rootfs/usr/local/*bin/* images/dev-box/rootfs/usr/local/lib/dev-box/*.sh
       - name: Checks of cloud-host.sh
         run: scripts/test-cloud-host.sh
+      # The Dev-Box image (app catalog) is Debian with shell scripts. It is built here, beside the long
+      # jobs; arm64 only in the release. Base images from the Docker Hub mirror, as in the job image.
+      - uses: docker/setup-buildx-action@v3
+        with:
+          driver-opts: image=mirror.gcr.io/moby/buildkit:buildx-stable-1
+          buildkitd-config-inline: |
+            [registry."docker.io"]
+              mirrors = ["mirror.gcr.io"]
+      - name: Build Dev-Box (amd64)
+        uses: docker/build-push-action@v6
+        with:
+          context: .
+          file: images/dev-box/Dockerfile
+          load: true
+          tags: con10er-dev-box:smoke
+          cache-from: type=gha,scope=dev-box
+          cache-to: type=gha,mode=max,scope=dev-box
+      - name: Smoke test Dev-Box
+        run: scripts/test-dev-box.sh con10er-dev-box:smoke
 
   web:
     name: Web

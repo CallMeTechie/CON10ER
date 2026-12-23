@@ -143,13 +143,13 @@ func officialFiles(t *testing.T) map[string][]byte {
 	return files
 }
 
-// TestAppsOfficialCatalog: the embedded catalog lists its 40 apps with
+// TestAppsOfficialCatalog: the embedded catalog lists its 42 apps with
 // logos, a preview renders and refuses values that try to change the file.
 func TestAppsOfficialCatalog(t *testing.T) {
 	e := newAppsEnv(t, officialFiles(t), nil)
 	admin := e.admin()
 	var list api.AppList
-	if code := admin.do("GET", "/apps", nil, &list); code != 200 || len(list.Apps) != 40 || list.Apps[0].Id != "nextcloud" || !list.Apps[0].Signed {
+	if code := admin.do("GET", "/apps", nil, &list); code != 200 || len(list.Apps) != 42 || list.Apps[0].Id != "nextcloud" || !list.Apps[0].Signed {
 		t.Fatalf("apps: %d %+v", code, list)
 	}
 	if !slices.Contains(list.Categories, "communication") {
@@ -191,7 +191,7 @@ func TestAppsOfficialCatalog(t *testing.T) {
 	}
 	var srcs api.AppCatalogSourceList
 	if code := admin.do("GET", "/app-catalogs", nil, &srcs); code != 200 || len(srcs.Sources) != 1 ||
-		srcs.Sources[0].Signature != api.AppCatalogSourceSignatureSigned || srcs.Sources[0].AppCount != 40 {
+		srcs.Sources[0].Signature != api.AppCatalogSourceSignatureSigned || srcs.Sources[0].AppCount != 42 {
 		t.Fatalf("sources: %d %+v", code, srcs)
 	}
 	if testCompose(t) == nil {

@@ -22,6 +22,7 @@ var setupApps = map[string]Setup{
 	"adguard-home":   {}, // wizard, creates the login
 	"audiobookshelf": {}, // creates the root user
 	"bookstack":      {User: "admin@admin.com", Password: "password"},
+	"displix":        {User: "admin@displix.local", Password: "displix"},
 	"forgejo":        {}, // installation page, the first account administers
 	"ghost":          {}, // /ghost creates the owner
 	"gitea":          {}, // installation page, the first account administers
@@ -42,6 +43,7 @@ var setupApps = map[string]Setup{
 // the reason.
 var setupNone = map[string]string{
 	"authentik":       "password of the administrator is set at the installation",
+	"dev-box":         "no web interface; a terminal and SSH with a key",
 	"docker-registry": "user and password are set at the installation",
 	"dozzle":          "no accounts; the template recommends the route login",
 	"freshrss":        "user and password are set at the installation",

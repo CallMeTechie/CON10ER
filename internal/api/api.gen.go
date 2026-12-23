@@ -10490,9 +10490,13 @@ type AppParameter struct {
 	Min    *int `json:"min,omitempty"`
 
 	// Name Compose variable the template uses (${NAME})
-	Name    string       `json:"name"`
-	Options *[]AppOption `json:"options,omitempty"`
-	Pattern *string      `json:"pattern,omitempty"`
+	Name string `json:"name"`
+
+	// Optional Only for passwords: the value comes from the user (e.g. a one-time code of another product) and is not
+	// generated when empty
+	Optional *bool        `json:"optional,omitempty"`
+	Options  *[]AppOption `json:"options,omitempty"`
+	Pattern  *string      `json:"pattern,omitempty"`
 
 	// Port Container port of a host port parameter
 	Port *int `json:"port,omitempty"`

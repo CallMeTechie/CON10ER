@@ -1,0 +1,198 @@
+#!/bin/bash
+# Start process of the Dev-Box, as root below tini. There is no systemd in the
+# container, so it does what the units of the GateControl agent do elsewhere:
+# it runs the agent (own account, only CAP_NET_ADMIN), writes its SSH lines
+# (apply-ssh) and runs sshd. It also installs Claude Code on the first start.
+# It never writes codes or tokens to the log.
+set -u
+# shellcheck source=images/dev-box/rootfs/usr/local/lib/dev-box/common.sh
+. /usr/local/lib/dev-box/common.sh
+
+state=/var/lib/dev-box
+run=/run/dev-box
+agent=/var/lib/gatecontrol-agent
+home=/home/dev
+
+log() { text "dev-box: $1" "dev-box: $2"; }
+as_dev() {
+	env -i HOME=$home USER=dev LOGNAME=dev SHELL=/bin/bash LANG="${LANG:-C.UTF-8}" \
+		PATH=$home/.local/bin:/usr/local/bin:/usr/bin:/bin \
+		${HTTPS_PROXY:+HTTPS_PROXY="$HTTPS_PROXY"} ${HTTP_PROXY:+HTTP_PROXY="$HTTP_PROXY"} ${NO_PROXY:+NO_PROXY="$NO_PROXY"} \
+		setpriv --reuid dev --regid dev --init-groups "$@"
+}
+
+prepare() {
+	install -d -m 755 $run
+	install -d -m 750 -o gatecontrol -g gatecontrol $state/agent /run/gatecontrol-agent
+	install -d -m 750 -o root -g gatecontrol $state/agent-etc
+	install -d -m 700 $state/ssh
+	install -d -m 755 /run/sshd
+
+	# A folder of the host instead of the volume starts empty.
+	if [ ! -e $home/.bashrc ]; then
+		cp -rn /etc/skel/. $home/
+		chown -R dev:dev $home
+	fi
+	install -d -o dev -g dev $home/projects
+	[ "$(stat -c %u $home)" = 1000 ] || chown dev:dev $home
+
+	# SSH sessions do not see the environment of the container.
+	echo "LANG=${LANG:-C.UTF-8}" >/etc/default/locale
+	if [ -n "${TZ:-}" ] && [ -f "/usr/share/zoneinfo/$TZ" ]; then
+		ln -sf "/usr/share/zoneinfo/$TZ" /etc/localtime
+		echo "$TZ" >/etc/timezone
+	fi
+
+	# The host key stays the same over updates; the agent reports it to GateControl.
+	[ -s $state/ssh/ssh_host_ed25519_key ] || ssh-keygen -q -t ed25519 -N '' -C dev-box -f $state/ssh/ssh_host_ed25519_key
+	install -m 600 $state/ssh/ssh_host_ed25519_key /etc/ssh/
+	install -m 644 $state/ssh/ssh_host_ed25519_key.pub /etc/ssh/
+
+	# GateControl ties the device to this id: one per Dev-Box, not one per image.
+	[ -s $state/machine-id ] || tr -d - </proc/sys/kernel/random/uuid >$state/machine-id
+	cp $state/machine-id /etc/machine-id
+
+	rm -f $run/gatecontrol-hint $run/gatecontrol-no-confirm
+	[ "${GATECONTROL_NO_CONFIRM:-}" = true ] && touch $run/gatecontrol-no-confirm
+	GATECONTROL_URL=${GATECONTROL_URL:+https://${GATECONTROL_URL#https://}}
+	printf '%s' "$GATECONTROL_URL" >$run/gatecontrol-url
+}
+
+# install_claude runs the vendor's installer as dev, unchanged, until it
+# worked; from then on Claude Code updates itself.
+install_claude() {
+	local wait=30
+	[ -x $home/.local/bin/claude ] && return
+	log "Claude Code wird installiert …" "installing Claude Code …"
+	until as_dev bash -c 'set -o pipefail; curl -fsSL --connect-timeout 15 https://claude.ai/install.sh | bash' >$run/claude-install.log 2>&1 &&
+		[ -x $home/.local/bin/claude ]; do
+		log "Claude Code ließ sich nicht installieren (Internet da?). Nächster Versuch in $wait s. Letzte Meldung: $(tail -n 1 $run/claude-install.log)" \
+			"Claude Code could not be installed (is there internet?). Next try in $wait s. Last message: $(tail -n 1 $run/claude-install.log)"
+		sleep $wait
+		wait=$((wait * 2 > 900 ? 900 : wait * 2))
+	done
+	log "Claude Code ist bereit: Terminal öffnen, claude eingeben und anmelden." \
+		"Claude Code is ready: open the terminal, type claude and sign in."
+}
+
+# connect uses the device code of the form once: it is valid for ten minutes,
+# so a code GateControl refused is not tried again on the next start.
+connect() {
+	local mark=$state/code.used sum status
+	[ -n "$GATECONTROL_URL" ] && [ ! -s $agent/token ] || return
+	sum=$(printf '%s' "${GATECONTROL_CODE:-}" | sha256sum | cut -c1-64)
+	if [ -n "${GATECONTROL_CODE:-}" ] && [ "$(cat $mark 2>/dev/null)" != "$sum" ]; then
+		for try in 1 2 3; do
+			log "GateControl: verbinden mit $GATECONTROL_URL …" "GateControl: connecting to $GATECONTROL_URL …"
+			gatecontrol-connect "$GATECONTROL_URL" "$GATECONTROL_CODE" 2>&1
+			status=$?
+			[ $status = 0 ] && return
+			[ $status = 2 ] && (umask 077 && echo "$sum" >$mark)
+			# Only a network that is not there yet is worth another try.
+			if [ $status != 3 ] || [ -s $agent/token ] || [ "$try" = 3 ]; then break; fi
+			sleep 10
+		done
+		if [ -s $agent/token ]; then
+			log "GateControl ist verbunden, SSH aber noch nicht freigegeben. Im Terminal: sudo gatecontrol-agent share ssh --as dev --tmux" \
+				"GateControl is connected, but SSH is not shared yet. In the terminal: sudo gatecontrol-agent share ssh --as dev --tmux"
+			return
+		fi
+	fi
+	touch $run/gatecontrol-hint
+	log "GateControl ist nicht verbunden. Neuen Code erzeugen (Meine Geräte › Gerät hinzufügen), dann im Terminal: gatecontrol-connect <code>" \
+		"GateControl is not connected. Create a new code (My devices › Add device), then in the terminal: gatecontrol-connect <code>"
+}
+
+declare -A pid=() started=() after=() delay=()
+
+# keep starts a service unless it runs. One that ended comes back after a
+# pause, which doubles up to a minute while it keeps ending early.
+keep() {
+	local name=$1 status
+	shift
+	if [ -n "${pid[$name]:-}" ]; then
+		kill -0 "${pid[$name]}" 2>/dev/null && return
+		wait "${pid[$name]}"
+		status=$?
+		pid[$name]=''
+		((SECONDS - started[$name] > 60)) && delay[$name]=2
+		after[$name]=$((SECONDS + ${delay[$name]:=2}))
+		log "$name beendet (Code $status), Neustart in ${delay[$name]} s" "$name ended (code $status), restart in ${delay[$name]} s"
+		delay[$name]=$((delay[$name] * 2 > 60 ? 60 : delay[$name] * 2))
+	fi
+	((SECONDS >= ${after[$name]:-0})) || return
+	"$@" &
+	pid[$name]=$! started[$name]=$SECONDS
+	log "$name gestartet" "$name started"
+}
+
+run_agent() {
+	umask 077
+	cd / || exit
+	exec env -i PATH=/usr/sbin:/usr/bin:/sbin:/bin HOME=$agent LANG="${LANG:-C.UTF-8}" GATECONTROL_AGENT_LOG=info \
+		setpriv --reuid gatecontrol --regid gatecontrol --init-groups --no-new-privs \
+		--bounding-set=-all,+net_admin --inh-caps=-all,+net_admin --ambient-caps=-all,+net_admin \
+		gatecontrol-agent run
+}
+run_sshd() {
+	cd / || exit
+	exec env -i PATH=/usr/sbin:/usr/bin:/sbin:/bin LANG="${LANG:-C.UTF-8}" /usr/sbin/sshd -D -e
+}
+
+# apply_ssh is the root helper (gatecontrol-agent-ssh.service): it writes
+# GateControl's line for the accounts released in this container.
+apply_ssh() {
+	(
+		umask 022
+		cd / && timeout 60 setpriv --no-new-privs --bounding-set=-all,+chown,+dac_override,+dac_read_search,+fowner gatecontrol-agent apply-ssh
+	) || log "GateControl: SSH-Schlüssel nicht eingetragen" "GateControl: SSH key not written"
+	rm -f $agent/ssh.apply
+}
+
+stop() {
+	trap '' TERM INT
+	log "wird beendet" "stopping"
+	# Everything in the container, e.g. an editor in tmux – but only when the
+	# container has processes of its own (not with pid: host).
+	if [ "$(cat /proc/1/comm)" = tini ]; then
+		kill -TERM -1
+	else
+		kill -TERM "${pid[@]}" 2>/dev/null
+	fi
+	# They get four seconds, less than Docker waits before it kills.
+	for _ in $(seq 1 20); do
+		# shellcheck disable=SC2009 # everything but these
+		ps -eo comm= | grep -qvxE 'tini|sudo|dev-box-init|ps|grep' || break
+		sleep 0.2
+	done
+	exit 0
+}
+trap stop TERM INT
+
+prepare
+install_claude &
+connect &
+unset GATECONTROL_CODE
+warned='' enrolled=''
+while :; do
+	touch $run/alive
+	[ -e $agent/ssh.apply ] && apply_ssh
+	# Signed in again or out (enroll, unenroll): the running agent does not notice.
+	now=$(stat -c %i.%Y $agent/token 2>/dev/null)
+	if [ "$now" != "$enrolled" ]; then
+		[ -z "${pid[gatecontrol-agent]:-}" ] || kill "${pid[gatecontrol-agent]}" 2>/dev/null
+		enrolled=$now
+	fi
+	if [ -n "$now" ]; then
+		if net_admin; then
+			keep gatecontrol-agent run_agent
+		elif [ -z "$warned" ]; then
+			warned=1
+			log "GateControl ist eingerichtet, dem Container fehlt aber die Fähigkeit NET_ADMIN (cap_add im Stack)." \
+				"GateControl is set up, but the container lacks the capability NET_ADMIN (cap_add in the stack)."
+		fi
+	fi
+	[ -s $home/.ssh/authorized_keys ] && keep sshd run_sshd
+	sleep 2 &
+	wait $!
+done

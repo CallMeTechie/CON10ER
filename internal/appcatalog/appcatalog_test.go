@@ -235,6 +235,67 @@ func TestRender(t *testing.T) {
 	}
 }
 
+// TestOptionalPassword: a password that comes from elsewhere is never made
+// up; its block is only there when it was entered.
+func TestOptionalPassword(t *testing.T) {
+	param := func(more string) string {
+		return strings.Replace(demoTemplate, "domain:\n", "  - {name: CODE, type: password, optional: true"+more+"}\ndomain:\n", 1)
+	}
+	block := strings.Replace(demoCompose, "volumes:\n  data:", "# @if CODE\n      CODE: ${CODE}\n# @endif\nvolumes:\n  data:", 1)
+	tpl, err := ParseTemplate([]byte(param(`, pattern: "[0-9]{4}"`)), []byte(block))
+	if err != nil {
+		t.Fatal(err)
+	}
+	r, err := tpl.Render(Input{})
+	if _, ok := r.Secrets["CODE"]; err != nil || ok || strings.Contains(r.Compose, "CODE") {
+		t.Fatalf("empty: %v %v\n%s", err, r.Secrets, r.Compose)
+	}
+	r, err = tpl.Render(Input{Values: map[string]string{"CODE": "4711"}})
+	if err != nil || r.Secrets["CODE"] != "4711" || !strings.Contains(r.Compose, "CODE: ${CODE}") || strings.Contains(r.Env, "4711") {
+		t.Fatalf("entered: %v %v\n%s\n%s", err, r.Secrets, r.Compose, r.Env)
+	}
+	if _, err := tpl.Render(Input{Values: map[string]string{"CODE": "x"}}); err == nil {
+		t.Error("the pattern does not count")
+	}
+	r, err = tpl.Render(Input{Keep: map[string]bool{"CODE": true}})
+	if err != nil || r.Secrets["CODE"] != "" || !strings.Contains(r.Compose, "CODE: ${CODE}") {
+		t.Fatalf("update: %v\n%s", err, r.Compose)
+	}
+	for _, more := range []string{", showOnce: true", ", generate: {length: 20}"} {
+		if _, err := ParseTemplate([]byte(param(more)), []byte(block)); err == nil {
+			t.Errorf("optional%s accepted", more)
+		}
+	}
+}
+
+// TestDevBox: the image of the Dev-Box is built by the release of CON10ER
+// with the same version, so the template must not reach older ones. The
+// container only manages its network when it connects to GateControl.
+func TestDevBox(t *testing.T) {
+	a, ok := officialCatalog(t).App("dev-box")
+	if !ok {
+		t.Fatal("not in the catalog")
+	}
+	if !strings.Contains(a.Compose, "image: ghcr.io/callmetechie/con10er-dev-box:"+a.MinCon10er+"\n") || a.AppVersion != a.MinCon10er {
+		t.Errorf("image tag, appVersion %s and minCon10er %s differ", a.AppVersion, a.MinCon10er)
+	}
+	for url, want := range map[string]bool{"": false, "https://gate.example.net": true} {
+		r, err := a.Render(Input{Stack: "x", Values: map[string]string{"GATECONTROL_URL": url}})
+		if err != nil {
+			t.Fatal(err)
+		}
+		if strings.Contains(r.Compose, "- NET_ADMIN") != want || strings.Contains(r.Compose, "ports:") || len(r.Secrets) != 0 {
+			t.Errorf("GateControl %q: %v\n%s", url, r.Secrets, r.Compose)
+		}
+	}
+	for code, want := range map[string]bool{"7F3A-91C2-0B5D-E448": true, "7f3a91c20b5de448": true, "123456": false} {
+		_, err := a.Render(Input{Stack: "x", Values: map[string]string{"GATECONTROL_URL": "gate.example.net", "GATECONTROL_CODE": code}})
+		if (err == nil) != want {
+			t.Errorf("code %q: %v", code, err)
+		}
+	}
+}
+
 // TestRenderInjection: no value can change the structure of compose.yaml
 // or add variables to .env.
 func TestRenderInjection(t *testing.T) {
@@ -315,7 +376,7 @@ func TestCompareVersions(t *testing.T) {
 }
 
 // officialApps is the number of apps of the official catalog.
-const officialApps = 40
+const officialApps = 42
 
 // TestOfficialCatalog: every template of the embedded catalog reads, its
 // logo passes CheckSVG, images have fixed tags and MANIFEST lists exactly

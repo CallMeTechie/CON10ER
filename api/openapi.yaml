@@ -23217,6 +23217,11 @@ components:
         showOnce:
           type: boolean
           description: The generated password is shown once after the installation
+        optional:
+          type: boolean
+          description: |
+            Only for passwords: the value comes from the user (e.g. a one-time code of another product) and is not
+            generated when empty
         service:
           type: string
         port:

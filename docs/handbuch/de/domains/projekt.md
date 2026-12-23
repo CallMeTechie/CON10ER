@@ -126,7 +126,7 @@ Ports, die nur auf `127.0.0.1` veröffentlicht sind (`127.0.0.1:5432:5432`), lä
 
 ## Was sich an compose.yaml ändert {#compose}
 
-CON10ER entfernt die Einträge unter `ports` der Dienste, die jetzt über GateControl laufen oder intern bleiben. Kommentare und Reihenfolge bleiben erhalten. Das ergibt eine neue Revision; im Tab **Historie** siehst du den Unterschied und kannst zurückrollen. UDP-Ports und Ports auf `127.0.0.1` bleiben. Dienste mit `network_mode: host` kann das Gateway nicht im Projektnetz erreichen; sie bleiben, wie sie sind.
+CON10ER entfernt die Einträge unter `ports` der Dienste, die jetzt über GateControl laufen oder intern bleiben. Kommentare und Reihenfolge bleiben erhalten. Das ergibt eine neue Revision; im Tab **Historie** siehst du den Unterschied und kannst zurückrollen. UDP-Ports und Ports auf `127.0.0.1` bleiben, ebenso Ports, die ein Dienst über UDP und TCP zugleich braucht (z. B. TURN, DNS, SIP). Dienste mit `network_mode: host` kann das Gateway nicht im Projektnetz erreichen; sie bleiben, wie sie sind.
 
 Das Gateway tritt dem Netz des Projekts bei (meist `<stack>_default`). Neu erstellt werden nur die Dienste, deren Ports wegfallen; die anderen laufen ohne Unterbrechung weiter.
 

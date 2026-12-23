@@ -1,0 +1,86 @@
+id: dev-box
+name: Dev-Box (Debian)
+description:
+  de: Debian im Terminal, vorbereitet für Claude Code
+  en: Debian in the terminal, prepared for Claude Code
+details:
+  de: Ein Debian mit Git, GitHub CLI, Node.js, Python, Compiler und tmux, vorbereitet für Claude Code. Du arbeitest im Terminal von CON10ER oder per SSH über GateControl; der GateControl-Agent ist dabei. Claude Code ist kein Teil des Images – der Container installiert es beim ersten Start mit dem Installer von Anthropic, danach aktualisiert es sich selbst.
+  en: Debian with Git, GitHub CLI, Node.js, Python, a compiler and tmux, prepared for Claude Code. You work in the terminal of CON10ER or over SSH through GateControl; the GateControl agent is included. Claude Code is not part of the image – the container installs it on its first start with Anthropic's installer, after that it updates itself.
+category: development
+icon: {text: DEV, color: cyan, svg: logo.svg}
+homepage: https://github.com/CallMeTechie/CON10ER/tree/main/images/dev-box
+license: "Debian, GateControl-Agent: Proprietary"
+keywords: [claude code, claude, terminal, debian, linux, ssh, tmux, node, python, ki, gatecontrol]
+version: 1
+appVersion: 0.12.0
+minCon10er: 0.12.0
+stackName: dev-box
+parameters:
+  - name: DEVBOX_NAME
+    type: string
+    label: {de: "Name", en: "Name"}
+    description: {de: "Rechnername im Terminal und Gerätename in GateControl", en: "Host name in the terminal and device name in GateControl"}
+    default: dev-box
+    required: true
+    pattern: "[a-z0-9]([a-z0-9-]{0,61}[a-z0-9])?"
+  - name: DEVBOX_LANG
+    type: select
+    label: {de: "Sprache", en: "Language"}
+    default: de_DE.UTF-8
+    options:
+      - {value: de_DE.UTF-8, label: Deutsch}
+      - {value: en_US.UTF-8, label: English}
+  - name: TZ
+    type: string
+    label: {de: "Zeitzone", en: "Time zone"}
+    default: Europe/Berlin
+    required: true
+    pattern: "[A-Za-z_]+(/[A-Za-z0-9_+-]+)*"
+  - name: GATECONTROL_URL
+    type: string
+    label: {de: "GateControl-Adresse (optional)", en: "GateControl address (optional)"}
+    description: {de: "z. B. https://gate.example.org; leer = ohne GateControl", en: "e.g. https://gate.example.org; empty = without GateControl"}
+    pattern: "(https://)?[A-Za-z0-9.-]{1,253}(:[0-9]{1,5})?/?"
+  - name: GATECONTROL_CODE
+    type: password
+    optional: true
+    label: {de: "Geräte-Code (optional)", en: "Device code (optional)"}
+    description: {de: "GateControl: Meine Geräte › Gerät hinzufügen. Gilt 10 Minuten und nur einmal", en: "GateControl: My devices › Add device. Valid for 10 minutes and only once"}
+    pattern: "\\s*[0-9A-Fa-f]{4}([ -]?[0-9A-Fa-f]{4}){3}\\s*"
+  - name: GATECONTROL_NO_CONFIRM
+    type: bool
+    label: {de: "SSH ohne Rückfrage", en: "SSH without confirmation"}
+    description: {de: "Aus: Jede Verbindung bestätigst du im Terminal der Dev-Box. An: Wer den Code der Dev-Box hat, kommt ohne Rückfrage hinein", en: "Off: you confirm every connection in the terminal of the Dev-Box. On: whoever has the code of the Dev-Box gets in without being asked"}
+    default: "false"
+  - name: DEVBOX_HOME
+    type: volume
+    label: home
+    description: {de: "Projekte, Claude Code und deine Anmeldungen", en: "Projects, Claude Code and your sign-ins"}
+    default: home
+    service: dev-box
+  - name: DEVBOX_STATE
+    type: volume
+    label: state
+    description: {de: "Verbindung zu GateControl und SSH-Host-Schlüssel", en: "Connection to GateControl and SSH host key"}
+    default: state
+    service: dev-box
+notes:
+  - level: info
+    text:
+      de: "Nach dem Installieren: im Stack das Terminal des Containers öffnen, claude eingeben und dich anmelden (Link öffnen, Code einfügen). Du brauchst dafür einen eigenen Zugang bei Anthropic – ein Abo oder einen API-Schlüssel. CON10ER fragt deine Zugangsdaten nicht ab. Ohne GateControl geht es auch: Lass die Felder dazu leer."
+      en: "After installing: open the terminal of the container in the stack, type claude and sign in (open the link, paste the code). You need your own access with Anthropic for this – a subscription or an API key. CON10ER does not ask for your credentials. It also works without GateControl: leave its fields empty."
+    handbook: app-vorlagen/dev-box
+  - level: warning
+    text:
+      de: "Claude Code darf in der Dev-Box alles, was du dort darfst, auch Pakete installieren. Leg keine Zugänge zu Produktivsystemen hinein. Mit GateControl erreicht die Dev-Box außerdem das VPN, soweit GateControl es dem Gerät erlaubt."
+      en: "Claude Code may do everything in the Dev-Box that you may do there, including installing packages. Do not put access to production systems into it. With GateControl the Dev-Box also reaches the VPN as far as GateControl allows the device."
+    handbook: app-vorlagen/dev-box#sicherheit
+backup:
+  volumes: [DEVBOX_HOME, DEVBOX_STATE]
+  retention: {daily: 7, weekly: 4}
+  schedule: "0 3 * * *"
+  note: {de: "Die Sicherung enthält deine Anmeldungen (Claude Code, GitHub, SSH-Schlüssel)", en: "The backup contains your sign-ins (Claude Code, GitHub, SSH keys)"}
+resources:
+  memoryMB: 4096
+  cpus: 2
+  diskGB: 10

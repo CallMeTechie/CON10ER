@@ -461,3 +461,27 @@ func TestCheckAliases(t *testing.T) {
 		t.Fatal("alias on a TCP route accepted")
 	}
 }
+
+// TURN, DNS and SIP need UDP and TCP on the host; HTTP/3 stays a web route.
+func TestProposeUDPAndTCP(t *testing.T) {
+	svcs, err := ParseServices(`services:
+  relay:
+    image: coturn/coturn:4.6.2
+    ports: ["203.0.113.7:3478:3478/udp", "203.0.113.7:3478:3478/tcp", "203.0.113.7:49160-49200:49160-49200/udp"]
+  turn-tcp:
+    image: coturn/coturn:4.6.2
+    ports: ["3479:3478/tcp"]
+  web:
+    image: ghcr.io/x/web
+    ports: ["443:443/tcp", "443:443/udp"]
+`, "")
+	if err != nil {
+		t.Fatal(err)
+	}
+	want := map[string][2]string{"relay": {string(ModeInternal), "udp_tcp"}, "turn-tcp": {string(ModeTCP), "tcp_port"}, "web": {string(ModeMain), "main_public_port"}}
+	for _, c := range Propose(svcs, Options{}) {
+		if got := [2]string{string(c.Mode), c.Reason.Code}; got != want[c.Service] {
+			t.Errorf("%s: %v, want %v", c.Service, got, want[c.Service])
+		}
+	}
+}

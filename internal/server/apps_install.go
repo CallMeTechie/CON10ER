@@ -301,6 +301,9 @@ func (h *handlers) planApp(ctx context.Context, sourceID, appID string, b api.Ap
 			pv.Volumes = append(pv.Volumes, api.AppPreviewVolume{Param: prm.Name, Label: prm.Label.DE, Value: v,
 				BindMount: appcatalog.IsHostPath(v), Description: optText(prm.Description)})
 		case appcatalog.TypePassword:
+			if prm.Optional && values[prm.Name] == "" {
+				continue
+			}
 			s := api.AppPreviewSecret{Name: prm.Name, ShowOnce: prm.ShowOnce, Description: optText(prm.Description)}
 			if values[prm.Name] == "" {
 				s.Length = prm.Generate.Length

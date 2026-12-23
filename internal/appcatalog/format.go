@@ -150,6 +150,9 @@ type Parameter struct {
 	Max         *int     `yaml:"max"`
 	Options     []Option `yaml:"options"`
 	Generate    Generate `yaml:"generate"`
+	// Optional passwords come from elsewhere (e.g. a code of another
+	// product): the form asks for them, empty ones are not generated.
+	Optional bool `yaml:"optional"`
 	// ShowOnce: the generated value is shown once after the installation
 	// (e.g. the first admin password).
 	ShowOnce bool `yaml:"showOnce"`
@@ -166,9 +169,11 @@ type Parameter struct {
 
 	pattern *regexp.Regexp
 	// cloudVolume is the named volume a host folder becomes in the CON10ER
-	// Cloud; cloudOff marks a switch that does not exist there.
+	// Cloud; cloudOff marks a switch that does not exist there, cloudUnused a
+	// text that only belongs to such a switch.
 	cloudVolume string
 	cloudOff    bool
+	cloudUnused bool
 }
 
 // Secret reports whether the value goes into the encrypted secrets.
@@ -495,6 +500,9 @@ func (p *Parameter) check() error {
 			return fmt.Errorf("pattern: %w", err)
 		}
 		p.pattern = re
+	}
+	if p.Optional && (p.Type != TypePassword || p.ShowOnce || p.Generate != (Generate{})) {
+		return errors.New("optional is only for passwords that are entered, not generated")
 	}
 	switch p.Type {
 	case TypeString:

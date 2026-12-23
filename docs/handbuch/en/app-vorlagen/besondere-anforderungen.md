@@ -6,8 +6,8 @@ runtimes: [docker]
 related: [app-vorlagen/installieren, domains/edge, dns/dns-server, betrieb/haertung]
 open_in: /apps
 open_in_label: Apps
-keywords: [udp, port 53, dns, pi-hole, adguard, wireguard, wg-easy, zigbee2mqtt, usb, home assistant, host network, mdns, firewall, ufw, nftables, systemd-resolved, port in use]
-updated: 0.7.0
+keywords: [udp, port 53, dns, pi-hole, adguard, wireguard, wg-easy, zigbee2mqtt, displix, turn, usb, home assistant, host network, mdns, firewall, ufw, nftables, systemd-resolved, port in use]
+updated: 0.11.0
 questions: Can CON10ER publish UDP ports? | Why doesn't Pi-hole start because port 53 is in use? | How do I pass a USB stick to a container?
 ---
 
@@ -100,6 +100,29 @@ Zigbee2MQTT talks to a **Zigbee adapter** – usually a USB stick, sometimes a n
 - **Network adapters:** leave the field empty and enter the address in Zigbee2MQTT's setup wizard (e.g. `tcp://192.168.1.20:6638`).
 
 If the path changes (another stick, another port), adjust it in the values of the stack and deploy again.
+
+## DispliX {#displix}
+
+DispliX is a commercial product. Its image `callmetechie.de/displix-server` is **private**: it can only be pulled with a valid licence key.
+
+**Before you install**, create a **registry login** in the [vault](hb:schwachstellen/registries#hinzufuegen):
+
+| Field | Value |
+|---|---|
+| Registry | `callmetechie.de` |
+| User name | `lizenz` |
+| Password | your licence key (`DPLX-…`) |
+| Registry use | **For image pulls**, for scans also **For vulnerability scans** |
+
+Check it with **… › Test login**. It applies to all hosts of the tenant; you do not have to log in on the host itself. Without this login or with an expired licence the deploy stops while pulling the image. Create it then and deploy the stack again.
+
+**After installing**, DispliX first asks for the licence key; nobody can sign in before that. Right after it, sign in with `admin@displix.local` and the password `displix`. This password is publicly known; DispliX immediately asks for your own e-mail address and a new password.
+
+**DispliX Share** (screen sharing) is off. When you switch it on, a relay (TURN) starts that does not run through Edge:
+
+- Enter the **public IPv4 of the host**. Without it CON10ER refuses the stack, so that the ports are not open on every address.
+- Open **UDP 3478**, **TCP 3478** and **UDP 49160–49200** in the host firewall and at the provider. These ports are fixed, so only one DispliX with Share fits on each public address.
+- If the share page should have a name of its own (e.g. `share.example.com`), enter it and add it as an extra name of the domain after installing.
 
 ## Home Assistant and the host network {#home-assistant}
 

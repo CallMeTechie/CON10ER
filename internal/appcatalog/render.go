@@ -125,7 +125,7 @@ func (p Parameter) Validate(v string) (string, error) {
 		}
 		return v, nil
 	case TypePassword:
-		if len(v) < 12 {
+		if len(v) < 12 && !p.Optional {
 			return "", errors.New("mindestens 12 Zeichen")
 		}
 		if len(v) > maxSecretLen {
@@ -141,7 +141,7 @@ func (p Parameter) Validate(v string) (string, error) {
 // Input is what the installation provides.
 type Input struct {
 	// Values by parameter name; missing ones take the default. Passwords
-	// left empty are generated.
+	// left empty are generated, optional ones stay unset.
 	Values map[string]string
 	// Keep are secrets that already exist (an update keeps them).
 	Keep map[string]bool
@@ -206,6 +206,9 @@ func (t *Template) Render(in Input) (Rendered, error) {
 				continue
 			}
 			v := raw
+			if v == "" && p.Optional {
+				continue
+			}
 			if v == "" {
 				g, err := generate(p.Generate)
 				if err != nil {

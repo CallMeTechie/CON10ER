@@ -7,7 +7,7 @@ related: [app-vorlagen/installieren, app-vorlagen/eigene-kataloge, vorlagen-schr
 open_in: /apps
 open_in_label: Apps
 keywords: [apps, app-katalog, vorlage, template, nextcloud, gitea, vaultwarden, paperless, immich, wordpress, signiert, katalog]
-updated: 0.7.0
+updated: 0.11.0
 questions: Welche Apps kann ich mit einem Klick installieren? | Was bedeutet „signiert“ beim Katalog?
 ---
 
@@ -15,11 +15,11 @@ Unter **Apps** findest du fertige Stacks: Vorlagen, aus denen CON10ER mit wenige
 
 ## Die Apps nutzen offizielle Images {#images}
 
-CON10ER liefert keine Fremdsoftware mit. Jede Vorlage nutzt das **offizielle Image** des Herstellers, immer mit festem Tag (nie `latest`). Einzige Ausnahme ist BookStack: Das Projekt bietet kein eigenes Image und verweist in seiner Dokumentation auf das Image von LinuxServer.io, das die Vorlage nutzt. Erst wenn du installierst, lädt der Host das Image aus der Registry des Herstellers. Du entscheidest also bewusst, welche Software läuft.
+CON10ER liefert keine Fremdsoftware mit. Jede Vorlage nutzt das **offizielle Image** des Herstellers, immer mit festem Tag (nie `latest`). Einzige Ausnahme ist BookStack: Das Projekt bietet kein eigenes Image und verweist in seiner Dokumentation auf das Image von LinuxServer.io, das die Vorlage nutzt. Das Image der [Dev-Box](hb:app-vorlagen/dev-box) baut das CON10ER-Projekt selbst. Erst wenn du installierst, lädt der Host das Image aus der Registry des Herstellers. Du entscheidest also bewusst, welche Software läuft.
 
 ## Der offizielle Katalog {#offiziell}
 
-Der offizielle Katalog ist Teil von CON10ER. Er enthält 40 Apps:
+Der offizielle Katalog ist Teil von CON10ER. Er enthält 42 Apps:
 
 | App | Kategorie | Wofür |
 |---|---|---|
@@ -63,12 +63,14 @@ Der offizielle Katalog ist Teil von CON10ER. Er enthält 40 Apps:
 | Zigbee2MQTT | Smart Home | Zigbee-Geräte per MQTT (USB-Adapter, siehe [USB-Geräte](hb:app-vorlagen/besondere-anforderungen#usb)) |
 | Ghost | Web | Blog und Newsletter (mit MySQL) |
 | MariaDB | Datenbanken | MySQL-kompatible Datenbank |
+| DispliX | Produktivität | Digital Signage, Türschilder und Bildschirm teilen (mit PostgreSQL; kommerziell, braucht einen Lizenzschlüssel, siehe [DispliX](hb:app-vorlagen/besondere-anforderungen#displix)) |
+| Dev-Box (Debian) | Entwicklung | Debian fürs Terminal, vorbereitet für Claude Code, mit GateControl-Agent (siehe [Dev-Box](hb:app-vorlagen/dev-box)) |
 
 Die Kachel zeigt das Logo der App (sonst ihr Kürzel), ihre Version und wie oft sie in deinem Mandanten installiert ist. Die Logos sind Teil des signierten Katalogs und stammen aus den offiziellen Quellen der Projekte. Apps mit besonderen Anforderungen – UDP-Ports, Port 53, USB-Geräte, Host-Netz – zeigen auf der Installationsseite einen Hinweis; mehr unter [Apps mit besonderen Anforderungen](hb:app-vorlagen/besondere-anforderungen).
 
 ## Apps in der CON10ER Cloud {#cloud}
 
-Als Kunde der **CON10ER Cloud** installierst du 27 der 40 Apps direkt dort. Paperless-ngx, Immich und Audiobookshelf legen ihre Dateien dann in Volumes ab, und du lädst Dokumente, Fotos und Hörbücher im Browser hoch.
+Als Kunde der **CON10ER Cloud** installierst du 28 der 42 Apps direkt dort. Paperless-ngx, Immich und Audiobookshelf legen ihre Dateien dann in Volumes ab, und du lädst Dokumente, Fotos und Hörbücher im Browser hoch. DispliX läuft dort ohne DispliX Share, weil das Relay eigene Ports braucht.
 
 Diese Apps laufen **nur auf eigenen Hosts**:
 
@@ -78,6 +80,7 @@ Diese Apps laufen **nur auf eigenen Hosts**:
 | AdGuard Home, Pi-hole, WireGuard, Mosquitto | brauchen einen eigenen Port; in der CON10ER Cloud gibt es nur Webadressen |
 | Dozzle, Woodpecker CI | brauchen den Docker-Socket |
 | Home Assistant, Zigbee2MQTT | brauchen Geräte oder Dateien des Hosts |
+| Dev-Box | richtet für GateControl ein eigenes Netz ein |
 | PostgreSQL, MariaDB, Redis | haben keine Weboberfläche und wären für andere Stacks nicht erreichbar; nimm sie in die Compose-Datei deiner Anwendung auf |
 
 Hast du keine eigenen Hosts, zeigt der Katalog nur, was in der CON10ER Cloud läuft. Eigene Kataloge ordnet CON10ER nach denselben Regeln ein.

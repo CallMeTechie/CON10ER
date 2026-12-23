@@ -1,0 +1,43 @@
+#!/bin/bash
+# Connects the Dev-Box to GateControl and shares SSH for dev:
+#   gatecontrol-connect [https://server] <code>
+# dev-box-init calls it on the first start with the code from the form, a
+# person with a new code later. Exit codes: those of the agent (2 refused,
+# 3 network), 1 for wrong use.
+set -u
+# shellcheck source=images/dev-box/rootfs/usr/local/lib/dev-box/common.sh
+. /usr/local/lib/dev-box/common.sh
+
+[ "$(id -u)" = 0 ] || exec sudo -n "$0" "$@"
+
+url=$(cat /run/dev-box/gatecontrol-url 2>/dev/null)
+case $# in
+1) code=$1 ;;
+2) url=$1 code=$2 ;;
+*) code='' ;;
+esac
+if [ -z "$url" ] || [ -z "$code" ]; then
+	text "Aufruf: gatecontrol-connect [https://dein-gatecontrol] <geräte-code>" \
+		"Usage: gatecontrol-connect [https://your-gatecontrol] <device code>" >&2
+	exit 1
+fi
+if ! net_admin; then
+	text "Dem Container fehlt die Fähigkeit NET_ADMIN. Trag im Stack beim Dienst dev-box ein: cap_add: [NET_ADMIN]" \
+		"The container lacks the capability NET_ADMIN. Add to the service dev-box of the stack: cap_add: [NET_ADMIN]" >&2
+	exit 1
+fi
+
+token=/var/lib/gatecontrol-agent/token
+if [ ! -s $token ]; then
+	timeout 60 gatecontrol-agent enroll "$url" "$code" || exit $?
+fi
+rm -f /run/dev-box/gatecontrol-hint
+# dev-box-init starts the agent as soon as it sees the token.
+for _ in $(seq 1 30); do
+	gatecontrol-agent status >/dev/null 2>&1 && break
+	sleep 1
+done
+if [ -e /run/dev-box/gatecontrol-no-confirm ]; then
+	gatecontrol-agent confirm code
+fi
+gatecontrol-agent share ssh --as dev --tmux
