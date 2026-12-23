@@ -189,7 +189,7 @@ func (h *handlers) containerName(ctx context.Context, envID, id string) string {
 
 func containerTool(action api.ContainerAction, perm, title, verb string) toolDef {
 	return tool(toolDef{name: "container_" + string(action), title: title, category: catChange, perm: perm,
-		description: "Container " + verb + ". Läuft erst nach Freigabe; die Antwort enthält die ID der Freigabe-Anfrage.",
+		description: "Container " + verb + ".",
 		schema: objSchema(withReason(map[string]any{"environmentId": strProp("ID der Umgebung"),
 			"containerId": strProp("ID oder Name des Containers")}), "environmentId", "containerId")},
 		func(ctx context.Context, h *handlers, a *containerArgs) (toolPrep, error) {
@@ -938,8 +938,12 @@ func (h *handlers) ListAssistantTools(ctx context.Context, _ api.ListAssistantTo
 	}
 	out := make(api.ListAssistantTools200JSONResponse, 0, len(h.tools))
 	for _, t := range h.tools {
-		out = append(out, api.AssistantTool{Name: t.name, Title: t.title, Description: t.description,
-			Category: api.ToolCategory(t.category), Permission: t.perm, InputSchema: t.schema, Available: toolAvailable(p, t)})
+		at := api.AssistantTool{Name: t.name, Title: t.title, Description: t.description,
+			Category: api.ToolCategory(t.category), Permission: t.perm, InputSchema: t.schema, Available: toolAvailable(p, t)}
+		if a, ok := autonomousTools[t.name]; ok {
+			at.AutonomousWhen = ptr(a.when)
+		}
+		out = append(out, at)
 	}
 	return out, nil
 }
@@ -1001,6 +1005,9 @@ func (h *handlers) callTool(ctx context.Context, name string, args json.RawMessa
 			var ap api.ApprovalRequest
 			if ap, err = h.proposePlan(ctx, p, in); err == nil && sugg != nil {
 				out = vendorSuggestionOut(*sugg)
+			} else if err == nil && deref(ap.Autonomous) {
+				entry.Details["approvalId"], entry.Details["autonomous"] = ap.Id, true
+				out = autonomousOut(ap)
 			} else if err == nil {
 				entry.Details["approvalId"] = ap.Id
 				out = map[string]any{"approvalId": ap.Id, "status": ap.Status, "level": ap.Level, "requiredApprovals": ap.RequiredApprovals,
@@ -1021,6 +1028,9 @@ func (h *handlers) callTool(ctx context.Context, name string, args json.RawMessa
 			conversationID: conversationID, reason: reasonOf(args), suggestion: sugg})
 		if err == nil && sugg != nil {
 			out = vendorSuggestionOut(*sugg)
+		} else if err == nil && deref(a.Autonomous) {
+			entry.Details["approvalId"], entry.Details["autonomous"] = a.Id, true
+			out = autonomousOut(a)
 		} else if err == nil {
 			entry.Details["approvalId"] = a.Id
 			m := map[string]any{"approvalId": a.Id, "status": a.Status, "level": a.Level, "requiredApprovals": a.RequiredApprovals,

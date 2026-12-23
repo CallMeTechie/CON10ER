@@ -11,8 +11,9 @@ import {
 	type ConversationDetail,
 	type DecideOptions
 } from '#lib/approvals.svelte.ts';
-import { buildTurns, mergeMessages } from '#lib/assistantchat.ts';
+import { buildTurns, endedNow, mergeMessages, reportPlanResult } from '#lib/assistantchat.ts';
 import { assistantChanges, assistantDock, type ContextItem } from '#lib/assistantdock.svelte.ts';
+import { session } from '#lib/session.svelte.ts';
 import { toasts } from '#lib/toast.svelte.ts';
 import { m } from '#lib/i18n.ts';
 
@@ -35,6 +36,10 @@ class DockChat {
 	done = $state<DoneNotice | undefined>();
 	#loadedFor = '';
 	#loadSeq = 0;
+	/** The conversation in which the assistant checks the result of a plan. */
+	#checkingFor = $state('');
+	/** Plans that ended while the person watched and that the assistant still has to check. */
+	#ended = new Set<string>();
 	/** Step statuses seen per plan, to notice steps that just finished. */
 	#seen = new Map<string, string[]>();
 
@@ -45,6 +50,11 @@ class DockChat {
 	/** The message being answered, when it belongs to the shown conversation. */
 	get pendingHere(): string {
 		return this.#pendingFor === (this.current?.id ?? '') ? this.pendingText : '';
+	}
+
+	/** The assistant checks the result of a plan of the shown conversation. */
+	get checkingHere(): boolean {
+		return !!this.#checkingFor && this.#checkingFor === this.current?.id;
 	}
 
 	get planIds(): string[] {
@@ -182,6 +192,27 @@ class DockChat {
 			next[a.id] = a;
 		}
 		this.plans = next;
+		void this.#check();
+	}
+
+	/** Lets the assistant check the result of a plan that ended, without a question. */
+	async #check() {
+		const conv = this.current;
+		const id = [...this.#ended].find((x) => this.planIds.includes(x));
+		if (!id || !conv || conv.busy || this.sending) return;
+		this.#ended.delete(id);
+		this.sending = true;
+		this.#checkingFor = conv.id;
+		try {
+			const added = await reportPlanResult(conv.id, id);
+			if (this.current?.id === conv.id) {
+				this.current.messages = mergeMessages(this.current.messages, added);
+				await this.refreshPlans(true);
+			}
+		} finally {
+			this.sending = false;
+			this.#checkingFor = '';
+		}
 	}
 
 	/** Emits the steps that finished since the last look; a finished plan raises the toast. */
@@ -189,7 +220,17 @@ class DockChat {
 		const seen = this.#seen.get(a.id) ?? before?.steps.map((s) => s.status) ?? [];
 		const now = a.steps.map((s) => s.status);
 		this.#seen.set(a.id, now);
-		if (!before) return;
+		if (!before) {
+			// Run without asking within the answer that just arrived: the pages show it too.
+			if (a.autonomous && a.executedAt && Date.now() - Date.parse(a.executedAt) < 120_000) {
+				for (const s of a.steps)
+					if (s.status === 'succeeded' && s.target)
+						assistantChanges.emit({ target: s.target, step: s, approvalId: a.id });
+				void assistantUsage.refresh();
+			}
+			return;
+		}
+		if (endedNow(before, a) && !session.vendorView) this.#ended.add(a.id);
 		a.steps.forEach((s, i) => {
 			if (s.status === 'succeeded' && seen[i] !== 'succeeded' && s.target)
 				assistantChanges.emit({ target: s.target, step: s, approvalId: a.id });
@@ -205,6 +246,7 @@ class DockChat {
 	set(a: ApprovalRequest) {
 		this.#notice(this.plans[a.id], a);
 		this.plans = { ...this.plans, [a.id]: a };
+		void this.#check();
 	}
 
 	async decide(a: ApprovalRequest, approve: boolean, opts?: DecideOptions) {

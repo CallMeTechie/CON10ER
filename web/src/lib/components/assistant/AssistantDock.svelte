@@ -9,6 +9,7 @@
 		Maximize2,
 		MessageSquare,
 		MessageSquarePlus,
+		Settings,
 		Sparkles,
 		X
 	} from '@lucide/svelte';
@@ -17,8 +18,10 @@
 	import AssistantIcon from '../icons/AssistantIcon.svelte';
 	import DockChat from './DockChat.svelte';
 	import AssistantChangeToast from './AssistantChangeToast.svelte';
+	import AssistantQuickSettings from './AssistantQuickSettings.svelte';
 	import { api, call } from '#lib/api/client.ts';
 	import type { Conversation } from '#lib/approvals.svelte.ts';
+	import { assistantAutonomy } from '#lib/assistantautonomy.svelte.ts';
 	import { assistantDock, DOCK_MAX, DOCK_MIN } from '#lib/assistantdock.svelte.ts';
 	import { dockChat } from '#lib/assistantdockchat.svelte.ts';
 	import { helpPanel } from '#lib/helppanel.svelte.ts';
@@ -44,6 +47,8 @@
 	$effect(() => {
 		const u = session.user?.id;
 		if (u) assistantDock.load(u);
+		// Loaded once for the dock and the page of the assistant.
+		if (u && canAssistant && !vendor) void assistantAutonomy.load(u);
 	});
 	$effect(() => {
 		const onResize = () => assistantDock.relayout();
@@ -239,6 +244,16 @@
 						{#snippet trigger()}<History class="size-[15px]" aria-hidden="true" />{/snippet}
 					</Menu>
 					{#if !vendor}
+						<button
+							type="button"
+							class={iconBtn}
+							title={m.asst_quick_open()}
+							aria-label={m.asst_quick_open()}
+							onclick={() => (assistantAutonomy.open = true)}
+							data-testid="dock-settings"
+						>
+							<Settings class="size-[15px]" aria-hidden="true" />
+						</button>
 						<a
 							href={fullHref}
 							class={iconBtn}
@@ -286,4 +301,5 @@
 {/if}
 {#if canAssistant}
 	<AssistantChangeToast />
+	{#if !vendor}<AssistantQuickSettings />{/if}
 {/if}

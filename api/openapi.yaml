@@ -4016,8 +4016,13 @@ paths:
               properties:
                 text:
                   type: string
-                  minLength: 1
                   maxLength: 20000
+                  description: The message; empty together with `planResult`
+                planResult:
+                  type: string
+                  description: |
+                    ID of a plan of this conversation that just ended: the assistant checks the result by itself and
+                    reports. Once per plan (`plan_result_done`).
                 context:
                   type: array
                   description: |
@@ -4528,6 +4533,39 @@ paths:
             application/json:
               schema:
                 $ref: "#/components/schemas/AssistantRules"
+  /assistant/autonomy:
+    get:
+      operationId: getAssistantAutonomy
+      tags: [assistant]
+      summary: How independently the built-in assistant works for the caller
+      description: Session only (needs `assistant:use`). API tokens, service accounts and MCP always need approval.
+      responses:
+        "200":
+          description: Level of the caller and the highest level the tenant allows
+          content:
+            application/json:
+              schema:
+                $ref: "#/components/schemas/AssistantAutonomy"
+    put:
+      operationId: updateAssistantAutonomy
+      tags: [assistant]
+      summary: Choose the caller's own level, or note that the hint about the new default was read
+      description: |
+        Session only (needs `assistant:use`); a person sets the level for themself, never the assistant.
+        A level above the highest one of the tenant is refused with `autonomy_limit`.
+      requestBody:
+        required: true
+        content:
+          application/json:
+            schema:
+              $ref: "#/components/schemas/AssistantAutonomyUpdate"
+      responses:
+        "200":
+          description: Stored
+          content:
+            application/json:
+              schema:
+                $ref: "#/components/schemas/AssistantAutonomy"
   /assistant/usage:
     get:
       operationId: getAssistantUsage
@@ -15276,6 +15314,9 @@ components:
           format: date-time
         error:
           type: string
+        autonomous:
+          type: boolean
+          description: The built-in assistant ran this plan without asking (level `auto`, only harmless steps)
         steps:
           type: array
           items:
@@ -15361,6 +15402,38 @@ components:
         scheduled:
           type: integer
           description: Scheduled plans the caller can see
+    AutonomyLevel:
+      type: string
+      enum: [read, ask, auto]
+      description: |
+        How independently the built-in assistant works: `read` only looks, `ask` makes every change a plan that needs
+        approval, `auto` runs harmless steps (a fixed list of the server) at once and asks for everything else.
+    AssistantAutonomy:
+      type: object
+      required: [level, effective, max, noticePending]
+      properties:
+        level:
+          $ref: "#/components/schemas/AutonomyLevel"
+        effective:
+          $ref: "#/components/schemas/AutonomyLevel"
+        max:
+          $ref: "#/components/schemas/AutonomyLevel"
+        limitedBy:
+          type: string
+          enum: [tenant, second_person]
+          description: |
+            Why `effective` is below `level`: the highest level of the tenant, or its rule that nobody approves
+            the plans of their own chat.
+        noticePending:
+          type: boolean
+          description: The caller used the assistant before `auto` became the default and has not confirmed the hint yet
+    AssistantAutonomyUpdate:
+      type: object
+      properties:
+        level:
+          $ref: "#/components/schemas/AutonomyLevel"
+        noticeSeen:
+          type: boolean
     AssistantTool:
       type: object
       required: [name, title, description, category, permission, inputSchema, available]
@@ -15381,6 +15454,11 @@ components:
         available:
           type: boolean
           description: Whether the caller holds the permission globally or for at least one environment
+        autonomousWhen:
+          type: string
+          description: |
+            The built-in assistant runs this changing tool without asking at the level `auto` when this condition
+            holds; missing = it always needs approval.
     AssistantStatus:
       type: object
       required: [enabled, chatConfigured, mcpUrl]
@@ -15607,7 +15685,7 @@ components:
       description: "approval: one person; four_eyes: two distinct people"
     AssistantSettings:
       type: object
-      required: [enabled, levels, expiryMinutes, providerUrl, model, apiKeySet, access, environmentIds]
+      required: [enabled, levels, expiryMinutes, providerUrl, model, apiKeySet, access, environmentIds, maxAutonomy]
       properties:
         enabled:
           type: boolean
@@ -15627,6 +15705,8 @@ components:
           description: Base URL of an Anthropic-compatible Messages API
         model:
           type: string
+        maxAutonomy:
+          $ref: "#/components/schemas/AutonomyLevel"
         apiKeySet:
           type: boolean
     AssistantLevels:
@@ -15663,6 +15743,10 @@ components:
           description: Limit the assistant to these hosts; empty list = all hosts
           items:
             type: string
+        maxAutonomy:
+          type: string
+          enum: [ask, auto]
+          description: Highest level people may choose for the built-in assistant (`access` = `read` limits it to reading)
     Conversation:
       type: object
       required: [id, title, createdAt, updatedAt]

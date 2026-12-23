@@ -19,6 +19,7 @@
 	import Notice from '../Notice.svelte';
 	import Spinner from '../Spinner.svelte';
 	import AssistantIcon from '../icons/AssistantIcon.svelte';
+	import AutonomyNotice from './AutonomyNotice.svelte';
 	import ChatText from './ChatText.svelte';
 	import {
 		approvalHref,
@@ -26,6 +27,7 @@
 		type ApprovalRequest,
 		type PlanStep
 	} from '#lib/approvals.svelte.ts';
+	import { assistantAutonomy } from '#lib/assistantautonomy.svelte.ts';
 	import { inlineMarkdown, type PlanSuggestion, type ToolCall } from '#lib/assistantchat.ts';
 	import {
 		assistantChanges,
@@ -120,7 +122,7 @@
 
 	let lastCount = 0;
 	$effect(() => {
-		const n = turns.length + (dockChat.pendingHere ? 1 : 0);
+		const n = turns.length + (dockChat.pendingHere || dockChat.checkingHere ? 1 : 0);
 		if (n !== lastCount) {
 			lastCount = n;
 			void tick().then(() => {
@@ -236,6 +238,10 @@
 			: r === 'low'
 				? m.asst_risk_low()
 				: m.asst_risk_medium();
+	const level = $derived(vendor ? undefined : assistantAutonomy.level);
+	const levelNote = $derived(
+		level === 'read' ? m.dock_note_read() : level === 'auto' ? m.dock_note_auto() : m.dock_note()
+	);
 	const continuation = (a: ApprovalRequest) =>
 		a.continuationId ? dockChat.plans[a.continuationId] : undefined;
 </script>
@@ -355,6 +361,7 @@
 	{:else if status && !status.chatConfigured}
 		<Notice kind="info" title={m.ai_chat_setup_title()}>{m.ai_chat_setup_text()}</Notice>
 	{/if}
+	{#if !vendor}<AutonomyNotice />{/if}
 	{#if dockChat.loading && !dockChat.current}
 		<div class="m-auto"><Spinner label={m.common_loading()} /></div>
 	{:else if turns.length === 0 && !dockChat.pendingHere}
@@ -362,7 +369,7 @@
 			class="m-auto flex max-w-xs flex-col items-center gap-2 text-center text-[13px] text-ink-muted"
 		>
 			<AssistantIcon class="size-8 text-brand-blue" />
-			<p>{m.dock_empty()}</p>
+			<p>{level === 'read' ? m.dock_empty_read() : m.dock_empty()}</p>
 		</div>
 	{:else}
 		{#each turns as turn (turn.key)}
@@ -497,6 +504,8 @@
 				{dockChat.pendingHere}
 			</div>
 			<div><Spinner label={m.ai_chat_thinking()} /></div>
+		{:else if dockChat.checkingHere}
+			<div data-testid="chat-checking"><Spinner label={m.asst_checking_result()} /></div>
 		{/if}
 	{/if}
 </div>
@@ -578,7 +587,7 @@
 		</span>
 	{:else}
 		<span class="flex items-center gap-1.5 text-[11.5px] text-ink-muted">
-			<ShieldCheck class="size-3.5" aria-hidden="true" />{m.dock_note()}
+			<ShieldCheck class="size-3.5" aria-hidden="true" />{levelNote}
 		</span>
 	{/if}
 </div>

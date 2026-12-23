@@ -3,7 +3,7 @@ package server
 // Automatic accounts of the assistant (0.4.1): people say what they want to
 // connect (Claude per OAuth, Claude Code, Codex, Cursor …) and CON10ER
 // creates or reuses a service account with the role Assistant for it. What
-// these accounts may do is set once under „Was darf der Assistent?“
+// these accounts may do is set once under „Was darf der Assistent höchstens?“
 // (limitAssistant). Accounts without a valid token are removed after 30
 // days; program tokens get a reminder before they expire.
 

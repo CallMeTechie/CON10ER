@@ -1,10 +1,10 @@
 ---
 title: Der Assistent auf jeder Seite
-summary: Öffne den Assistenten neben jeder Seite. Er sieht, was du gerade ansiehst, schlägt Änderungen als Plan vor und führt sie nach deiner Freigabe aus – du siehst live zu und kannst rückgängig machen.
+summary: Öffne den Assistenten neben jeder Seite. Er sieht, was du gerade ansiehst, erledigt Unkritisches sofort und führt alles andere nach deiner Freigabe aus – du siehst live zu und kannst rückgängig machen.
 order: 15
 related: [assistent/chat, assistent/freigaben, tresor/ueberblick, zugriff/vier-augen]
 keywords: [seitenleiste, panel, dock, assistent öffnen, kontext, seite, zeig mir, rückgängig, anhalten, live, mitverfolgen, tresor, secret, ausführen, anpassen, gefährlich, bestätigen]
-updated: 0.8.0
+updated: 0.12.0
 questions: Wie ändere ich die compose.yaml mit dem Assistenten? | Kann der Assistent ein Secret aus dem Tresor setzen? | Wie mache ich eine Änderung des Assistenten rückgängig?
 ---
 
@@ -14,7 +14,7 @@ Der Assistent ist nicht nur unter **KI-Assistent** erreichbar, sondern auf **jed
 
 - **Reiter „Assistent“ und „Hilfe“:** Die Hilfe zu Seiten und Feldern (das **?**) erscheint im selben Platz. Mit **Assistent dazu fragen** stellst du die Frage zum gerade gelesenen Abschnitt.
 - **Breite:** Ziehe am Griff links (oder nutze die Pfeiltasten auf dem Griff), 360 bis 720 Pixel. CON10ER merkt sich die Breite für dich. In Fenstern unter 1280 Pixel Breite liegt die Leiste über der Seite; **Esc** schließt sie dort.
-- **Oben rechts:** **Verlauf** (frühere Unterhaltungen, neue Unterhaltung), **Als Vollbild öffnen** (die Seite KI-Assistent mit derselben Unterhaltung), **Einklappen** (ein schmaler Rand bleibt stehen) und **Schließen**.
+- **Oben rechts:** **Verlauf** (frühere Unterhaltungen, neue Unterhaltung), **KI-Einstellungen** (das Zahnrad, siehe [Wie selbständig der Assistent arbeitet](hb:assistent/chat#selbstaendig)), **Als Vollbild öffnen** (die Seite KI-Assistent mit derselben Unterhaltung), **Einklappen** (ein schmaler Rand bleibt stehen) und **Schließen**.
 - Die Leiste passt immer genau in die Fensterhöhe; der Verlauf scrollt in ihr, die Seite wird dadurch nicht länger.
 
 Es gibt **eine Unterhaltung je Person** über alle Seiten. Ältere Unterhaltungen findest du im Verlauf und auf der Seite KI-Assistent.
@@ -27,7 +27,7 @@ Der Kontext nennt nur, was auf dem Bildschirm ist. Er gibt dem Assistenten **kei
 
 ## Pläne prüfen und ausführen {#plan}
 
-Bittest du um eine Änderung, zeigt der Assistent einen **Plan** als Karte. Jeder Schritt sagt genau, was passiert:
+Unkritisches erledigt der Assistent sofort und zeigt es als Karte **Ohne Nachfrage ausgeführt**, siehe [Wie selbständig der Assistent arbeitet](hb:assistent/chat#selbstaendig). Für jede andere Änderung zeigt er einen **Plan** als Karte. Jeder Schritt sagt genau, was passiert:
 
 - **Compose-Änderungen** Zeile für Zeile mit Zeilennummern (rot entfernt, grün neu).
 - **Domains**: neue Route (Adresse → Stack), Zieldienst und Port, Zertifikat und DNS.
@@ -74,4 +74,4 @@ Die Einstellungen eines Eintrags gelten weiter: Ist die KI-Nutzung eines Eintrag
 
 ## Rechte und Audit-Log {#rechte}
 
-Der Assistent handelt mit **deinen** Rechten, begrenzt auf die Rolle Assistent und die Einstellungen unter **Was darf der Assistent?** Gefährliche Schritte bestätigst du immer selbst. Im Audit-Log steht jede Aktion als „durch Assistent, freigegeben von …“ mit deinem Namen. Schaust du als Betreiber in einen Mandanten hinein (Ansicht als …), ist der Assistent dort aus.
+Der Assistent handelt mit **deinen** Rechten, begrenzt auf die Rolle Assistent und die Einstellungen unter **Was darf der Assistent höchstens?** Gefährliche Schritte bestätigst du immer selbst. Im Audit-Log steht jede Aktion als „durch Assistent, freigegeben von …“ mit deinem Namen; was ohne Nachfrage lief, als „selbständig durch den Assistenten, im Auftrag von …“. Schaust du als Betreiber in einen Mandanten hinein (Ansicht als …), ist der Assistent dort aus.

@@ -7198,6 +7198,15 @@
   ]
  },
  {
+  "id": "getAssistantAutonomy",
+  "method": "GET",
+  "path": "/assistant/autonomy",
+  "summary": "How independently the built-in assistant works for the caller",
+  "tags": [
+   "assistant"
+  ]
+ },
+ {
   "id": "getAssistantRules",
   "method": "GET",
   "path": "/assistant/rules",
@@ -14894,9 +14903,13 @@
      "maxItems": 4,
      "type": "array"
     },
+    "planResult": {
+     "description": "ID of a plan of this conversation that just ended: the assistant checks the result by itself and\nreports. Once per plan (`plan_result_done`).\n",
+     "type": "string"
+    },
     "text": {
+     "description": "The message; empty together with `planResult`",
      "maxLength": 20000,
-     "minLength": 1,
      "type": "string"
     }
    },
@@ -17143,6 +17156,33 @@
   "bodyRequired": true
  },
  {
+  "id": "updateAssistantAutonomy",
+  "method": "PUT",
+  "path": "/assistant/autonomy",
+  "summary": "Choose the caller's own level, or note that the hint about the new default was read",
+  "tags": [
+   "assistant"
+  ],
+  "body": {
+   "properties": {
+    "level": {
+     "description": "How independently the built-in assistant works: `read` only looks, `ask` makes every change a plan that needs\napproval, `auto` runs harmless steps (a fixed list of the server) at once and asks for everything else.\n",
+     "enum": [
+      "read",
+      "ask",
+      "auto"
+     ],
+     "type": "string"
+    },
+    "noticeSeen": {
+     "type": "boolean"
+    }
+   },
+   "type": "object"
+  },
+  "bodyRequired": true
+ },
+ {
   "id": "updateAssistantRules",
   "method": "PUT",
   "path": "/assistant/rules",
@@ -17256,6 +17296,14 @@
       "critical"
      ],
      "type": "object"
+    },
+    "maxAutonomy": {
+     "description": "Highest level people may choose for the built-in assistant (`access` = `read` limits it to reading)",
+     "enum": [
+      "ask",
+      "auto"
+     ],
+     "type": "string"
     },
     "model": {
      "maxLength": 200,

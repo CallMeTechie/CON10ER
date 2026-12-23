@@ -3503,6 +3503,31 @@ export interface paths {
 		patch?: never;
 		trace?: never;
 	};
+	'/assistant/autonomy': {
+		parameters: {
+			query?: never;
+			header?: never;
+			path?: never;
+			cookie?: never;
+		};
+		/**
+		 * How independently the built-in assistant works for the caller
+		 * @description Session only (needs `assistant:use`). API tokens, service accounts and MCP always need approval.
+		 */
+		get: operations['getAssistantAutonomy'];
+		/**
+		 * Choose the caller's own level, or note that the hint about the new default was read
+		 * @description Session only (needs `assistant:use`); a person sets the level for themself, never the assistant.
+		 *     A level above the highest one of the tenant is refused with `autonomy_limit`.
+		 */
+		put: operations['updateAssistantAutonomy'];
+		post?: never;
+		delete?: never;
+		options?: never;
+		head?: never;
+		patch?: never;
+		trace?: never;
+	};
 	'/assistant/usage': {
 		parameters: {
 			query?: never;
@@ -11455,6 +11480,8 @@ export interface components {
 			/** Format: date-time */
 			executedAt?: string;
 			error?: string;
+			/** @description The built-in assistant ran this plan without asking (level `auto`, only harmless steps) */
+			autonomous?: boolean;
 			steps: components['schemas']['PlanStep'][];
 			decisions: components['schemas']['ApprovalDecision'][];
 			/** @description Whether the caller may approve or reject now */
@@ -11506,6 +11533,29 @@ export interface components {
 			/** @description Scheduled plans the caller can see */
 			scheduled?: number;
 		};
+		/**
+		 * @description How independently the built-in assistant works: `read` only looks, `ask` makes every change a plan that needs
+		 *     approval, `auto` runs harmless steps (a fixed list of the server) at once and asks for everything else.
+		 * @enum {string}
+		 */
+		AutonomyLevel: 'read' | 'ask' | 'auto';
+		AssistantAutonomy: {
+			level: components['schemas']['AutonomyLevel'];
+			effective: components['schemas']['AutonomyLevel'];
+			max: components['schemas']['AutonomyLevel'];
+			/**
+			 * @description Why `effective` is below `level`: the highest level of the tenant, or its rule that nobody approves
+			 *     the plans of their own chat.
+			 * @enum {string}
+			 */
+			limitedBy?: 'tenant' | 'second_person';
+			/** @description The caller used the assistant before `auto` became the default and has not confirmed the hint yet */
+			noticePending: boolean;
+		};
+		AssistantAutonomyUpdate: {
+			level?: components['schemas']['AutonomyLevel'];
+			noticeSeen?: boolean;
+		};
 		AssistantTool: {
 			name: string;
 			title: string;
@@ -11517,6 +11567,11 @@ export interface components {
 			};
 			/** @description Whether the caller holds the permission globally or for at least one environment */
 			available: boolean;
+			/**
+			 * @description The built-in assistant runs this changing tool without asking at the level `auto` when this condition
+			 *     holds; missing = it always needs approval.
+			 */
+			autonomousWhen?: string;
 		};
 		AssistantStatus: {
 			/** @description false while the kill switch is active */
@@ -11672,6 +11727,7 @@ export interface components {
 			/** @description Base URL of an Anthropic-compatible Messages API */
 			providerUrl: string;
 			model: string;
+			maxAutonomy: components['schemas']['AutonomyLevel'];
 			apiKeySet: boolean;
 		};
 		AssistantLevels: {
@@ -11689,6 +11745,11 @@ export interface components {
 			access?: components['schemas']['AssistantAccess'];
 			/** @description Limit the assistant to these hosts; empty list = all hosts */
 			environmentIds?: string[];
+			/**
+			 * @description Highest level people may choose for the built-in assistant (`access` = `read` limits it to reading)
+			 * @enum {string}
+			 */
+			maxAutonomy?: 'ask' | 'auto';
 		};
 		Conversation: {
 			id: string;
@@ -24031,7 +24092,13 @@ export interface operations {
 		requestBody: {
 			content: {
 				'application/json': {
+					/** @description The message; empty together with `planResult` */
 					text: string;
+					/**
+					 * @description ID of a plan of this conversation that just ended: the assistant checks the result by itself and
+					 *     reports. Once per plan (`plan_result_done`).
+					 */
+					planResult?: string;
 					/**
 					 * @description What the person looks at while writing (0.8.0, assistant panel): the page and the objects on it.
 					 *     Sent to the model as context of this message and stored with it.
@@ -24655,6 +24722,50 @@ export interface operations {
 				};
 				content: {
 					'application/json': components['schemas']['AssistantRules'];
+				};
+			};
+		};
+	};
+	getAssistantAutonomy: {
+		parameters: {
+			query?: never;
+			header?: never;
+			path?: never;
+			cookie?: never;
+		};
+		requestBody?: never;
+		responses: {
+			/** @description Level of the caller and the highest level the tenant allows */
+			200: {
+				headers: {
+					[name: string]: unknown;
+				};
+				content: {
+					'application/json': components['schemas']['AssistantAutonomy'];
+				};
+			};
+		};
+	};
+	updateAssistantAutonomy: {
+		parameters: {
+			query?: never;
+			header?: never;
+			path?: never;
+			cookie?: never;
+		};
+		requestBody: {
+			content: {
+				'application/json': components['schemas']['AssistantAutonomyUpdate'];
+			};
+		};
+		responses: {
+			/** @description Stored */
+			200: {
+				headers: {
+					[name: string]: unknown;
+				};
+				content: {
+					'application/json': components['schemas']['AssistantAutonomy'];
 				};
 			};
 		};

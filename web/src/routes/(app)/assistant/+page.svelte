@@ -8,6 +8,7 @@
 		History,
 		MessageSquare,
 		MessageSquarePlus,
+		Settings,
 		Sparkles,
 		Trash2
 	} from '@lucide/svelte';
@@ -19,6 +20,7 @@
 	import AssistantVaultSide from '#lib/components/vault/AssistantVaultSide.svelte';
 	import HandbookSources from '#lib/components/HandbookSources.svelte';
 	import ConfirmDialog from '#lib/components/ConfirmDialog.svelte';
+	import AutonomyNotice from '#lib/components/assistant/AutonomyNotice.svelte';
 	import ChatText from '#lib/components/assistant/ChatText.svelte';
 	import Menu, { type MenuEntry } from '#lib/components/Menu.svelte';
 	import Notice from '#lib/components/Notice.svelte';
@@ -50,7 +52,9 @@
 		activityText,
 		activityTime,
 		buildTurns,
+		endedNow,
 		mergeMessages,
+		reportPlanResult,
 		showActivity,
 		type ToolCall
 	} from '#lib/assistantchat.ts';
@@ -66,6 +70,7 @@
 		type ConversationVaultEntry
 	} from '#lib/vaultai.ts';
 	import { toasts } from '#lib/toast.svelte.ts';
+	import { assistantAutonomy, autonomyName } from '#lib/assistantautonomy.svelte.ts';
 	import { assistantDock } from '#lib/assistantdock.svelte.ts';
 	import { formatDateTime, formatRelative, getLocale, m, roleLabel } from '#lib/i18n.ts';
 
@@ -80,6 +85,10 @@
 	let pendingText = $state('');
 	/** The conversation the pending message belongs to. */
 	let pendingFor = $state('');
+	/** The conversation in which the assistant checks the result of a plan. */
+	let checkingFor = $state('');
+	/** Plans that ended while the person watched and still have to be checked. */
+	const ended = new Set<string>();
 	let allHistory = $state(false);
 	let deleteOpen = $state(false);
 	let stopOpen = $state(false);
@@ -199,7 +208,13 @@
 	async function loadPlans() {
 		const ids = planIds.filter((id) => {
 			const p = plans[id];
-			return !p || p.status === 'pending' || p.status === 'approved' || p.status === 'waiting';
+			return (
+				!p ||
+				p.status === 'pending' ||
+				p.status === 'approved' ||
+				p.status === 'waiting' ||
+				p.status === 'scheduled'
+			);
 		});
 		if (!ids.length) return;
 		const got = await Promise.all(
@@ -210,8 +225,37 @@
 			)
 		);
 		const next = { ...plans };
-		for (const a of got) if (a) next[a.id] = a;
+		for (const a of got) {
+			if (!a) continue;
+			if (endedNow(plans[a.id], a)) ended.add(a.id);
+			next[a.id] = a;
+		}
 		plans = next;
+		void checkResult();
+	}
+
+	/** Lets the assistant check the result of a plan that ended, without a question. */
+	async function checkResult() {
+		const conv = current?.id;
+		const id = [...ended].find((x) => planIds.includes(x));
+		if (!id || !conv || current?.busy || sending) return;
+		ended.delete(id);
+		sending = true;
+		checkingFor = conv;
+		await scrollDown();
+		try {
+			const added = await reportPlanResult(conv, id);
+			if (current?.id === conv) {
+				current.messages = mergeMessages(current.messages, added);
+				await tick();
+				await loadPlans();
+			}
+			void loadSide();
+		} finally {
+			sending = false;
+			checkingFor = '';
+			await scrollDown();
+		}
 	}
 
 	$effect(() => {
@@ -391,7 +435,9 @@
 							body: {}
 						})
 					);
+			if (endedNow(plans[a.id], next)) ended.add(a.id);
 			plans = { ...plans, [a.id]: next };
+			void checkResult();
 			toasts.success(
 				!approve
 					? m.approval_rejected_toast()
@@ -490,7 +536,7 @@
 		if (status && !status.enabled) return { tone: 'error' as const, label: m.asst_state_stopped() };
 		if (status && !status.chatConfigured)
 			return { tone: 'neutral' as const, label: m.asst_state_not_configured() };
-		if (pendingHere || current?.busy)
+		if (pendingHere || checkingFor || current?.busy)
 			return { tone: 'info' as const, label: m.asst_state_working() };
 		if (waiting) return { tone: 'warn' as const, label: m.asst_state_waiting() };
 		return { tone: 'ok' as const, label: m.asst_state_ready() };
@@ -607,6 +653,7 @@
 				<p class="truncate text-xs text-ink-muted">
 					{m.asst_via_chat()} · {m.asst_role()}
 					<b class="font-semibold">{user ? roleLabel(user.role) : '–'}</b>
+					{#if assistantAutonomy.level}· {autonomyName(assistantAutonomy.level)}{/if}
 					· {m.asst_envs()}
 					{envShort}
 					{#if handbook}· {m.hb_chat_uses({ version: handbook.version })}{/if}
@@ -631,8 +678,20 @@
 				</span>
 			{:else}
 				<span class="sr-only" role="status" data-testid="chat-state">{badge.label}</span>
-				<ActionMeter compact used={usage.used} limit={usage.limit} />
+				<div class="hidden sm:block">
+					<ActionMeter compact used={usage.used} limit={usage.limit} />
+				</div>
 			{/if}
+			<button
+				type="button"
+				class="btn btn-ghost btn-sm size-9 flex-none p-0"
+				title={m.asst_quick_open()}
+				aria-label={m.asst_quick_open()}
+				onclick={() => (assistantAutonomy.open = true)}
+				data-testid="chat-settings"
+			>
+				<Settings class="size-4" aria-hidden="true" />
+			</button>
 			<Menu label={m.ai_chat_conversations()} items={menu}>
 				{#snippet trigger()}<History class="size-4" aria-hidden="true" />{/snippet}
 			</Menu>
@@ -658,6 +717,8 @@
 				</Notice>
 			{/if}
 
+			<AutonomyNotice />
+
 			{#if !conversations}
 				<div class="m-auto"><Spinner label={m.common_loading()} /></div>
 			{:else if turns.length === 0 && !pendingHere}
@@ -665,7 +726,14 @@
 					class="m-auto flex max-w-md flex-col items-center gap-2 text-center text-sm text-ink-muted"
 				>
 					<Sparkles class="size-8 text-brand-blue" aria-hidden="true" />
-					<p>{shellData.cloudOnly ? m.cloud_asst_empty() : m.asst_empty()}</p>
+					<p>
+						{shellData.cloudOnly ? m.cloud_asst_empty() : m.asst_empty()}
+						{assistantAutonomy.level === 'read'
+							? m.dock_note_read()
+							: assistantAutonomy.level === 'auto'
+								? m.dock_note_auto()
+								: m.dock_note()}
+					</p>
 				</div>
 			{:else}
 				{#each turns as turn (turn.key)}
@@ -752,7 +820,11 @@
 												manageWindows={canWindows}
 												ondecide={(approve, opts) => decide(a, approve, opts)}
 												oncancel={() => withdraw(a)}
-												onupdated={(n) => (plans = { ...plans, [n.id]: n })}
+												onupdated={(n) => {
+													if (endedNow(plans[n.id], n)) ended.add(n.id);
+													plans = { ...plans, [n.id]: n };
+													void checkResult();
+												}}
 											/>
 										</div>
 									{:else}
@@ -802,6 +874,8 @@
 						{pendingHere}
 					</div>
 					<div><Spinner label={m.ai_chat_thinking()} /></div>
+				{:else if checkingFor && checkingFor === current?.id}
+					<div data-testid="chat-checking"><Spinner label={m.asst_checking_result()} /></div>
 				{/if}
 			{/if}
 		</div>

@@ -4,6 +4,7 @@
  */
 import type { components } from './api/schema';
 import { getLocale, m } from '#lib/i18n.ts';
+import { api, call } from '#lib/api/client.ts';
 
 type ChatMessage = components['schemas']['ChatMessage'];
 type AuditEvent = components['schemas']['AuditEvent'];
@@ -53,6 +54,30 @@ export type Turn =
 export function mergeMessages(have: ChatMessage[], added: ChatMessage[]): ChatMessage[] {
 	const known = new Set(have.map((x) => x.seq));
 	return [...have, ...added.filter((x) => !known.has(x.seq))];
+}
+
+type Approval = components['schemas']['ApprovalRequest'];
+
+/** Whether a plan a person decided on ended since the last look. */
+export function endedNow(before: Approval | undefined, now: Approval): boolean {
+	const over = (a: Approval) => a.status === 'executed' || a.status === 'failed';
+	return !!before && !now.autonomous && over(now) && !over(before);
+}
+
+/**
+ * Asks the assistant to check the result of a plan. The server takes it once per plan and
+ * writes the message itself; nothing to show when it was done already or cannot run now.
+ */
+export async function reportPlanResult(
+	conversationId: string,
+	planResult: string
+): Promise<ChatMessage[]> {
+	return call(
+		api.POST('/assistant/conversations/{conversationId}/messages', {
+			params: { path: { conversationId } },
+			body: { text: '', planResult }
+		})
+	).catch(() => []);
 }
 
 /** Groups the messages into turns; tool results are folded into their calls. */
@@ -180,6 +205,7 @@ export function activityText(e: AuditEvent): string {
 		case 'approval.execute': {
 			const by = Array.isArray(d['approvedBy']) ? (d['approvedBy'] as unknown[]).join(', ') : '';
 			if (failed) return m.asst_act_plan_failed({ title: name });
+			if (d['autonomous'] === true) return m.asst_act_plan_auto({ title: name });
 			return by
 				? m.asst_act_plan_executed_by({ title: name, by })
 				: m.asst_act_plan_executed({ title: name });

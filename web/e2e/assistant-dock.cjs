@@ -393,7 +393,7 @@ async function historyScenario(ctx, page) {
 	assert.equal(param(), null);
 	await page.goto(`${URL}/assistant?c=${c}`);
 	await page.getByText('Diese Unterhaltung gibt es nicht mehr').waitFor({ timeout: 5000 });
-	assert.equal(param(), null);
+	await page.waitForURL((u) => !u.searchParams.has('c'), { timeout: 5000 });
 
 	// The dock has the same history and continues what the page showed.
 	await page.goto(`${URL}/assistant?c=${a}`);
@@ -420,6 +420,111 @@ async function historyScenario(ctx, page) {
 	await shot(page, 'verlauf-390');
 	await page.getByRole('menuitem', { name: A }).click();
 	await showsOnly(A, B);
+	await page.setViewportSize({ width: 1440, height: 900 });
+}
+
+/** The gear: levels, what runs without asking, what still asks, the check after a plan. */
+async function autonomyScenario(ctx, page) {
+	const env = (await api(ctx, 'GET', '/environments'))[0].id;
+	const worker = async () =>
+		(await api(ctx, 'GET', `/environments/${env}/containers?all=true`)).find(
+			(c) => c.name === 'worker'
+		).state;
+	const log = page.getByTestId('chat-log');
+	const say = async (text) => {
+		await page.locator('#chat-input').fill(text);
+		await page.keyboard.press('Enter');
+		await log.getByText(text, { exact: true }).last().waitFor({ timeout: 5000 });
+		await page.waitForFunction(() => !document.querySelector('#chat-input')?.disabled, null, {
+			timeout: 30_000
+		});
+	};
+	const dialog = page.getByTestId('assistant-settings');
+	const level = async () => (await api(ctx, 'GET', '/assistant/autonomy')).effective;
+
+	// What people of an existing installation see once.
+	let pending = true;
+	await page.route('**/api/v1/assistant/autonomy', async (r) => {
+		if (r.request().method() === 'PUT') pending = false;
+		const res = await r.fetch();
+		await r.fulfill({ response: res, json: { ...(await res.json()), noticePending: pending } });
+	});
+	await page.setViewportSize({ width: 1280, height: 900 });
+	await page.goto(`${URL}/assistant`);
+	const notice = log.getByTestId('autonomy-notice');
+	await notice.waitFor({ timeout: 5000 });
+	await shot(page, 'hinweis-1280');
+	await notice.getByRole('button', { name: 'Verstanden' }).click();
+	await notice.waitFor({ state: 'detached', timeout: 5000 });
+	assert.equal(pending, false);
+	await page.unroute('**/api/v1/assistant/autonomy');
+
+	// The default runs harmless things at once and says so.
+	assert.equal(await level(), 'auto');
+	assert.equal(await worker(), 'exited');
+	await say(`Starte worker in Umgebung ${env}`);
+	const card = log.getByTestId('chat-plan-card').last();
+	await card.getByTestId('plan-autonomous').waitFor({ timeout: 10_000 });
+	assert.match(await card.innerText(), /Ohne Nachfrage ausgeführt/);
+	assert.match(await card.innerText(), /im Auftrag von tom/);
+	assert.equal(await card.getByTestId('plan-run').count(), 0);
+	assert.equal(await worker(), 'running');
+	await shot(page, 'selbst-1280');
+	await page.setViewportSize({ width: 390, height: 844 });
+	await card.scrollIntoViewIfNeeded();
+	await shot(page, 'selbst-390');
+	await page.setViewportSize({ width: 1280, height: 900 });
+
+	// Anything disruptive waits; after the approval the assistant checks the result itself.
+	await say(`Stoppe web in Umgebung ${env}`);
+	const plan = log.getByTestId('chat-plan-card').last();
+	await plan.getByTestId('plan-run').waitFor({ timeout: 10_000 });
+	assert.equal(await plan.getByTestId('plan-autonomous').count(), 0);
+	await plan.getByTestId('plan-run').click();
+	await log.getByText('Geprüft: Es ist alles').waitFor({ timeout: 20_000 });
+	assert.equal(await log.getByText('Meldung von CON10ER').count(), 0, 'its message stays hidden');
+	await page.reload();
+	await log.getByText('Geprüft: Es ist alles').waitFor({ timeout: 10_000 });
+	assert.equal(await log.getByText('Geprüft: Es ist alles').count(), 1, 'checked once');
+
+	// The gear, with the keyboard: choose another level.
+	await page.getByTestId('chat-settings').focus();
+	await page.keyboard.press('Enter');
+	await dialog.getByTestId('autonomy-auto').waitFor({ timeout: 5000 });
+	assert.equal(await dialog.getByTestId('autonomy-auto').isChecked(), true);
+	await shot(page, 'zahnrad-1280');
+	await dialog.getByTestId('autonomy-auto').focus();
+	await page.keyboard.press('ArrowUp');
+	await page.waitForTimeout(500);
+	assert.equal(await level(), 'ask');
+	await page.keyboard.press('Escape');
+	await dialog.waitFor({ state: 'hidden', timeout: 5000 });
+	await say(`Starte worker in Umgebung ${env}`);
+	await log.getByTestId('chat-plan-card').last().getByTestId('plan-run').waitFor();
+
+	// The tenant sets the highest level; a higher one cannot be chosen.
+	await api(ctx, 'PUT', '/assistant/autonomy', { level: 'auto' });
+	await api(ctx, 'PUT', '/assistant/settings', { maxAutonomy: 'ask' });
+	await page.setViewportSize({ width: 390, height: 844 });
+	await page.goto(`${URL}/containers`);
+	await page.getByTestId('dock-settings').click(); // the dock is still open
+	await dialog.getByTestId('autonomy-limited').waitFor({ timeout: 5000 });
+	assert.equal(await dialog.getByTestId('autonomy-auto').isDisabled(), true);
+	const wide = await page.evaluate(
+		() => document.documentElement.scrollWidth > window.innerWidth + 1
+	);
+	assert.equal(wide, false, 'no sideways scrolling on a phone');
+	await api(ctx, 'PUT', '/assistant/settings', { maxAutonomy: 'auto' });
+	await page.reload();
+	await page.getByTestId('dock-settings').click(); // the dock is still open
+	await dialog.getByTestId('autonomy-auto').waitFor({ timeout: 5000 });
+	await shot(page, 'zahnrad-390');
+	await page.keyboard.press('Escape');
+
+	// The settings of the tenant and the audit log.
+	await page.setViewportSize({ width: 1280, height: 900 });
+	await page.goto(`${URL}/audit`);
+	await page.getByTestId('audit-autonomous').first().waitFor({ timeout: 10_000 });
 	await page.setViewportSize({ width: 1440, height: 900 });
 }
 
@@ -451,6 +556,7 @@ async function historyScenario(ctx, page) {
 		apiKey: 'sk-e2e-fake'
 	});
 	if (PARTS.includes('history')) await historyScenario(ctx, page);
+	if (PARTS.includes('autonomy')) await autonomyScenario(ctx, page);
 	if (!PARTS.includes('dock')) {
 		assert.deepEqual(errors, [], 'no page errors and no CSP violations');
 		await browser.close();
