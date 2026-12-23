@@ -1,12 +1,12 @@
 ---
 title: So arbeitet der KI-Assistent
-summary: Der Assistent liest mit, erklärt und schlägt Änderungen als Plan vor. Ausgeführt wird erst, wenn Menschen freigeben – mit seinen eigenen, begrenzten Rechten.
+summary: Der Assistent liest mit, erklärt und plant Änderungen. Was stört, läuft erst, wenn Menschen freigeben – mit begrenzten Rechten.
 order: 10
 related: [assistent/chat, assistent/freigaben, mcp/einrichten, assistent/einstellungen]
 open_in: /assistant
 open_in_label: KI-Assistent
 keywords: [ki, assistent, ki-assistent, claude, chat, mcp, sprachmodell, llm, automatisierung, sicherheit]
-updated: 0.2.0
+updated: 0.12.0
 questions: Was darf der Assistent alles? | Wie verbinde ich Claude Code mit CON10ER?
 ---
 
@@ -22,7 +22,9 @@ Für alle drei gelten dieselben Regeln, Freigaben und Grenzen.
 
 ## Lesen geht sofort, Ändern nach Freigabe {#prinzip}
 
-Lesende Werkzeuge, etwa Container auflisten, Logs lesen oder das Handbuch durchsuchen, laufen sofort. Ändernde Werkzeuge führen nichts aus: Sie legen eine **Freigabe-Anfrage** an. Erst wenn Menschen zustimmen, führt CON10ER den Plan aus – mit den Rechten der Person, die ihn beantragt hat.
+Lesende Werkzeuge, etwa Container auflisten, Logs lesen oder das Handbuch durchsuchen, laufen sofort. Ändernde Werkzeuge legen eine **Freigabe-Anfrage** an. Erst wenn Menschen zustimmen, führt CON10ER den Plan aus – mit den Rechten der Person, die ihn beantragt hat.
+
+Eine Ausnahme gilt im eingebauten Chat: Wenige unkritische Aktionen, etwa ein Scan oder eine Sicherung, laufen dort in der Stufe **Selbständig** sofort. Welche das sind und wie du das änderst, steht unter [Wie selbständig der Assistent arbeitet](hb:assistent/chat#selbstaendig).
 
 ![Der Assistent liest sofort, schlägt Änderungen als Plan vor, Menschen geben frei, CON10ER führt aus.](assistent-de.svg)
 

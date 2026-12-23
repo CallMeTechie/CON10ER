@@ -268,7 +268,7 @@ Werkzeuge laufen weiter in der Installation.
 **Rechte.** Der Assistent handelt als die Support-Person (`actingPrincipal`
 mit `actingRemoteSupport`) mit genau den Rechten der Freigabe: Mandanten und
 Umfang der Freigabe, höchstens `vendorPermissions`, geschnitten mit der Rolle
-Assistent und begrenzt wie jeder Assistent („Was darf der Assistent?“ und
+Assistent und begrenzt wie jeder Assistent („Was darf der Assistent höchstens?“ und
 Not-Aus des Mandanten). Benutzer, Rollen und Server-Einstellungen sind
 wie im übrigen Fernsupport nicht erreichbar. Den Tresor nutzt er wie die
 Support-Person selbst: Werte bleiben verdeckt, mit „Ändern erlauben“ legt er

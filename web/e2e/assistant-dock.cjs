@@ -19,6 +19,13 @@
 //
 //   E2E_RELAY=http://localhost:18440 E2E_SHOP=http://127.0.0.1:18442 \
 //   E2E_RELAY_BIN=bin/con10er-relay E2E_SIGNING_KEY=ed25519-private:… …
+//
+// E2E_PART picks the parts (default "dock,history"). "history" and "autonomy"
+// need no Docker daemon; "autonomy" starts a container of the stand-in
+// (node e2e/fake-docker.mjs /tmp/d.sock, server with
+// CON10ER_DOCKER_HOST=unix:///tmp/d.sock):
+//
+//   E2E_PART=history,autonomy … node e2e/assistant-dock.cjs
 const { chromium } = require('playwright');
 const { execFileSync } = require('node:child_process');
 const assert = require('node:assert/strict');
@@ -30,6 +37,7 @@ const RELAY = process.env.E2E_RELAY ?? '';
 const SHOP = process.env.E2E_SHOP ?? 'http://127.0.0.1:18442';
 const PROVIDER = process.env.E2E_PROVIDER ?? 'http://127.0.0.1:18432';
 const SHOTS = process.env.E2E_SHOTS ?? '';
+const PARTS = (process.env.E2E_PART ?? 'dock,history').split(',');
 const USER = 'tom';
 const PASS = 'e2e-Passwort-1234!';
 const STACK = `e2edock${Date.now().toString(36)}`;
@@ -313,6 +321,213 @@ async function vendorScenario(browser, ctx, page, st) {
 	assert.ok(ended.ended >= 1, 'the shop heard the end of the session');
 }
 
+/** Past conversations on /assistant and in the dock: open, go back, reload, delete. */
+async function historyScenario(ctx, page) {
+	const talk = async (text) => {
+		const c = await api(ctx, 'POST', '/assistant/conversations', {});
+		await api(ctx, 'POST', `/assistant/conversations/${c.id}/messages`, { text });
+		return c.id;
+	};
+	const A = 'Warum steht der Container worker?';
+	const B = 'Welche Zertifikate laufen bald ab?';
+	const a = await talk(A);
+	const b = await talk(B);
+	const log = page.getByTestId('chat-log');
+	const showsOnly = async (text, other) => {
+		await log.getByText(text, { exact: true }).waitFor({ timeout: 5000 });
+		assert.equal(await log.getByText(text, { exact: true }).count(), 1, `"${text}" once`);
+		if (other) assert.equal(await log.getByText(other, { exact: true }).count(), 0);
+		await page.getByTestId('chat-title').getByText(text).waitFor({ timeout: 5000 });
+	};
+	const pick = async (text) => {
+		await page.getByRole('button', { name: 'Unterhaltungen', exact: true }).click();
+		await page.getByRole('menuitem', { name: text }).click();
+	};
+	const param = () => new globalThis.URL(page.url()).searchParams.get('c');
+
+	// The menu opens a past conversation, back and forward follow, a reload keeps it.
+	await page.setViewportSize({ width: 1280, height: 900 });
+	await page.goto(`${URL}/assistant`);
+	await pick(A);
+	await showsOnly(A, B);
+	assert.equal(param(), a);
+	await pick(B);
+	await showsOnly(B, A);
+	await page.goBack();
+	await showsOnly(A, B);
+	await page.goForward();
+	await showsOnly(B, A);
+	await page.reload();
+	await showsOnly(B, A);
+
+	// The visible list next to the chat does the same, with a date.
+	const list = page.getByTestId('chat-history');
+	await list.getByRole('link', { name: A }).click();
+	await showsOnly(A, B);
+	assert.equal(await list.locator('[aria-current="page"]').count(), 1);
+	assert.ok((await list.locator('time').count()) >= 2, 'entries carry their date');
+	await shot(page, 'verlauf-1280');
+
+	// A new conversation is empty and leaves no entry until something is sent.
+	const before = (await api(ctx, 'GET', '/assistant/conversations')).length;
+	await page.getByRole('button', { name: 'Unterhaltungen', exact: true }).click();
+	await page.getByRole('menuitem', { name: 'Neue Unterhaltung' }).click();
+	await log.getByText(A, { exact: true }).waitFor({ state: 'detached', timeout: 5000 });
+	assert.equal(param(), null);
+	assert.equal((await api(ctx, 'GET', '/assistant/conversations')).length, before);
+	const C = 'Was ist neu?';
+	await page.locator('#chat-input').fill(C);
+	await page.keyboard.press('Enter');
+	await log.getByText('Ich sehe die Seite').waitFor({ timeout: 15_000 });
+	await showsOnly(C, A);
+	assert.equal((await api(ctx, 'GET', '/assistant/conversations')).length, before + 1);
+	const c = param();
+	assert.ok(c, 'the new conversation is in the address');
+
+	// Deleting it leaves an empty page; its old link says so and opens a new one.
+	await page.getByRole('button', { name: 'Unterhaltungen', exact: true }).click();
+	await page.getByRole('menuitem', { name: 'Unterhaltung löschen' }).click();
+	await page.getByRole('dialog').getByRole('button', { name: 'Unterhaltung löschen' }).click();
+	await log.getByText(C, { exact: true }).waitFor({ state: 'detached', timeout: 5000 });
+	await page.waitForTimeout(500);
+	assert.equal(param(), null);
+	await page.goto(`${URL}/assistant?c=${c}`);
+	await page.getByText('Diese Unterhaltung gibt es nicht mehr').waitFor({ timeout: 5000 });
+	await page.waitForURL((u) => !u.searchParams.has('c'), { timeout: 5000 });
+
+	// The dock has the same history and continues what the page showed.
+	await page.goto(`${URL}/assistant?c=${a}`);
+	await showsOnly(A);
+	await page.goto(`${URL}/containers`);
+	if (!(await page.getByTestId('assistant-dock').isVisible()))
+		await page.getByTestId('topbar-assistant').click();
+	const dockLog = page.getByTestId('dock-log');
+	await dockLog.getByText(A, { exact: true }).waitFor({ timeout: 5000 });
+	await page.getByRole('button', { name: 'Verlauf', exact: true }).click();
+	await page.getByRole('menuitem', { name: B }).click();
+	await dockLog.getByText(B, { exact: true }).waitFor({ timeout: 5000 });
+	assert.equal(await dockLog.getByText(A, { exact: true }).count(), 0);
+	await page.goto(`${URL}/assistant`);
+	await showsOnly(B, A);
+
+	// On a phone the menu is the history.
+	await page.setViewportSize({ width: 390, height: 844 });
+	await page.goto(`${URL}/assistant?c=${b}`);
+	await showsOnly(B, A);
+	await page.getByRole('button', { name: 'Unterhaltungen', exact: true }).click();
+	const box = await page.getByRole('menu', { name: 'Unterhaltungen' }).boundingBox();
+	assert.ok(box && box.x >= 0 && box.x + box.width <= 390, 'the menu fits the phone');
+	await shot(page, 'verlauf-390');
+	await page.getByRole('menuitem', { name: A }).click();
+	await showsOnly(A, B);
+	await page.setViewportSize({ width: 1440, height: 900 });
+}
+
+/** The gear: levels, what runs without asking, what still asks, the check after a plan. */
+async function autonomyScenario(ctx, page) {
+	const env = (await api(ctx, 'GET', '/environments'))[0].id;
+	const worker = async () =>
+		(await api(ctx, 'GET', `/environments/${env}/containers?all=true`)).find(
+			(c) => c.name === 'worker'
+		).state;
+	const log = page.getByTestId('chat-log');
+	const say = async (text) => {
+		await page.locator('#chat-input').fill(text);
+		await page.keyboard.press('Enter');
+		await log.getByText(text, { exact: true }).last().waitFor({ timeout: 5000 });
+		await page.waitForFunction(() => !document.querySelector('#chat-input')?.disabled, null, {
+			timeout: 30_000
+		});
+	};
+	const dialog = page.getByTestId('assistant-settings');
+	const level = async () => (await api(ctx, 'GET', '/assistant/autonomy')).effective;
+
+	// What people of an existing installation see once.
+	let pending = true;
+	await page.route('**/api/v1/assistant/autonomy', async (r) => {
+		if (r.request().method() === 'PUT') pending = false;
+		const res = await r.fetch();
+		await r.fulfill({ response: res, json: { ...(await res.json()), noticePending: pending } });
+	});
+	await page.setViewportSize({ width: 1280, height: 900 });
+	await page.goto(`${URL}/assistant`);
+	const notice = log.getByTestId('autonomy-notice');
+	await notice.waitFor({ timeout: 5000 });
+	await shot(page, 'hinweis-1280');
+	await notice.getByRole('button', { name: 'Verstanden' }).click();
+	await notice.waitFor({ state: 'detached', timeout: 5000 });
+	assert.equal(pending, false);
+	await page.unroute('**/api/v1/assistant/autonomy');
+
+	// The default runs harmless things at once and says so.
+	assert.equal(await level(), 'auto');
+	assert.equal(await worker(), 'exited');
+	await say(`Starte worker in Umgebung ${env}`);
+	const card = log.getByTestId('chat-plan-card').last();
+	await card.getByTestId('plan-autonomous').waitFor({ timeout: 10_000 });
+	assert.match(await card.innerText(), /Ohne Nachfrage ausgeführt/);
+	assert.match(await card.innerText(), /im Auftrag von tom/);
+	assert.equal(await card.getByTestId('plan-run').count(), 0);
+	assert.equal(await worker(), 'running');
+	await shot(page, 'selbst-1280');
+	await page.setViewportSize({ width: 390, height: 844 });
+	await card.scrollIntoViewIfNeeded();
+	await shot(page, 'selbst-390');
+	await page.setViewportSize({ width: 1280, height: 900 });
+
+	// Anything disruptive waits; after the approval the assistant checks the result itself.
+	await say(`Stoppe web in Umgebung ${env}`);
+	const plan = log.getByTestId('chat-plan-card').last();
+	await plan.getByTestId('plan-run').waitFor({ timeout: 10_000 });
+	assert.equal(await plan.getByTestId('plan-autonomous').count(), 0);
+	await plan.getByTestId('plan-run').click();
+	await log.getByText('Geprüft: Es ist alles').waitFor({ timeout: 20_000 });
+	assert.equal(await log.getByText('Meldung von CON10ER').count(), 0, 'its message stays hidden');
+	await page.reload();
+	await log.getByText('Geprüft: Es ist alles').waitFor({ timeout: 10_000 });
+	assert.equal(await log.getByText('Geprüft: Es ist alles').count(), 1, 'checked once');
+
+	// The gear, with the keyboard: choose another level.
+	await page.getByTestId('chat-settings').focus();
+	await page.keyboard.press('Enter');
+	await dialog.getByTestId('autonomy-auto').waitFor({ timeout: 5000 });
+	assert.equal(await dialog.getByTestId('autonomy-auto').isChecked(), true);
+	await shot(page, 'zahnrad-1280');
+	await dialog.getByTestId('autonomy-auto').focus();
+	await page.keyboard.press('ArrowUp');
+	await page.waitForTimeout(500);
+	assert.equal(await level(), 'ask');
+	await page.keyboard.press('Escape');
+	await dialog.waitFor({ state: 'hidden', timeout: 5000 });
+	await say(`Starte worker in Umgebung ${env}`);
+	await log.getByTestId('chat-plan-card').last().getByTestId('plan-run').waitFor();
+
+	// The tenant sets the highest level; a higher one cannot be chosen.
+	await api(ctx, 'PUT', '/assistant/autonomy', { level: 'auto' });
+	await api(ctx, 'PUT', '/assistant/settings', { maxAutonomy: 'ask' });
+	await page.setViewportSize({ width: 390, height: 844 });
+	await page.goto(`${URL}/containers`);
+	await page.getByTestId('dock-settings').click(); // the dock is still open
+	await dialog.getByTestId('autonomy-limited').waitFor({ timeout: 5000 });
+	assert.equal(await dialog.getByTestId('autonomy-auto').isDisabled(), true);
+	const wide = await page.evaluate(
+		() => document.documentElement.scrollWidth > window.innerWidth + 1
+	);
+	assert.equal(wide, false, 'no sideways scrolling on a phone');
+	await api(ctx, 'PUT', '/assistant/settings', { maxAutonomy: 'auto' });
+	await page.reload();
+	await page.getByTestId('dock-settings').click(); // the dock is still open
+	await dialog.getByTestId('autonomy-auto').waitFor({ timeout: 5000 });
+	await shot(page, 'zahnrad-390');
+	await page.keyboard.press('Escape');
+
+	// The settings of the tenant and the audit log.
+	await page.setViewportSize({ width: 1280, height: 900 });
+	await page.goto(`${URL}/audit`);
+	await page.getByTestId('audit-autonomous').first().waitFor({ timeout: 10_000 });
+	await page.setViewportSize({ width: 1440, height: 900 });
+}
+
 (async () => {
 	const browser = await chromium.launch();
 	const ctx = await browser.newContext({ viewport: { width: 1440, height: 900 }, locale: 'de-DE' });
@@ -340,6 +555,14 @@ async function vendorScenario(browser, ctx, page, st) {
 		model: 'test',
 		apiKey: 'sk-e2e-fake'
 	});
+	if (PARTS.includes('history')) await historyScenario(ctx, page);
+	if (PARTS.includes('autonomy')) await autonomyScenario(ctx, page);
+	if (!PARTS.includes('dock')) {
+		assert.deepEqual(errors, [], 'no page errors and no CSP violations');
+		await browser.close();
+		console.log(`assistant e2e (${PARTS.join(', ')}): ok`);
+		return;
+	}
 	const envs = await api(ctx, 'GET', '/environments');
 	const env = envs.find((e) => e.name === 'local') ?? envs[0];
 	const st = await api(ctx, 'POST', `/environments/${env.id}/stacks`, {

@@ -178,6 +178,7 @@ export const ACTIVITY_PARTS: Record<string, readonly [object: string, verb: stri
 	'approval.undo': ['approval', 'undone'],
 	'approval.wait': ['approval_dat', 'waited'],
 	'assistant.access.cleanup': ['assistant_access', 'pruned'],
+	'assistant.autonomy.update': ['assistant_autonomy', 'changed'],
 	'assistant.chat': ['chat', 'used'],
 	'assistant.disable': ['assistant', 'disabled'],
 	'assistant.enable': ['assistant', 'enabled'],

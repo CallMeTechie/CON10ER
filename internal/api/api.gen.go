@@ -728,6 +728,24 @@ func (e AssistantAccess) Valid() bool {
 	}
 }
 
+// Defines values for AssistantAutonomyLimitedBy.
+const (
+	AssistantAutonomyLimitedBySecondPerson AssistantAutonomyLimitedBy = "second_person"
+	AssistantAutonomyLimitedByTenant       AssistantAutonomyLimitedBy = "tenant"
+)
+
+// Valid indicates whether the value is a known member of the AssistantAutonomyLimitedBy enum.
+func (e AssistantAutonomyLimitedBy) Valid() bool {
+	switch e {
+	case AssistantAutonomyLimitedBySecondPerson:
+		return true
+	case AssistantAutonomyLimitedByTenant:
+		return true
+	default:
+		return false
+	}
+}
+
 // Defines values for AssistantProgram.
 const (
 	AssistantProgramClaudeCode AssistantProgram = "claude-code"
@@ -782,6 +800,24 @@ func (e AssistantRulesUpdateOnLimit) Valid() bool {
 	case AssistantRulesUpdateOnLimitFailNotify:
 		return true
 	case AssistantRulesUpdateOnLimitPauseNotify:
+		return true
+	default:
+		return false
+	}
+}
+
+// Defines values for AssistantSettingsUpdateMaxAutonomy.
+const (
+	AssistantSettingsUpdateMaxAutonomyAsk  AssistantSettingsUpdateMaxAutonomy = "ask"
+	AssistantSettingsUpdateMaxAutonomyAuto AssistantSettingsUpdateMaxAutonomy = "auto"
+)
+
+// Valid indicates whether the value is a known member of the AssistantSettingsUpdateMaxAutonomy enum.
+func (e AssistantSettingsUpdateMaxAutonomy) Valid() bool {
+	switch e {
+	case AssistantSettingsUpdateMaxAutonomyAsk:
+		return true
+	case AssistantSettingsUpdateMaxAutonomyAuto:
 		return true
 	default:
 		return false
@@ -917,6 +953,27 @@ func (e AuthSource) Valid() bool {
 	case AuthSourceExternal:
 		return true
 	case AuthSourceLocal:
+		return true
+	default:
+		return false
+	}
+}
+
+// Defines values for AutonomyLevel.
+const (
+	AutonomyLevelAsk  AutonomyLevel = "ask"
+	AutonomyLevelAuto AutonomyLevel = "auto"
+	AutonomyLevelRead AutonomyLevel = "read"
+)
+
+// Valid indicates whether the value is a known member of the AutonomyLevel enum.
+func (e AutonomyLevel) Valid() bool {
+	switch e {
+	case AutonomyLevelAsk:
+		return true
+	case AutonomyLevelAuto:
+		return true
+	case AutonomyLevelRead:
 		return true
 	default:
 		return false
@@ -10602,7 +10659,10 @@ type ApprovalRequest struct {
 
 	// ApprovedBy Who approved, for "durch Assistent, freigegeben von …"
 	ApprovedBy *string `json:"approvedBy,omitempty"`
-	CanCancel  bool    `json:"canCancel"`
+
+	// Autonomous The built-in assistant ran this plan without asking (level `auto`, only harmless steps)
+	Autonomous *bool `json:"autonomous,omitempty"`
+	CanCancel  bool  `json:"canCancel"`
 
 	// CanDecide Whether the caller may approve or reject now
 	CanDecide     bool  `json:"canDecide"`
@@ -10920,6 +10980,40 @@ type AssignmentSource = string
 // AssistantAccess What the assistant may do: read only, or read and propose changes (approval needed)
 type AssistantAccess string
 
+// AssistantAutonomy defines model for AssistantAutonomy.
+type AssistantAutonomy struct {
+	// Effective How independently the built-in assistant works: `read` only looks, `ask` makes every change a plan that needs
+	// approval, `auto` runs harmless steps (a fixed list of the server) at once and asks for everything else.
+	Effective AutonomyLevel `json:"effective"`
+
+	// Level How independently the built-in assistant works: `read` only looks, `ask` makes every change a plan that needs
+	// approval, `auto` runs harmless steps (a fixed list of the server) at once and asks for everything else.
+	Level AutonomyLevel `json:"level"`
+
+	// LimitedBy Why `effective` is below `level`: the highest level of the tenant, or its rule that nobody approves
+	// the plans of their own chat.
+	LimitedBy *AssistantAutonomyLimitedBy `json:"limitedBy,omitempty"`
+
+	// Max How independently the built-in assistant works: `read` only looks, `ask` makes every change a plan that needs
+	// approval, `auto` runs harmless steps (a fixed list of the server) at once and asks for everything else.
+	Max AutonomyLevel `json:"max"`
+
+	// NoticePending The caller used the assistant before `auto` became the default and has not confirmed the hint yet
+	NoticePending bool `json:"noticePending"`
+}
+
+// AssistantAutonomyLimitedBy Why `effective` is below `level`: the highest level of the tenant, or its rule that nobody approves
+// the plans of their own chat.
+type AssistantAutonomyLimitedBy string
+
+// AssistantAutonomyUpdate defines model for AssistantAutonomyUpdate.
+type AssistantAutonomyUpdate struct {
+	// Level How independently the built-in assistant works: `read` only looks, `ask` makes every change a plan that needs
+	// approval, `auto` runs harmless steps (a fixed list of the server) at once and asks for everything else.
+	Level      *AutonomyLevel `json:"level,omitempty"`
+	NoticeSeen *bool          `json:"noticeSeen,omitempty"`
+}
+
 // AssistantContextItem A page or object the person sees (0.8.0). `kind` names the type (page, stack, container, volume, image,
 // network, domains, domain, environment, backups, vault, scans, approval, settings …), `label` is the text of
 // the chip ("Stack nextcloud · compose.yaml").
@@ -11094,7 +11188,11 @@ type AssistantSettings struct {
 	EnvironmentIds []string        `json:"environmentIds"`
 	ExpiryMinutes  int             `json:"expiryMinutes"`
 	Levels         AssistantLevels `json:"levels"`
-	Model          string          `json:"model"`
+
+	// MaxAutonomy How independently the built-in assistant works: `read` only looks, `ask` makes every change a plan that needs
+	// approval, `auto` runs harmless steps (a fixed list of the server) at once and asks for everything else.
+	MaxAutonomy AutonomyLevel `json:"maxAutonomy"`
+	Model       string        `json:"model"`
 
 	// ProviderUrl Base URL of an Anthropic-compatible Messages API
 	ProviderUrl string `json:"providerUrl"`
@@ -11113,9 +11211,15 @@ type AssistantSettingsUpdate struct {
 	EnvironmentIds *[]string        `json:"environmentIds,omitempty"`
 	ExpiryMinutes  *int             `json:"expiryMinutes,omitempty"`
 	Levels         *AssistantLevels `json:"levels,omitempty"`
-	Model          *string          `json:"model,omitempty"`
-	ProviderUrl    *string          `json:"providerUrl,omitempty"`
+
+	// MaxAutonomy Highest level people may choose for the built-in assistant (`access` = `read` limits it to reading)
+	MaxAutonomy *AssistantSettingsUpdateMaxAutonomy `json:"maxAutonomy,omitempty"`
+	Model       *string                             `json:"model,omitempty"`
+	ProviderUrl *string                             `json:"providerUrl,omitempty"`
 }
+
+// AssistantSettingsUpdateMaxAutonomy Highest level people may choose for the built-in assistant (`access` = `read` limits it to reading)
+type AssistantSettingsUpdateMaxAutonomy string
 
 // AssistantShareDefaults What new tenants get
 type AssistantShareDefaults struct {
@@ -11226,6 +11330,10 @@ type AssistantTenantProvider struct {
 
 // AssistantTool defines model for AssistantTool.
 type AssistantTool struct {
+	// AutonomousWhen The built-in assistant runs this changing tool without asking at the level `auto` when this condition
+	// holds; missing = it always needs approval.
+	AutonomousWhen *string `json:"autonomousWhen,omitempty"`
+
 	// Available Whether the caller holds the permission globally or for at least one environment
 	Available bool `json:"available"`
 
@@ -11353,6 +11461,10 @@ type AuthStatus struct {
 	PasswordReset *bool `json:"passwordReset,omitempty"`
 	SetupRequired bool  `json:"setupRequired"`
 }
+
+// AutonomyLevel How independently the built-in assistant works: `read` only looks, `ask` makes every change a plan that needs
+// approval, `auto` runs harmless steps (a fixed list of the server) at once and asks for everything else.
+type AutonomyLevel string
 
 // AvatarUpload defines model for AvatarUpload.
 type AvatarUpload struct {
@@ -22511,7 +22623,13 @@ type SendChatMessageJSONBody struct {
 	// Context What the person looks at while writing (0.8.0, assistant panel): the page and the objects on it.
 	// Sent to the model as context of this message and stored with it.
 	Context *[]AssistantContextItem `json:"context,omitempty"`
-	Text    string                  `json:"text"`
+
+	// PlanResult ID of a plan of this conversation that just ended: the assistant checks the result by itself and
+	// reports. Once per plan (`plan_result_done`).
+	PlanResult *string `json:"planResult,omitempty"`
+
+	// Text The message; empty together with `planResult`
+	Text string `json:"text"`
 }
 
 // SetAssistantEnabledJSONBody defines body for SetAssistantEnabled for application/json ContentType.
@@ -23537,6 +23655,9 @@ type PreviewAppInstallJSONRequestBody = AppInstallInput
 // CreateAssistantProgramAccessJSONRequestBody defines body for CreateAssistantProgramAccess for application/json ContentType.
 type CreateAssistantProgramAccessJSONRequestBody = AssistantProgramAccessRequest
 
+// UpdateAssistantAutonomyJSONRequestBody defines body for UpdateAssistantAutonomy for application/json ContentType.
+type UpdateAssistantAutonomyJSONRequestBody = AssistantAutonomyUpdate
+
 // CreateConversationJSONRequestBody defines body for CreateConversation for application/json ContentType.
 type CreateConversationJSONRequestBody CreateConversationJSONBody
 
@@ -24313,6 +24434,12 @@ type ServerInterface interface {
 	// ListAssistantActivity Recent audit events of the assistant acting for the caller (needs `assistant:use`)
 	// (GET /assistant/activity)
 	ListAssistantActivity(w http.ResponseWriter, r *http.Request, params ListAssistantActivityParams)
+	// GetAssistantAutonomy How independently the built-in assistant works for the caller
+	// (GET /assistant/autonomy)
+	GetAssistantAutonomy(w http.ResponseWriter, r *http.Request)
+	// UpdateAssistantAutonomy Choose the caller's own level, or note that the hint about the new default was read
+	// (PUT /assistant/autonomy)
+	UpdateAssistantAutonomy(w http.ResponseWriter, r *http.Request)
 	// ListConversations The caller's chat conversations (needs `assistant:use`)
 	// (GET /assistant/conversations)
 	ListConversations(w http.ResponseWriter, r *http.Request)
@@ -26259,6 +26386,18 @@ func (_ Unimplemented) CreateAssistantProgramAccess(w http.ResponseWriter, r *ht
 // ListAssistantActivity Recent audit events of the assistant acting for the caller (needs `assistant:use`)
 // (GET /assistant/activity)
 func (_ Unimplemented) ListAssistantActivity(w http.ResponseWriter, r *http.Request, params ListAssistantActivityParams) {
+	w.WriteHeader(http.StatusNotImplemented)
+}
+
+// GetAssistantAutonomy How independently the built-in assistant works for the caller
+// (GET /assistant/autonomy)
+func (_ Unimplemented) GetAssistantAutonomy(w http.ResponseWriter, r *http.Request) {
+	w.WriteHeader(http.StatusNotImplemented)
+}
+
+// UpdateAssistantAutonomy Choose the caller's own level, or note that the hint about the new default was read
+// (PUT /assistant/autonomy)
+func (_ Unimplemented) UpdateAssistantAutonomy(w http.ResponseWriter, r *http.Request) {
 	w.WriteHeader(http.StatusNotImplemented)
 }
 
@@ -30617,6 +30756,34 @@ func (siw *ServerInterfaceWrapper) ListAssistantActivity(w http.ResponseWriter, 
 
 	handler := http.Handler(http.HandlerFunc(func(w http.ResponseWriter, r *http.Request) {
 		siw.Handler.ListAssistantActivity(w, r, params)
+	}))
+
+	for _, middleware := range siw.HandlerMiddlewares {
+		handler = middleware(handler)
+	}
+
+	handler.ServeHTTP(w, r)
+}
+
+// GetAssistantAutonomy operation middleware
+func (siw *ServerInterfaceWrapper) GetAssistantAutonomy(w http.ResponseWriter, r *http.Request) {
+
+	handler := http.Handler(http.HandlerFunc(func(w http.ResponseWriter, r *http.Request) {
+		siw.Handler.GetAssistantAutonomy(w, r)
+	}))
+
+	for _, middleware := range siw.HandlerMiddlewares {
+		handler = middleware(handler)
+	}
+
+	handler.ServeHTTP(w, r)
+}
+
+// UpdateAssistantAutonomy operation middleware
+func (siw *ServerInterfaceWrapper) UpdateAssistantAutonomy(w http.ResponseWriter, r *http.Request) {
+
+	handler := http.Handler(http.HandlerFunc(func(w http.ResponseWriter, r *http.Request) {
+		siw.Handler.UpdateAssistantAutonomy(w, r)
 	}))
 
 	for _, middleware := range siw.HandlerMiddlewares {
@@ -47316,6 +47483,12 @@ func HandlerWithOptions(si ServerInterface, options ChiServerOptions) http.Handl
 		r.Put(options.BaseURL+"/assistant/rules", wrapper.UpdateAssistantRules)
 	})
 	r.Group(func(r chi.Router) {
+		r.Get(options.BaseURL+"/assistant/autonomy", wrapper.GetAssistantAutonomy)
+	})
+	r.Group(func(r chi.Router) {
+		r.Put(options.BaseURL+"/assistant/autonomy", wrapper.UpdateAssistantAutonomy)
+	})
+	r.Group(func(r chi.Router) {
 		r.Get(options.BaseURL+"/assistant/usage", wrapper.GetAssistantUsage)
 	})
 	r.Group(func(r chi.Router) {
@@ -49096,6 +49269,49 @@ type ListAssistantActivityResponseObject interface {
 type ListAssistantActivity200JSONResponse []AuditEvent
 
 func (response ListAssistantActivity200JSONResponse) VisitListAssistantActivityResponse(w http.ResponseWriter) error {
+
+	var buf bytes.Buffer
+	if err := runtime.JSONMarshalWrite(&buf, response); err != nil {
+		return err
+	}
+	w.Header().Set("Content-Type", "application/json")
+	w.WriteHeader(200)
+	_, err := buf.WriteTo(w)
+	return err
+}
+
+type GetAssistantAutonomyRequestObject struct {
+}
+
+type GetAssistantAutonomyResponseObject interface {
+	VisitGetAssistantAutonomyResponse(w http.ResponseWriter) error
+}
+
+type GetAssistantAutonomy200JSONResponse AssistantAutonomy
+
+func (response GetAssistantAutonomy200JSONResponse) VisitGetAssistantAutonomyResponse(w http.ResponseWriter) error {
+
+	var buf bytes.Buffer
+	if err := runtime.JSONMarshalWrite(&buf, response); err != nil {
+		return err
+	}
+	w.Header().Set("Content-Type", "application/json")
+	w.WriteHeader(200)
+	_, err := buf.WriteTo(w)
+	return err
+}
+
+type UpdateAssistantAutonomyRequestObject struct {
+	Body *UpdateAssistantAutonomyJSONRequestBody
+}
+
+type UpdateAssistantAutonomyResponseObject interface {
+	VisitUpdateAssistantAutonomyResponse(w http.ResponseWriter) error
+}
+
+type UpdateAssistantAutonomy200JSONResponse AssistantAutonomy
+
+func (response UpdateAssistantAutonomy200JSONResponse) VisitUpdateAssistantAutonomyResponse(w http.ResponseWriter) error {
 
 	var buf bytes.Buffer
 	if err := runtime.JSONMarshalWrite(&buf, response); err != nil {
@@ -62111,6 +62327,12 @@ type StrictServerInterface interface {
 	// ListAssistantActivity Recent audit events of the assistant acting for the caller (needs `assistant:use`)
 	// (GET /assistant/activity)
 	ListAssistantActivity(ctx context.Context, request ListAssistantActivityRequestObject) (ListAssistantActivityResponseObject, error)
+	// GetAssistantAutonomy How independently the built-in assistant works for the caller
+	// (GET /assistant/autonomy)
+	GetAssistantAutonomy(ctx context.Context, request GetAssistantAutonomyRequestObject) (GetAssistantAutonomyResponseObject, error)
+	// UpdateAssistantAutonomy Choose the caller's own level, or note that the hint about the new default was read
+	// (PUT /assistant/autonomy)
+	UpdateAssistantAutonomy(ctx context.Context, request UpdateAssistantAutonomyRequestObject) (UpdateAssistantAutonomyResponseObject, error)
 	// ListConversations The caller's chat conversations (needs `assistant:use`)
 	// (GET /assistant/conversations)
 	ListConversations(ctx context.Context, request ListConversationsRequestObject) (ListConversationsResponseObject, error)
@@ -64766,6 +64988,61 @@ func (sh *strictHandler) ListAssistantActivity(w http.ResponseWriter, r *http.Re
 		sh.options.ResponseErrorHandlerFunc(w, r, err)
 	} else if validResponse, ok := response.(ListAssistantActivityResponseObject); ok {
 		if err := validResponse.VisitListAssistantActivityResponse(w); err != nil {
+			sh.options.ResponseErrorHandlerFunc(w, r, err)
+		}
+	} else if response != nil {
+		sh.options.ResponseErrorHandlerFunc(w, r, fmt.Errorf("unexpected response type: %T", response))
+	}
+}
+
+// GetAssistantAutonomy operation middleware
+func (sh *strictHandler) GetAssistantAutonomy(w http.ResponseWriter, r *http.Request) {
+	var request GetAssistantAutonomyRequestObject
+
+	handler := func(ctx context.Context, w http.ResponseWriter, r *http.Request, request any) (any, error) {
+		return sh.ssi.GetAssistantAutonomy(ctx, request.(GetAssistantAutonomyRequestObject))
+	}
+	for _, middleware := range sh.middlewares {
+		handler = middleware(handler, "GetAssistantAutonomy")
+	}
+
+	response, err := handler(r.Context(), w, r, request)
+
+	if err != nil {
+		sh.options.ResponseErrorHandlerFunc(w, r, err)
+	} else if validResponse, ok := response.(GetAssistantAutonomyResponseObject); ok {
+		if err := validResponse.VisitGetAssistantAutonomyResponse(w); err != nil {
+			sh.options.ResponseErrorHandlerFunc(w, r, err)
+		}
+	} else if response != nil {
+		sh.options.ResponseErrorHandlerFunc(w, r, fmt.Errorf("unexpected response type: %T", response))
+	}
+}
+
+// UpdateAssistantAutonomy operation middleware
+func (sh *strictHandler) UpdateAssistantAutonomy(w http.ResponseWriter, r *http.Request) {
+	var request UpdateAssistantAutonomyRequestObject
+
+	var body UpdateAssistantAutonomyJSONRequestBody
+	if err := runtime.BindJSONBody(r, &body); err != nil {
+		sh.options.RequestErrorHandlerFunc(w, r, fmt.Errorf("can't decode JSON body: %w", err))
+		return
+	}
+	request.Body = &body
+
+	handler := func(ctx context.Context, w http.ResponseWriter, r *http.Request, request any) (any, error) {
+		return sh.ssi.UpdateAssistantAutonomy(ctx, request.(UpdateAssistantAutonomyRequestObject))
+	}
+	for _, middleware := range sh.middlewares {
+		handler = middleware(handler, "UpdateAssistantAutonomy")
+	}
+
+	response, err := handler(r.Context(), w, r, request)
+
+	if err != nil {
+		sh.options.ResponseErrorHandlerFunc(w, r, err)
+	} else if validResponse, ok := response.(UpdateAssistantAutonomyResponseObject); ok {
+		if err := validResponse.VisitUpdateAssistantAutonomyResponse(w); err != nil {
 			sh.options.ResponseErrorHandlerFunc(w, r, err)
 		}
 	} else if response != nil {

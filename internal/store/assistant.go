@@ -53,10 +53,12 @@ func (d *DB) GetConversation(ctx context.Context, id string) (Conversation, erro
 }
 
 // ListConversations returns the conversations of a user, newest first.
+// Those without a message are left out: nothing was said yet.
 func (d *DB) ListConversations(ctx context.Context, userID string, limit int) ([]Conversation, error) {
 	cond, args := tenantCond(ctx, "tenant_id")
 	rows, err := d.QueryContext(ctx, d.q(`SELECT id, user_id, title, created_at, updated_at FROM assistant_conversations
-		WHERE user_id = ?`+cond+` ORDER BY updated_at DESC LIMIT ?`), append(append([]any{userID}, args...), limit)...)
+		WHERE user_id = ? AND EXISTS (SELECT 1 FROM assistant_messages am WHERE am.conversation_id = assistant_conversations.id)`+
+		cond+` ORDER BY updated_at DESC LIMIT ?`), append(append([]any{userID}, args...), limit)...)
 	if err != nil {
 		return nil, err
 	}
