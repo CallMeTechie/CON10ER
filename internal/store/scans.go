@@ -256,6 +256,33 @@ func (d *DB) ListVulnerabilities(ctx context.Context, runID string, f FindingFil
 	return out, total, rows.Err()
 }
 
+// VulnerabilitiesByID returns the findings of a run with one of the given IDs,
+// in any letter case.
+func (d *DB) VulnerabilitiesByID(ctx context.Context, runID string, ids []string) ([]Vulnerability, error) {
+	if len(ids) == 0 {
+		return nil, nil
+	}
+	args := []any{runID}
+	for _, id := range ids {
+		args = append(args, strings.ToLower(id))
+	}
+	rows, err := d.QueryContext(ctx, d.q(`SELECT vuln_id, pkg_name, installed_version, fixed_version, severity FROM vulnerabilities
+		WHERE scan_run_id = ? AND LOWER(vuln_id) IN (`+placeholders(len(ids))+`)`), args...)
+	if err != nil {
+		return nil, err
+	}
+	defer func() { _ = rows.Close() }()
+	var out []Vulnerability
+	for rows.Next() {
+		var v Vulnerability
+		if err := rows.Scan(&v.VulnID, &v.PkgName, &v.InstalledVersion, &v.FixedVersion, &v.Severity); err != nil {
+			return nil, err
+		}
+		out = append(out, v)
+	}
+	return out, rows.Err()
+}
+
 // DeleteScanRun removes a scan run and its findings.
 func (d *DB) DeleteScanRun(ctx context.Context, id string) error {
 	res, err := d.ExecContext(ctx, d.q(`DELETE FROM scan_runs WHERE id = ?`), id)

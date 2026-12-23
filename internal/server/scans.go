@@ -291,11 +291,7 @@ func (h *handlers) ListLatestScans(ctx context.Context, req api.ListLatestScansR
 	if err != nil {
 		return nil, err
 	}
-	out := api.ListLatestScans200JSONResponse{}
-	for _, r := range list {
-		out = append(out, toAPIScan(r))
-	}
-	return out, nil
+	return api.ListLatestScans200JSONResponse(h.toAPIScans(ctx, list, assessLang(req.Params.Lang))), nil
 }
 
 func pageParams(limit, offset *int, def int) (int, int) {
@@ -320,11 +316,7 @@ func (h *handlers) ListScans(ctx context.Context, req api.ListScansRequestObject
 	if err != nil {
 		return nil, err
 	}
-	page := api.ScanPage{Items: make([]api.ScanRun, 0, len(list)), Total: total}
-	for _, r := range list {
-		page.Items = append(page.Items, toAPIScan(r))
-	}
-	return api.ListScans200JSONResponse(page), nil
+	return api.ListScans200JSONResponse{Items: h.toAPIScans(ctx, list, assessLang(req.Params.Lang)), Total: total}, nil
 }
 
 var errScanNotFound = errStatus(http.StatusNotFound, "not_found", "Scan nicht gefunden")

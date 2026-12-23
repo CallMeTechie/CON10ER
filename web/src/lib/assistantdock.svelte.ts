@@ -58,12 +58,13 @@ class AssistantDock {
 	pageItems = $state<ContextItem[]>([]);
 	/** Whether the help tab was what opened the dock (then "?" closes it again). */
 	openedForHelp = false;
-	#user = '';
+	/** The user whose settings are loaded ('' = not yet). */
+	user = $state('');
 
 	/** Loads the remembered width, state and conversation of a user. */
 	load(user: string) {
-		if (!user || user === this.#user || typeof localStorage === 'undefined') return;
-		this.#user = user;
+		if (!user || user === this.user || typeof localStorage === 'undefined') return;
+		this.user = user;
 		try {
 			const p = JSON.parse(localStorage.getItem(prefsKey(user)) ?? '{}') as Prefs;
 			this.width = clampWidth(p.width ?? DOCK_DEFAULT);
@@ -76,9 +77,9 @@ class AssistantDock {
 	}
 
 	#save() {
-		if (!this.#user || typeof localStorage === 'undefined') return;
+		if (!this.user || typeof localStorage === 'undefined') return;
 		const p: Prefs = { width: this.width, open: this.open, conversation: this.conversationId };
-		localStorage.setItem(prefsKey(this.#user), JSON.stringify(p));
+		localStorage.setItem(prefsKey(this.user), JSON.stringify(p));
 	}
 
 	/**

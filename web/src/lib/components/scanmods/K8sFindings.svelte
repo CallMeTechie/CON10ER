@@ -1,6 +1,7 @@
 <script lang="ts">
 	import { page } from '$app/state';
 	import { Check, FileText, Flag, Info, Package, Sparkles, X } from '@lucide/svelte';
+	import AssessmentCard from '#lib/components/AssessmentCard.svelte';
 	import KubeManifestPanel from '#lib/components/KubeManifestPanel.svelte';
 	import Modal from '#lib/components/Modal.svelte';
 	import Notice from '#lib/components/Notice.svelte';
@@ -58,6 +59,7 @@
 	let schedule = $state<{ description: string } | undefined>();
 	let afterApply = $state(false);
 	let excOpen = $state(false);
+	let excRev = $state(0);
 	let applyOpen = $state(false);
 
 	$effect(() => {
@@ -293,6 +295,13 @@
 				</section>
 			</div>
 
+			<AssessmentCard
+				kind="module"
+				rev={excRev}
+				id={run.id}
+				question={m.assess_question_cluster({ host: cluster?.name ?? '', id: run.id })}
+			/>
+
 			{#if run.notes?.length}
 				<Notice kind="info" title={m.k8x_notes_title()}>{run.notes.join(' · ')}</Notice>
 			{/if}
@@ -487,7 +496,14 @@
 	</div>
 {/if}
 
-<ModuleExceptionDialog bind:open={excOpen} finding={current} onsaved={() => void refresh()} />
+<ModuleExceptionDialog
+	bind:open={excOpen}
+	finding={current}
+	onsaved={() => {
+		excRev++;
+		void refresh();
+	}}
+/>
 
 {#if current?.detail.manifest && cluster}
 	<Modal bind:open={applyOpen} title={m.k8x_apply_title({ cluster: cluster.name })} size="lg">

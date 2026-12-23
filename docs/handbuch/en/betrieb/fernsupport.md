@@ -51,6 +51,6 @@ Under **Settings › Server › Support access** you decide whether remote suppo
 
 Since 0.8.0 the support person can use their own AI assistant in remote support – the vendor's, through the vendor's provider and at the vendor's cost. Your provider key and your assistant are not used for it, and the vendor's key never reaches your server.
 
-- The assistant has **exactly the rights of the grant**: the same tenants; with "View only" it only reads and explains, with "Allow changes" it proposes changes that the support person approves. Your rules "What may the assistant do?" and your tenant's kill switch apply to it too.
+- The assistant has **exactly the rights of the grant**: the same tenants; with "View only" it only reads and explains, with "Allow changes" it proposes changes that the support person approves. Your rules "What may the assistant do at most?" and your tenant's kill switch apply to it too.
 - Its changes are changes of support: you see them in the live log, get a message as usual and find them in the audit log as "Hersteller-Support (name)".
 - It uses the vault like the support person (see [What support can never do](#grenzen)): values stay masked, it never deletes. Users, roles and everything else from there stay blocked for it as well.

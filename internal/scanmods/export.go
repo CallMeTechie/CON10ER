@@ -28,6 +28,10 @@ type ExportMeta struct {
 	Generator   string
 	GeneratedAt time.Time
 	Lang        string
+	// Assessment is what the run means: the finished Markdown section and
+	// the data for JSON (host and Kubernetes checks).
+	Assessment     string
+	AssessmentData any
 }
 
 func (m ExportMeta) t(de, en string) string {
@@ -92,6 +96,9 @@ func ExportMarkdown(m ExportMeta, fs []Finding) []byte {
 		s := ScoreHost(fs)
 		w("**%d %%** %s · %d %s · %d %s · %d %s · %d %s\n\n", s.Percent, m.t("bestanden", "passed"), s.Pass, m.t("bestanden", "passed"),
 			s.Warn, m.t("Warnungen", "warnings"), s.Fail, m.t("fehlgeschlagen", "failed"), s.NA, m.t("nicht zutreffend", "not applicable"))
+	}
+	if m.Assessment != "" {
+		w("%s\n", m.Assessment)
 	}
 	var c Counts
 	for _, f := range fs {
@@ -237,6 +244,9 @@ func ExportJSON(m ExportMeta, fs []Finding) ([]byte, error) {
 		"generator": m.Generator, "module": m.Module, "run": map[string]any{"id": m.RunID, "target": m.Target, "targetKind": m.TargetKind,
 			"host": m.Host, "tool": m.Tool, "startedAt": m.StartedAt.UTC().Format(time.RFC3339)},
 		"counts": c, "findings": fs,
+	}
+	if m.AssessmentData != nil {
+		doc["assessment"] = m.AssessmentData
 	}
 	if m.Module == Host {
 		doc["score"] = ScoreHost(fs)

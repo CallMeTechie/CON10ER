@@ -7,6 +7,7 @@ import (
 	"errors"
 	"fmt"
 	"maps"
+	"net/http"
 	"slices"
 	"strings"
 	"time"
@@ -69,7 +70,7 @@ func (h *handlers) assistantRoleGrantsFor(ctx context.Context, conn string) (*au
 
 // assistantGrants returns the permissions the assistant has when it acts
 // for a: the person's permissions ∩ the assistant role, limited by the
-// tenant's settings („Was darf der Assistent?“).
+// tenant's settings („Was darf der Assistent höchstens?“).
 func (h *handlers) assistantGrants(ctx context.Context, a actingPrincipal, conn string) (*auth.Grants, error) {
 	ag, err := h.assistantRoleGrantsFor(ctx, conn)
 	if err != nil {
@@ -87,6 +88,9 @@ type toolSession struct {
 	acting       actingPrincipal
 	conn         string
 	conversation string
+	// level is how independently the assistant works for the person of the
+	// built-in chat (read, ask, auto); empty for everything else.
+	level string
 }
 
 // newToolSession prepares the context the assistant works in for a.
@@ -95,21 +99,33 @@ func (h *handlers) newToolSession(ctx context.Context, a actingPrincipal, conn, 
 	if err != nil {
 		return nil, err
 	}
+	ac := assistantCtx{Assistant: true, Connection: conn, Conversation: conversationID, Acting: a.kind}
+	level := ""
+	if conn == connChat && a.kind == actingUser {
+		lv, err := h.autonomyOf(ctx, a.p.User.ID)
+		if err != nil {
+			return nil, err
+		}
+		level, ac.person = lv.effective, a.p
+		if level == autonomyRead {
+			g.Restrict(auth.ReadOnlyPermissions())
+		}
+	}
 	cp := *a.p
 	cp.Grants = g
-	actx := withAssistant(context.WithValue(ctx, ctxPrincipal, &cp),
-		assistantCtx{Assistant: true, Connection: conn, Conversation: conversationID, Acting: a.kind})
-	return &toolSession{h: h, ctx: actx, acting: actingPrincipal{p: &cp, kind: a.kind}, conn: conn, conversation: conversationID}, nil
+	actx := withAssistant(context.WithValue(ctx, ctxPrincipal, &cp), ac)
+	return &toolSession{h: h, ctx: actx, acting: actingPrincipal{p: &cp, kind: a.kind}, conn: conn, conversation: conversationID,
+		level: level}, nil
 }
 
 // Tools lists the tools the session may use, in the form the model gets.
 func (s *toolSession) Tools() []assistant.Tool {
 	var tools []assistant.Tool
 	for _, t := range s.h.tools {
-		if toolAvailable(s.acting.p, t) {
+		if toolAvailable(s.acting.p, t) && (t.category == catRead || s.level != autonomyRead) {
 			desc := t.description
 			if t.category != catRead {
-				desc += " Führt nichts aus, sondern legt eine Freigabe-Anfrage an."
+				desc += s.changeNote(t)
 			}
 			tools = append(tools, assistant.Tool{Name: chatToolName(t.name), Description: desc, InputSchema: t.schema})
 		}
@@ -117,8 +133,33 @@ func (s *toolSession) Tools() []assistant.Tool {
 	return tools
 }
 
+// changeNote tells the model whether a changing tool runs at once.
+func (s *toolSession) changeNote(t toolDef) string {
+	if s.level == autonomyAuto {
+		if t.name == toolProposePlan {
+			return " Besteht der Plan nur aus unkritischen Schritten, führt CON10ER ihn sofort aus; sonst wartet er auf Freigabe."
+		}
+		if a, ok := autonomousTools[t.name]; ok {
+			if a.when == "" {
+				return " Läuft sofort, ohne Freigabe."
+			}
+			return " Läuft sofort, ohne Freigabe, wenn " + a.when + "; sonst entsteht eine Freigabe-Anfrage."
+		}
+	}
+	return " Führt nichts aus, sondern legt eine Freigabe-Anfrage an."
+}
+
+// errAutonomyRead refuses changes at the level "Nur ansehen".
+var errAutonomyRead = errStatus(http.StatusForbidden, "autonomy_read",
+	"Die Stufe „Nur ansehen“ lässt keine Änderungen zu. Erkläre, was zu tun ist; die Stufe ändert nur der Mensch (Zahnrad im Chat)")
+
 // Call runs one tool call of the model and returns what the model sees.
 func (s *toolSession) Call(ctx context.Context, name string, input json.RawMessage) (string, bool) {
+	if s.level == autonomyRead {
+		if t, ok := s.h.toolByName(toolFromChat(name)); ok && t.category != catRead {
+			return toolError(errAutonomyRead), true
+		}
+	}
 	out, isErr, err := s.h.callTool(ctx, toolFromChat(name), input, s.conn, s.conversation)
 	switch {
 	case errors.Is(err, errUnknownTool):
@@ -257,6 +298,10 @@ func (h *handlers) backendFor(c providerConn, tenant string) modelBackend {
 
 const maxContextItems = 4
 
+// contextPlanResult marks the message CON10ER writes when a plan ended (see
+// planResultMessage). Browsers cannot send it.
+const contextPlanResult = "plan_result"
+
 // cleanContext validates the page context of a message and returns it as
 // stored JSON ("" for none).
 func cleanContext(in *[]api.AssistantContextItem) ([]api.AssistantContextItem, string, error) {
@@ -269,7 +314,7 @@ func cleanContext(in *[]api.AssistantContextItem) ([]api.AssistantContextItem, s
 	out := make([]api.AssistantContextItem, 0, len(*in))
 	for _, c := range *in {
 		c.Kind, c.Label = strings.TrimSpace(c.Kind), oneLine(c.Label, 200)
-		if !validContextKind(c.Kind) || c.Label == "" {
+		if !validContextKind(c.Kind) || c.Kind == contextPlanResult || c.Label == "" {
 			return nil, "", badRequest("Kontext: kind und label fehlen oder sind ungültig")
 		}
 		for _, f := range []**string{&c.Id, &c.Name, &c.EnvironmentId, &c.Section, &c.Path} {

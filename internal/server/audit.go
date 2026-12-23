@@ -128,7 +128,15 @@ func (h *handlers) writeAudit(ctx context.Context, e auditEntry) error {
 		}
 		if a.ApprovalID != "" {
 			e.Details["approvalId"] = a.ApprovalID
-			e.Details["approvedBy"] = a.Approvers
+			if a.Autonomous {
+				// Without approval: harmless steps at the level "Selbständig".
+				e.Details["autonomous"] = true
+				if p, ok := principalFrom(ctx); ok {
+					e.Details["onBehalfOf"] = p.User.LoginName()
+				}
+			} else {
+				e.Details["approvedBy"] = a.Approvers
+			}
 			if a.Scheduled {
 				e.Details["startedBy"] = "system/scheduler"
 			}

@@ -51,10 +51,11 @@
 		if (!button) return;
 		const r = button.getBoundingClientRect();
 		// Open upwards when there is not enough room below the trigger.
+		// Long lists scroll inside instead of running out of the window.
 		const vertical =
 			window.innerHeight - r.bottom < 320 && r.top > 320
-				? `bottom:${window.innerHeight - r.top + 4}px`
-				: `top:${r.bottom + 4}px`;
+				? `bottom:${window.innerHeight - r.top + 4}px;max-height:${r.top - 12}px`
+				: `top:${r.bottom + 4}px;max-height:${window.innerHeight - r.bottom - 12}px`;
 		const horizontal =
 			align === 'end'
 				? `right:${Math.max(8, window.innerWidth - r.right)}px`

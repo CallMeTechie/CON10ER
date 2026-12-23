@@ -40,6 +40,8 @@ type ExportMeta struct {
 	GeneratedAt time.Time
 	// Lang is "de" (default) or "en".
 	Lang string
+	// Assessment is the finished section "Einordnung" ("" = none).
+	Assessment string
 }
 
 func (m ExportMeta) en() bool { return m.Lang == "en" }
@@ -436,6 +438,10 @@ func ExportMarkdown(m ExportMeta, findings []Finding) []byte {
 	if m.Filter != "" {
 		w("\n%s\n", t(fmt.Sprintf("Die Zusammenfassung zählt alle Befunde des Scans; dieser Export enthält %d davon (Auswahl siehe oben).", len(findings)),
 			fmt.Sprintf("The summary counts every finding of the scan; this export contains %d of them (selection see above).", len(findings))))
+	}
+
+	if m.Assessment != "" {
+		w("\n%s", m.Assessment)
 	}
 
 	if len(findings) == 0 {

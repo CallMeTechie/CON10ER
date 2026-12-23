@@ -858,6 +858,8 @@ func newRef() string { return uuid.NewString() }
 // excludedOperations are API operations without a tool, with the reason.
 var excludedOperations = map[string]string{ //nolint:gosec // reasons, not credentials
 	// CON10ER Cloud (0.11.0): customers and their subscriptions belong to the shop and the operator.
+	"getAssistantAutonomy":    "Wie selbständig der Assistent arbeitet, bestimmt der Mensch; dem Chat sagt es CON10ER selbst",
+	"updateAssistantAutonomy": "Der Assistent ändert seine eigene Stufe nie; das macht nur ein Mensch in seiner Sitzung",
 	"listCloudTenants":        "Cloud-Kunden verwaltet der Shop über sein Dienstkonto oder der Betreiber im Browser",
 	"getCloudTenant":          "Cloud-Kunden verwaltet der Shop über sein Dienstkonto oder der Betreiber im Browser",
 	"createCloudTenant":       "Cloud-Mandanten legt nur der Shop nach einer Bestellung an",
@@ -936,6 +938,10 @@ var excludedOperations = map[string]string{ //nolint:gosec // reasons, not crede
 	"deleteExternalDomain":       "Domains und ihre Prüfungen entfernt nur ein Mensch",
 	"getScanSettings":            "Den Standard-Scanner stellt der Betreiber in der Oberfläche ein (Einstellungen › Server › Schwachstellen-Scans)",
 	"setScanSettings":            "Den Standard-Scanner stellt der Betreiber in der Oberfläche ein (Einstellungen › Server › Schwachstellen-Scans)",
+	"startScanAssessment":        "Die KI-Einordnung startet beim Öffnen des Ergebnisses; der Assistent ordnet selbst ein (get_scan)",
+	"startModuleRunAssessment":   "Die KI-Einordnung startet beim Öffnen des Ergebnisses; der Assistent ordnet selbst ein (get_module_run)",
+	"getAssessmentSettings":      "Ob die KI Scan-Ergebnisse einordnet, stellt ein Mensch in der Oberfläche ein (Einstellungen › Mandant › Schwachstellen-Scans)",
+	"setAssessmentSettings":      "Ob die KI Scan-Ergebnisse einordnet, stellt ein Mensch in der Oberfläche ein (Einstellungen › Mandant › Schwachstellen-Scans)",
 	"setTenantScanSettings":      "Den Scanner des Mandanten wählt ein Mensch in der Oberfläche (Einstellungen › Mandant › Schwachstellen-Scans)",
 	"setSystemEmail":             "E-Mail-Versand richtet ein Admin in der Oberfläche ein (Einstellungen › Server › E-Mail-Versand)",
 	"deleteSystemEmail":          "E-Mail-Versand schaltet ein Admin in der Oberfläche aus (Einstellungen › Server › E-Mail-Versand)",
@@ -1157,7 +1163,7 @@ var handWrittenOps = map[string][]string{
 	"get_stack":            {"getStack"},
 	"list_images":          {"listImages"},
 	"list_scans":           {"listLatestScans"},
-	"get_scan":             {"getScan"},
+	"get_scan":             {"getScan", "getScanAssessment"},
 	"export_scan_report":   {"exportScan"},
 	"list_jobs":            {"listJobs"},
 	"get_job":              {"getJob"},
@@ -1172,7 +1178,7 @@ var handWrittenOps = map[string][]string{
 	"get_scan_modules":     {"getScanModules", "quoteScanModule", "listConfigRules"},
 	"get_scan_overview":    {"getScanModuleOverview"},
 	"list_module_findings": {"listModuleFindings"},
-	"get_module_run":       {"getModuleRun", "listModuleRuns"},
+	"get_module_run":       {"getModuleRun", "listModuleRuns", "getModuleRunAssessment"},
 	"list_sbom_packages":   {"listSbomPackages"},
 	"scan_secrets":         {"startModuleScan"},
 	"scan_config":          {"startModuleScan"},

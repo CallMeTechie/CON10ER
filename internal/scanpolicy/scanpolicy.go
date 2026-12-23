@@ -194,6 +194,20 @@ func Covers(x store.ScanException, f Finding, image string, now time.Time) bool 
 	return x.Package == "" || strings.EqualFold(x.Package, f.PkgName)
 }
 
+// Excepted reports whether an active exception covers a finding of an image,
+// and until when: the last one that covers it counts.
+func Excepted(exceptions []store.ScanException, f Finding, image string, now time.Time) (until time.Time, ok bool) {
+	for _, x := range exceptions {
+		if Covers(x, f, image, now) {
+			ok = true
+			if x.ExpiresAt.After(until) {
+				until = x.ExpiresAt
+			}
+		}
+	}
+	return until, ok
+}
+
 // Evaluate applies a policy to the images of a stack.
 func Evaluate(p store.ScanPolicy, images []Image, exceptions []store.ScanException, now time.Time) Result {
 	res := Result{Decision: Allow, ClassCounts: map[string]int{}}
@@ -210,7 +224,7 @@ func Evaluate(p store.ScanPolicy, images []Image, exceptions []store.ScanExcepti
 				continue
 			}
 			seen[key] = true
-			if slices.ContainsFunc(exceptions, func(x store.ScanException) bool { return Covers(x, f, im.Image, now) }) {
+			if _, ok := Excepted(exceptions, f, im.Image, now); ok {
 				res.Excepted++
 				continue
 			}

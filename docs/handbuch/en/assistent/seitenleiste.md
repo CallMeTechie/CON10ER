@@ -1,10 +1,10 @@
 ---
 title: The assistant on every page
-summary: Open the assistant next to any page. It knows what you are looking at, proposes changes as a plan and runs them after your approval – you follow along live and can undo.
+summary: Open the assistant next to any page. It knows what you are looking at, does harmless things at once and runs everything else after your approval – you follow along live and can undo.
 order: 15
 related: [assistent/chat, assistent/freigaben, tresor/ueberblick, zugriff/vier-augen]
 keywords: [side panel, panel, dock, open assistant, context, page, show me, undo, stop, live, follow, vault, secret, run, adjust, dangerous, confirm]
-updated: 0.8.0
+updated: 0.12.0
 questions: How do I change the compose.yaml with the assistant? | Can the assistant set a secret from the vault? | How do I undo a change of the assistant?
 ---
 
@@ -14,7 +14,7 @@ The assistant is not only on the **AI assistant** page but on **every page**: cl
 
 - **Tabs “Assistant” and “Help”:** the help for pages and fields (the **?**) appears in the same place. **Ask the assistant** asks about the section you are reading.
 - **Width:** drag the handle on the left (or use the arrow keys on it), 360 to 720 pixels. CON10ER remembers the width for you. In windows narrower than 1280 pixels the panel lies over the page; **Esc** closes it there.
-- **Top right:** **History** (earlier conversations, new conversation), **Open full screen** (the AI assistant page with the same conversation), **Collapse** (a narrow edge stays) and **Close**.
+- **Top right:** **History** (earlier conversations, new conversation), **AI settings** (the gear, see [How independently the assistant works](hb:assistent/chat#selbstaendig)), **Open full screen** (the AI assistant page with the same conversation), **Collapse** (a narrow edge stays) and **Close**.
 - The panel always fits the window height; the conversation scrolls inside it and the page does not get longer.
 
 There is **one conversation per person** across all pages. Older conversations are in the history and on the AI assistant page.
@@ -27,7 +27,7 @@ The context only names what is on the screen. It gives the assistant **no** addi
 
 ## Checking and running plans {#plan}
 
-When you ask for a change, the assistant shows a **plan** as a card. Every step says exactly what happens:
+The assistant does harmless things at once and shows them as a card **Done without asking**, see [How independently the assistant works](hb:assistent/chat#selbstaendig). For every other change it shows a **plan** as a card. Every step says exactly what happens:
 
 - **Compose changes** line by line with line numbers (red removed, green new).
 - **Domains**: new route (address → stack), target service and port, certificate and DNS.
@@ -74,4 +74,4 @@ The settings of an entry still apply: if AI use of an entry is **off** or not al
 
 ## Rights and audit log {#rechte}
 
-The assistant acts with **your** rights, limited to the Assistant role and the settings under **What may the assistant do?** You always confirm dangerous steps yourself. The audit log records every action as “by the assistant, approved by …” with your name. When you look into a tenant as the operator (view as …), the assistant is off there.
+The assistant acts with **your** rights, limited to the Assistant role and the settings under **What may the assistant do at most?** You always confirm dangerous steps yourself. The audit log records every action as “by the assistant, approved by …” with your name; what ran without asking as “independently by the assistant, on behalf of …”. When you look into a tenant as the operator (view as …), the assistant is off there.

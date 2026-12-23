@@ -631,6 +631,11 @@
 												})}
 											</span>
 										{/if}
+										{#if e.details?.['autonomous'] === true && typeof e.details['onBehalfOf'] === 'string'}
+											<span class="block text-xs text-ink-muted" data-testid="audit-autonomous">
+												{m.asst_auto_audit({ user: e.details['onBehalfOf'] })}
+											</span>
+										{/if}
 										{#if e.sourceIp}<span class="block text-xs text-ink-faint">
 												{e.sourceIp}
 											</span>{/if}

@@ -242,7 +242,7 @@ const auditPlainActions = `
 	license.remove monitoring.prometheus.update network.remove notification.channel.create notification.channel.delete notification.channel.test
 	notification.channel.update notification.rule.create notification.rule.delete notification.rule.update oauth.consent oauth.code_reuse oauth.deny oauth.refresh_reuse
 	oauth.revoke oauth.token.issue proxy.certificate.retry proxy.route.create proxy.route.delete proxy.route.update proxy.settings.update registry.create
-	registry.delete registry.test registry.update resources.prune role.binding.delete role.create role.delete role.update scan.delete scan.export
+	registry.delete registry.test registry.update resources.prune role.binding.delete role.create role.delete role.update scan.assess scan.delete scan.export
 	scan.external.domain.add scan.external.domain.delete scan.external.domain.update scan.external.domain.verify scan.kubernetes.settings
 	scan.module.billing.export scan.module.book scan.module.cancel scan.module.cap scan.module.export scan.module.run.delete scan.module.secret.move
 	scan.policy.block scan.policy.create scan.policy.delete scan.policy.update schedule.create schedule.delete schedule.fire schedule.update
@@ -253,7 +253,7 @@ const auditPlainActions = `
 	status_page.delete status_page.update support.access.update support.bundle support.ticket.cleanup swarm.config.create swarm.config.remove
 	swarm.network.create swarm.node.availability swarm.secret.create swarm.secret.remove swarm.service.create swarm.service.image swarm.service.remove
 	swarm.service.restart swarm.service.resume swarm.service.rollback swarm.service.scale swarm.stack.deploy swarm.stack.remove system.start
-	tenant.address.delete tenant.scanning.update terminal.recording.download tls.renew tls.update update.agent update.check update.server update.settings
+	tenant.address.delete tenant.scanning.assessment tenant.scanning.update terminal.recording.download tls.renew tls.update update.agent update.check update.server update.settings
 	uptime_check.create uptime_check.delete uptime_check.update vault.entry.create vault.entry.delete vault.entry.rotate vault.entry.test
 	vault.entry.update volume.remove`
 

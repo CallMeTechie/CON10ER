@@ -2838,6 +2838,7 @@ paths:
       summary: Newest successful scan per image of an environment (for the images page)
       parameters:
         - $ref: "#/components/parameters/EnvId"
+        - $ref: "#/components/parameters/AssessmentLang"
       responses:
         "200":
           description: Scan runs without findings
@@ -2868,6 +2869,7 @@ paths:
             enum: [running, succeeded, failed]
         - $ref: "#/components/parameters/Limit"
         - $ref: "#/components/parameters/Offset"
+        - $ref: "#/components/parameters/AssessmentLang"
       responses:
         "200":
           description: Page of scan runs
@@ -2914,6 +2916,52 @@ paths:
       responses:
         "204":
           description: Deleted
+  /scans/{scanId}/assessment:
+    parameters:
+      - $ref: "#/components/parameters/ScanId"
+    get:
+      operationId: getScanAssessment
+      tags: [scans]
+      summary: What a scan result means in plain words (needs `scan:read`)
+      description: |
+        The fixed rules of the server answer at once, without a language model. If a finished
+        assessment by the configured AI provider is stored for the language and still fits, it comes
+        with it. This request never asks the AI and costs nothing; `autoStart` tells the interface
+        to start it with `POST`.
+      parameters:
+        - $ref: "#/components/parameters/AssessmentLang"
+      responses:
+        "200":
+          description: Assessment
+          content:
+            application/json:
+              schema:
+                $ref: "#/components/schemas/ScanAssessment"
+    post:
+      operationId: startScanAssessment
+      tags: [scans]
+      summary: Let the AI assess a scan result (needs `scan:read` and `assistant:use`), audited
+      description: |
+        Runs in the background; poll `GET` until `aiState` is not `running`. However many windows
+        ask at once, the AI is asked once per scan and language. `refresh` asks again for a finished
+        or failed one, at most once a minute. The request counts towards the usage and the limits of
+        the AI provider of the tenant the host belongs to. Only counts, a summary of the most
+        important findings, the image name and the state of the container are sent. Not with an API
+        token and not in a borrowed view. 409 `assistant_not_configured`, `assistant_paused` or
+        `assessment_unavailable`.
+      requestBody:
+        required: true
+        content:
+          application/json:
+            schema:
+              $ref: "#/components/schemas/StartAssessmentRequest"
+      responses:
+        "202":
+          description: Started, or already running or stored
+          content:
+            application/json:
+              schema:
+                $ref: "#/components/schemas/ScanAssessment"
   /scans/{scanId}/export:
     parameters:
       - $ref: "#/components/parameters/ScanId"
@@ -3011,6 +3059,35 @@ paths:
             application/json:
               schema:
                 $ref: "#/components/schemas/ScanSettings"
+  /settings/scanning/assessment:
+    get:
+      operationId: getAssessmentSettings
+      tags: [scans]
+      summary: Whether the AI assesses scan results of the active tenant by itself when they are opened
+      responses:
+        "200":
+          description: Settings
+          content:
+            application/json:
+              schema:
+                $ref: "#/components/schemas/AssessmentSettings"
+    put:
+      operationId: setAssessmentSettings
+      tags: [scans]
+      summary: Turn the automatic AI assessment of scan results on or off (needs `assistant:manage`), audited
+      requestBody:
+        required: true
+        content:
+          application/json:
+            schema:
+              $ref: "#/components/schemas/AssessmentSettingsUpdate"
+      responses:
+        "200":
+          description: Settings
+          content:
+            application/json:
+              schema:
+                $ref: "#/components/schemas/AssessmentSettings"
   /settings/scanning/tenant:
     get:
       operationId: getTenantScanSettings
@@ -4097,8 +4174,13 @@ paths:
               properties:
                 text:
                   type: string
-                  minLength: 1
                   maxLength: 20000
+                  description: The message; empty together with `planResult`
+                planResult:
+                  type: string
+                  description: |
+                    ID of a plan of this conversation that just ended: the assistant checks the result by itself and
+                    reports. Once per plan (`plan_result_done`).
                 context:
                   type: array
                   description: |
@@ -4609,6 +4691,39 @@ paths:
             application/json:
               schema:
                 $ref: "#/components/schemas/AssistantRules"
+  /assistant/autonomy:
+    get:
+      operationId: getAssistantAutonomy
+      tags: [assistant]
+      summary: How independently the built-in assistant works for the caller
+      description: Session only (needs `assistant:use`). API tokens, service accounts and MCP always need approval.
+      responses:
+        "200":
+          description: Level of the caller and the highest level the tenant allows
+          content:
+            application/json:
+              schema:
+                $ref: "#/components/schemas/AssistantAutonomy"
+    put:
+      operationId: updateAssistantAutonomy
+      tags: [assistant]
+      summary: Choose the caller's own level, or note that the hint about the new default was read
+      description: |
+        Session only (needs `assistant:use`); a person sets the level for themself, never the assistant.
+        A level above the highest one of the tenant is refused with `autonomy_limit`.
+      requestBody:
+        required: true
+        content:
+          application/json:
+            schema:
+              $ref: "#/components/schemas/AssistantAutonomyUpdate"
+      responses:
+        "200":
+          description: Stored
+          content:
+            application/json:
+              schema:
+                $ref: "#/components/schemas/AssistantAutonomy"
   /assistant/usage:
     get:
       operationId: getAssistantUsage
@@ -10817,6 +10932,53 @@ paths:
       responses:
         "204":
           description: Deleted
+  /scan-modules/runs/{runId}/assessment:
+    parameters:
+      - $ref: "#/components/parameters/ModuleRunId"
+    get:
+      operationId: getModuleRunAssessment
+      tags: [scans]
+      summary: What the result of a host or Kubernetes check means in plain words (needs `scan:read`)
+      description: |
+        The fixed rules of the server answer at once, without a language model. If a finished
+        assessment by the configured AI provider is stored for the language and still fits, it comes
+        with it. This request never asks the AI and costs nothing; `autoStart` tells the interface
+        to start it with `POST`.
+        400 for the other modules.
+      parameters:
+        - $ref: "#/components/parameters/AssessmentLang"
+      responses:
+        "200":
+          description: Assessment
+          content:
+            application/json:
+              schema:
+                $ref: "#/components/schemas/ScanAssessment"
+    post:
+      operationId: startModuleRunAssessment
+      tags: [scans]
+      summary: Let the AI assess the result of a host or Kubernetes check (needs `scan:read` and `assistant:use`), audited
+      description: |
+        Runs in the background; poll `GET` until `aiState` is not `running`. However many windows
+        ask at once, the AI is asked once per scan and language. `refresh` asks again for a finished
+        or failed one, at most once a minute. The request counts towards the usage and the limits of
+        the AI provider of the tenant the host belongs to. Only counts, a summary of the most
+        important findings, the image name and the state of the container are sent. Not with an API
+        token and not in a borrowed view. 409 `assistant_not_configured`, `assistant_paused` or
+        `assessment_unavailable`.
+      requestBody:
+        required: true
+        content:
+          application/json:
+            schema:
+              $ref: "#/components/schemas/StartAssessmentRequest"
+      responses:
+        "202":
+          description: Started, or already running or stored
+          content:
+            application/json:
+              schema:
+                $ref: "#/components/schemas/ScanAssessment"
   /scan-modules/runs/{runId}/export:
     parameters:
       - $ref: "#/components/parameters/ModuleRunId"
@@ -11348,6 +11510,14 @@ components:
       description: server = the log of every tenant and of the server (platform administrators)
       schema:
         $ref: "#/components/schemas/AuditScope"
+    AssessmentLang:
+      name: lang
+      in: query
+      description: Language of the assessment
+      schema:
+        type: string
+        enum: [de, en]
+        default: de
     ScanModuleKey:
       name: module
       in: path
@@ -14289,6 +14459,8 @@ components:
           type: string
         createdBy:
           type: string
+        assessment:
+          $ref: "#/components/schemas/AssessmentBrief"
     Vulnerability:
       type: object
       required: [vulnId, pkgName, pkgType, installedVersion, severity]
@@ -14314,6 +14486,169 @@ components:
         location:
           type: string
           description: Where the package sits in the image (file paths, comma-separated), e.g. the binary a Go module is compiled into
+    AssessmentVerdict:
+      type: string
+      description: none = nothing to do, soon = act in the next days, now = act now
+      enum: [none, soon, now]
+    AssessmentHeadline:
+      type: string
+      description: The verdict in more detail; update, check and fix are all `soon`, old means a newer scan counts
+      enum: [none, update, check, fix, now, old]
+    AssessmentBrief:
+      type: object
+      description: Short result for lists (rules, or the stored AI assessment if it still fits); finished scans only
+      required: [verdict, headline, source]
+      properties:
+        verdict:
+          $ref: "#/components/schemas/AssessmentVerdict"
+        headline:
+          $ref: "#/components/schemas/AssessmentHeadline"
+        source:
+          type: string
+          enum: [rule, ai]
+    AssessmentFacts:
+      type: object
+      description: What the rules looked at
+      required: [scanAgeDays]
+      properties:
+        usage:
+          type: string
+          description: Whether containers use the image (images only)
+          enum: [running, stopped, unused, unknown]
+        exposure:
+          type: string
+          description: Whether a container of the image can be reached from outside (domain, published port or host network)
+          enum: [public, internal, unknown]
+        update:
+          type: string
+          description: Whether a newer image is known under the same tag
+          enum: [available, none, unknown]
+        otherImage:
+          type: boolean
+          description: The container runs another state of the image than the one scanned
+        scanAgeDays:
+          type: integer
+        databaseAgeDays:
+          type: integer
+          description: Age of the scanner's database when the scan ran; absent if unknown
+        excepted:
+          type: integer
+          description: |
+            Findings that active exceptions take out of this assessment (the counts of the scan still
+            contain them); absent if there are none
+        exceptedUntil:
+          type: string
+          format: date-time
+          description: When the first of these exceptions ends
+    ScanAssessment:
+      type: object
+      description: |
+        What a scan result means. The AI may be more careful than the rules of the server, never
+        milder. All texts are plain text.
+      required: [verdict, headline, source, why, steps, rule, aiState, autoStart, canStart, canConfigure, facts]
+      properties:
+        verdict:
+          $ref: "#/components/schemas/AssessmentVerdict"
+        headline:
+          $ref: "#/components/schemas/AssessmentHeadline"
+        source:
+          type: string
+          enum: [rule, ai]
+        why:
+          type: array
+          items:
+            type: string
+        steps:
+          type: array
+          description: What to do, at most three steps
+          items:
+            type: string
+        uncertainty:
+          type: string
+          description: What the AI says it cannot know
+        createdAt:
+          type: string
+          format: date-time
+          description: When the AI answered (source `ai` only)
+        newerScanId:
+          type: string
+          description: A later scan of the same image on the same host
+        rule:
+          type: string
+          description: ID of the rule that decides the floor, e.g. `critical_fixable`
+        aiState:
+          type: string
+          description: |
+            ready = shown here, outdated = stored but no longer fitting, so the rules are shown,
+            missing = not asked yet, unavailable = see `aiReason`
+          enum: [ready, outdated, running, missing, failed, unavailable]
+        aiReason:
+          type: string
+          enum: [not_configured, disabled, paused, host_excluded]
+        autoStart:
+          type: boolean
+          description: The interface should start the AI assessment now
+        canStart:
+          type: boolean
+          description: The caller may ask the AI (again)
+        canConfigure:
+          type: boolean
+          description: The caller may set up the AI provider
+        facts:
+          $ref: "#/components/schemas/AssessmentFacts"
+    AssessmentExport:
+      type: object
+      description: What a scan result means, in exports and for the assistant
+      required: [verdict, headline, source, why, steps, facts]
+      properties:
+        verdict:
+          $ref: "#/components/schemas/AssessmentVerdict"
+        headline:
+          $ref: "#/components/schemas/AssessmentHeadline"
+        source:
+          type: string
+          enum: [rule, ai]
+        why:
+          type: array
+          items:
+            type: string
+        steps:
+          type: array
+          items:
+            type: string
+        uncertainty:
+          type: string
+        createdAt:
+          type: string
+          format: date-time
+          description: When the AI answered (source `ai` only)
+        newerScanId:
+          type: string
+        facts:
+          $ref: "#/components/schemas/AssessmentFacts"
+    StartAssessmentRequest:
+      type: object
+      required: [lang]
+      properties:
+        lang:
+          type: string
+          enum: [de, en]
+        refresh:
+          type: boolean
+    AssessmentSettings:
+      type: object
+      required: [auto, canEdit]
+      properties:
+        auto:
+          type: boolean
+        canEdit:
+          type: boolean
+    AssessmentSettingsUpdate:
+      type: object
+      required: [auto]
+      properties:
+        auto:
+          type: boolean
     ScanSettings:
       type: object
       required: [defaultScanner, configured, envDefault, tenantOverride, grypeImage, trivyImage]
@@ -14397,6 +14732,8 @@ components:
           $ref: "#/components/schemas/ScanRun"
         environmentName:
           type: string
+        assessment:
+          $ref: "#/components/schemas/AssessmentExport"
         filter:
           $ref: "#/components/schemas/ScanExportFilter"
         findings:
@@ -15495,6 +15832,9 @@ components:
           format: date-time
         error:
           type: string
+        autonomous:
+          type: boolean
+          description: The built-in assistant ran this plan without asking (level `auto`, only harmless steps)
         steps:
           type: array
           items:
@@ -15580,6 +15920,38 @@ components:
         scheduled:
           type: integer
           description: Scheduled plans the caller can see
+    AutonomyLevel:
+      type: string
+      enum: [read, ask, auto]
+      description: |
+        How independently the built-in assistant works: `read` only looks, `ask` makes every change a plan that needs
+        approval, `auto` runs harmless steps (a fixed list of the server) at once and asks for everything else.
+    AssistantAutonomy:
+      type: object
+      required: [level, effective, max, noticePending]
+      properties:
+        level:
+          $ref: "#/components/schemas/AutonomyLevel"
+        effective:
+          $ref: "#/components/schemas/AutonomyLevel"
+        max:
+          $ref: "#/components/schemas/AutonomyLevel"
+        limitedBy:
+          type: string
+          enum: [tenant, second_person]
+          description: |
+            Why `effective` is below `level`: the highest level of the tenant, or its rule that nobody approves
+            the plans of their own chat.
+        noticePending:
+          type: boolean
+          description: The caller used the assistant before `auto` became the default and has not confirmed the hint yet
+    AssistantAutonomyUpdate:
+      type: object
+      properties:
+        level:
+          $ref: "#/components/schemas/AutonomyLevel"
+        noticeSeen:
+          type: boolean
     AssistantTool:
       type: object
       required: [name, title, description, category, permission, inputSchema, available]
@@ -15600,6 +15972,11 @@ components:
         available:
           type: boolean
           description: Whether the caller holds the permission globally or for at least one environment
+        autonomousWhen:
+          type: string
+          description: |
+            The built-in assistant runs this changing tool without asking at the level `auto` when this condition
+            holds; missing = it always needs approval.
     AssistantStatus:
       type: object
       required: [enabled, chatConfigured, mcpUrl]
@@ -15826,7 +16203,7 @@ components:
       description: "approval: one person; four_eyes: two distinct people"
     AssistantSettings:
       type: object
-      required: [enabled, levels, expiryMinutes, providerUrl, model, apiKeySet, access, environmentIds]
+      required: [enabled, levels, expiryMinutes, providerUrl, model, apiKeySet, access, environmentIds, maxAutonomy]
       properties:
         enabled:
           type: boolean
@@ -15846,6 +16223,8 @@ components:
           description: Base URL of an Anthropic-compatible Messages API
         model:
           type: string
+        maxAutonomy:
+          $ref: "#/components/schemas/AutonomyLevel"
         apiKeySet:
           type: boolean
     AssistantLevels:
@@ -15882,6 +16261,10 @@ components:
           description: Limit the assistant to these hosts; empty list = all hosts
           items:
             type: string
+        maxAutonomy:
+          type: string
+          enum: [ask, auto]
+          description: Highest level people may choose for the built-in assistant (`access` = `read` limits it to reading)
     Conversation:
       type: object
       required: [id, title, createdAt, updatedAt]
