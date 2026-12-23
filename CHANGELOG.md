@@ -6,6 +6,12 @@ Alle nennenswerten Änderungen an CON10ER stehen in dieser Datei. Das Format fol
 
 ## [Unreleased]
 
+### Hinzugefügt
+
+- **Einordnung auf der Ergebnisseite von Scans:** Eine Karte sagt sofort, ob etwas zu tun ist („Nichts zu tun“, „Bald aktualisieren“, „Jetzt handeln“), warum, und empfiehlt höchstens drei Schritte. Feste Regeln antworten immer, auch ohne KI: Schweregrad, vorhandene Korrektur, Alter von Scan und Datenbank, läuft der Container, ist er von außen erreichbar, gibt es einen neueren Stand des Images. Auch für die Host- und die Kubernetes-Prüfung, als Spalte in der Scan-Liste, im Export (Markdown, JSON) und in den Werkzeugen `get_scan`, `list_scans` und `get_module_run`.
+- **KI-Einordnung:** Mit KI-Zugang erklärt die KI das Ergebnis, sobald es jemand mit `assistant:use` zum ersten Mal öffnet. Genau eine Anfrage je Scan und Sprache, danach gespeichert; sie zählt zu Verbrauch und Monatslimit des Mandanten. Die Regeln sind die Untergrenze, unbelegte Behauptungen, Links und Befehle verwirft CON10ER. An die KI gehen nur Zahlen, die wichtigsten Funde, der Image-Name und die Lage des Containers. Abschalten unter Einstellungen › Mandant › Scanner › Scanner-Auswahl.
+- **API:** `/scans/{scanId}/assessment`, `/scan-modules/runs/{runId}/assessment`, `/settings/scanning/assessment`, Feld `assessment` in Scan-Listen und im JSON-Export; Audit-Aktionen `scan.assess` und `tenant.scanning.assessment`.
+
 ### Geändert
 
 - **Ankündigung der Löschung in der CON10ER Cloud:** Nur noch CON10ER schreibt 7 Tage und 1 Tag vorher, und zwar den Administratoren und dem Vertragspartner, den der Shop nennt; je Adresse eine E-Mail. API: `contactEmail` und `contactLang` bei `PATCH /cloud/tenants/{id}`, `contactEmail` in der Antwort. Migration 00082.

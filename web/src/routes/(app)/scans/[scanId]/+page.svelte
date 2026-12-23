@@ -15,6 +15,7 @@
 		FileText,
 		Trash2
 	} from '@lucide/svelte';
+	import AssessmentCard from '#lib/components/AssessmentCard.svelte';
 	import ConfirmDialog from '#lib/components/ConfirmDialog.svelte';
 	import Menu, { type MenuEntry } from '#lib/components/Menu.svelte';
 	import Notice from '#lib/components/Notice.svelte';
@@ -302,6 +303,11 @@
 					{m.scans_total_line({ total: run.summary.total, fixable: run.summary.fixable })}
 				</p>
 			</section>
+			<AssessmentCard
+				kind="scan"
+				id={run.id}
+				question={m.assess_question_image({ image: run.image, id: run.id })}
+			/>
 		{/if}
 
 		<section class="card p-5" aria-labelledby="scan-facts">

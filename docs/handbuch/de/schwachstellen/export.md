@@ -7,7 +7,7 @@ related: [schwachstellen/funktionsweise, schwachstellen/scans, schwachstellen/au
 open_in: /scans
 open_in_label: Schwachstellen
 keywords: [export, exportieren, markdown, json, csv, sarif, github code scanning, für ki kopieren, ki, entwickler, bericht, beheben, go toolchain, basis-image, abhängigkeiten aktualisieren]
-updated: 0.7.2
+updated: 0.12.0
 questions: Wie gebe ich Scan-Ergebnisse an Entwickler weiter? | Wie lade ich Befunde in GitHub Code Scanning? | Wie behebe ich die gemeldeten Lücken?
 ---
 
@@ -18,6 +18,7 @@ Ein Scan ist erst nützlich, wenn jemand die Befunde behebt. Die Ergebnisseite z
 Unter **Schwachstellen** öffnest du einen Scan. Oben stehen Image, Host, **Scanner mit Version** und Zeitpunkt, darunter:
 
 - **Kacheln je Schweregrad** mit der Zahl der Befunde und wie viele davon behebbar sind.
+- **Einordnung:** ist etwas zu tun, warum und was empfohlen wird, siehe [Einordnung](hb:schwachstellen/scans#einordnung). Sie steht auch im Export als Markdown und JSON.
 - **Eckdaten:** Datenbank-Stand (bei Grype), Dauer, wer den Scan ausgelöst hat, Image-ID, Digest und das verwendete Scanner-Image. Der Digest zeigt eindeutig, welcher Stand des Images gescannt wurde.
 - **Befunde** als Tabelle: Schweregrad, Kennung (verlinkt auf die Quelle), Paket mit Typ und **Ort im Image** (etwa `in /usr/local/bin/docker-compose`), installierte Version, **Behoben in** und Titel.
 

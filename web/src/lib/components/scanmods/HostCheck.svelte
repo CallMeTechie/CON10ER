@@ -10,6 +10,7 @@
 		Flag,
 		X
 	} from '@lucide/svelte';
+	import AssessmentCard from '#lib/components/AssessmentCard.svelte';
 	import Notice from '#lib/components/Notice.svelte';
 	import Spinner from '#lib/components/Spinner.svelte';
 	import {
@@ -275,6 +276,12 @@
 				{/if}
 			</section>
 		</div>
+
+		<AssessmentCard
+			kind="module"
+			id={run.id}
+			question={m.assess_question_host({ host: envName(run.environmentId), id: run.id })}
+		/>
 
 		<div class="flex min-h-0 items-stretch gap-4">
 			<section class="card min-w-0 flex-1 overflow-hidden">

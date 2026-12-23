@@ -1,6 +1,7 @@
 <script lang="ts">
 	import { page } from '$app/state';
 	import { Check, FileText, Flag, Info, Package, Sparkles, X } from '@lucide/svelte';
+	import AssessmentCard from '#lib/components/AssessmentCard.svelte';
 	import KubeManifestPanel from '#lib/components/KubeManifestPanel.svelte';
 	import Modal from '#lib/components/Modal.svelte';
 	import Notice from '#lib/components/Notice.svelte';
@@ -292,6 +293,12 @@
 					{/if}
 				</section>
 			</div>
+
+			<AssessmentCard
+				kind="module"
+				id={run.id}
+				question={m.assess_question_cluster({ host: cluster?.name ?? '', id: run.id })}
+			/>
 
 			{#if run.notes?.length}
 				<Notice kind="info" title={m.k8x_notes_title()}>{run.notes.join(' · ')}</Notice>

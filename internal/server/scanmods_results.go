@@ -288,6 +288,9 @@ func (h *handlers) ExportModuleRun(ctx context.Context, req api.ExportModuleRunR
 	now := time.Now().UTC()
 	meta := scanmods.ExportMeta{RunID: r.ID, Module: r.Module, Target: r.TargetName, TargetKind: r.TargetKind, Host: envName,
 		Tool: strings.TrimSpace(r.Tool + " " + r.ToolVersion), StartedAt: r.StartedAt, Generator: "CON10ER " + version.Version, GeneratedAt: now, Lang: lang}
+	if a := h.moduleAssessmentFor(ctx, r, lang); a != nil {
+		meta.Assessment, meta.AssessmentData = assessmentMarkdown(a, lang), assessmentExport(a)
+	}
 	var (
 		body []byte
 		ext  = format
