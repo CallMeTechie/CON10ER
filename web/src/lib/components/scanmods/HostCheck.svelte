@@ -54,6 +54,7 @@
 	let expanded = $state<Record<string, boolean>>({});
 	let selected = $state('');
 	let excOpen = $state(false);
+	let excRev = $state(0);
 
 	$effect(() => {
 		if (!envId && docker[0]) envId = docker[0].id;
@@ -279,6 +280,7 @@
 
 		<AssessmentCard
 			kind="module"
+			rev={excRev}
 			id={run.id}
 			question={m.assess_question_host({ host: envName(run.environmentId), id: run.id })}
 		/>
@@ -461,4 +463,11 @@
 	{/if}
 </div>
 
-<ModuleExceptionDialog bind:open={excOpen} finding={current} onsaved={() => void refresh()} />
+<ModuleExceptionDialog
+	bind:open={excOpen}
+	finding={current}
+	onsaved={() => {
+		excRev++;
+		void refresh();
+	}}
+/>

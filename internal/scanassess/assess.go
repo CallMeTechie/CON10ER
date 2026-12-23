@@ -5,7 +5,11 @@
 // a model may be more careful than them, never less.
 package scanassess
 
-import "slices"
+import (
+	"slices"
+	"strings"
+	"time"
+)
 
 // Verdict is the outcome of an assessment.
 type Verdict string
@@ -82,6 +86,25 @@ type Counts struct {
 	Low      int `json:"low"` // including negligible and unknown ones
 }
 
+// Minus takes o away.
+func (c Counts) Minus(o Counts) Counts {
+	return Counts{Critical: max(c.Critical-o.Critical, 0), High: max(c.High-o.High, 0), Medium: max(c.Medium-o.Medium, 0), Low: max(c.Low-o.Low, 0)}
+}
+
+// Add counts one finding of severity sev.
+func (c *Counts) Add(sev string) {
+	switch strings.ToLower(sev) {
+	case "critical":
+		c.Critical++
+	case "high":
+		c.High++
+	case "medium":
+		c.Medium++
+	default:
+		c.Low++
+	}
+}
+
 // Total adds all severities.
 func (c Counts) Total() int { return c.Critical + c.High + c.Medium + c.Low }
 
@@ -96,7 +119,11 @@ type Facts struct {
 	Scope   Scope
 	Found   Counts
 	Fixable Counts // images only: findings with a fixed version
-	Usage   Usage
+	// Excepted findings are excluded by exceptions and not part of the counts;
+	// ExceptedUntil is when the first of them counts again.
+	Excepted      int
+	ExceptedUntil time.Time
+	Usage         Usage
 	// Changed: the container of this tag runs another state of the image than
 	// the scanned one.
 	Changed  bool

@@ -53,6 +53,11 @@ func TestScanAssessments(t *testing.T) {
 			if _, ok, _ := db.ClaimScanAssessment(ctx, tg, "en", "vic", now, stale(now), nil); !ok {
 				t.Error("another language is another assessment")
 			}
+			other := tg
+			other.Exceptions = "abc"
+			if x, ok, err := db.ClaimScanAssessment(ctx, other, "de", "vic", now, stale(now), nil); !ok || err != nil || x.Target != other {
+				t.Errorf("another state of the exceptions is another assessment: %v %+v %v", ok, x, err)
+			}
 			// Lost by a restart: taken over, the late answer changes nothing.
 			later := now.Add(4 * time.Minute)
 			b, ok, err := db.ClaimScanAssessment(ctx, tg, "de", "otto", later, stale(later), nil)

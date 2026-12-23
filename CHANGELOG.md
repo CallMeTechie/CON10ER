@@ -9,7 +9,8 @@ Alle nennenswerten Änderungen an CON10ER stehen in dieser Datei. Das Format fol
 ### Hinzugefügt
 
 - **Einordnung auf der Ergebnisseite von Scans:** Eine Karte sagt sofort, ob etwas zu tun ist („Nichts zu tun“, „Bald aktualisieren“, „Jetzt handeln“), warum, und empfiehlt höchstens drei Schritte. Feste Regeln antworten immer, auch ohne KI: Schweregrad, vorhandene Korrektur, Alter von Scan und Datenbank, läuft der Container, ist er von außen erreichbar, gibt es einen neueren Stand des Images. Auch für die Host- und die Kubernetes-Prüfung, als Spalte in der Scan-Liste, im Export (Markdown, JSON) und in den Werkzeugen `get_scan`, `list_scans` und `get_module_run`.
-- **KI-Einordnung:** Mit KI-Zugang erklärt die KI das Ergebnis, sobald es jemand mit `assistant:use` zum ersten Mal öffnet. Genau eine Anfrage je Scan und Sprache, danach gespeichert; sie zählt zu Verbrauch und Monatslimit des Mandanten. Die Regeln sind die Untergrenze, unbelegte Behauptungen, Links und Befehle verwirft CON10ER. An die KI gehen nur Zahlen, die wichtigsten Funde, der Image-Name und die Lage des Containers. Abschalten unter Einstellungen › Mandant › Scanner › Scanner-Auswahl.
+- **Ausnahmen in der Einordnung:** Funde mit einer gültigen Ausnahme zählen nicht mit, nach derselben Regel wie beim Deploy. Die Karte nennt Anzahl und frühestes Ablaufdatum; Zähler und Fundliste bleiben vollständig. Ändern sich die Ausnahmen, gilt sofort die neue Einordnung.
+- **KI-Einordnung:** Mit KI-Zugang erklärt die KI das Ergebnis, sobald es jemand mit `assistant:use` zum ersten Mal öffnet. Genau eine Anfrage je Scan, Sprache und Stand der Ausnahmen, danach gespeichert; sie zählt zu Verbrauch und Monatslimit des Mandanten. Die Regeln sind die Untergrenze, unbelegte Behauptungen, Links und Befehle verwirft CON10ER. An die KI gehen nur Zahlen, die wichtigsten Funde, der Image-Name und die Lage des Containers. Abschalten unter Einstellungen › Mandant › Scanner › Scanner-Auswahl.
 - **API:** `/scans/{scanId}/assessment`, `/scan-modules/runs/{runId}/assessment`, `/settings/scanning/assessment`, Feld `assessment` in Scan-Listen und im JSON-Export; Audit-Aktionen `scan.assess` und `tenant.scanning.assessment`.
 
 ### Geändert
@@ -18,6 +19,7 @@ Alle nennenswerten Änderungen an CON10ER stehen in dieser Datei. Das Format fol
 
 ### Behoben
 
+- **Ergebnisseite eines Scans:** Das Etikett „Vernachlässigbar“ läuft nicht mehr aus seinem Feld.
 - **Keine Löschung ohne Ankündigung:** CON10ER löscht einen gekündigten Cloud-Kunden erst, wenn der E-Mail-Server die Ankündigung für alle Empfänger angenommen hat und das genannte Datum erreicht ist. Fehlgeschlagene E-Mails wiederholt es stündlich; vorher ging eine solche E-Mail verloren und die Löschung lief trotzdem. Kommt die Ankündigung zu spät, verschiebt sich die Löschung auf 7 Tage danach. Wartet eine Löschung, steht ein Hinweis im Eingang des Betreibers.
 
 ## [0.11.0] – 2026-12-22

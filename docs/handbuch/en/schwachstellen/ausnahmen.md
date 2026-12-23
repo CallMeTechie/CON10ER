@@ -7,10 +7,10 @@ related: [schwachstellen/richtlinien, schwachstellen/scans, zugriff/audit-log]
 open_in: /scans?tab=policies
 open_in_label: Vulnerabilities › Policies
 keywords: [exception, ignore cve, reason, expiry date, false positive]
-updated: 0.9.0
+updated: 0.12.0
 ---
 
-Not every vulnerability affects you. If it sits in a part your container never uses, for example, you create an **exception**. Then the finding no longer counts for policies.
+Not every vulnerability affects you. If it sits in a part your container never uses, for example, you create an **exception**. Then the finding no longer counts for policies. The [assessment](hb:schwachstellen/scans#einordnung-ausnahmen) of the scan leaves it out as well.
 
 ## Add an exception {#anlegen}
 

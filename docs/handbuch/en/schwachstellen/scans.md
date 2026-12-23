@@ -56,13 +56,20 @@ The rules for images, the first that fits applies:
 If CON10ER does not know whether a container runs or can be reached, it assumes the worse case.
 
 > [!NOTE]
-> “Nothing to do” does not mean that the holes are harmless. It means: today there is nothing you can install. The assessment does not take exceptions for single CVEs into account yet.
+> “Nothing to do” does not mean that the holes are harmless. It means: today there is nothing you can install.
+
+### Exceptions do not count {#einordnung-ausnahmen}
+
+Findings with a valid [exception](hb:schwachstellen/ausnahmen) do not count for the assessment, neither in the rules nor for the AI. The check is the same as when deploying. The card says so openly: “2 findings are excluded by an exception, valid until 31/01/2027.” The date is the earliest one from which a finding counts again. The numbers at the top and the list of findings still show everything.
+
+- **Several names for one image:** if containers on the host use the same image under different names, for example one stack through its own registry, every name needs an exception. Otherwise the finding still counts.
+- **New, deleted or expired:** the assessment changes at once. An AI assessment is only valid for exactly the exceptions it was made with.
 
 ### What the AI sees and may do {#einordnung-ki}
 
 - **It only gets:** the counts per severity, the at most 15 most important findings in summary (package, identifier, title), the name of the image, the age of the scan and the database, whether the container runs and can be reached from outside, and whether there is a newer state. Never: secrets, environment variables, IP addresses, host names, domains or people.
 - **It must not play anything down:** the rules are the floor. CON10ER discards a milder answer, and also claims like “not exploitable”, links and commands. The assessment by fixed rules then stays.
-- **Usage:** one request per scan and language. It counts towards the AI connection of the tenant and its monthly limit. When the limit is reached, the rules apply. Scans nobody opens cost nothing.
+- **Usage:** one request per scan and language, and another one when the excluded findings change. It counts towards the AI connection of the tenant and its monthly limit. When the limit is reached, the rules apply. Scans nobody opens cost nothing.
 - **When the situation changes** (container stopped, new state, now reachable from outside), the rules apply again until you click **Assess again**.
 
 Admins switch the automatic assessment off under [Settings › Tenant › Scanner › Scanner choice](app:/settings/tenant/scanning?tab=scanner). The rules and the button **Ask the AI** stay.

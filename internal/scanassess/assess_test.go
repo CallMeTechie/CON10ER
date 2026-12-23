@@ -4,6 +4,7 @@ import (
 	"errors"
 	"strings"
 	"testing"
+	"time"
 )
 
 func image(mod func(*Facts)) Facts {
@@ -178,4 +179,21 @@ func TestPrompt(t *testing.T) {
 		t.Errorf("host:\n%s", msg)
 	}
 	t.Logf("system %d, message %d characters", len(sys), len(msg))
+}
+
+func TestExcluded(t *testing.T) {
+	until := time.Date(2027, 1, 31, 12, 0, 0, 0, time.UTC)
+	for n, want := range map[int]string{0: "", 1: "1 Fund ist durch eine Ausnahme ausgeklammert, gültig bis 31.01.2027.", 2: "2 Funde sind durch eine Ausnahme ausgeklammert, gültig bis 31.01.2027."} {
+		if got := Excluded(n, until, "de"); got != want {
+			t.Errorf("%d: %s", n, got)
+		}
+	}
+	for lang, start := range map[string]string{"de": "Ohne die ausgeklammerten Funde hat der Scan ", "en": "Without the excluded findings, the scan found "} {
+		for _, c := range []Counts{{}, {Critical: 1}, {High: 2}, {Critical: 1, High: 1}, {Low: 3}} {
+			f := Facts{Scope: Image, Found: c, Usage: Running, Exposure: Public, Excepted: 1}
+			if a := Rules(f, lang); !strings.HasPrefix(a.Why[0], start) {
+				t.Errorf("%s %+v: %s", lang, c, a.Why[0])
+			}
+		}
+	}
 }

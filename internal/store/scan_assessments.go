@@ -16,10 +16,13 @@ const (
 	AssessmentFailed  = "failed"
 )
 
-// AssessmentTarget is what is assessed: a vulnerability scan or a module run.
+// AssessmentTarget is what is assessed: a vulnerability scan or a
+// module run, without the findings excluded by exceptions.
 type AssessmentTarget struct {
 	ScanRunID   string
 	ModuleRunID string
+	// Exceptions names the findings that active exceptions exclude ("": none).
+	Exceptions string
 }
 
 func (t AssessmentTarget) column() (string, string) {
@@ -29,7 +32,7 @@ func (t AssessmentTarget) column() (string, string) {
 	return "module_run_id", t.ModuleRunID
 }
 
-// ScanAssessment is the answer of the language model for one scan and language.
+// ScanAssessment is the answer of the language model for one target and language.
 type ScanAssessment struct {
 	ID         string
 	Target     AssessmentTarget
@@ -44,7 +47,7 @@ type ScanAssessment struct {
 	CreatedBy  string
 }
 
-const scanAssessmentColumns = `id, scan_run_id, module_run_id, lang, status, verdict, answer, facts, error, started_at, finished_at, created_by`
+const scanAssessmentColumns = `id, scan_run_id, module_run_id, exceptions, lang, status, verdict, answer, facts, error, started_at, finished_at, created_by`
 
 func scanScanAssessment(row interface{ Scan(...any) error }) (ScanAssessment, error) {
 	var (
@@ -53,14 +56,14 @@ func scanScanAssessment(row interface{ Scan(...any) error }) (ScanAssessment, er
 		started      int64
 		finished     sql.NullInt64
 	)
-	err := row.Scan(&a.ID, &scan, &module, &a.Lang, &a.Status, &a.Verdict, &a.Answer, &a.Facts, &a.Error, &started, &finished, &a.CreatedBy)
+	err := row.Scan(&a.ID, &scan, &module, &a.Target.Exceptions, &a.Lang, &a.Status, &a.Verdict, &a.Answer, &a.Facts, &a.Error, &started, &finished, &a.CreatedBy)
 	if errors.Is(err, sql.ErrNoRows) {
 		return a, ErrNotFound
 	}
 	if err != nil {
 		return a, err
 	}
-	a.Target = AssessmentTarget{ScanRunID: scan.String, ModuleRunID: module.String}
+	a.Target.ScanRunID, a.Target.ModuleRunID = scan.String, module.String
 	a.StartedAt, a.FinishedAt = fromMicros(started), fromNullMicros(finished)
 	return a, nil
 }
@@ -68,13 +71,14 @@ func scanScanAssessment(row interface{ Scan(...any) error }) (ScanAssessment, er
 // GetScanAssessment returns the stored assessment of t in lang.
 func (d *DB) GetScanAssessment(ctx context.Context, t AssessmentTarget, lang string) (ScanAssessment, error) {
 	col, id := t.column()
-	return scanScanAssessment(d.QueryRowContext(ctx, d.q(`SELECT `+scanAssessmentColumns+` FROM scan_assessments WHERE `+col+` = ? AND lang = ?`), id, lang))
+	return scanScanAssessment(d.QueryRowContext(ctx, d.q(`SELECT `+scanAssessmentColumns+` FROM scan_assessments WHERE `+col+` = ? AND lang = ? AND exceptions = ?`),
+		id, lang, t.Exceptions))
 }
 
 // ScanAssessmentsDone returns the finished assessments of vulnerability scans
-// in lang, by scan ID.
-func (d *DB) ScanAssessmentsDone(ctx context.Context, scanIDs []string, lang string) (map[string]ScanAssessment, error) {
-	out := map[string]ScanAssessment{}
+// in lang, for every state of the exceptions.
+func (d *DB) ScanAssessmentsDone(ctx context.Context, scanIDs []string, lang string) (map[AssessmentTarget]ScanAssessment, error) {
+	out := map[AssessmentTarget]ScanAssessment{}
 	if len(scanIDs) == 0 {
 		return out, nil
 	}
@@ -93,7 +97,7 @@ func (d *DB) ScanAssessmentsDone(ctx context.Context, scanIDs []string, lang str
 		if err != nil {
 			return nil, err
 		}
-		out[a.Target.ScanRunID] = a
+		out[a.Target] = a
 	}
 	return out, rows.Err()
 }
@@ -115,13 +119,13 @@ func (d *DB) ClaimScanAssessment(ctx context.Context, t AssessmentTarget, lang, 
 	} else {
 		module = id
 	}
-	res, err := d.ExecContext(ctx, d.q(`INSERT INTO scan_assessments (id, scan_run_id, module_run_id, lang, status, started_at, created_by)
-		VALUES (?, ?, ?, ?, ?, ?, ?)
-		ON CONFLICT (`+col+`, lang) DO UPDATE SET status = excluded.status, started_at = excluded.started_at, finished_at = NULL, error = '',
+	res, err := d.ExecContext(ctx, d.q(`INSERT INTO scan_assessments (id, scan_run_id, module_run_id, exceptions, lang, status, started_at, created_by)
+		VALUES (?, ?, ?, ?, ?, ?, ?, ?)
+		ON CONFLICT (`+col+`, lang, exceptions) DO UPDATE SET status = excluded.status, started_at = excluded.started_at, finished_at = NULL, error = '',
 			created_by = excluded.created_by
 		WHERE (scan_assessments.status = 'running' AND scan_assessments.started_at < ?)
 			OR (scan_assessments.status <> 'running' AND scan_assessments.started_at < ?)`),
-		uuid.NewString(), scan, module, lang, AssessmentRunning, micros(now), by, micros(stale), again)
+		uuid.NewString(), scan, module, t.Exceptions, lang, AssessmentRunning, micros(now), by, micros(stale), again)
 	if err != nil {
 		return ScanAssessment{}, false, err
 	}

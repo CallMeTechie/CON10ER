@@ -14274,6 +14274,15 @@ components:
         databaseAgeDays:
           type: integer
           description: Age of the scanner's database when the scan ran; absent if unknown
+        excepted:
+          type: integer
+          description: |
+            Findings that active exceptions take out of this assessment (the counts of the scan still
+            contain them); absent if there are none
+        exceptedUntil:
+          type: string
+          format: date-time
+          description: When the first of these exceptions ends
     ScanAssessment:
       type: object
       description: |

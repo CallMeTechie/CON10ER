@@ -10,12 +10,15 @@ type textSet struct {
 	critical, high, both func(c, h int) string
 	fixable              func(fix, of int) string
 	noFix                string
-	minor                func(n int) string
-	minorFix             func(n int) string
-	usage                map[Usage]string
-	exposure             map[Exposure]string
-	why                  map[string]string
-	steps                map[string][]string
+	// scan starts the first sentence; scanRest replaces it when exceptions
+	// exclude findings.
+	scan, scanRest string
+	minor          func(n int) string
+	minorFix       func(n int) string
+	usage          map[Usage]string
+	exposure       map[Exposure]string
+	why            map[string]string
+	steps          map[string][]string
 }
 
 func num(n int, one, many string) string {
@@ -26,6 +29,7 @@ func num(n int, one, many string) string {
 }
 
 var german = textSet{
+	scan: "Der Scan hat ", scanRest: "Ohne die ausgeklammerten Funde hat der Scan ",
 	critical: func(c, _ int) string {
 		return num(c, "Der Scan hat 1 kritische Schwachstelle gefunden.", "Der Scan hat %d kritische Schwachstellen gefunden.")
 	},
@@ -110,6 +114,7 @@ var german = textSet{
 }
 
 var english = textSet{
+	scan: "The scan found ", scanRest: "Without the excluded findings, the scan found ",
 	critical: func(c, _ int) string {
 		return num(c, "The scan found 1 critical vulnerability.", "The scan found %d critical vulnerabilities.")
 	},
@@ -233,6 +238,9 @@ func texts(id string, f Facts, lang string) (why, steps []string) {
 		first += " " + t.noFix
 	case f.Fixable.Total() > 0:
 		first += " " + t.minorFix(f.Fixable.Total())
+	}
+	if f.Excepted > 0 {
+		first = strings.Replace(first, t.scan, t.scanRest, 1)
 	}
 	why = append(why, first)
 

@@ -1,5 +1,5 @@
 <script lang="ts">
-	import { ArrowRight, RefreshCw, Sparkles } from '@lucide/svelte';
+	import { ArrowRight, RefreshCw, ShieldOff, Sparkles } from '@lucide/svelte';
 	import Spinner from '#lib/components/Spinner.svelte';
 	import { api, call, errorMessage } from '#lib/api/client.ts';
 	import {
@@ -15,7 +15,7 @@
 	import { SETTINGS } from '#lib/settings-nav.ts';
 	import { assistantState } from '#lib/shell.svelte.ts';
 	import { toasts } from '#lib/toast.svelte.ts';
-	import { formatDateTime, getLocale, m } from '#lib/i18n.ts';
+	import { formatDate, formatDateTime, getLocale, m } from '#lib/i18n.ts';
 
 	/**
 	 * What a scan result means ("Einordnung"): is there something to do, why, and what. The rules
@@ -25,20 +25,25 @@
 	let {
 		kind,
 		id,
-		question
+		question,
+		rev = 0
 	}: {
 		/** An image scan or a run of the host or Kubernetes check. */
 		kind: 'scan' | 'module';
 		id: string;
 		/** Prepared question for "Mit Assistent beheben". */
 		question: string;
+		/** Another number asks again, e.g. after a new exception. */
+		rev?: number;
 	} = $props();
 
 	let data = $state<ScanAssessment | undefined>();
 	let gone = $state(false);
 	let busy = $state(false);
 	let live = $state('');
-	let watched = '';
+	let shown = '';
+	/** The current round of loading; answers of an older one are dropped. */
+	let round = 0;
 	let timer: ReturnType<typeof setTimeout> | undefined;
 	const POLL_MS = 2000;
 
@@ -72,8 +77,8 @@
 				);
 
 	/** Shows the state and keeps asking for it while the AI works. */
-	function apply(of: string, a: ScanAssessment) {
-		if (of !== watched) return;
+	function apply(at: number, of: string, a: ScanAssessment) {
+		if (at !== round) return;
 		if (data?.aiState === 'running' && a.aiState === 'ready') live = m.assess_ready_live();
 		else if (data?.aiState === 'running' && a.aiState === 'failed') live = m.assess_failed();
 		data = a;
@@ -81,34 +86,37 @@
 		if (a.aiState === 'running') {
 			timer = setTimeout(() => {
 				fetchIt(of).then(
-					(n) => apply(of, n),
+					(n) => apply(at, of, n),
 					// One lost answer is no reason to stop.
-					() => apply(of, a)
+					() => apply(at, of, a)
 				);
 			}, POLL_MS);
 		}
 	}
 
-	async function load(of: string) {
+	async function load(at: number, of: string) {
 		try {
 			const a = await fetchIt(of);
-			apply(of, a);
+			apply(at, of, a);
 			// Without the AI the rules stay: no message for a start nobody asked for.
-			if (a.autoStart && of === watched) apply(of, await startIt(of, false));
+			if (a.autoStart && at === round) apply(at, of, await startIt(of, false));
 		} catch {
 			// The result itself is on the page; without an assessment the card is left out.
-			if (of === watched && !data) gone = true;
+			if (at === round && !data) gone = true;
 		}
 	}
 
 	$effect(() => {
-		watched = id;
-		data = undefined;
-		gone = false;
-		live = '';
-		void load(id);
+		void rev;
+		if (shown !== id) {
+			shown = id;
+			data = undefined;
+			gone = false;
+			live = '';
+		}
+		void load(++round, id);
 		return () => {
-			watched = '';
+			round++;
 			clearTimeout(timer);
 		};
 	});
@@ -117,7 +125,7 @@
 		busy = true;
 		live = '';
 		try {
-			apply(id, await startIt(id, data?.aiState !== 'missing'));
+			apply(round, id, await startIt(id, data?.aiState !== 'missing'));
 		} catch (err) {
 			toasts.error(m.assess_start_failed(), errorMessage(err));
 		} finally {
@@ -149,6 +157,15 @@
 			!!assistantState.status?.enabled &&
 			!!assistantState.status?.chatConfigured
 	);
+	const excepted = $derived.by(() => {
+		const n = data?.facts.excepted ?? 0;
+		const date = formatDate(data?.facts.exceptedUntil);
+		return n === 0
+			? ''
+			: n === 1
+				? m.assess_excepted_one({ date })
+				: m.assess_excepted_many({ n, date });
+	});
 	const note = $derived.by(() => {
 		if (data?.aiState === 'failed') return m.assess_failed();
 		if (data?.aiState === 'outdated') return m.assess_outdated();
@@ -198,6 +215,12 @@
 					{/if}
 				</div>
 			</div>
+
+			{#if excepted}
+				<p class="mt-4 flex items-start gap-2 text-sm" data-testid="assessment-excepted">
+					<ShieldOff class="mt-0.5 size-4 shrink-0 text-ink-muted" aria-hidden="true" />{excepted}
+				</p>
+			{/if}
 
 			<div class="mt-4 grid gap-x-8 gap-y-4 text-sm leading-relaxed @main-lg:grid-cols-2">
 				<div>

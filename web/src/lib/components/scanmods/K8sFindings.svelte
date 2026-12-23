@@ -59,6 +59,7 @@
 	let schedule = $state<{ description: string } | undefined>();
 	let afterApply = $state(false);
 	let excOpen = $state(false);
+	let excRev = $state(0);
 	let applyOpen = $state(false);
 
 	$effect(() => {
@@ -296,6 +297,7 @@
 
 			<AssessmentCard
 				kind="module"
+				rev={excRev}
 				id={run.id}
 				question={m.assess_question_cluster({ host: cluster?.name ?? '', id: run.id })}
 			/>
@@ -494,7 +496,14 @@
 	</div>
 {/if}
 
-<ModuleExceptionDialog bind:open={excOpen} finding={current} onsaved={() => void refresh()} />
+<ModuleExceptionDialog
+	bind:open={excOpen}
+	finding={current}
+	onsaved={() => {
+		excRev++;
+		void refresh();
+	}}
+/>
 
 {#if current?.detail.manifest && cluster}
 	<Modal bind:open={applyOpen} title={m.k8x_apply_title({ cluster: cluster.name })} size="lg">

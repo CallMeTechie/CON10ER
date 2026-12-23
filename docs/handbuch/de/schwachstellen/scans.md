@@ -56,13 +56,20 @@ Die Regeln für Images, die erste passende gilt:
 Weiß CON10ER nicht, ob ein Container läuft oder erreichbar ist, nimmt es den ungünstigeren Fall an.
 
 > [!HINWEIS]
-> „Nichts zu tun“ heißt nicht, dass die Lücken harmlos sind. Es heißt: Heute gibt es nichts, was du einspielen kannst. Ausnahmen für einzelne CVEs berücksichtigt die Einordnung noch nicht.
+> „Nichts zu tun“ heißt nicht, dass die Lücken harmlos sind. Es heißt: Heute gibt es nichts, was du einspielen kannst.
+
+### Ausnahmen zählen nicht mit {#einordnung-ausnahmen}
+
+Funde mit einer gültigen [Ausnahme](hb:schwachstellen/ausnahmen) zählen für die Einordnung nicht, weder in den Regeln noch bei der KI. Es gilt dieselbe Prüfung wie beim Deploy. Die Karte nennt es offen: „2 Funde sind durch eine Ausnahme ausgeklammert, gültig bis 31.01.2027.“ Das Datum ist das früheste, ab dem wieder ein Fund zählt. Die Zahlen oben und die Liste der Befunde zeigen weiter alles.
+
+- **Mehrere Namen für ein Image:** Nutzen Container auf dem Host dasselbe Image unter verschiedenen Namen, etwa ein Stack über eine eigene Registry, braucht jeder Name eine Ausnahme. Sonst zählt der Fund weiter.
+- **Neu, gelöscht oder abgelaufen:** Die Einordnung ändert sich sofort. Eine KI-Einschätzung gilt nur für genau die Ausnahmen, mit denen sie entstanden ist.
 
 ### Was die KI sieht und darf {#einordnung-ki}
 
 - **Sie bekommt nur:** die Zahlen je Schweregrad, die höchstens 15 wichtigsten Funde zusammengefasst (Paket, Kennung, Titel), den Namen des Images, das Alter von Scan und Datenbank, ob der Container läuft und von außen erreichbar ist und ob es einen neueren Stand gibt. Nie: Secrets, Umgebungsvariablen, IP-Adressen, Hostnamen, Domains oder Personen.
 - **Sie darf nichts schönreden:** Die Regeln sind die Untergrenze. Eine mildere Antwort verwirft CON10ER, ebenso Behauptungen wie „nicht ausnutzbar“, Links und Befehle. Dann bleibt die Einordnung nach festen Regeln stehen.
-- **Verbrauch:** eine Anfrage je Scan und Sprache. Sie zählt zum KI-Zugang des Mandanten und zu seinem Monatslimit. Ist es erreicht, gelten die Regeln. Scans, die niemand öffnet, kosten nichts.
+- **Verbrauch:** eine Anfrage je Scan und Sprache, und eine weitere, wenn sich die ausgeklammerten Funde ändern. Sie zählt zum KI-Zugang des Mandanten und zu seinem Monatslimit. Ist es erreicht, gelten die Regeln. Scans, die niemand öffnet, kosten nichts.
 - **Ändert sich die Lage** (Container gestoppt, neuer Stand, jetzt von außen erreichbar), gelten wieder die Regeln, bis du **Neu bewerten** klickst.
 
 Admins schalten die automatische Einordnung unter [Einstellungen › Mandant › Scanner › Scanner-Auswahl](app:/settings/tenant/scanning?tab=scanner) ab. Die Regeln und der Knopf **KI fragen** bleiben.

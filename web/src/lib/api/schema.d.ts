@@ -10852,6 +10852,16 @@ export interface components {
 			scanAgeDays: number;
 			/** @description Age of the scanner's database when the scan ran; absent if unknown */
 			databaseAgeDays?: number;
+			/**
+			 * @description Findings that active exceptions take out of this assessment (the counts of the scan still
+			 *     contain them); absent if there are none
+			 */
+			excepted?: number;
+			/**
+			 * Format: date-time
+			 * @description When the first of these exceptions ends
+			 */
+			exceptedUntil?: string;
 		};
 		/**
 		 * @description What a scan result means. The AI may be more careful than the rules of the server, never

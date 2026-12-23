@@ -2,6 +2,8 @@ package server
 
 import (
 	"context"
+	"crypto/sha256"
+	"encoding/hex"
 	"encoding/json"
 	"errors"
 	"net/http"
@@ -25,13 +27,14 @@ import (
 	"github.com/callmetechie/con10er/internal/scan"
 	"github.com/callmetechie/con10er/internal/scanassess"
 	"github.com/callmetechie/con10er/internal/scanmods"
+	"github.com/callmetechie/con10er/internal/scanpolicy"
 	"github.com/callmetechie/con10er/internal/store"
 )
 
 // "Einordnung" of scan results: what a result means, whether something is to
 // be done and what. The rules of internal/scanassess answer every request;
-// the language model of the tenant is asked once per scan and language, when
-// somebody who may use the assistant opens the result, and its answer is
+// the language model of the tenant is asked once per scan, language and state of
+// the exceptions, when somebody who may use the assistant opens the result, and its answer is
 // stored. Lists, exports, tools and GET never ask it.
 
 const (
@@ -231,6 +234,95 @@ func imageFacts(r store.ScanRun, hf imageHostFacts, now time.Time) (scanassess.F
 	return f, newer
 }
 
+// excluded are the findings that active exceptions take out of an assessment.
+type excluded struct {
+	found, fixable scanassess.Counts
+	until          time.Time // when the first one counts again
+	keys           []string
+}
+
+func (x *excluded) add(key, severity string, fixable bool, until time.Time) {
+	x.found.Add(severity)
+	if fixable {
+		x.fixable.Add(severity)
+	}
+	if len(x.keys) == 0 || until.Before(x.until) {
+		x.until = until
+	}
+	x.keys = append(x.keys, key)
+}
+
+// state names the set of excluded findings ("" = none). Answers of the model
+// are stored for one state.
+func (x *excluded) state() string {
+	if len(x.keys) == 0 {
+		return ""
+	}
+	keys := slices.Sorted(slices.Values(x.keys))
+	sum := sha256.Sum256([]byte(strings.Join(keys, "\n")))
+	return hex.EncodeToString(sum[:16])
+}
+
+func (x *excluded) apply(f *scanassess.Facts) {
+	f.Found, f.Fixable = f.Found.Minus(x.found), f.Fixable.Minus(x.fixable)
+	f.Excepted, f.ExceptedUntil = len(x.keys), x.until
+}
+
+func vulnKey(v store.Vulnerability) string {
+	return strings.Join([]string{strings.ToLower(v.VulnID), v.PkgName, v.InstalledVersion}, "\x00")
+}
+
+// usedAs are the names under which containers of the host use the image of r.
+// A deploy check looks for exceptions of exactly these names, so a finding is
+// only excluded if every one of them has an exception.
+func (f imageHostFacts) usedAs(r store.ScanRun) []string {
+	var out []string
+	for _, c := range f.containers {
+		if (r.ImageID != "" && c.ImageID == r.ImageID || sameImage(c.Image, r.ImageRef)) && c.Image != "" &&
+			!strings.HasPrefix(c.Image, "sha256:") && !slices.Contains(out, c.Image) {
+			out = append(out, c.Image)
+		}
+	}
+	if len(out) == 0 {
+		return []string{r.ImageRef}
+	}
+	return out
+}
+
+// excludedVulns applies the rule of the deploy check to all findings of r.
+func (h *handlers) excludedVulns(ctx context.Context, r store.ScanRun, hf imageHostFacts, exceptions []store.ScanException, now time.Time) (excluded, error) {
+	var x excluded
+	names := hf.usedAs(r)
+	var ids []string
+	for _, e := range exceptions {
+		if scanpolicy.Active(e, now) && scanpolicy.ImageMatches(e.Image, names[0]) && !slices.Contains(ids, e.VulnID) {
+			ids = append(ids, e.VulnID)
+		}
+	}
+	list, err := h.opts.Store.VulnerabilitiesByID(ctx, r.ID, ids)
+	if err != nil {
+		return x, err
+	}
+	for _, v := range list {
+		f := scanpolicy.Finding{VulnID: v.VulnID, Severity: v.Severity, PkgName: v.PkgName, InstalledVersion: v.InstalledVersion, FixedVersion: v.FixedVersion}
+		var until time.Time
+		all := true
+		for i, name := range names {
+			u, ok := scanpolicy.Excepted(exceptions, f, name, now)
+			if all = ok; !ok {
+				break
+			}
+			if i == 0 || u.Before(until) {
+				until = u
+			}
+		}
+		if all {
+			x.add(vulnKey(v), v.Severity, v.FixedVersion != "", until)
+		}
+	}
+	return x, nil
+}
+
 // assessSubject is a scan result to assess.
 type assessSubject struct {
 	target   store.AssessmentTarget
@@ -250,13 +342,28 @@ func (h *handlers) scanSubject(ctx context.Context, r store.ScanRun) (assessSubj
 		return assessSubject{}, err
 	}
 	s := assessSubject{target: store.AssessmentTarget{ScanRunID: r.ID}, env: e, name: r.ImageRef, finished: r.Status == store.ScanSucceeded}
+	var x excluded
 	if s.finished {
-		s.facts, s.newer = imageFacts(r, h.imageHostFacts(ctx, e), time.Now())
+		now := time.Now()
+		hf := h.imageHostFacts(ctx, e)
+		exceptions, err := h.opts.Store.ListScanExceptions(ctx)
+		if err != nil {
+			return s, err
+		}
+		if x, err = h.excludedVulns(ctx, r, hf, exceptions, now); err != nil {
+			return s, err
+		}
+		s.facts, s.newer = imageFacts(r, hf, now)
+		x.apply(&s.facts)
+		s.target.Exceptions = x.state()
 	}
 	s.findings = func(ctx context.Context) ([]scanassess.Finding, error) {
-		list, _, err := h.opts.Store.ListVulnerabilities(ctx, r.ID, store.FindingFilter{Limit: assessFindings})
+		list, _, err := h.opts.Store.ListVulnerabilities(ctx, r.ID, store.FindingFilter{Limit: assessFindings + len(x.keys)})
 		out := make([]scanassess.Finding, 0, len(list))
 		for _, v := range list {
+			if slices.Contains(x.keys, vulnKey(v)) {
+				continue
+			}
 			out = append(out, scanassess.Finding{ID: v.VulnID, Package: v.PkgName, Severity: v.Severity, Fixable: v.FixedVersion != "", Title: v.Title})
 		}
 		return out, err
@@ -288,25 +395,23 @@ func (h *handlers) moduleSubject(ctx context.Context, r store.ModuleRun) (assess
 		return s, err
 	}
 	a := h.newModuleAnnotator(ctx)
-	var open []scanassess.Finding
+	var (
+		open []scanassess.Finding
+		x    excluded
+	)
 	for _, f := range list {
 		if f.Result != "" && f.Result != scanmods.ResultFail && f.Result != scanmods.ResultWarn {
 			continue
 		}
-		var x api.ModuleFinding
-		if a.annotate(&x, moduleFindingOf(f), r); x.Excepted {
+		switch f.Severity {
+		case scanmods.SevCritical, scanmods.SevHigh, scanmods.SevMedium, scanmods.SevLow:
+		default:
 			continue
 		}
-		switch f.Severity {
-		case scanmods.SevCritical:
-			s.facts.Found.Critical++
-		case scanmods.SevHigh:
-			s.facts.Found.High++
-		case scanmods.SevMedium:
-			s.facts.Found.Medium++
-		case scanmods.SevLow:
-			s.facts.Found.Low++
-		default:
+		s.facts.Found.Add(f.Severity)
+		if list := a.covering(moduleFindingOf(f), r); len(list) > 0 {
+			until := slices.MaxFunc(list, func(a, b store.ScanException) int { return a.ExpiresAt.Compare(b.ExpiresAt) }).ExpiresAt
+			x.add(strings.Join([]string{f.RuleID, f.Service, f.Location, f.Title}, "\x00"), f.Severity, false, until)
 			continue
 		}
 		title := f.Title // the host check has fixed titles
@@ -317,6 +422,8 @@ func (h *handlers) moduleSubject(ctx context.Context, r store.ModuleRun) (assess
 		}
 		open = append(open, scanassess.Finding{ID: f.RuleID, Severity: f.Severity, Title: title})
 	}
+	x.apply(&s.facts)
+	s.target.Exceptions = x.state()
 	s.findings = func(context.Context) ([]scanassess.Finding, error) { return open, nil }
 	return s, nil
 }
@@ -416,6 +523,9 @@ func (h *handlers) assessment(ctx context.Context, s assessSubject, lang string)
 	if f.DBAgeDays >= 0 {
 		out.Facts.DatabaseAgeDays = ptr(f.DBAgeDays)
 	}
+	if f.Excepted > 0 {
+		out.Facts.Excepted, out.Facts.ExceptedUntil = ptr(f.Excepted), ptr(f.ExceptedUntil)
+	}
 	out.AiState = api.ScanAssessmentAiStateMissing
 	if found {
 		switch row.Status {
@@ -471,6 +581,11 @@ func (h *handlers) assessmentBriefs(ctx context.Context, runs []store.ScanRun, l
 	if err != nil {
 		h.log.WarnContext(ctx, "stored assessments", "error", err)
 	}
+	exceptions, err := h.opts.Store.ListScanExceptions(ctx)
+	if err != nil {
+		h.log.WarnContext(ctx, "assessments: exceptions", "error", err)
+		return out
+	}
 	// Hosts that do not answer cost their timeout once, not one after the other.
 	facts := make([]imageHostFacts, len(envs))
 	var wg sync.WaitGroup
@@ -487,9 +602,16 @@ func (h *handlers) assessmentBriefs(ctx context.Context, runs []store.ScanRun, l
 		if r.Status != store.ScanSucceeded {
 			continue
 		}
-		f, _ := imageFacts(r, facts[slices.Index(envs, r.EnvironmentID)], now)
+		hf := facts[slices.Index(envs, r.EnvironmentID)]
+		x, err := h.excludedVulns(ctx, r, hf, exceptions, now)
+		if err != nil {
+			h.log.WarnContext(ctx, "assessments: exceptions", "scan", r.ID, "error", err)
+			continue
+		}
+		f, _ := imageFacts(r, hf, now)
+		x.apply(&f)
 		v, src := scanassess.Floor(f), api.AssessmentBriefSourceRule
-		if a, ok := storedAnswer(rows[r.ID], f); ok {
+		if a, ok := storedAnswer(rows[store.AssessmentTarget{ScanRunID: r.ID, Exceptions: x.state()}], f); ok {
 			v, src = a.Verdict, api.AssessmentBriefSourceAi
 		}
 		out[r.ID] = api.AssessmentBrief{Verdict: api.AssessmentVerdict(v), Headline: api.AssessmentHeadline(scanassess.HeadlineOf(f, v)), Source: src}
@@ -554,7 +676,7 @@ func assessmentMarkdown(a *api.ScanAssessment, lang string) string {
 		return ""
 	}
 	return scanassess.Markdown(scanassess.Assessment{Why: a.Why, Steps: a.Steps, Uncertainty: deref(a.Uncertainty)},
-		scanassess.Headline(a.Headline), a.CreatedAt, lang)
+		scanassess.Headline(a.Headline), scanassess.Excluded(deref(a.Facts.Excepted), deref(a.Facts.ExceptedUntil), lang), a.CreatedAt, lang)
 }
 
 // scanForTool is GetScan with the assessment (tool get_scan).

@@ -10864,6 +10864,13 @@ type AssessmentFacts struct {
 	// DatabaseAgeDays Age of the scanner's database when the scan ran; absent if unknown
 	DatabaseAgeDays *int `json:"databaseAgeDays,omitempty"`
 
+	// Excepted Findings that active exceptions take out of this assessment (the counts of the scan still
+	// contain them); absent if there are none
+	Excepted *int `json:"excepted,omitempty"`
+
+	// ExceptedUntil When the first of these exceptions ends
+	ExceptedUntil *time.Time `json:"exceptedUntil,omitempty"`
+
 	// Exposure Whether a container of the image can be reached from outside (domain, published port or host network)
 	Exposure *AssessmentFactsExposure `json:"exposure,omitempty"`
 

@@ -286,9 +286,11 @@
 		{#if run.status === 'succeeded'}
 			<section aria-labelledby="scan-summary" class="flex flex-col gap-3">
 				<h2 id="scan-summary" class="sr-only">{m.scans_summary()}</h2>
-				<ul class="grid grid-cols-2 gap-3 sm:grid-cols-3 @main-lg:grid-cols-6">
+				<ul class="grid grid-cols-2 gap-3 sm:grid-cols-3 @main-xl:grid-cols-6">
 					{#each SEVERITIES as s (s)}
-						<li class="card flex flex-col gap-1 p-4">
+						<li
+							class="card flex flex-col gap-1 px-3 py-4 [&>span:first-child]:tracking-normal [&>span:first-child]:normal-case"
+						>
 							<StatusChip small tone={severityTone(s)} label={severityLabel(s)} />
 							<span class="font-display text-2xl font-bold tabular-nums">
 								{run.summary.bySeverity[s]}

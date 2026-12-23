@@ -528,3 +528,211 @@ func TestImageFacts(t *testing.T) {
 		t.Errorf("a check of another state: %+v", f)
 	}
 }
+
+const aiNone = `{"verdict":"none","why":["Übrig sind nur kleine Funde.","Dafür musst du nichts tun."],"steps":["Lass das Image weiter scannen."]}`
+
+// except adds an exception for a finding of the image and returns its ID.
+func (a *assessEnv) except(t *testing.T, vuln, image string, days int) string {
+	t.Helper()
+	id := vuln + "-" + image + "-" + itoa64(time.Now().UnixNano())
+	now := time.Now().UTC()
+	if err := a.db.CreateScanException(context.Background(), store.ScanException{ID: id, VulnID: vuln, Image: image, Reason: "geprüft",
+		ExpiresAt: now.Add(time.Duration(days) * 24 * time.Hour), CreatedAt: now, UpdatedAt: now}); err != nil {
+		t.Fatal(err)
+	}
+	return id
+}
+
+// Findings with an active exception do not count, by the rule of the deploy check.
+func TestAssessmentExceptions(t *testing.T) {
+	a := newAssessEnv(t)
+	a.connect(t)
+	image := a.run.ImageRef
+	ctx := context.Background()
+	want := func(when, headline string, excepted int) api.ScanAssessment {
+		t.Helper()
+		out := a.get(t, a.admin)
+		if string(out.Headline) != headline || deref(out.Facts.Excepted) != excepted || (out.Facts.ExceptedUntil != nil) != (excepted > 0) {
+			t.Fatalf("%s: %+v", when, out)
+		}
+		var page api.ScanPage
+		if a.admin.do("GET", "/scans", nil, &page); string(page.Items[0].Assessment.Headline) != headline ||
+			string(page.Items[0].Assessment.Source) != string(out.Source) {
+			t.Fatalf("%s: list %+v", when, page.Items[0].Assessment)
+		}
+		if s := page.Items[0].Summary; s.Total != 5 || s.BySeverity.High != 3 {
+			t.Fatalf("%s: the counts of the scan changed: %+v", when, s)
+		}
+		return out
+	}
+
+	want("without", "update", 0)
+	a.except(t, "GO-2026-7051", image, -1)
+	want("expired", "update", 0)
+	a.except(t, "GO-2026-7051", "ghcr.io/callmetechie/other", 9)
+	want("another image", "update", 0)
+
+	// Both packages of 7051, any tag; the longer one of two exceptions counts.
+	a.except(t, "go-2026-7051", "ghcr.io/callmetechie/con10er", 5)
+	if out := want("part", "update", 2); !strings.HasPrefix(out.Why[0], "Ohne die ausgeklammerten Funde hat der Scan 1 Schwachstelle der Stufe „hoch“ gefunden") {
+		t.Errorf("text: %v", out.Why)
+	}
+	a.except(t, "GO-2026-7051", image, 30)
+	last := a.except(t, "GO-2026-7037", image, 20)
+	out := want("all high ones", "none", 3)
+	if d := time.Until(*out.Facts.ExceptedUntil).Hours() / 24; d < 19 || d > 21 {
+		t.Errorf("until: %v", out.Facts.ExceptedUntil)
+	}
+
+	// The AI gets the rest only, and its answer is for this state.
+	a.prov.set(aiNone, 0)
+	if !out.AutoStart || a.start(a.admin, false) != 202 {
+		t.Fatalf("start: %+v", out)
+	}
+	if out := a.settled(t, a.admin); out.Source != "ai" || out.Verdict != "none" {
+		t.Fatalf("AI: %+v", out)
+	}
+	if req := a.prov.calls[0]; strings.Contains(req, "7051") || strings.Contains(req, "7037") || !strings.Contains(req, "6975") || !strings.Contains(req, `\"high\": 0`) {
+		t.Errorf("sent: %s", req)
+	}
+	date := out.Facts.ExceptedUntil.Format("02.01.2006")
+	_, _, md := a.admin.raw("GET", "/scans/"+a.run.ID+"/export?format=md", "", nil, nil)
+	_, _, js := a.admin.raw("GET", "/scans/"+a.run.ID+"/export?format=json", "", nil, nil)
+	if !strings.Contains(string(md), "3 Funde sind durch eine Ausnahme ausgeklammert, gültig bis "+date+".") || !strings.Contains(string(md), "GO-2026-7051") ||
+		!strings.Contains(string(js), `"excepted":3`) {
+		t.Errorf("export:\n%s\n%s", md, js)
+	}
+	p := &principal{User: store.User{ID: "x", Username: "x", TenantID: store.DefaultTenantID, Role: auth.RoleAdministrator}}
+	var err error
+	if p.Grants, err = a.h.opts.Auth.Grants(ctx, p.User, nil); err != nil {
+		t.Fatal(err)
+	}
+	tool, err := a.h.scanForTool(store.WithTenant(context.WithValue(ctx, ctxPrincipal, p), store.DefaultTenantID), api.GetScanRequestObject{ScanId: a.run.ID})
+	if err != nil {
+		t.Fatal(err)
+	}
+	if b, _ := json.Marshal(tool); !strings.Contains(string(b), `"headline":"none"`) || !strings.Contains(string(b), `"excepted":3`) {
+		t.Errorf("tool: %s", b)
+	}
+
+	// An exception that changes nothing for this scan leaves the answer.
+	a.except(t, "CVE-1999-1", image, 9)
+	if out := want("no effect", "none", 3); out.Source != "ai" {
+		t.Errorf("no effect: %+v", out)
+	}
+
+	// Deleted: the milder answer is gone at once; one new request for the new state.
+	if err := a.db.DeleteScanException(ctx, last); err != nil {
+		t.Fatal(err)
+	}
+	if out := want("deleted", "update", 2); out.Source != "rule" || out.AiState != "missing" || !out.AutoStart {
+		t.Fatalf("deleted: %+v", out)
+	}
+	a.start(a.admin, false) // answers "none" again: too mild now
+	if out := a.settled(t, a.admin); out.AiState != "failed" || out.Verdict != "soon" || out.AutoStart {
+		t.Fatalf("too mild: %+v", out)
+	}
+	a.start(a.admin, false)
+	if n := a.prov.count(); n != 2 {
+		t.Fatalf("%d requests for two states", n)
+	}
+
+	// Back in the first state its own answer shows again, without a request.
+	a.except(t, "GO-2026-7037", image, 3)
+	if out := want("back", "none", 3); out.Source != "ai" || out.AutoStart || a.prov.count() != 2 {
+		t.Errorf("back: %+v", out)
+	}
+	// Expired by time alone.
+	if _, err := a.db.Exec(`UPDATE scan_exceptions SET expires_at = 1 WHERE vuln_id = 'GO-2026-7037'`); err != nil {
+		t.Fatal(err)
+	}
+	if out := want("ran out", "update", 2); out.Source != "rule" {
+		t.Errorf("ran out: %+v", out)
+	}
+}
+
+// An exception for the name one stack uses does not cover another stack that
+// runs the same image under another name.
+func TestAssessmentExceptionOneStack(t *testing.T) {
+	a := newAssessEnv(t)
+	image, mirror := a.run.ImageRef, "registry.example.com/con10er:0.7.1"
+	c := func(name, project string) container.Summary {
+		return container.Summary{ImageID: "sha256:abc", Image: name, State: container.StateRunning, Labels: map[string]string{docker.ComposeProjectLabel: project}}
+	}
+	for _, v := range []string{"GO-2026-7051", "GO-2026-7037"} {
+		a.except(t, v, image, 9)
+	}
+	a.containers(c(image, "a"))
+	if out := a.get(t, a.admin); out.Verdict != "none" || *out.Facts.Excepted != 3 {
+		t.Fatalf("one stack: %+v", out)
+	}
+	a.containers(c(image, "a"), c(mirror, "b"))
+	if out := a.get(t, a.admin); out.Verdict != "soon" || out.Facts.Excepted != nil {
+		t.Fatalf("the other stack is not covered: %+v", out)
+	}
+	for _, v := range []string{"GO-2026-7051", "GO-2026-7037"} {
+		a.except(t, v, "registry.example.com/con10er", 4)
+	}
+	if out := a.get(t, a.admin); out.Verdict != "none" || *out.Facts.Excepted != 3 || time.Until(*out.Facts.ExceptedUntil) > 5*24*time.Hour {
+		t.Fatalf("both covered: %+v", out)
+	}
+}
+
+// Exceptions for images are made by the operator and count for every tenant,
+// as in the deploy check; a tenant can neither make one nor use its own
+// module exceptions for that.
+func TestAssessmentExceptionTenants(t *testing.T) {
+	a := newAssessEnv(t)
+	ctx := context.Background()
+	now := time.Now().UTC()
+	if err := a.db.CreateTenant(ctx, store.Tenant{ID: "t-b", Name: "b", Slug: "b", CreatedAt: now, UpdatedAt: now}); err != nil {
+		t.Fatal(err)
+	}
+	u := store.User{ID: "u-b", Username: "u-b", TenantID: "t-b", Role: auth.RoleAdministrator}
+	g, err := a.h.opts.Auth.Grants(ctx, u, nil)
+	if err != nil {
+		t.Fatal(err)
+	}
+	other := store.WithTenant(context.WithValue(ctx, ctxPrincipal, &principal{User: u, Grants: g}), "t-b")
+	in := api.ScanExceptionInput{VulnId: "GO-2026-7051", Image: a.run.ImageRef, Reason: "fremd", ExpiresAt: now.Add(48 * time.Hour)}
+	if _, err := a.h.CreateScanException(other, api.CreateScanExceptionRequestObject{Body: &in}); err == nil {
+		t.Error("another tenant excludes findings")
+	}
+	for _, module := range []string{store.ExceptionConfig, store.ExceptionSecrets, store.ExceptionHost} {
+		if err := a.db.CreateScanException(ctx, store.ScanException{ID: module, VulnID: "GO-2026-7051", Image: a.run.ImageRef, Module: module,
+			Reason: "x", ExpiresAt: now.Add(48 * time.Hour), CreatedAt: now, UpdatedAt: now}); err != nil {
+			t.Fatal(err)
+		}
+	}
+	if out := a.get(t, a.admin); out.Facts.Excepted != nil || out.Verdict != "soon" {
+		t.Errorf("exceptions of another module or tenant: %+v", out)
+	}
+}
+
+// Exceptions of the host check: same rule, same line, own answer.
+func TestAssessmentModuleExceptions(t *testing.T) {
+	a := newAssessEnv(t)
+	ctx := context.Background()
+	now := time.Now().UTC()
+	r := store.ModuleRun{ID: "host-1", TenantID: store.DefaultTenantID, EnvironmentID: a.envID, Module: scanmods.Host, TargetKind: "host", TargetID: a.envID,
+		TargetName: "h", Status: store.ScanRunning, StartedAt: now, Source: "manual"}
+	if err := a.db.CreateModuleRun(ctx, r); err != nil {
+		t.Fatal(err)
+	}
+	r.Status, r.FinishedAt = store.ScanSucceeded, &now
+	if err := a.db.FinishModuleRun(ctx, r, []store.ModuleFinding{{RuleID: "2.1", Severity: "high", SeverityRank: 4, Result: "fail", Title: "Netz", Detail: "{}"}}, nil); err != nil {
+		t.Fatal(err)
+	}
+	s, err := a.h.moduleSubject(store.WithTenant(ctx, store.DefaultTenantID), r)
+	if err != nil || s.facts.Found.High != 1 || s.target.Exceptions != "" {
+		t.Fatalf("%+v %v", s, err)
+	}
+	if err := a.db.CreateScanException(ctx, store.ScanException{ID: "x", VulnID: "2.1", Image: a.envID, Module: store.ExceptionHost, Reason: "x",
+		ExpiresAt: now.Add(48 * time.Hour), CreatedAt: now, UpdatedAt: now}); err != nil {
+		t.Fatal(err)
+	}
+	s, err = a.h.moduleSubject(store.WithTenant(ctx, store.DefaultTenantID), r)
+	if err != nil || s.facts.Found.Total() != 0 || s.facts.Excepted != 1 || s.target.Exceptions == "" {
+		t.Fatalf("%+v %v", s, err)
+	}
+}
