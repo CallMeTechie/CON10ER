@@ -17,6 +17,8 @@
 		onchange,
 		nameInput = $bindable(),
 		runtime = 'docker',
+		cloudHost = false,
+		onconnected,
 		onreset
 	}: {
 		/** A pending host to enroll; changing it issues a token for that host. */
@@ -27,6 +29,10 @@
 		nameInput?: HTMLInputElement;
 		/** Engine on the host; Podman gets a podman command with its socket. */
 		runtime?: 'docker' | 'podman';
+		/** Inside the dialog for a new cloud host: the command sets the whole server up. */
+		cloudHost?: boolean;
+		/** Called once the agent is connected. */
+		onconnected?: (env: Environment) => void;
 		/** Called instead of returning to the name step ("later" or "another host"). */
 		onreset?: () => void;
 	} = $props();
@@ -112,10 +118,11 @@
 	const countdown = $derived(
 		`${Math.floor(remaining / 60)}:${String(remaining % 60).padStart(2, '0')}`
 	);
-	const compose = $derived(enrollment ? composeFromRun(enrollment.command) : undefined);
-	const shown = $derived(
-		enrollment ? (showCompose && compose ? compose.trimEnd() : enrollment.command) : ''
+	const command = $derived(
+		(cloudHost ? enrollment?.cloudHostCommand : undefined) ?? enrollment?.command ?? ''
 	);
+	const compose = $derived(cloudHost ? undefined : composeFromRun(command));
+	const shown = $derived(showCompose && compose ? compose.trimEnd() : command);
 
 	// While waiting for the agent: tick the countdown and watch the host's status.
 	const watchedId = $derived(env?.id);
@@ -134,6 +141,7 @@
 				if (current.status === 'online') {
 					step = 'done';
 					onchange();
+					onconnected?.(current);
 				}
 			} catch {
 				// Keep waiting; a transient error must not end the enrollment view.
@@ -146,16 +154,23 @@
 	});
 </script>
 
-<section class="card flex flex-col gap-3.5 p-5" aria-labelledby="host-enroll-title">
+<section
+	class="flex flex-col gap-3.5 {cloudHost ? '' : 'card p-5'}"
+	aria-labelledby="host-enroll-title"
+>
 	<div class="flex flex-wrap items-center justify-between gap-2">
 		<h2 id="host-enroll-title" class="font-display text-base font-bold">
 			{step === 'name'
-				? m.host_enroll_title()
+				? cloudHost
+					? m.cloud_ch_new_name()
+					: m.host_enroll_title()
 				: step === 'enroll'
-					? m.hosts_enroll_title({ name: env?.name ?? '' })
+					? cloudHost
+						? m.cloud_ch_new_run({ name: env?.name ?? '' })
+						: m.hosts_enroll_title({ name: env?.name ?? '' })
 					: m.hosts_enrolled_title({ name: env?.name ?? '' })}
 		</h2>
-		<PageHelpButton id="hosts.add" compact />
+		{#if !cloudHost}<PageHelpButton id="hosts.add" compact />{/if}
 		{#if step === 'enroll' && enrollment}
 			<span class="text-xs text-ink-muted" title={formatDateTime(enrollment.expiresAt)}>
 				{#if expired}
@@ -190,10 +205,12 @@
 	{:else}
 		<ol class="list-decimal pl-5 text-[13px] leading-[1.7]">
 			<li class={step === 'name' ? 'font-semibold' : 'text-ink-muted'}>
-				{m.host_enroll_step_name()}
+				{cloudHost ? m.cloud_ch_new_step_name() : m.host_enroll_step_name()}
 			</li>
-			<li class={step === 'enroll' ? 'font-semibold' : ''}>{m.host_enroll_step_run()}</li>
-			<li>{m.host_enroll_step_connect()}</li>
+			<li class={step === 'enroll' ? 'font-semibold' : ''}>
+				{cloudHost ? m.cloud_ch_new_step_run() : m.host_enroll_step_run()}
+			</li>
+			<li>{cloudHost ? m.cloud_ch_new_step_add() : m.host_enroll_step_connect()}</li>
 		</ol>
 
 		{#if step === 'name'}
@@ -209,7 +226,7 @@
 						bind:value={name}
 						maxlength={64}
 						autocomplete="off"
-						placeholder={m.host_enroll_name_placeholder()}
+						placeholder={cloudHost ? 'cloud-01' : m.host_enroll_name_placeholder()}
 						aria-invalid={nameError ? 'true' : undefined}
 						aria-describedby="host-enroll-hint"
 					/>
@@ -234,11 +251,18 @@
 					: ''}"
 				aria-label={showCompose ? m.host_enroll_compose_label() : m.hosts_enroll_command()}
 				tabindex="0"><span class="text-[#94a3b8]"
-					>{showCompose ? m.host_enroll_compose_comment() : m.host_enroll_run_comment()}</span
+					>{showCompose
+						? m.host_enroll_compose_comment()
+						: cloudHost
+							? m.cloud_ch_new_comment()
+							: m.host_enroll_run_comment()}</span
 				>{'\n'}{#each shown.split('\n') as line, i (i)}{#each highlightLine(line) as part, j (j)}{#if part.kind === 'url'}<span
 								class="text-[#7dd3fc]">{part.text}</span
 							>{:else if part.kind === 'secret'}<span class="text-[#5eead4]">{part.text}</span
 							>{:else}{part.text}{/if}{/each}{'\n'}{/each}</pre>
+			{#if cloudHost}
+				<p class="text-xs text-ink-muted">{m.cloud_ch_new_hint()}</p>
+			{/if}
 			<p class="flex flex-wrap items-center gap-1.5 text-xs text-ink-muted">
 				<HelpButton id="hosts.add.command" label={m.hosts_enroll_command()} />
 				{m.host_enroll_fingerprint()}
@@ -246,7 +270,7 @@
 			</p>
 			<div class="flex flex-wrap items-center gap-2">
 				<CopyButton
-					text={showCompose && compose ? compose : enrollment.command}
+					text={showCompose && compose ? compose : command}
 					label={m.host_enroll_copy()}
 				/>
 				{#if compose}

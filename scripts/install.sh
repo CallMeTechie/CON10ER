@@ -589,6 +589,32 @@ setup_required() { # bind port
 	return 0
 }
 
+# public_answers asks whether CON10ER already answers at its public address (CON10ER_PUBLIC_URL), first
+# through the ports of CON10ER Edge on this host (it needs a moment after a restart), then the way a
+# browser takes. Without curl it trusts the setting once the first administrator exists.
+public_answers() { # url edge bind port
+	if ! have curl; then
+		if setup_required "$3" "$4"; then return 1; fi
+		return 0
+	fi
+	hostport=${1#*://}
+	hostport=${hostport%%/*}
+	if [ "$2" = 1 ]; then
+		name=${hostport%%:*}
+		i=0
+		while [ "$i" -lt 8 ]; do
+			status=$(curl -sk --max-time 5 --noproxy '*' --resolve "$name:$EDGE_HTTPS_PORT:127.0.0.1" \
+				"https://$name:$EDGE_HTTPS_PORT/api/v1/auth/status" 2>/dev/null) || status=""
+			case "$status" in *'"setupRequired"'*) return 0 ;; esac
+			i=$((i + 1))
+			sleep 1
+		done
+	fi
+	status=$(curl -sk --max-time 5 "${1%%://*}://$hostport/api/v1/auth/status" 2>/dev/null) || status=""
+	case "$status" in *'"setupRequired"'*) return 0 ;; esac
+	return 1
+}
+
 # script_hint prints how to call this script again for the installation directory.
 script_hint() {
 	if [ "$INSTALL_DIR" = "$DEFAULT_DIR" ]; then
@@ -598,15 +624,21 @@ script_hint() {
 	fi
 }
 
-print_access() { # port domain edge bind
+print_access() { # port domain edge bind [public-url]
 	port="$1"
 	domain="$2"
 	edge="${3:-0}"
 	bind="${4:-}"
 	kind=$(bind_kind "$bind")
+	public=""
+	if [ -n "${5:-}" ] && public_answers "$5" "$edge" "$bind" "$port"; then public="${5%/}"; fi
 	say ""
 	say "CON10ER läuft."
-	case "$kind" in
+	[ -z "$public" ] || say "  Weboberfläche: $public"
+	case "$kind${public:+-too}" in
+	local-too) say "  Ohne HTTPS nur auf diesem Server: http://$bind:$port" ;;
+	public-too) say "  Ohne HTTPS auch unter: http://$(host_address):$port" ;;
+	address-too) say "  Ohne HTTPS auch unter: http://$bind:$port" ;;
 	local)
 		ssh_user="${SUDO_USER:-$(id -un 2>/dev/null || true)}"
 		[ -n "$ssh_user" ] || ssh_user="<benutzer>"
@@ -618,12 +650,16 @@ print_access() { # port domain edge bind
 	public) say "  Weboberfläche: http://$(host_address):$port (HTTP, unverschlüsselt)" ;;
 	*) say "  Weboberfläche: http://$bind:$port (HTTP, unverschlüsselt)" ;;
 	esac
-	if [ -n "$domain" ] && [ "$edge" = 0 ]; then
+	if [ -n "${5:-}" ]; then
+		[ -n "$public" ] || say "  Öffentliche Adresse laut .env: $5 (antwortet gerade nicht)"
+	elif [ -n "$domain" ] && [ "$edge" = 0 ]; then
 		say "  Später unter:  https://$domain (Reverse-Proxy mit TLS oder HTTPS unter Einstellungen › Server & TLS)"
 	fi
 	if [ "$edge" = 1 ]; then
 		say ""
 		say "CON10ER Edge: Die Ports $EDGE_HTTP_PORT (HTTP) und $EDGE_HTTPS_PORT (HTTPS) zeigen auf CON10ER."
+	fi
+	if [ "$edge" = 1 ] && [ -z "$public" ]; then
 		say "  Solange HTTPS aus ist, lauscht CON10ER nur auf Port $port (HTTP); $EDGE_HTTP_PORT und $EDGE_HTTPS_PORT antworten erst danach."
 		say "  Einrichtung in der Weboberfläche (falls noch nicht geschehen):"
 		if [ -n "$domain" ]; then
@@ -634,10 +670,10 @@ print_access() { # port domain edge bind
 		say "    2. Domains › Eingang auf CON10ER Edge stellen, damit Edge die Routen deiner Projekte bedient."
 		say "  Vorher die Domain per A-/AAAA-Eintrag auf diesen Server zeigen lassen und $EDGE_HTTP_PORT und $EDGE_HTTPS_PORT in der Firewall freigeben."
 		say "  Das HTTPS des Servers teilt sich die Ports mit Edge.${domain:+ Danach erreichst du CON10ER unter https://$domain.}"
-		if [ "$kind" = public ]; then
-			warn "Die Weboberfläche ist auf Port $port von überall erreichbar, unverschlüsselt (HTTP): Anmeldedaten gehen im Klartext über das Netz. Docker veröffentlicht den Port an der Firewall des Hosts vorbei."
-			warn "Nur lokal veröffentlichen (Zugriff dann per SSH-Tunnel bzw. über HTTPS auf $EDGE_HTTPS_PORT): $(script_hint --update --local)"
-		fi
+	fi
+	if [ "$edge" = 1 ] && [ "$kind" = public ]; then
+		warn "Die Weboberfläche ist auf Port $port von überall erreichbar, unverschlüsselt (HTTP): Anmeldedaten gehen im Klartext über das Netz. Docker veröffentlicht den Port an der Firewall des Hosts vorbei."
+		warn "Nur lokal veröffentlichen (Zugriff dann per SSH-Tunnel bzw. über HTTPS auf $EDGE_HTTPS_PORT): $(script_hint --update --local)"
 	fi
 	if setup_required "$bind" "$port"; then
 		token=$(dk logs "$CONTAINER" 2>&1 | sed -n 's/.*"setup_token":"\([^"]*\)".*/\1/p' | tail -n 1)
@@ -868,8 +904,8 @@ update_existing() {
 	else
 		bind="$SP_ADDR"
 	fi
-	domain=$(env_get CON10ER_PUBLIC_URL)
-	domain=${domain#https://}
+	public_url=$(env_get CON10ER_PUBLIC_URL)
+	domain=${public_url#https://}
 	domain=${domain#http://}
 	domain=${domain%%/*}
 	edge=0
@@ -912,7 +948,7 @@ update_existing() {
 			step "Stelle sicher, dass CON10ER läuft"
 			compose up -d
 			start_wait_only
-			print_access "$port" "$domain" "$edge" "$bind"
+			print_access "$port" "$domain" "$edge" "$bind" "$public_url"
 			return 0
 		fi
 		if [ "$c" = -1 ]; then
@@ -953,7 +989,7 @@ update_existing() {
 	fi
 	say ""
 	say "CON10ER ist auf ${now:-$target} aktualisiert."
-	print_access "$port" "$domain" "$edge" "$bind"
+	print_access "$port" "$domain" "$edge" "$bind" "$public_url"
 }
 
 # apply_bind brings CON10ER_BIND/CON10ER_PORT of an existing installation in line, right before

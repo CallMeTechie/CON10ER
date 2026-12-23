@@ -8,7 +8,58 @@ Kunden dürfen beliebige Images starten. Behandle jeden Container deshalb als fr
 Docker-Filter von CON10ER verhindert privilegierte Container, Host-Pfade, Host-Ports und den Zugriff auf andere Kunden. Den
 Rest – Kernel, Netz und Speicherplatz – musst du auf dem Host selbst absichern.
 
-## Kurzfassung
+## Der kurze Weg: ein Befehl
+
+Du brauchst einen **leeren** Server mit Debian oder Ubuntu (x86_64 oder arm64), mindestens 20 GB freiem Speicherplatz und
+root-Zugang. Andere Systeme mit systemd gehen auch, wenn Docker schon installiert ist.
+
+1. Öffne in CON10ER **Einstellungen › Server › Cloud-Hosts › Neuen Cloud-Host einrichten**, gib dem Server einen Namen und
+   klicke auf **Befehl erzeugen**.
+2. Führe den Befehl auf dem neuen Server als root aus. Er sieht so aus:
+
+   ```bash
+   { echo CON10ER_ENROLL_TOKEN=c10e_…
+     curl -fsSL https://github.com/CallMeTechie/CON10ER/releases/download/v<Version>/cloud-host.sh
+   } | sh -s -- --server https://con10er.example.com \
+     --fingerprint <CA-Fingerprint> \
+     --image ghcr.io/callmetechie/con10er-agent:<Version>
+   ```
+
+   Das Skript prüft den Server, zeigt, was es ändern will, und fragt nach. Das Token gilt 15 Minuten und einmal. Es steht nicht
+   in der Prozessliste und erscheint in keiner Ausgabe.
+3. Sobald der Server verbunden ist, prüft CON10ER ihn. Mit **Host hinzufügen** nimmst du ihn auf.
+
+Das Skript macht die Schritte 1 bis 4 dieser Anleitung:
+
+| Was | Wo |
+|---|---|
+| Docker aus der Paketquelle von Docker, falls es fehlt (nur Debian und Ubuntu) | `/etc/apt/sources.list.d/docker.list`, `/etc/apt/keyrings/docker.asc` |
+| gVisor mit geprüfter Prüfsumme | `/usr/local/lib/con10er-gvisor`, `/usr/local/bin/runsc` |
+| Einstellungen für Docker; Vorhandenes bleibt, die alte Datei wird gesichert | `/etc/docker/daemon.json` |
+| Firewall für Container, auch nach einem Neustart | `/usr/local/sbin/con10er-cloud-firewall`, `con10er-cloud-firewall.service` |
+| Kein Weg für den Docker-Dienst in interne Netze | `/etc/systemd/system/docker.service.d/con10er-cloud.conf` |
+| Agent im Netz des Hosts | Container und Volume `con10er-agent` |
+
+Die Firewall gilt nur für die Netze von Docker. Dein Zugang per SSH bleibt, wie er ist.
+
+**Es bricht ab, bevor es etwas ändert**, wenn der Server ungeeignet ist: CON10ER selbst, andere Container oder Volumes laufen
+dort, Docker ist über das Netz erreichbar oder Teil eines Swarm, der DNS-Server liegt in einem internen Netz, oder
+`daemon.json` widerspricht den Regeln. Es nennt alle Punkte auf einmal.
+
+Ein zweiter Lauf ändert nur, was fehlt. Nützliche Optionen (alle zeigt `--help`):
+
+| Option | Wirkung |
+|---|---|
+| `--check` | nur prüfen, nichts einrichten; auch später auf einem laufenden Cloud-Host |
+| `--yes` | ohne Rückfrage |
+| `--allow 10.0.0.2` | diese interne Adresse darf der Docker-Dienst erreichen, etwa einen DNS-Server; mehrfach möglich |
+| `--pool 10.64.0.0/14` | anderer Adressbereich für die Netze der Kunden |
+| `--swap 8` | Auslagerungsdatei mit 8 GB, falls es noch keinen Swap gibt |
+| `--update-gvisor` | neueste Version von gVisor; laufende Container behalten ihre, bis sie neu starten |
+
+Der Rest dieser Anleitung erklärt die Schritte und zeigt sie von Hand.
+
+## Kurzfassung von Hand
 
 1. Eigener Host nur für diesen Zweck: Linux, Docker 24 oder neuer, kein Swarm, keine anderen Dienste, keine Zugangsdaten.
 2. gVisor (`runsc`) installieren, ersatzweise `userns-remap` einschalten.
@@ -30,10 +81,11 @@ Kunden-Container damit; eine andere Runtime lässt der Filter nicht zu.
 | Nachteil | Etwas langsamer bei vielen Dateizugriffen; einzelne Programme laufen nicht | Alle Container des Hosts teilen sich denselben Benutzerbereich. Halte den Kernel besonders aktuell. |
 
 **gVisor:** Installiere `runsc` nach der [Anleitung von gVisor](https://gvisor.dev/docs/user_guide/install/) und trage es in
-`/etc/docker/daemon.json` ein (nächster Abschnitt). Prüfe danach:
+`/etc/docker/daemon.json` ein (nächster Abschnitt). gVisor braucht Linux 5.9 oder neuer. Zum Paket gehören mehrere Dateien
+(`runsc`, `containerd-shim-runsc-v1` und der Ordner `gvisor-bin`); sie müssen zusammen in einem Verzeichnis liegen. Prüfe danach:
 
 ```bash
-docker run --rm --runtime runsc alpine:3.22 dmesg | head -3   # nennt gVisor
+docker run --rm --runtime runsc alpine:3.22 cat /proc/version   # nennt gVisor
 ```
 
 **userns-remap:** Trage stattdessen `"userns-remap": "default"` ein. Docker legt dabei ein neues Datenverzeichnis an:
@@ -123,6 +175,10 @@ ExecStart=/usr/local/sbin/con10er-cloud-firewall
 WantedBy=multi-user.target docker.service
 ```
 
+Beim Start des Hosts laufen Container so einen Moment lang ohne Regeln. Das Skript vom kurzen Weg setzt sie deshalb zusätzlich
+vor dem Start von Docker (`ExecStartPre=-/usr/local/sbin/con10er-cloud-firewall` in der Unit von Docker); dafür muss es die
+Kette `DOCKER-USER` selbst anlegen.
+
 Hast du IPv6 für Docker eingeschaltet, brauchst du dieselben Regeln mit `ip6tables` (private Netze: `fc00::/7`,
 `fe80::/10`). Ohne diese Einstellung haben Container kein IPv6.
 
@@ -150,7 +206,9 @@ IPAddressDeny=10.0.0.0/8 172.16.0.0/12 192.168.0.0/16 169.254.0.0/16 100.64.0.0/
 # IPAddressAllow=10.0.0.2
 ```
 
-Lade danach mit `docker pull alpine:3.22` ein Image, um die Regel zu prüfen. Einfacher und sicherer ist ein Host, der gar
+Lade danach mit `docker pull alpine:3.22` ein Image: Das muss weiter gehen. `docker pull 172.17.0.1:1/x` (die Adresse von
+`docker0`) muss dagegen ohne Antwort hängen; meldet es sofort `connection refused`, wirkt die Grenze nicht. Lädt Docker Images
+über einen Proxy, gilt sie nur für den Weg zum Proxy: Dann muss der Proxy interne Adressen sperren. Einfacher und sicherer ist ein Host, der gar
 kein internes Netz erreicht.
 
 ### Selbst prüfen

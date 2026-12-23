@@ -160,13 +160,15 @@ jobs:
     runs-on: ubuntu-latest
     steps:
       - uses: actions/checkout@v5
-      # shellcheck is preinstalled on the GitHub runners. install.sh must stay POSIX sh (curl | sh).
+      # shellcheck is preinstalled on the GitHub runners. install.sh and cloud-host.sh must stay POSIX sh (curl | sh).
       - name: shellcheck
         run: |
           shellcheck --version
           shellcheck scripts/*.sh
-          shellcheck --shell=sh scripts/install.sh
+          shellcheck --shell=sh scripts/install.sh scripts/cloud-host.sh
           shellcheck -x images/dev-box/rootfs/usr/local/*bin/* images/dev-box/rootfs/usr/local/lib/dev-box/*.sh
+      - name: Checks of cloud-host.sh
+        run: scripts/test-cloud-host.sh
       # The Dev-Box image (app catalog) is Debian with shell scripts. It is built here, beside the long
       # jobs; arm64 only in the release. Base images from the Docker Hub mirror, as in the job image.
       - uses: docker/setup-buildx-action@v3

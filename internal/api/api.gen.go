@@ -13896,6 +13896,9 @@ type EmailLoginReport struct {
 type Enrollment struct {
 	CaFingerprint string `json:"caFingerprint"`
 
+	// CloudHostCommand Command that turns an empty Linux server into a host for CON10ER Cloud and enrolls it with the same token (Docker, gVisor, firewall, agent). Only for platform administrators, for hosts of the operator and while CON10ER Cloud is on.
+	CloudHostCommand *string `json:"cloudHostCommand,omitempty"`
+
 	// Command docker run command that installs and enrolls the agent
 	Command   string    `json:"command"`
 	ExpiresAt time.Time `json:"expiresAt"`
