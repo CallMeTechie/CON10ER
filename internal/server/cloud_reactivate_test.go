@@ -86,6 +86,7 @@ func TestCloudReactivateOrDelete(t *testing.T) {
 		pre := s.slot(t, st.EnvironmentId).Prefix
 		host.add(pre, "shop")
 		s.patch(t, ct.TenantId, map[string]any{"state": "read_only", "deleteAt": time.Now().Add(-time.Minute)})
+		s.warned(t, ct)
 		s.holds()
 		var wg sync.WaitGroup
 		var code int

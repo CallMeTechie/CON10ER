@@ -14614,6 +14614,11 @@ export interface components {
 			readOnlyUntil: string | null;
 			/** Format: date-time */
 			deleteAt: string | null;
+			/**
+			 * @description Contract partner the shop has named. CON10ER mails this address 7 days and 1 day before the deletion,
+			 *     besides the administrators; the shop then sends no mail of its own about it.
+			 */
+			contactEmail?: string;
 			usage: components['schemas']['CloudUsage'];
 			admin: components['schemas']['CloudAdmin'];
 			/** Format: date-time */
@@ -14649,6 +14654,13 @@ export interface components {
 			 *     Unique over all cloud tenants, also deleted ones.
 			 */
 			externalRef?: string;
+			/**
+			 * @description Address of the contract partner, mailed before the deletion besides the administrators (an administrator
+			 *     with the same address gets one mail only). Empty removes it; so does a subscription that runs again.
+			 */
+			contactEmail?: string;
+			/** @description Language of the mails to contactEmail, de or en */
+			contactLang?: string;
 			/** @description Why the operator changed something (audit log; e.g. overriding the limits) */
 			reason?: string;
 		};

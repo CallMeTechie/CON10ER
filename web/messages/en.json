@@ -10914,6 +10914,8 @@
 	"cloud_on_kind_cpu": "CPU cores",
 	"cloud_on_kind_disk": "disk space (MB)",
 	"cloud_on_kind_containers": "containers",
+	"cloud_on_delete_unwarned": "Deletion of a customer is waiting",
+	"cloud_on_delete_unwarned_text": "{tenant}: The notice of the deletion could not be delivered to everyone. CON10ER deletes only when everybody has been told. Check the outgoing e-mail and the addresses of the administrators.",
 	"cloud_on_hold_failed": "A customer's stacks cannot be stopped or started",
 	"cloud_on_hold_failed_text": "CON10ER keeps trying: {tenant}. Details are in the server log.",
 	"cloud_on_resume_failed": "A customer's stack does not start again",

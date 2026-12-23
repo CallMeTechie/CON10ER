@@ -6,6 +6,14 @@ Alle nennenswerten Änderungen an CON10ER stehen in dieser Datei. Das Format fol
 
 ## [Unreleased]
 
+### Geändert
+
+- **Ankündigung der Löschung in der CON10ER Cloud:** Nur noch CON10ER schreibt 7 Tage und 1 Tag vorher, und zwar den Administratoren und dem Vertragspartner, den der Shop nennt; je Adresse eine E-Mail. API: `contactEmail` und `contactLang` bei `PATCH /cloud/tenants/{id}`, `contactEmail` in der Antwort. Migration 00082.
+
+### Behoben
+
+- **Keine Löschung ohne Ankündigung:** CON10ER löscht einen gekündigten Cloud-Kunden erst, wenn der E-Mail-Server die Ankündigung für alle Empfänger angenommen hat und das genannte Datum erreicht ist. Fehlgeschlagene E-Mails wiederholt es stündlich; vorher ging eine solche E-Mail verloren und die Löschung lief trotzdem. Kommt die Ankündigung zu spät, verschiebt sich die Löschung auf 7 Tage danach. Wartet eine Löschung, steht ein Hinweis im Eingang des Betreibers.
+
 ## [0.11.0] – 2026-12-22
 
 CON10ER Cloud (Standard aus), Wildcard-Zertifikate per API beim DNS-Anbieter und Schutz für neue Apps mit öffentlicher Adresse.
