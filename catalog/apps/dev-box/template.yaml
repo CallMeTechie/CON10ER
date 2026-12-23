@@ -1,8 +1,8 @@
 id: dev-box
 name: Dev-Box (Debian)
 description:
-  de: Debian zum Entwickeln im Terminal
-  en: Debian for development in the terminal
+  de: Debian im Terminal, vorbereitet für Claude Code
+  en: Debian in the terminal, prepared for Claude Code
 details:
   de: Ein Debian mit Git, GitHub CLI, Node.js, Python, Compiler und tmux, vorbereitet für Claude Code. Du arbeitest im Terminal von CON10ER oder per SSH über GateControl; der GateControl-Agent ist dabei. Claude Code ist kein Teil des Images – der Container installiert es beim ersten Start mit dem Installer von Anthropic, danach aktualisiert es sich selbst.
   en: Debian with Git, GitHub CLI, Node.js, Python, a compiler and tmux, prepared for Claude Code. You work in the terminal of CON10ER or over SSH through GateControl; the GateControl agent is included. Claude Code is not part of the image – the container installs it on its first start with Anthropic's installer, after that it updates itself.
