@@ -587,9 +587,13 @@ async function autonomyScenario(ctx, page) {
 	}
 
 	// 1. Open the dock on the stack page; the context chip names stack and file.
+	// (The history part leaves it open, and a phone's window.)
+	await page.setViewportSize({ width: 1440, height: 900 });
 	await page.goto(`${URL}/stacks/${st.id}`);
-	await page.getByTestId('topbar-assistant').click();
 	const dock = page.getByTestId('assistant-dock');
+	await page.getByTestId('topbar-assistant').waitFor();
+	await page.waitForTimeout(500);
+	if (!(await dock.isVisible())) await page.getByTestId('topbar-assistant').click();
 	await dock.waitFor();
 	assert.equal(await page.getByTestId('topbar-assistant').getAttribute('aria-pressed'), 'true');
 	const chip = page.getByTestId('dock-context-chip').first();
