@@ -455,6 +455,12 @@ export const ACTIVITY_PARTS: Record<string, readonly [object: string, verb: stri
 	'viewas.tool': ['v060_obj_view_tool', 'used'],
 	'volume.remove': ['volume', 'removed'],
 	// CON10ER Cloud (0.11.0)
+	'audit.anchor': ['v120_obj_audit_anchor', 'saved'],
+	'audit.convert': ['v120_obj_audit_names', 'moved'],
+	'audit.personal.erase': ['v120_obj_audit_person', 'deleted'],
+	'audit.personal.expire': ['v120_obj_audit_old', 'deleted'],
+	'audit.personal.settings': ['v120_obj_audit_limit', 'changed'],
+	'audit.reveal': ['v120_obj_audit_names', 'viewed'],
 	'audit.export': ['v110_obj_audit_export', 'downloaded'],
 	'cloud.cleanup': ['v120_obj_cloud_rest', 'removed'],
 	'cloud.host.add': ['v120_obj_cloud_host', 'added'],

@@ -536,7 +536,7 @@ func TestTenantPlatformView(t *testing.T) {
 		t.Fatalf("platform admin deletes user of A: %d", code)
 	}
 	f.admin.do("GET", "/audit?action=user.delete&tenantId="+f.a.Id, nil, &page)
-	if len(page.Items) == 0 || page.Items[0].ResourceName == nil || *page.Items[0].ResourceName != "praktikant" {
+	if len(page.Items) == 0 || page.Items[0].ResourceName == nil || *page.Items[0].ResourceName != "pr***" {
 		t.Fatalf("delete audit in A: %+v", page.Items)
 	}
 	if code := f.adminA.do("GET", "/users/"+f.userBID, nil, nil); code != 404 {
@@ -566,7 +566,7 @@ func TestTenantLicense(t *testing.T) {
 			found[deref(a.ResourceName)] = a
 		}
 	}
-	if a := found["Zwei"]; a.Outcome == nil || *a.Outcome != api.TenantAuditEntryOutcomeDenied || deref(a.Reason) != "tenant_limit" {
+	if a := found["Zw***"]; a.Outcome == nil || *a.Outcome != api.TenantAuditEntryOutcomeDenied || deref(a.Reason) != "tenant_limit" {
 		t.Fatalf("refused attempt in the audit box: %+v", dt.Audit)
 	}
 	for _, a := range dt.Audit {

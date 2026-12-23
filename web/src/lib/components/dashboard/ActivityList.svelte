@@ -37,7 +37,11 @@
 	const rows = $derived(
 		events.map((e): Row => {
 			const p = phrase(e);
-			const name = e.resourceName || e.resourceId || '';
+			const name =
+				e.resourceName ||
+				(e.personal.resource === 'deleted' ? m.audit_deleted() : '') ||
+				e.resourceId ||
+				'';
 			const rev = e.details?.revision;
 			const revision = typeof rev === 'number' && e.action.endsWith('.deploy') ? rev : undefined;
 			if (!p) return { e, before: '', name, after: '', code: e.action, revision };
@@ -47,6 +51,7 @@
 	);
 
 	function actor(e: AuditEvent): string {
+		if (e.personal.actor === 'deleted' && !e.actorName) return m.audit_deleted();
 		if (e.actorName === 'scheduler') return m.dash_actor_scheduler();
 		if (e.actorName === 'system') return m.dash_actor_system();
 		if (!e.actorName || e.actorType === 'system')

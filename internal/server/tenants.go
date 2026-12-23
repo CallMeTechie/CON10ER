@@ -1188,13 +1188,15 @@ func (h *handlers) DeleteTenantAddress(ctx context.Context, req api.DeleteTenant
 // tenantAuditEntry is one line of the audit box on the tenant page, with the
 // outcome so that refused or failed attempts do not read like done work.
 func tenantAuditEntry(e store.AuditEvent) api.TenantAuditEntry {
+	e, states := e.Masked()
 	var d struct {
 		Platform bool   `json:"platform"`
 		Reason   string `json:"reason"`
 	}
 	_ = json.Unmarshal([]byte(e.Details), &d)
 	out := api.TenantAuditEntry{At: e.At, ActorName: e.ActorName, ActorType: nonEmpty(e.ActorType), Action: e.Action,
-		ResourceName: nonEmpty(e.ResourceName), Platform: ptr(d.Platform), Reason: nonEmpty(d.Reason)}
+		ResourceName: nonEmpty(e.ResourceName), Platform: ptr(d.Platform), Reason: nonEmpty(d.Reason),
+		Personal: ptr(apiDataStates(states))}
 	switch e.Outcome {
 	case outcomeFailure, outcomeDenied:
 		out.Outcome = ptr(api.TenantAuditEntryOutcome(e.Outcome))

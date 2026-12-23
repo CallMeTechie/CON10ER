@@ -158,6 +158,8 @@ func (s *purgeSeed) tenant(t *testing.T, id, kind string) {
 		"scan_module_usage.module": "secrets", "scan_module_usage.source": "manual", "scan_module_usage.id": fmt.Sprintf("usage-%d", s.seq),
 		"settings.updated_at":           "2026-01-01T00:00:00Z",
 		"scan_module_usage.free_reason": "", "scan_policies.scope": "stack",
+		"support_events.grant_id": id + "/support_grants.id",
+		"audit_events.seq":        1000 + s.hosts, "audit_events.chain": 2, "audit_personal.seq": 1000 + s.hosts, "audit_personal.part": 2, "audit_personal.data": `{}`,
 		"cloud_tenants.state": CloudActive, "scan_policies.id": "policy-" + id,
 	}
 	done := map[string]bool{"tenants": true}
@@ -268,6 +270,9 @@ func (s *purgeSeed) dump(t *testing.T) map[string][]string {
 				keys = append(keys, k)
 			}
 			slices.Sort(keys)
+			if tb == "settings" && strings.HasPrefix(r.Str("key"), "audit.scrub") {
+				continue // the leftovers in the file are due
+			}
 			var b strings.Builder
 			for _, k := range keys {
 				v := r[k]

@@ -331,6 +331,7 @@ Stack-Ebene (globale/Host-Ebene folgt); Builds (`build:`) werden nicht unterstü
 - Jede **ändernde** Aktion (UI, API, Webhook, Zeitplan) und sicherheitsrelevante Lesezugriffe (Secrets anzeigen, Terminal öffnen, Dateien herunterladen).
 - Felder: Zeitpunkt, Akteur (User/Token/System/Webhook), Quelle (IP, User-Agent), Aktion, Ressource (Typ, ID, Host), Ergebnis, Vorher/Nachher-Diff (Secrets maskiert), Korrelations-ID.
 - **Manipulationsschutz:** Append-only-Tabelle mit Hash-Kette (jeder Eintrag enthält Hash des Vorgängers), Prüffunktion in der Oberfläche.
+- **Persönliche Daten** (Name, E-Mail, IP, User-Agent, betroffene Personen) liegen getrennt in `audit_personal`. Die Kette enthält nur `HMAC-SHA256(Salz, Daten)` mit zufälligem Salz je Teil; gelöscht werden Klartext und Salz zusammen (`internal/store/audit_personal.go`). Was je Aktion persönlich ist, steht dort in einer Liste; `TestAuditActions` verlangt sie für jede neue Aktion. Der Server gibt sie nur verdeckt aus, vollständig nur mit `audit:reveal` und eigenem Audit-Eintrag.
 - Filter, Export (CSV/JSON), Aufbewahrungsrichtlinie, Weiterleitung an Syslog/Webhook/SIEM.
 
 ### 4.10 Benachrichtigungen (Querschnitt)
@@ -609,7 +610,7 @@ Geltungsbereich = global | Umgebung | Umgebungs-Tag | Stack (Name/Muster)
 
 **Abweichungen:** Berechtigungen sind gröber als oben skizziert und folgen den vorhandenen Funktionen
 (`container:{read,logs,start,stop,restart,kill,pause,remove,exec}`, `stack:{read,write,deploy,secrets.read}`,
-`image:{read,manage}`, `network:{read,manage}`, `volume:{read,manage}`, `environment:{read,manage}`, `audit:read`,
+`image:{read,manage}`, `network:{read,manage}`, `volume:{read,manage}`, `environment:{read,manage}`, `audit:{read,reveal}`,
 `user:manage`, `role:manage`, `token:manage`, `settings:manage`, `host:shell`). Geltungsbereiche „Umgebungs-Tag“ und
 „Stack“ fehlen noch; Gruppen sind lokal (OIDC/LDAP-Gruppen folgen in M10). Die Gruppentabelle heißt `user_groups`.
 
@@ -671,7 +672,9 @@ tragen eine Herkunft (`source`: `local` oder `external:<anbieter>`); synchronisi
 | `assistant_connections`, `assistant_policies`, `assistant_conversations` | Anbindungen (MCP, Chat, API), Stufen-Regeln, Chat-Verläufe |
 | `plans`, `plan_steps`, `approval_requests` | Vorhaben, Schritte, Freigaben mit Entscheidung und Ablauf |
 | `terminal_sessions` | Container- und Host-Terminal-Sitzungen mit Verweis auf die Aufzeichnung |
-| `audit_events` | Append-only mit Hash-Kette |
+| `audit_events` | Append-only mit Hash-Kette, ohne persönliche Daten |
+| `audit_personal` | Persönliche Daten der Audit-Einträge (Handelnder, Betroffener) mit Salz; nur löschbar, die Kette enthält den Abdruck |
+| `audit_conversion` | Stand der einmaligen Umstellung alter Audit-Einträge |
 | `settings` | Schlüssel/Wert, versioniert |
 
 ---

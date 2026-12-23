@@ -149,6 +149,13 @@ var purgeSteps = []purgeStep{
 	// Stored answers of the cloud API name the tenant and its administrator.
 	{table: "cloud_idempotency", where: `response LIKE '%' || ? || '%'`},
 
+	// The live log of remote support mirrors the audit log.
+	{table: "support_events", where: `grant_id IN (SELECT id FROM support_grants WHERE tenant_ids LIKE '%' || ? || '%')`},
+
+	// purgeAuditPersonal has deleted the rest before; this is the step the
+	// list needs.
+	{table: "audit_personal", where: `part <> 1 AND seq IN (SELECT seq FROM audit_events WHERE tenant_id = ?)`},
+
 	{table: "cloud_backups", where: `tenant_id = ?`},
 	{table: "cloud_slots", where: `tenant_id = ?`},
 	{table: "environments", where: `tenant_id = ?`},
@@ -203,7 +210,8 @@ var purgeCascades = map[string]string{ //nolint:gosec // G101: names of tables, 
 
 // purgeKeeps are tables PurgeTenant leaves alone, with the reason.
 var purgeKeeps = map[string]string{
-	"audit_events":       "append-only log with a hash chain; removing entries would break it",
+	"audit_events":       "append-only log with a hash chain; it keeps IDs only, names and addresses are in audit_personal",
+	"audit_conversion":   "how the log was converted once, no tenant",
 	"cloud_tenants":      "tombstone: the shop can still ask what happened to a subscription",
 	"assistant_usage":    "numbers per day of the whole server",
 	"cloud_cleanups":     "what is still to be removed on cloud hosts and in backup targets, also after the tenant",
@@ -213,7 +221,6 @@ var purgeKeeps = map[string]string{
 	"oauth_clients":      "public metadata of assistant clients, shared by all tenants",
 	"oauth_requests":     "sign-ins of assistant clients not yet tied to a person; expire within minutes",
 	"scan_exceptions":    "exceptions of the server, set by the operator",
-	"support_events":     "log of the operator's remote support",
 	"support_grants":     "remote support of the operator (names tenants by ID only)",
 	"support_token_uses": "used one-time tokens, no tenant",
 	"tls_events":         "history of the server certificate",
@@ -230,9 +237,13 @@ func DeletedCloudName(tenantID string) string { return "deleted-" + tenantID[:mi
 // PurgeTenant deletes a CON10ER Cloud tenant with everything it owns and
 // marks its cloud row as deleted, all in one transaction: either the whole
 // tenant goes or nothing. Tenants of another kind, the default tenant and
-// tenants with sub-tenants are refused.
+// tenants with sub-tenants are refused. Call ScrubDeleted afterwards.
 func (d *DB) PurgeTenant(ctx context.Context, tenantID string, at time.Time) error {
 	ctx = Unscoped(ctx)
+	// Entries of the old chain cannot lose their names before they are converted.
+	if err := d.ConvertAudit(ctx, false); err != nil {
+		return err
+	}
 	return d.InTx(ctx, func(tx *sql.Tx) error {
 		var kind string
 		err := tx.QueryRowContext(ctx, d.q(`SELECT kind FROM tenants WHERE id = ?`), tenantID).Scan(&kind)
@@ -253,6 +264,9 @@ func (d *DB) PurgeTenant(ctx context.Context, tenantID string, at time.Time) err
 			return ErrTenantNotEmpty
 		}
 		if err := d.planTenantCleanups(ctx, tx, tenantID, at); err != nil {
+			return err
+		}
+		if err := d.purgeAuditPersonal(ctx, tx, tenantID); err != nil {
 			return err
 		}
 		for _, s := range purgeSteps {

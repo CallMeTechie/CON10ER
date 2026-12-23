@@ -941,7 +941,9 @@ func (h *handlers) remoteNotice(ctx context.Context, g store.SupportGrant, event
 // who granted the access.
 func (h *handlers) recordVendorAudit(ctx context.Context, v store.ViewSession, e auditEntry) {
 	grantID := strings.TrimPrefix(v.OperatorSessionID, store.VendorSessionPrefix)
-	data := map[string]string{"vendor": v.OperatorName, "action": e.Action, "resource": e.ResourceName, "outcome": e.Outcome}
+	// The live log is no second place for the names the audit log hides.
+	resource := store.MaskedAuditName(e.Action, e.ResourceName)
+	data := map[string]string{"vendor": v.OperatorName, "action": e.Action, "resource": resource, "outcome": e.Outcome}
 	kind := "action"
 	switch {
 	case e.Action == "viewas.page" || e.Action == "viewas.tool":
@@ -958,7 +960,7 @@ func (h *handlers) recordVendorAudit(ctx context.Context, v store.ViewSession, e
 	h.remoteEvent(ctx, grantID, kind, data)
 	if kind == "action" && v.Mode == store.ViewModeWrite && e.Outcome == outcomeSuccess {
 		if g, err := h.opts.Store.GetSupportGrant(store.Unscoped(ctx), grantID); err == nil {
-			h.remoteNotice(ctx, g, "change", v.OperatorName, e.Action+" "+e.ResourceName)
+			h.remoteNotice(ctx, g, "change", v.OperatorName, e.Action+" "+resource)
 		}
 	}
 }

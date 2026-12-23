@@ -42,6 +42,7 @@ const (
 	PermVolumeRead         = "volume:read"
 	PermVolumeManage       = "volume:manage"
 	PermAuditRead          = "audit:read"
+	PermAuditReveal        = "audit:reveal"
 	PermUserManage         = "user:manage"
 	PermRoleManage         = "role:manage"
 	PermTokenManage        = "token:manage"
@@ -162,6 +163,7 @@ var Catalog = []PermissionInfo{
 	{PermVolumeRead, "Volumes sehen", ScopeEnvironment},
 	{PermVolumeManage, "Volumes entfernen", ScopeEnvironment},
 	{PermAuditRead, "Audit-Log lesen und Terminal-Aufzeichnungen abspielen", ScopeGlobal},
+	{PermAuditReveal, "Verdeckte Namen, E-Mail- und IP-Adressen im Audit-Log aufdecken und löschen (jedes Aufdecken steht im Audit-Log)", ScopeGlobal},
 	{PermNotificationRead, "Benachrichtigungskanäle und -regeln sehen (ohne Secrets)", ScopeGlobal},
 	{PermMonitoringRead, "Uptime-Checks, Alarmregeln, Vorfälle und Statusseiten sehen (den Verlauf von Hosts und Containern zeigen environment:read und container:read)", ScopeGlobal},
 	{PermMonitoringManage, "Uptime-Checks, Alarmregeln und Statusseiten anlegen, ändern und löschen, Vorfälle bestätigen", ScopeGlobal},

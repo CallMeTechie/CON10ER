@@ -677,6 +677,30 @@ func (e AssistantVendorReason) Valid() bool {
 	}
 }
 
+// Defines values for AuditDataState.
+const (
+	AuditDataStateDeleted AuditDataState = "deleted"
+	AuditDataStateMasked  AuditDataState = "masked"
+	AuditDataStateNone    AuditDataState = "none"
+	AuditDataStateShown   AuditDataState = "shown"
+)
+
+// Valid indicates whether the value is a known member of the AuditDataState enum.
+func (e AuditDataState) Valid() bool {
+	switch e {
+	case AuditDataStateDeleted:
+		return true
+	case AuditDataStateMasked:
+		return true
+	case AuditDataStateNone:
+		return true
+	case AuditDataStateShown:
+		return true
+	default:
+		return false
+	}
+}
+
 // Defines values for AuditEventActorType.
 const (
 	AuditEventActorTypeAnonymous AuditEventActorType = "anonymous"
@@ -725,6 +749,24 @@ func (e AuditEventOutcome) Valid() bool {
 	case AuditEventOutcomeFailure:
 		return true
 	case AuditEventOutcomeSuccess:
+		return true
+	default:
+		return false
+	}
+}
+
+// Defines values for AuditScope.
+const (
+	AuditScopeServer AuditScope = "server"
+	AuditScopeTenant AuditScope = "tenant"
+)
+
+// Valid indicates whether the value is a known member of the AuditScope enum.
+func (e AuditScope) Valid() bool {
+	switch e {
+	case AuditScopeServer:
+		return true
+	case AuditScopeTenant:
 		return true
 	default:
 		return false
@@ -10858,6 +10900,31 @@ type AssistantVendorMode string
 // AssistantVendorReason Why it is not available (missing: the shop has no provider or sent no token)
 type AssistantVendorReason string
 
+// AuditDataState none: no personal data; masked: partly hidden; shown: in full; deleted: was deleted for good
+type AuditDataState string
+
+// AuditDataStates defines model for AuditDataStates.
+type AuditDataStates struct {
+	// Actor Who acted (name, IP address, user agent)
+	Actor AuditDataState `json:"actor"`
+
+	// Resource Whom or what the event describes (name and details)
+	Resource AuditDataState `json:"resource"`
+}
+
+// AuditEraseRequest defines model for AuditEraseRequest.
+type AuditEraseRequest struct {
+	// Scope server = the log of every tenant and of the server (platform administrators); default tenant
+	Scope  *AuditScope `json:"scope,omitempty"`
+	UserId string      `json:"userId"`
+}
+
+// AuditEraseResult defines model for AuditEraseResult.
+type AuditEraseResult struct {
+	// Erased Number of deleted records
+	Erased int64 `json:"erased"`
+}
+
 // AuditEvent defines model for AuditEvent.
 type AuditEvent struct {
 	// Action Example: container.stop
@@ -10872,6 +10939,7 @@ type AuditEvent struct {
 	EnvironmentId *string             `json:"environmentId,omitempty"`
 	Id            string              `json:"id"`
 	Outcome       AuditEventOutcome   `json:"outcome"`
+	Personal      AuditDataStates     `json:"personal"`
 	RequestId     *string             `json:"requestId,omitempty"`
 	ResourceId    *string             `json:"resourceId,omitempty"`
 	ResourceName  *string             `json:"resourceName,omitempty"`
@@ -10894,12 +10962,72 @@ type AuditPage struct {
 	NextBefore *int64       `json:"nextBefore,omitempty"`
 }
 
+// AuditPerson defines model for AuditPerson.
+type AuditPerson struct {
+	Events int64     `json:"events"`
+	Id     string    `json:"id"`
+	LastAt time.Time `json:"lastAt"`
+
+	// Name Partly hidden unless revealed
+	Name string `json:"name"`
+}
+
+// AuditPersonalOverview defines model for AuditPersonalOverview.
+type AuditPersonalOverview struct {
+	CanSetRetention bool   `json:"canSetRetention"`
+	Converted       *int64 `json:"converted,omitempty"`
+
+	// Converting Entries from before the separate storage of personal data are still being converted
+	Converting bool          `json:"converting"`
+	People     []AuditPerson `json:"people"`
+
+	// RetentionDays Personal data is deleted after this many days; 0 = never
+	RetentionDays int    `json:"retentionDays"`
+	ToConvert     *int64 `json:"toConvert,omitempty"`
+}
+
+// AuditRetention defines model for AuditRetention.
+type AuditRetention struct {
+	// Days 0 = never
+	Days int `json:"days"`
+}
+
+// AuditRevealRequest defines model for AuditRevealRequest.
+type AuditRevealRequest struct {
+	// People IDs of deleted users from `GET /audit/personal`
+	People *[]string `json:"people,omitempty"`
+
+	// Scope server = the log of every tenant and of the server (platform administrators); default tenant
+	Scope *AuditScope `json:"scope,omitempty"`
+
+	// Seqs Sequence numbers of the events
+	Seqs *[]int64 `json:"seqs,omitempty"`
+}
+
+// AuditRevealResult defines model for AuditRevealResult.
+type AuditRevealResult struct {
+	Items  []AuditEvent  `json:"items"`
+	People []AuditPerson `json:"people"`
+}
+
+// AuditScope server = the log of every tenant and of the server (platform administrators); default tenant
+type AuditScope string
+
 // AuditVerification defines model for AuditVerification.
 type AuditVerification struct {
-	BrokenAtSeq *int64  `json:"brokenAtSeq,omitempty"`
-	Checked     int64   `json:"checked"`
-	Message     *string `json:"message,omitempty"`
-	Ok          bool    `json:"ok"`
+	BrokenAtSeq *int64 `json:"brokenAtSeq,omitempty"`
+
+	// BrokenBefore The log was already damaged before its entries were converted; the entries since then are intact
+	BrokenBefore *bool `json:"brokenBefore,omitempty"`
+	Checked      int64 `json:"checked"`
+
+	// Converting Entries from before the separate storage of personal data are still being converted
+	Converting *bool `json:"converting,omitempty"`
+
+	// Erased Entries whose personal data was deleted
+	Erased  *int64  `json:"erased,omitempty"`
+	Message *string `json:"message,omitempty"`
+	Ok      bool    `json:"ok"`
 }
 
 // AuthSettings defines model for AuthSettings.
@@ -20491,7 +20619,8 @@ type TenantAuditEntry struct {
 	At        time.Time `json:"at"`
 
 	// Outcome Result as stored in the audit log; failure and denied are attempts
-	Outcome *TenantAuditEntryOutcome `json:"outcome,omitempty"`
+	Outcome  *TenantAuditEntryOutcome `json:"outcome,omitempty"`
+	Personal *AuditDataStates         `json:"personal,omitempty"`
 
 	// Platform Done by a platform administrator
 	Platform *bool `json:"platform,omitempty"`
@@ -21806,6 +21935,9 @@ type AppSourceId = string
 // ApprovalId defines model for ApprovalId.
 type ApprovalId = string
 
+// AuditPersonalScope server = the log of every tenant and of the server (platform administrators); default tenant
+type AuditPersonalScope = AuditScope
+
 // ChannelId defines model for ChannelId.
 type ChannelId = string
 
@@ -22033,8 +22165,11 @@ type ListAuditEventsParams struct {
 	// Action Only events whose action starts with this text
 	Action *string `form:"action,omitempty" json:"action,omitempty"`
 
-	// Actor Only events of this actor name
+	// Actor Only events of this full actor name. Without `audit:reveal` it only finds names that are shown in full (system, service accounts) and the caller's own name.
 	Actor *string `form:"actor,omitempty" json:"actor,omitempty"`
+
+	// ActorId Only events of the account with this ID
+	ActorId *string `form:"actorId,omitempty" json:"actorId,omitempty"`
 
 	// TenantId Only events of this tenant (platform view; in a tenant only its events are listed)
 	TenantId *string `form:"tenantId,omitempty" json:"tenantId,omitempty"`
@@ -22053,6 +22188,15 @@ type ExportAuditEventsParams struct {
 
 	// Since Only events from this time on
 	Since *time.Time `form:"since,omitempty" json:"since,omitempty"`
+
+	// Reveal Personal data in full (needs `audit:reveal`, recorded in the audit log). Without it names, addresses and user agents are partly hidden.
+	Reveal *bool `form:"reveal,omitempty" json:"reveal,omitempty"`
+}
+
+// GetAuditPersonalParams defines parameters for GetAuditPersonal.
+type GetAuditPersonalParams struct {
+	// Scope server = the log of every tenant and of the server (platform administrators)
+	Scope *AuditPersonalScope `form:"scope,omitempty" json:"scope,omitempty"`
 }
 
 // ListBackupBindMountsParams defines parameters for ListBackupBindMounts.
@@ -23038,6 +23182,15 @@ type CreateMaintenanceWindowJSONRequestBody = MaintenanceWindowRequest
 // UpdateMaintenanceWindowJSONRequestBody defines body for UpdateMaintenanceWindow for application/json ContentType.
 type UpdateMaintenanceWindowJSONRequestBody = MaintenanceWindowRequest
 
+// EraseAuditPersonalJSONRequestBody defines body for EraseAuditPersonal for application/json ContentType.
+type EraseAuditPersonalJSONRequestBody = AuditEraseRequest
+
+// UpdateAuditRetentionJSONRequestBody defines body for UpdateAuditRetention for application/json ContentType.
+type UpdateAuditRetentionJSONRequestBody = AuditRetention
+
+// RevealAuditPersonalJSONRequestBody defines body for RevealAuditPersonal for application/json ContentType.
+type RevealAuditPersonalJSONRequestBody = AuditRevealRequest
+
 // ConfirmEmailJSONRequestBody defines body for ConfirmEmail for application/json ContentType.
 type ConfirmEmailJSONRequestBody = TokenRequest
 
@@ -23850,6 +24003,18 @@ type ServerInterface interface {
 	// ExportAuditEvents Audit events of the active tenant as CSV (needs `audit:read`; cloud tenants need a plan with audit export)
 	// (GET /audit/export)
 	ExportAuditEvents(w http.ResponseWriter, r *http.Request, params ExportAuditEventsParams)
+	// GetAuditPersonal Deleted users with personal data in the audit log, and the time limit (needs `audit:reveal`)
+	// (GET /audit/personal)
+	GetAuditPersonal(w http.ResponseWriter, r *http.Request, params GetAuditPersonalParams)
+	// EraseAuditPersonal Delete the personal data of a deleted user from the audit log for good (needs `audit:reveal` and `user:manage`)
+	// (POST /audit/personal/erase)
+	EraseAuditPersonal(w http.ResponseWriter, r *http.Request)
+	// UpdateAuditRetention Delete personal data in the audit log after a number of days, for the whole server (platform administrators)
+	// (PUT /audit/personal/retention)
+	UpdateAuditRetention(w http.ResponseWriter, r *http.Request)
+	// RevealAuditPersonal Show the personal data of single audit events in full (needs `audit:reveal`)
+	// (POST /audit/reveal)
+	RevealAuditPersonal(w http.ResponseWriter, r *http.Request)
 	// VerifyAuditLog Check the hash chain of the audit log
 	// (GET /audit/verify)
 	VerifyAuditLog(w http.ResponseWriter, r *http.Request)
@@ -25859,6 +26024,30 @@ func (_ Unimplemented) ListAuditEvents(w http.ResponseWriter, r *http.Request, p
 // ExportAuditEvents Audit events of the active tenant as CSV (needs `audit:read`; cloud tenants need a plan with audit export)
 // (GET /audit/export)
 func (_ Unimplemented) ExportAuditEvents(w http.ResponseWriter, r *http.Request, params ExportAuditEventsParams) {
+	w.WriteHeader(http.StatusNotImplemented)
+}
+
+// GetAuditPersonal Deleted users with personal data in the audit log, and the time limit (needs `audit:reveal`)
+// (GET /audit/personal)
+func (_ Unimplemented) GetAuditPersonal(w http.ResponseWriter, r *http.Request, params GetAuditPersonalParams) {
+	w.WriteHeader(http.StatusNotImplemented)
+}
+
+// EraseAuditPersonal Delete the personal data of a deleted user from the audit log for good (needs `audit:reveal` and `user:manage`)
+// (POST /audit/personal/erase)
+func (_ Unimplemented) EraseAuditPersonal(w http.ResponseWriter, r *http.Request) {
+	w.WriteHeader(http.StatusNotImplemented)
+}
+
+// UpdateAuditRetention Delete personal data in the audit log after a number of days, for the whole server (platform administrators)
+// (PUT /audit/personal/retention)
+func (_ Unimplemented) UpdateAuditRetention(w http.ResponseWriter, r *http.Request) {
+	w.WriteHeader(http.StatusNotImplemented)
+}
+
+// RevealAuditPersonal Show the personal data of single audit events in full (needs `audit:reveal`)
+// (POST /audit/reveal)
+func (_ Unimplemented) RevealAuditPersonal(w http.ResponseWriter, r *http.Request) {
 	w.WriteHeader(http.StatusNotImplemented)
 }
 
@@ -30511,6 +30700,19 @@ func (siw *ServerInterfaceWrapper) ListAuditEvents(w http.ResponseWriter, r *htt
 		return
 	}
 
+	// ------------- Optional query parameter "actorId" -------------
+
+	err = runtime.BindQueryParameterWithOptions("form", true, false, "actorId", r.URL.Query(), &params.ActorId, runtime.BindQueryParameterOptions{Type: "string", Format: ""})
+	if err != nil {
+		var requiredError *runtime.RequiredParameterError
+		if errors.As(err, &requiredError) {
+			siw.ErrorHandlerFunc(w, r, &RequiredParamError{ParamName: "actorId"})
+		} else {
+			siw.ErrorHandlerFunc(w, r, &InvalidParamFormatError{ParamName: "actorId", Err: err})
+		}
+		return
+	}
+
 	// ------------- Optional query parameter "tenantId" -------------
 
 	err = runtime.BindQueryParameterWithOptions("form", true, false, "tenantId", r.URL.Query(), &params.TenantId, runtime.BindQueryParameterOptions{Type: "string", Format: ""})
@@ -30583,8 +30785,96 @@ func (siw *ServerInterfaceWrapper) ExportAuditEvents(w http.ResponseWriter, r *h
 		return
 	}
 
+	// ------------- Optional query parameter "reveal" -------------
+
+	err = runtime.BindQueryParameterWithOptions("form", true, false, "reveal", r.URL.Query(), &params.Reveal, runtime.BindQueryParameterOptions{Type: "boolean", Format: ""})
+	if err != nil {
+		var requiredError *runtime.RequiredParameterError
+		if errors.As(err, &requiredError) {
+			siw.ErrorHandlerFunc(w, r, &RequiredParamError{ParamName: "reveal"})
+		} else {
+			siw.ErrorHandlerFunc(w, r, &InvalidParamFormatError{ParamName: "reveal", Err: err})
+		}
+		return
+	}
+
 	handler := http.Handler(http.HandlerFunc(func(w http.ResponseWriter, r *http.Request) {
 		siw.Handler.ExportAuditEvents(w, r, params)
+	}))
+
+	for _, middleware := range siw.HandlerMiddlewares {
+		handler = middleware(handler)
+	}
+
+	handler.ServeHTTP(w, r)
+}
+
+// GetAuditPersonal operation middleware
+func (siw *ServerInterfaceWrapper) GetAuditPersonal(w http.ResponseWriter, r *http.Request) {
+
+	var err error
+	_ = err
+
+	// Parameter object where we will unmarshal all parameters from the context
+	var params GetAuditPersonalParams
+
+	// ------------- Optional query parameter "scope" -------------
+
+	err = runtime.BindQueryParameterWithOptions("form", true, false, "scope", r.URL.Query(), &params.Scope, runtime.BindQueryParameterOptions{Type: "string", Format: ""})
+	if err != nil {
+		var requiredError *runtime.RequiredParameterError
+		if errors.As(err, &requiredError) {
+			siw.ErrorHandlerFunc(w, r, &RequiredParamError{ParamName: "scope"})
+		} else {
+			siw.ErrorHandlerFunc(w, r, &InvalidParamFormatError{ParamName: "scope", Err: err})
+		}
+		return
+	}
+
+	handler := http.Handler(http.HandlerFunc(func(w http.ResponseWriter, r *http.Request) {
+		siw.Handler.GetAuditPersonal(w, r, params)
+	}))
+
+	for _, middleware := range siw.HandlerMiddlewares {
+		handler = middleware(handler)
+	}
+
+	handler.ServeHTTP(w, r)
+}
+
+// EraseAuditPersonal operation middleware
+func (siw *ServerInterfaceWrapper) EraseAuditPersonal(w http.ResponseWriter, r *http.Request) {
+
+	handler := http.Handler(http.HandlerFunc(func(w http.ResponseWriter, r *http.Request) {
+		siw.Handler.EraseAuditPersonal(w, r)
+	}))
+
+	for _, middleware := range siw.HandlerMiddlewares {
+		handler = middleware(handler)
+	}
+
+	handler.ServeHTTP(w, r)
+}
+
+// UpdateAuditRetention operation middleware
+func (siw *ServerInterfaceWrapper) UpdateAuditRetention(w http.ResponseWriter, r *http.Request) {
+
+	handler := http.Handler(http.HandlerFunc(func(w http.ResponseWriter, r *http.Request) {
+		siw.Handler.UpdateAuditRetention(w, r)
+	}))
+
+	for _, middleware := range siw.HandlerMiddlewares {
+		handler = middleware(handler)
+	}
+
+	handler.ServeHTTP(w, r)
+}
+
+// RevealAuditPersonal operation middleware
+func (siw *ServerInterfaceWrapper) RevealAuditPersonal(w http.ResponseWriter, r *http.Request) {
+
+	handler := http.Handler(http.HandlerFunc(func(w http.ResponseWriter, r *http.Request) {
+		siw.Handler.RevealAuditPersonal(w, r)
 	}))
 
 	for _, middleware := range siw.HandlerMiddlewares {
@@ -46105,6 +46395,18 @@ func HandlerWithOptions(si ServerInterface, options ChiServerOptions) http.Handl
 		r.Get(options.BaseURL+"/audit/verify", wrapper.VerifyAuditLog)
 	})
 	r.Group(func(r chi.Router) {
+		r.Post(options.BaseURL+"/audit/reveal", wrapper.RevealAuditPersonal)
+	})
+	r.Group(func(r chi.Router) {
+		r.Get(options.BaseURL+"/audit/personal", wrapper.GetAuditPersonal)
+	})
+	r.Group(func(r chi.Router) {
+		r.Post(options.BaseURL+"/audit/personal/erase", wrapper.EraseAuditPersonal)
+	})
+	r.Group(func(r chi.Router) {
+		r.Put(options.BaseURL+"/audit/personal/retention", wrapper.UpdateAuditRetention)
+	})
+	r.Group(func(r chi.Router) {
 		r.Get(options.BaseURL+"/permissions", wrapper.ListPermissions)
 	})
 	r.Group(func(r chi.Router) {
@@ -48890,6 +49192,94 @@ func (response ExportAuditEvents200TextcsvResponse) VisitExportAuditEventsRespon
 		defer closer.Close()
 	}
 	_, err := io.Copy(w, response.Body)
+	return err
+}
+
+type GetAuditPersonalRequestObject struct {
+	Params GetAuditPersonalParams
+}
+
+type GetAuditPersonalResponseObject interface {
+	VisitGetAuditPersonalResponse(w http.ResponseWriter) error
+}
+
+type GetAuditPersonal200JSONResponse AuditPersonalOverview
+
+func (response GetAuditPersonal200JSONResponse) VisitGetAuditPersonalResponse(w http.ResponseWriter) error {
+
+	var buf bytes.Buffer
+	if err := runtime.JSONMarshalWrite(&buf, response); err != nil {
+		return err
+	}
+	w.Header().Set("Content-Type", "application/json")
+	w.WriteHeader(200)
+	_, err := buf.WriteTo(w)
+	return err
+}
+
+type EraseAuditPersonalRequestObject struct {
+	Body *EraseAuditPersonalJSONRequestBody
+}
+
+type EraseAuditPersonalResponseObject interface {
+	VisitEraseAuditPersonalResponse(w http.ResponseWriter) error
+}
+
+type EraseAuditPersonal200JSONResponse AuditEraseResult
+
+func (response EraseAuditPersonal200JSONResponse) VisitEraseAuditPersonalResponse(w http.ResponseWriter) error {
+
+	var buf bytes.Buffer
+	if err := runtime.JSONMarshalWrite(&buf, response); err != nil {
+		return err
+	}
+	w.Header().Set("Content-Type", "application/json")
+	w.WriteHeader(200)
+	_, err := buf.WriteTo(w)
+	return err
+}
+
+type UpdateAuditRetentionRequestObject struct {
+	Body *UpdateAuditRetentionJSONRequestBody
+}
+
+type UpdateAuditRetentionResponseObject interface {
+	VisitUpdateAuditRetentionResponse(w http.ResponseWriter) error
+}
+
+type UpdateAuditRetention200JSONResponse AuditRetention
+
+func (response UpdateAuditRetention200JSONResponse) VisitUpdateAuditRetentionResponse(w http.ResponseWriter) error {
+
+	var buf bytes.Buffer
+	if err := runtime.JSONMarshalWrite(&buf, response); err != nil {
+		return err
+	}
+	w.Header().Set("Content-Type", "application/json")
+	w.WriteHeader(200)
+	_, err := buf.WriteTo(w)
+	return err
+}
+
+type RevealAuditPersonalRequestObject struct {
+	Body *RevealAuditPersonalJSONRequestBody
+}
+
+type RevealAuditPersonalResponseObject interface {
+	VisitRevealAuditPersonalResponse(w http.ResponseWriter) error
+}
+
+type RevealAuditPersonal200JSONResponse AuditRevealResult
+
+func (response RevealAuditPersonal200JSONResponse) VisitRevealAuditPersonalResponse(w http.ResponseWriter) error {
+
+	var buf bytes.Buffer
+	if err := runtime.JSONMarshalWrite(&buf, response); err != nil {
+		return err
+	}
+	w.Header().Set("Content-Type", "application/json")
+	w.WriteHeader(200)
+	_, err := buf.WriteTo(w)
 	return err
 }
 
@@ -61247,6 +61637,18 @@ type StrictServerInterface interface {
 	// ExportAuditEvents Audit events of the active tenant as CSV (needs `audit:read`; cloud tenants need a plan with audit export)
 	// (GET /audit/export)
 	ExportAuditEvents(ctx context.Context, request ExportAuditEventsRequestObject) (ExportAuditEventsResponseObject, error)
+	// GetAuditPersonal Deleted users with personal data in the audit log, and the time limit (needs `audit:reveal`)
+	// (GET /audit/personal)
+	GetAuditPersonal(ctx context.Context, request GetAuditPersonalRequestObject) (GetAuditPersonalResponseObject, error)
+	// EraseAuditPersonal Delete the personal data of a deleted user from the audit log for good (needs `audit:reveal` and `user:manage`)
+	// (POST /audit/personal/erase)
+	EraseAuditPersonal(ctx context.Context, request EraseAuditPersonalRequestObject) (EraseAuditPersonalResponseObject, error)
+	// UpdateAuditRetention Delete personal data in the audit log after a number of days, for the whole server (platform administrators)
+	// (PUT /audit/personal/retention)
+	UpdateAuditRetention(ctx context.Context, request UpdateAuditRetentionRequestObject) (UpdateAuditRetentionResponseObject, error)
+	// RevealAuditPersonal Show the personal data of single audit events in full (needs `audit:reveal`)
+	// (POST /audit/reveal)
+	RevealAuditPersonal(ctx context.Context, request RevealAuditPersonalRequestObject) (RevealAuditPersonalResponseObject, error)
 	// VerifyAuditLog Check the hash chain of the audit log
 	// (GET /audit/verify)
 	VerifyAuditLog(ctx context.Context, request VerifyAuditLogRequestObject) (VerifyAuditLogResponseObject, error)
@@ -64557,6 +64959,125 @@ func (sh *strictHandler) ExportAuditEvents(w http.ResponseWriter, r *http.Reques
 		sh.options.ResponseErrorHandlerFunc(w, r, err)
 	} else if validResponse, ok := response.(ExportAuditEventsResponseObject); ok {
 		if err := validResponse.VisitExportAuditEventsResponse(w); err != nil {
+			sh.options.ResponseErrorHandlerFunc(w, r, err)
+		}
+	} else if response != nil {
+		sh.options.ResponseErrorHandlerFunc(w, r, fmt.Errorf("unexpected response type: %T", response))
+	}
+}
+
+// GetAuditPersonal operation middleware
+func (sh *strictHandler) GetAuditPersonal(w http.ResponseWriter, r *http.Request, params GetAuditPersonalParams) {
+	var request GetAuditPersonalRequestObject
+
+	request.Params = params
+
+	handler := func(ctx context.Context, w http.ResponseWriter, r *http.Request, request any) (any, error) {
+		return sh.ssi.GetAuditPersonal(ctx, request.(GetAuditPersonalRequestObject))
+	}
+	for _, middleware := range sh.middlewares {
+		handler = middleware(handler, "GetAuditPersonal")
+	}
+
+	response, err := handler(r.Context(), w, r, request)
+
+	if err != nil {
+		sh.options.ResponseErrorHandlerFunc(w, r, err)
+	} else if validResponse, ok := response.(GetAuditPersonalResponseObject); ok {
+		if err := validResponse.VisitGetAuditPersonalResponse(w); err != nil {
+			sh.options.ResponseErrorHandlerFunc(w, r, err)
+		}
+	} else if response != nil {
+		sh.options.ResponseErrorHandlerFunc(w, r, fmt.Errorf("unexpected response type: %T", response))
+	}
+}
+
+// EraseAuditPersonal operation middleware
+func (sh *strictHandler) EraseAuditPersonal(w http.ResponseWriter, r *http.Request) {
+	var request EraseAuditPersonalRequestObject
+
+	var body EraseAuditPersonalJSONRequestBody
+	if err := runtime.BindJSONBody(r, &body); err != nil {
+		sh.options.RequestErrorHandlerFunc(w, r, fmt.Errorf("can't decode JSON body: %w", err))
+		return
+	}
+	request.Body = &body
+
+	handler := func(ctx context.Context, w http.ResponseWriter, r *http.Request, request any) (any, error) {
+		return sh.ssi.EraseAuditPersonal(ctx, request.(EraseAuditPersonalRequestObject))
+	}
+	for _, middleware := range sh.middlewares {
+		handler = middleware(handler, "EraseAuditPersonal")
+	}
+
+	response, err := handler(r.Context(), w, r, request)
+
+	if err != nil {
+		sh.options.ResponseErrorHandlerFunc(w, r, err)
+	} else if validResponse, ok := response.(EraseAuditPersonalResponseObject); ok {
+		if err := validResponse.VisitEraseAuditPersonalResponse(w); err != nil {
+			sh.options.ResponseErrorHandlerFunc(w, r, err)
+		}
+	} else if response != nil {
+		sh.options.ResponseErrorHandlerFunc(w, r, fmt.Errorf("unexpected response type: %T", response))
+	}
+}
+
+// UpdateAuditRetention operation middleware
+func (sh *strictHandler) UpdateAuditRetention(w http.ResponseWriter, r *http.Request) {
+	var request UpdateAuditRetentionRequestObject
+
+	var body UpdateAuditRetentionJSONRequestBody
+	if err := runtime.BindJSONBody(r, &body); err != nil {
+		sh.options.RequestErrorHandlerFunc(w, r, fmt.Errorf("can't decode JSON body: %w", err))
+		return
+	}
+	request.Body = &body
+
+	handler := func(ctx context.Context, w http.ResponseWriter, r *http.Request, request any) (any, error) {
+		return sh.ssi.UpdateAuditRetention(ctx, request.(UpdateAuditRetentionRequestObject))
+	}
+	for _, middleware := range sh.middlewares {
+		handler = middleware(handler, "UpdateAuditRetention")
+	}
+
+	response, err := handler(r.Context(), w, r, request)
+
+	if err != nil {
+		sh.options.ResponseErrorHandlerFunc(w, r, err)
+	} else if validResponse, ok := response.(UpdateAuditRetentionResponseObject); ok {
+		if err := validResponse.VisitUpdateAuditRetentionResponse(w); err != nil {
+			sh.options.ResponseErrorHandlerFunc(w, r, err)
+		}
+	} else if response != nil {
+		sh.options.ResponseErrorHandlerFunc(w, r, fmt.Errorf("unexpected response type: %T", response))
+	}
+}
+
+// RevealAuditPersonal operation middleware
+func (sh *strictHandler) RevealAuditPersonal(w http.ResponseWriter, r *http.Request) {
+	var request RevealAuditPersonalRequestObject
+
+	var body RevealAuditPersonalJSONRequestBody
+	if err := runtime.BindJSONBody(r, &body); err != nil {
+		sh.options.RequestErrorHandlerFunc(w, r, fmt.Errorf("can't decode JSON body: %w", err))
+		return
+	}
+	request.Body = &body
+
+	handler := func(ctx context.Context, w http.ResponseWriter, r *http.Request, request any) (any, error) {
+		return sh.ssi.RevealAuditPersonal(ctx, request.(RevealAuditPersonalRequestObject))
+	}
+	for _, middleware := range sh.middlewares {
+		handler = middleware(handler, "RevealAuditPersonal")
+	}
+
+	response, err := handler(r.Context(), w, r, request)
+
+	if err != nil {
+		sh.options.ResponseErrorHandlerFunc(w, r, err)
+	} else if validResponse, ok := response.(RevealAuditPersonalResponseObject); ok {
+		if err := validResponse.VisitRevealAuditPersonalResponse(w); err != nil {
 			sh.options.ResponseErrorHandlerFunc(w, r, err)
 		}
 	} else if response != nil {

@@ -425,6 +425,9 @@ func (h *handlers) CreateFullBackup(ctx context.Context, req api.CreateFullBacku
 	if err != nil {
 		return nil, err
 	}
+	if err := h.requireAuditInBackup(ctx, deref(req.Body.IncludeAudit)); err != nil {
+		return nil, err
+	}
 	er, err := h.fbExportFromRequest(ctx, c, *req.Body)
 	if err != nil {
 		return nil, err
@@ -900,6 +903,10 @@ func (h *handlers) UpdateFullBackupSchedule(ctx context.Context, req api.UpdateF
 	s.RepositoryID, s.SecondRepositoryID = deref(b.RepositoryId), deref(b.SecondRepositoryId)
 	s.Folder = strings.Trim(strings.TrimSpace(deref(b.Folder)), "/")
 	s.WithData, s.RunPoliciesFirst = deref(b.WithData), b.RunPoliciesFirst == nil || *b.RunPoliciesFirst
+	// Turning it on needs the permission, changing the rest of a schedule not.
+	if err := h.requireAuditInBackup(ctx, deref(b.IncludeAudit) && !s.IncludeAudit); err != nil {
+		return nil, err
+	}
 	s.IncludeAudit, s.IncludeSubtenants = deref(b.IncludeAudit), deref(b.IncludeSubtenants)
 	s.CheckWeekday = 0
 	if b.CheckWeekday != nil {

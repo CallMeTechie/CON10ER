@@ -2026,7 +2026,14 @@ paths:
             type: string
         - name: actor
           in: query
-          description: Only events of this actor name
+          description: >-
+            Only events of this full actor name. Without `audit:reveal` it only finds names that are
+            shown in full (system, service accounts) and the caller's own name.
+          schema:
+            type: string
+        - name: actorId
+          in: query
+          description: Only events of the account with this ID
           schema:
             type: string
         - name: tenantId
@@ -2062,6 +2069,80 @@ paths:
             application/json:
               schema:
                 $ref: "#/components/schemas/AuditVerification"
+  /audit/reveal:
+    post:
+      operationId: revealAuditPersonal
+      tags: [audit]
+      summary: Show the personal data of single audit events in full (needs `audit:reveal`)
+      description: |
+        Everywhere else names, addresses and user agents are partly hidden. Every call is recorded
+        in the audit log before anything is shown: who, and which events, without the data itself.
+        Not available to the assistant, in a borrowed view and in remote support.
+      requestBody:
+        required: true
+        content:
+          application/json:
+            schema:
+              $ref: "#/components/schemas/AuditRevealRequest"
+      responses:
+        "200":
+          description: The events that still have personal data, in full
+          content:
+            application/json:
+              schema:
+                $ref: "#/components/schemas/AuditRevealResult"
+  /audit/personal:
+    get:
+      operationId: getAuditPersonal
+      tags: [audit]
+      summary: Deleted users with personal data in the audit log, and the time limit (needs `audit:reveal`)
+      parameters:
+        - $ref: "#/components/parameters/AuditPersonalScope"
+      responses:
+        "200":
+          description: Overview; names are partly hidden
+          content:
+            application/json:
+              schema:
+                $ref: "#/components/schemas/AuditPersonalOverview"
+  /audit/personal/erase:
+    post:
+      operationId: eraseAuditPersonal
+      tags: [audit]
+      summary: Delete the personal data of a deleted user from the audit log for good (needs `audit:reveal` and `user:manage`)
+      description: |
+        The events stay, with "deleted" in place of the name. 409 `user_exists` while the user still exists.
+      requestBody:
+        required: true
+        content:
+          application/json:
+            schema:
+              $ref: "#/components/schemas/AuditEraseRequest"
+      responses:
+        "200":
+          description: Deleted
+          content:
+            application/json:
+              schema:
+                $ref: "#/components/schemas/AuditEraseResult"
+  /audit/personal/retention:
+    put:
+      operationId: updateAuditRetention
+      tags: [audit]
+      summary: Delete personal data in the audit log after a number of days, for the whole server (platform administrators)
+      requestBody:
+        required: true
+        content:
+          application/json:
+            schema:
+              $ref: "#/components/schemas/AuditRetention"
+      responses:
+        "200":
+          description: Saved
+          content:
+            application/json:
+              schema:
+                $ref: "#/components/schemas/AuditRetention"
   /permissions:
     get:
       operationId: listPermissions
@@ -7483,6 +7564,14 @@ paths:
           schema:
             type: string
             format: date-time
+        - name: reveal
+          in: query
+          description: >-
+            Personal data in full (needs `audit:reveal`, recorded in the audit log). Without it names,
+            addresses and user agents are partly hidden.
+          schema:
+            type: boolean
+            default: false
       responses:
         "200":
           description: CSV file
@@ -11253,6 +11342,12 @@ components:
       scheme: bearer
       description: API token (`c10t_…`) of a user or service account
   parameters:
+    AuditPersonalScope:
+      name: scope
+      in: query
+      description: server = the log of every tenant and of the server (platform administrators)
+      schema:
+        $ref: "#/components/schemas/AuditScope"
     ScanModuleKey:
       name: module
       in: path
@@ -13290,9 +13385,121 @@ components:
         signal:
           type: string
           description: For kill; default SIGKILL
+    AuditDataState:
+      type: string
+      enum: [none, masked, shown, deleted]
+      description: "none: no personal data; masked: partly hidden; shown: in full; deleted: was deleted for good"
+    AuditDataStates:
+      type: object
+      required: [actor, resource]
+      properties:
+        actor:
+          description: Who acted (name, IP address, user agent)
+          allOf:
+            - $ref: "#/components/schemas/AuditDataState"
+        resource:
+          description: Whom or what the event describes (name and details)
+          allOf:
+            - $ref: "#/components/schemas/AuditDataState"
+    AuditRevealRequest:
+      type: object
+      properties:
+        seqs:
+          description: Sequence numbers of the events
+          type: array
+          maxItems: 500
+          items:
+            type: integer
+            format: int64
+        people:
+          description: IDs of deleted users from `GET /audit/personal`
+          type: array
+          maxItems: 200
+          items:
+            type: string
+        scope:
+          $ref: "#/components/schemas/AuditScope"
+    AuditRevealResult:
+      type: object
+      required: [items, people]
+      properties:
+        items:
+          type: array
+          items:
+            $ref: "#/components/schemas/AuditEvent"
+        people:
+          type: array
+          items:
+            $ref: "#/components/schemas/AuditPerson"
+    AuditScope:
+      type: string
+      enum: [tenant, server]
+      description: server = the log of every tenant and of the server (platform administrators); default tenant
+    AuditPerson:
+      type: object
+      required: [id, name, events, lastAt]
+      properties:
+        id:
+          type: string
+        name:
+          type: string
+          description: Partly hidden unless revealed
+        events:
+          type: integer
+          format: int64
+        lastAt:
+          type: string
+          format: date-time
+    AuditPersonalOverview:
+      type: object
+      required: [people, retentionDays, canSetRetention, converting]
+      properties:
+        people:
+          type: array
+          items:
+            $ref: "#/components/schemas/AuditPerson"
+        retentionDays:
+          type: integer
+          description: Personal data is deleted after this many days; 0 = never
+        canSetRetention:
+          type: boolean
+        converting:
+          type: boolean
+          description: Entries from before the separate storage of personal data are still being converted
+        converted:
+          type: integer
+          format: int64
+        toConvert:
+          type: integer
+          format: int64
+    AuditEraseRequest:
+      type: object
+      required: [userId]
+      properties:
+        userId:
+          type: string
+        scope:
+          $ref: "#/components/schemas/AuditScope"
+    AuditEraseResult:
+      type: object
+      required: [erased]
+      properties:
+        erased:
+          type: integer
+          format: int64
+          description: Number of deleted records
+    AuditRetention:
+      type: object
+      required: [days]
+      properties:
+        days:
+          type: integer
+          minimum: 0
+          maximum: 36500
+          description: 0 = never
     AuditEvent:
       type: object
-      required: [seq, id, at, actorType, actorName, action, resourceType, outcome]
+      required: [seq, id, at, actorType, actorName, action, resourceType, outcome, personal]
       properties:
         seq:
           type: integer
@@ -13302,6 +13509,8 @@ components:
         at:
           type: string
           format: date-time
+        personal:
+          $ref: "#/components/schemas/AuditDataStates"
         actorType:
           type: string
           enum: [user, system, anonymous, token, service, webhook, assistant]
@@ -13360,6 +13569,16 @@ components:
           format: int64
         message:
           type: string
+        brokenBefore:
+          type: boolean
+          description: The log was already damaged before its entries were converted; the entries since then are intact
+        erased:
+          type: integer
+          format: int64
+          description: Entries whose personal data was deleted
+        converting:
+          type: boolean
+          description: Entries from before the separate storage of personal data are still being converted
     PermissionInfo:
       type: object
       required: [name, description, scope]
@@ -21785,6 +22004,8 @@ components:
           type: string
         actorType:
           type: string
+        personal:
+          $ref: "#/components/schemas/AuditDataStates"
         action:
           type: string
         resourceName:

@@ -1658,6 +1658,82 @@ export interface paths {
 		patch?: never;
 		trace?: never;
 	};
+	'/audit/reveal': {
+		parameters: {
+			query?: never;
+			header?: never;
+			path?: never;
+			cookie?: never;
+		};
+		get?: never;
+		put?: never;
+		/**
+		 * Show the personal data of single audit events in full (needs `audit:reveal`)
+		 * @description Everywhere else names, addresses and user agents are partly hidden. Every call is recorded
+		 *     in the audit log before anything is shown: who, and which events, without the data itself.
+		 *     Not available to the assistant, in a borrowed view and in remote support.
+		 */
+		post: operations['revealAuditPersonal'];
+		delete?: never;
+		options?: never;
+		head?: never;
+		patch?: never;
+		trace?: never;
+	};
+	'/audit/personal': {
+		parameters: {
+			query?: never;
+			header?: never;
+			path?: never;
+			cookie?: never;
+		};
+		/** Deleted users with personal data in the audit log, and the time limit (needs `audit:reveal`) */
+		get: operations['getAuditPersonal'];
+		put?: never;
+		post?: never;
+		delete?: never;
+		options?: never;
+		head?: never;
+		patch?: never;
+		trace?: never;
+	};
+	'/audit/personal/erase': {
+		parameters: {
+			query?: never;
+			header?: never;
+			path?: never;
+			cookie?: never;
+		};
+		get?: never;
+		put?: never;
+		/**
+		 * Delete the personal data of a deleted user from the audit log for good (needs `audit:reveal` and `user:manage`)
+		 * @description The events stay, with "deleted" in place of the name. 409 `user_exists` while the user still exists.
+		 */
+		post: operations['eraseAuditPersonal'];
+		delete?: never;
+		options?: never;
+		head?: never;
+		patch?: never;
+		trace?: never;
+	};
+	'/audit/personal/retention': {
+		parameters: {
+			query?: never;
+			header?: never;
+			path?: never;
+			cookie?: never;
+		};
+		get?: never;
+		/** Delete personal data in the audit log after a number of days, for the whole server (platform administrators) */
+		put: operations['updateAuditRetention'];
+		post?: never;
+		delete?: never;
+		options?: never;
+		head?: never;
+		patch?: never;
+		trace?: never;
+	};
 	'/permissions': {
 		parameters: {
 			query?: never;
@@ -10248,12 +10324,76 @@ export interface components {
 			/** @description For kill; default SIGKILL */
 			signal?: string;
 		};
+		/**
+		 * @description none: no personal data; masked: partly hidden; shown: in full; deleted: was deleted for good
+		 * @enum {string}
+		 */
+		AuditDataState: 'none' | 'masked' | 'shown' | 'deleted';
+		AuditDataStates: {
+			/** @description Who acted (name, IP address, user agent) */
+			actor: components['schemas']['AuditDataState'];
+			/** @description Whom or what the event describes (name and details) */
+			resource: components['schemas']['AuditDataState'];
+		};
+		AuditRevealRequest: {
+			/** @description Sequence numbers of the events */
+			seqs?: number[];
+			/** @description IDs of deleted users from `GET /audit/personal` */
+			people?: string[];
+			scope?: components['schemas']['AuditScope'];
+		};
+		AuditRevealResult: {
+			items: components['schemas']['AuditEvent'][];
+			people: components['schemas']['AuditPerson'][];
+		};
+		/**
+		 * @description server = the log of every tenant and of the server (platform administrators); default tenant
+		 * @enum {string}
+		 */
+		AuditScope: 'tenant' | 'server';
+		AuditPerson: {
+			id: string;
+			/** @description Partly hidden unless revealed */
+			name: string;
+			/** Format: int64 */
+			events: number;
+			/** Format: date-time */
+			lastAt: string;
+		};
+		AuditPersonalOverview: {
+			people: components['schemas']['AuditPerson'][];
+			/** @description Personal data is deleted after this many days; 0 = never */
+			retentionDays: number;
+			canSetRetention: boolean;
+			/** @description Entries from before the separate storage of personal data are still being converted */
+			converting: boolean;
+			/** Format: int64 */
+			converted?: number;
+			/** Format: int64 */
+			toConvert?: number;
+		};
+		AuditEraseRequest: {
+			userId: string;
+			scope?: components['schemas']['AuditScope'];
+		};
+		AuditEraseResult: {
+			/**
+			 * Format: int64
+			 * @description Number of deleted records
+			 */
+			erased: number;
+		};
+		AuditRetention: {
+			/** @description 0 = never */
+			days: number;
+		};
 		AuditEvent: {
 			/** Format: int64 */
 			seq: number;
 			id: string;
 			/** Format: date-time */
 			at: string;
+			personal: components['schemas']['AuditDataStates'];
 			/**
 			 * @description token: a user acting with an API token; service: a service account; webhook: a Git webhook delivery; assistant: the KI-Assistent (MCP, chat) acting for a service account or user
 			 * @enum {string}
@@ -10289,6 +10429,15 @@ export interface components {
 			/** Format: int64 */
 			brokenAtSeq?: number;
 			message?: string;
+			/** @description The log was already damaged before its entries were converted; the entries since then are intact */
+			brokenBefore?: boolean;
+			/**
+			 * Format: int64
+			 * @description Entries whose personal data was deleted
+			 */
+			erased?: number;
+			/** @description Entries from before the separate storage of personal data are still being converted */
+			converting?: boolean;
 		};
 		PermissionInfo: {
 			/** @example container:exec */
@@ -15141,6 +15290,7 @@ export interface components {
 			at: string;
 			actorName: string;
 			actorType?: string;
+			personal?: components['schemas']['AuditDataStates'];
 			action: string;
 			resourceName?: string;
 			/** @description Done by a platform administrator */
@@ -18836,6 +18986,8 @@ export interface components {
 		};
 	};
 	parameters: {
+		/** @description server = the log of every tenant and of the server (platform administrators) */
+		AuditPersonalScope: components['schemas']['AuditScope'];
 		ScanModuleKey: components['schemas']['ScanModuleKey'];
 		ExternalDomainName: string;
 		ModuleRunId: string;
@@ -21418,8 +21570,10 @@ export interface operations {
 				before?: number;
 				/** @description Only events whose action starts with this text */
 				action?: string;
-				/** @description Only events of this actor name */
+				/** @description Only events of this full actor name. Without `audit:reveal` it only finds names that are shown in full (system, service accounts) and the caller's own name. */
 				actor?: string;
+				/** @description Only events of the account with this ID */
+				actorId?: string;
 				/** @description Only events of this tenant (platform view; in a tenant only its events are listed) */
 				tenantId?: string;
 				/** @description server lists the events of every tenant and of the server itself, whatever tenant the platform administrator works in (Einstellungen › Server › Server-Audit-Log); only platform administrators. Default tenant. */
@@ -21458,6 +21612,101 @@ export interface operations {
 				};
 				content: {
 					'application/json': components['schemas']['AuditVerification'];
+				};
+			};
+		};
+	};
+	revealAuditPersonal: {
+		parameters: {
+			query?: never;
+			header?: never;
+			path?: never;
+			cookie?: never;
+		};
+		requestBody: {
+			content: {
+				'application/json': components['schemas']['AuditRevealRequest'];
+			};
+		};
+		responses: {
+			/** @description The events that still have personal data, in full */
+			200: {
+				headers: {
+					[name: string]: unknown;
+				};
+				content: {
+					'application/json': components['schemas']['AuditRevealResult'];
+				};
+			};
+		};
+	};
+	getAuditPersonal: {
+		parameters: {
+			query?: {
+				/** @description server = the log of every tenant and of the server (platform administrators) */
+				scope?: components['parameters']['AuditPersonalScope'];
+			};
+			header?: never;
+			path?: never;
+			cookie?: never;
+		};
+		requestBody?: never;
+		responses: {
+			/** @description Overview; names are partly hidden */
+			200: {
+				headers: {
+					[name: string]: unknown;
+				};
+				content: {
+					'application/json': components['schemas']['AuditPersonalOverview'];
+				};
+			};
+		};
+	};
+	eraseAuditPersonal: {
+		parameters: {
+			query?: never;
+			header?: never;
+			path?: never;
+			cookie?: never;
+		};
+		requestBody: {
+			content: {
+				'application/json': components['schemas']['AuditEraseRequest'];
+			};
+		};
+		responses: {
+			/** @description Deleted */
+			200: {
+				headers: {
+					[name: string]: unknown;
+				};
+				content: {
+					'application/json': components['schemas']['AuditEraseResult'];
+				};
+			};
+		};
+	};
+	updateAuditRetention: {
+		parameters: {
+			query?: never;
+			header?: never;
+			path?: never;
+			cookie?: never;
+		};
+		requestBody: {
+			content: {
+				'application/json': components['schemas']['AuditRetention'];
+			};
+		};
+		responses: {
+			/** @description Saved */
+			200: {
+				headers: {
+					[name: string]: unknown;
+				};
+				content: {
+					'application/json': components['schemas']['AuditRetention'];
 				};
 			};
 		};
@@ -28517,6 +28766,8 @@ export interface operations {
 				action?: string;
 				/** @description Only events from this time on */
 				since?: string;
+				/** @description Personal data in full (needs `audit:reveal`, recorded in the audit log). Without it names, addresses and user agents are partly hidden. */
+				reveal?: boolean;
 			};
 			header?: never;
 			path?: never;

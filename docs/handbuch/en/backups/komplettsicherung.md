@@ -101,7 +101,7 @@ The import refuses a file from a **newer CON10ER version**: "Please update CON10
 
 ## Permissions and log {#rechte}
 
-Backing up needs the permission `backup:full-export`, applying needs `backup:full-import`. Tenant admins back up and import only their own tenant; the server backup is reserved for the operator. Every backup, download, import and undo is in the audit log.
+Backing up needs the permission `backup:full-export`, applying needs `backup:full-import`. To include the audit log you also need `audit:reveal`, because the file contains all names and addresses from it. Tenant admins back up and import only their own tenant; the server backup is reserved for the operator. Every backup, download, import and undo is in the audit log.
 
 **An import never does more than you may do yourself.** `backup:full-import` opens the import. For every item CON10ER also checks the permission you would need to create it by hand, for example `vault:manage` for the vault or `user:manage` for users, and checks the values as the interface does. Users, roles and groups with more permissions than you hold are not imported. The report lists what was left out and why.
 

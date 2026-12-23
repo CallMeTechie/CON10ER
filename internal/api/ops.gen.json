@@ -6608,6 +6608,35 @@
   ]
  },
  {
+  "id": "eraseAuditPersonal",
+  "method": "POST",
+  "path": "/audit/personal/erase",
+  "summary": "Delete the personal data of a deleted user from the audit log for good (needs `audit:reveal` and `user:manage`)",
+  "tags": [
+   "audit"
+  ],
+  "body": {
+   "properties": {
+    "scope": {
+     "description": "server = the log of every tenant and of the server (platform administrators); default tenant",
+     "enum": [
+      "tenant",
+      "server"
+     ],
+     "type": "string"
+    },
+    "userId": {
+     "type": "string"
+    }
+   },
+   "required": [
+    "userId"
+   ],
+   "type": "object"
+  },
+  "bodyRequired": true
+ },
+ {
   "id": "escalateSupportRequest",
   "method": "POST",
   "path": "/support/requests/{number}/escalate",
@@ -6821,6 +6850,15 @@
      "type": "string"
     },
     "description": "Only events from this time on"
+   },
+   {
+    "name": "reveal",
+    "in": "query",
+    "schema": {
+     "default": false,
+     "type": "boolean"
+    },
+    "description": "Personal data in full (needs `audit:reveal`, recorded in the audit log). Without it names, addresses and user agents are partly hidden."
    }
   ]
  },
@@ -7249,6 +7287,30 @@
   "summary": "Actions of the assistant today against the daily limit, and which safety nets are on",
   "tags": [
    "assistant"
+  ]
+ },
+ {
+  "id": "getAuditPersonal",
+  "method": "GET",
+  "path": "/audit/personal",
+  "summary": "Deleted users with personal data in the audit log, and the time limit (needs `audit:reveal`)",
+  "tags": [
+   "audit"
+  ],
+  "params": [
+   {
+    "name": "scope",
+    "in": "query",
+    "schema": {
+     "description": "server = the log of every tenant and of the server (platform administrators); default tenant",
+     "enum": [
+      "tenant",
+      "server"
+     ],
+     "type": "string"
+    },
+    "description": "server = the log of every tenant and of the server (platform administrators)"
+   }
   ]
  },
  {
@@ -9949,7 +10011,15 @@
     "schema": {
      "type": "string"
     },
-    "description": "Only events of this actor name"
+    "description": "Only events of this full actor name. Without `audit:reveal` it only finds names that are shown in full (system, service accounts) and the caller's own name."
+   },
+   {
+    "name": "actorId",
+    "in": "query",
+    "schema": {
+     "type": "string"
+    },
+    "description": "Only events of the account with this ID"
    },
    {
     "name": "tenantId",
@@ -14306,6 +14376,46 @@
   ]
  },
  {
+  "id": "revealAuditPersonal",
+  "method": "POST",
+  "path": "/audit/reveal",
+  "summary": "Show the personal data of single audit events in full (needs `audit:reveal`)",
+  "tags": [
+   "audit"
+  ],
+  "body": {
+   "properties": {
+    "people": {
+     "description": "IDs of deleted users from `GET /audit/personal`",
+     "items": {
+      "type": "string"
+     },
+     "maxItems": 200,
+     "type": "array"
+    },
+    "scope": {
+     "description": "server = the log of every tenant and of the server (platform administrators); default tenant",
+     "enum": [
+      "tenant",
+      "server"
+     ],
+     "type": "string"
+    },
+    "seqs": {
+     "description": "Sequence numbers of the events",
+     "items": {
+      "format": "int64",
+      "type": "integer"
+     },
+     "maxItems": 500,
+     "type": "array"
+    }
+   },
+   "type": "object"
+  },
+  "bodyRequired": true
+ },
+ {
   "id": "revealDNSTsigKey",
   "method": "POST",
   "path": "/dns/zones/{zoneId}/tsig-key",
@@ -17373,6 +17483,30 @@
      "type": "string"
     }
    },
+   "type": "object"
+  },
+  "bodyRequired": true
+ },
+ {
+  "id": "updateAuditRetention",
+  "method": "PUT",
+  "path": "/audit/personal/retention",
+  "summary": "Delete personal data in the audit log after a number of days, for the whole server (platform administrators)",
+  "tags": [
+   "audit"
+  ],
+  "body": {
+   "properties": {
+    "days": {
+     "description": "0 = never",
+     "maximum": 36500,
+     "minimum": 0,
+     "type": "integer"
+    }
+   },
+   "required": [
+    "days"
+   ],
    "type": "object"
   },
   "bodyRequired": true

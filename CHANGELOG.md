@@ -6,6 +6,31 @@ Alle nennenswerten Änderungen an CON10ER stehen in dieser Datei. Das Format fol
 
 ## [Unreleased]
 
+Persönliche Daten im Audit-Log sind verdeckt, getrennt gespeichert und löschbar.
+
+### Vor dem Update prüfen
+
+- **Sicherung anlegen.** Das Update ändert die Datenbank (Migration 00083). Eine ältere Version startet danach nicht mehr mit ihr; zurück geht es nur über eine Sicherung von vorher.
+- **Das Audit-Log wird einmalig umgestellt**, im Hintergrund, während CON10ER läuft. Eine Million Einträge brauchen einige Minuten. SQLite schreibt die Datenbank am Ende einmal neu und braucht dafür kurz freien Platz von etwa der doppelten Größe der Datenbank.
+- **API und Skripte:** `GET /audit` und der CSV-Export liefern Namen, E-Mail- und IP-Adressen jetzt teilweise verdeckt. Wertest du sie aus, nutze die Konto-ID (`actorId`) oder den Export mit `reveal=true`.
+
+### Hinzugefügt
+
+- **Aufdecken mit dem Auge:** Mit dem neuen Recht `audit:reveal` (vordefiniert nur in der Rolle Administrator) zeigst du die Angaben eines Eintrags oder aller gezeigten Einträge vollständig. Jedes Aufdecken steht selbst im Audit-Log. Verlässt du die Seite, sind sie wieder verdeckt.
+- **Persönliche Daten löschen:** Unter Audit-Log › Persönliche Daten löschst du die Angaben zu einem gelöschten Benutzer endgültig. Der Betreiber kann sie außerdem nach einer Frist automatisch löschen lassen (Standard: aus). Die Einträge bleiben und zeigen „gelöscht“.
+- **API:** `POST /audit/reveal`, `GET /audit/personal`, `POST /audit/personal/erase`, `PUT /audit/personal/retention`, Filter `actorId` bei `GET /audit`, `reveal` bei `GET /audit/export`; Felder `personal` in Audit-Einträgen sowie `erased`, `brokenBefore` und `converting` im Prüfergebnis.
+
+### Geändert
+
+- **Audit-Log teilweise verdeckt:** Namen, E-Mail- und IP-Adressen erscheinen überall als `ma***`, `m***@e***.de` oder `203.0.***.***`, der Browser nur mit Name und System. Der Server verdeckt sie; der KI-Assistent bekommt sie nie vollständig. System- und Dienstkonten bleiben lesbar.
+- **Der Filter „Akteur“** findet ohne `audit:reveal` nur System- und Dienstkonten und den eigenen Namen.
+- **Komplettsicherung mit Audit-Log** braucht zusätzlich `audit:reveal`, weil die verschlüsselte Datei alle Namen enthält. Bestehende Zeitpläne laufen weiter.
+- **Gelöschte Cloud-Kunden:** Ihre persönlichen Daten verschwinden aus ihrem Audit-Log und aus dem des Betreibers, auch die von Kunden, die schon vor dem Update gelöscht wurden.
+
+### Sicherheit
+
+- **Prüfkette mit Abdruck:** Persönliche Daten liegen in einer eigenen Tabelle, die Kette enthält nur einen Abdruck mit zufälligem Salz. Nach dem Löschen geht die Prüfung weiter auf. War das alte Log schon beschädigt, meldet die Prüfung das dauerhaft.
+
 ## [0.11.0] – 2026-12-22
 
 CON10ER Cloud (Standard aus), Wildcard-Zertifikate per API beim DNS-Anbieter und Schutz für neue Apps mit öffentlicher Adresse.

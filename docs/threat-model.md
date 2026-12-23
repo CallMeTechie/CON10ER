@@ -36,7 +36,7 @@ flowchart LR
 | Private Schlüssel der internen CA | wer ihn hat, kann sich als Server oder Agent ausgeben | `<DATA_DIR>/pki/ca.key` |
 | Gespeicherte Geheimnisse | Stack-Secrets, TOTP-Seeds, Git-Tokens/Deploy-Keys, Backup-Passwörter und S3-Schlüssel, Benachrichtigungs-URLs, OIDC-Client-Secrets, LDAP-Bind-Passwörter | Datenbank, AES-256-GCM |
 | Zugangsdaten der Benutzer | Passwörter, Sitzungen, API-Tokens, Wiederherstellungscodes, Passkeys | Datenbank (nur Hashes bzw. öffentliche Schlüssel) |
-| Audit-Log | Nachweis, wer was getan hat | Tabelle `audit_events` mit Hash-Kette |
+| Audit-Log | Nachweis, wer was getan hat | Tabelle `audit_events` mit Hash-Kette, persönliche Daten getrennt in `audit_personal` |
 | Integrations-Token für GateControl | legt in GateControl Routen und Gateways dieser Installation an, ändert und löscht sie | Setting `gatecontrol.connection`, AES-256-GCM |
 | `gateway.env` der Gateways | Gateway-Token (`gc_gw_…`), im Modus tunnel WireGuard-Schlüssel: wer sie hat, gibt sich als Gateway des Hosts aus | `gateway_hosts.env_secret` (AES-256-GCM) und Volume `con10er-gateway-config` des Hosts |
 | Terminal-Aufzeichnungen | enthalten Ein- und Ausgaben, ggf. Geheimnisse | `<DATA_DIR>/recordings` |
@@ -226,7 +226,8 @@ Release ist sie per Tag gepinnt, noch nicht per Digest.
 | STRIDE | Bedrohung | Gegenmaßnahme im Code |
 |---|---|---|
 | I | Datenbank-Diebstahl (Sicherung, Volume) | Passwörter, Tokens, Sitzungen, Wiederherstellungscodes nur als Hash; Geheimnisse AES-256-GCM mit Schlüssel außerhalb der DB möglich (`internal/secrets/secrets.go`); Datenverzeichnis mit Modus `0700`, Schlüsseldateien `0600` |
-| T | Manipulation des Audit-Logs in der DB | Hash-Kette deckt Änderungen und Löschungen in der Mitte auf (`internal/store/audit.go`); wer die DB vollständig kontrolliert, kann die Kette neu berechnen (Restrisiko) |
+| I | Namen, E-Mail- und IP-Adressen im Audit-Log | Vom Server verdeckt; vollständig nur mit `audit:reveal`, jedes Aufdecken wird vorher protokolliert; nie für Assistent, Fernsupport und übernommene Ansichten; Filter bestätigt ohne das Recht keine Namen (`internal/server/audit_personal.go`) |
+| T | Manipulation des Audit-Logs in der DB | Hash-Kette deckt Änderungen und Löschungen in der Mitte auf; persönliche Daten sind über ihren Abdruck geschützt, ihr Löschen ist erlaubt und wird gezählt (`internal/store/audit.go`); wer die DB vollständig kontrolliert, kann die Kette neu berechnen (Restrisiko) |
 | T | Falsches Schema nach Downgrade | Start mit neuerem Schema wird verweigert (`ErrSchemaTooNew`, `internal/store/store.go`, Test `TestMigrateRefusesNewerSchema`); Migrationen je Schritt in einer Transaktion, PostgreSQL mit Advisory-Sperre |
 | I | DSN mit Passwort im Log | Der DSN wird nicht geloggt; Konfigurationsfehler nennen nur den Variablennamen (`internal/config/config.go`) |
 
