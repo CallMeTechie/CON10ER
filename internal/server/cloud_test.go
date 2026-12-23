@@ -1162,3 +1162,40 @@ func TestCloudImportPeople(t *testing.T) {
 		t.Errorf("%d new people, want 2", n)
 	}
 }
+
+// The command for an empty server is for the operator alone and only while
+// CON10ER Cloud is on.
+func TestCloudHostCommand(t *testing.T) {
+	e := newCloudTest(t, nil)
+	enrollment := func(c *cl, name string) api.Enrollment {
+		t.Helper()
+		id, st, er := e.host(t, c, name)
+		if st != 201 {
+			t.Fatalf("host %s: %d %+v", name, st, er)
+		}
+		var en api.Enrollment
+		if st := c.do("POST", "/environments/"+id+"/enrollment", nil, &en); st != 201 {
+			t.Fatalf("enrollment of %s: %d", name, st)
+		}
+		return en
+	}
+	en := enrollment(e.admin, "cloud-01")
+	cmd := deref(en.CloudHostCommand)
+	for _, want := range []string{"{ echo CON10ER_ENROLL_TOKEN=" + en.Token + "\n", "/cloud-host.sh\n} | sh -s -- --server " + en.ServerUrl + " ",
+		"--fingerprint " + en.CaFingerprint + " ", "--image " + DefaultAgentImage()} {
+		if !strings.Contains(cmd, want) {
+			t.Errorf("%q is missing in\n%s", want, cmd)
+		}
+	}
+	b := cloudOrder("beta")
+	b.Plan = "team"
+	_, customer := e.order(t, b)
+	if en := enrollment(customer, "own"); en.CloudHostCommand != nil {
+		t.Error("a customer got the command for cloud hosts")
+	}
+	for v, want := range map[string]string{"0.12.0": "/download/v0.12.0/", "v0.12.0-rc.1": "/download/v0.12.0-rc.1/", "dev": "/latest/download/", "": "/latest/download/"} {
+		if u := cloudHostScriptURL(v); u != releaseURL+want+"cloud-host.sh" {
+			t.Errorf("%q: %s", v, u)
+		}
+	}
+}

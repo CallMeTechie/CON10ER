@@ -160,12 +160,14 @@ jobs:
     runs-on: ubuntu-latest
     steps:
       - uses: actions/checkout@v5
-      # shellcheck is preinstalled on the GitHub runners. install.sh must stay POSIX sh (curl | sh).
+      # shellcheck is preinstalled on the GitHub runners. install.sh and cloud-host.sh must stay POSIX sh (curl | sh).
       - name: shellcheck
         run: |
           shellcheck --version
           shellcheck scripts/*.sh
-          shellcheck --shell=sh scripts/install.sh
+          shellcheck --shell=sh scripts/install.sh scripts/cloud-host.sh
+      - name: Checks of cloud-host.sh
+        run: scripts/test-cloud-host.sh
 
   web:
     name: Web

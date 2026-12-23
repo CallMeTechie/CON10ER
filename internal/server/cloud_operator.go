@@ -23,6 +23,7 @@ import (
 	"github.com/callmetechie/con10er/internal/files"
 	"github.com/callmetechie/con10er/internal/routes"
 	"github.com/callmetechie/con10er/internal/store"
+	"github.com/callmetechie/con10er/internal/version"
 )
 
 // The operator's side of CON10ER Cloud: hosts for the stacks of customers,
@@ -43,6 +44,28 @@ func (h *handlers) requireCloudOperator(ctx context.Context) (*principal, error)
 		return nil, errCloudDisabled
 	}
 	return requirePlatform(ctx)
+}
+
+const releaseURL = "https://github.com/CallMeTechie/CON10ER/releases"
+
+// cloudHostScriptURL is scripts/cloud-host.sh of the release this server is.
+func cloudHostScriptURL(v string) string {
+	v = strings.TrimPrefix(v, "v")
+	if v == "" || v[0] < '0' || v[0] > '9' {
+		return releaseURL + "/latest/download/cloud-host.sh"
+	}
+	return releaseURL + "/download/v" + v + "/cloud-host.sh"
+}
+
+// cloudHostCommand sets an empty Linux server up as a cloud host. The token
+// goes ahead of the script on its standard input: that way neither the list
+// of processes nor the log of sudo shows it.
+func cloudHostCommand(serverURL, token, fingerprint, image string) string {
+	return fmt.Sprintf(`{ echo CON10ER_ENROLL_TOKEN=%s
+  curl -fsSL %s
+} | sh -s -- --server %s \
+  --fingerprint %s \
+  --image %s`, token, cloudHostScriptURL(version.Version), serverURL, fingerprint, image)
 }
 
 // cloudCheck is the outcome of the check of a host.

@@ -17,6 +17,8 @@ Persönliche Daten im Audit-Log sind verdeckt, getrennt gespeichert und löschba
 
 ### Hinzugefügt
 
+- **Cloud-Host mit einem Befehl:** Unter Einstellungen › Server › Cloud-Hosts zeigt **Neuen Cloud-Host einrichten** einen Befehl für einen leeren Linux-Server. Das Skript `cloud-host.sh` prüft den Server, installiert Docker und gVisor, ergänzt `daemon.json`, setzt Firewall und Grenzen für den Docker-Dienst, verbindet den Agent und testet das Ergebnis. Es bricht vor jeder Änderung ab, wenn der Server nicht leer ist, und ändert beim zweiten Lauf nichts mehr. `--check` prüft nur. Das Skript liegt signiert an jedem Release. Anleitung: [docs/cloud-hosts.md](docs/cloud-hosts.md).
+- **API:** `POST /environments/{id}/enrollment` liefert Plattform-Administratoren zusätzlich `cloudHostCommand`, solange CON10ER Cloud eingeschaltet ist.
 - **Aufdecken mit dem Auge:** Mit dem neuen Recht `audit:reveal` (vordefiniert nur in der Rolle Administrator) zeigst du die Angaben eines Eintrags oder aller gezeigten Einträge vollständig. Jedes Aufdecken steht selbst im Audit-Log. Verlässt du die Seite, sind sie wieder verdeckt.
 - **Persönliche Daten löschen:** Unter Audit-Log › Persönliche Daten löschst du die Angaben zu einem gelöschten Benutzer endgültig. Der Betreiber kann sie außerdem nach einer Frist automatisch löschen lassen (Standard: aus). Die Einträge bleiben und zeigen „gelöscht“.
 - **API:** `POST /audit/reveal`, `GET /audit/personal`, `POST /audit/personal/erase`, `PUT /audit/personal/retention`, Filter `actorId` bei `GET /audit`, `reveal` bei `GET /audit/export`; Felder `personal` in Audit-Einträgen sowie `erased`, `brokenBefore` und `converting` im Prüfergebnis.
@@ -39,6 +41,7 @@ Persönliche Daten im Audit-Log sind verdeckt, getrennt gespeichert und löschba
 
 ### Behoben
 
+- **`install.sh --update`** behauptete bei Installationen mit CON10ER Edge und laufendem HTTPS, die Weboberfläche sei nur auf dem Server selbst erreichbar. Jetzt steht dort die öffentliche Adresse.
 - **Ergebnisseite eines Scans:** Das Etikett „Vernachlässigbar“ läuft nicht mehr aus seinem Feld.
 - **KI-Assistent, Verlauf:** Ein Klick auf eine frühere Unterhaltung öffnet sie wieder. Vorher änderte sich nur die Adresse, der Chat blieb leer. Zurück, Vor, Neuladen und Links mit `?c=` funktionieren ebenso; der Link zu einer gelöschten Unterhaltung sagt, dass es sie nicht mehr gibt.
 - **Keine leeren Unterhaltungen mehr:** Eine Unterhaltung entsteht erst mit der ersten Nachricht. Bereits vorhandene leere erscheinen nicht mehr im Verlauf.

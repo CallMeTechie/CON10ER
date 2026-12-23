@@ -7,7 +7,8 @@ name: Release
 #   - build provenance (SLSA) as GitHub attestation pushed to the registry (public repository only)
 #   - Go binaries for linux/amd64 and linux/arm64 with checksums and signature bundles
 #   - compose.yaml (deploy/docker-compose.yml, default version = this release) and install.sh
-#     (scripts/install.sh) for the installation script; both are listed in the signed SHA256SUMS
+#     (scripts/install.sh) for the installation script, cloud-host.sh (scripts/cloud-host.sh) for hosts of
+#     CON10ER Cloud; all are listed in the signed SHA256SUMS
 # Verification is described in docs/release-verifizierung.md.
 
 on:
@@ -193,18 +194,19 @@ jobs:
           done
           "./dist/con10er-server_${version}_linux_amd64" -version
 
-      - name: Installation files (compose.yaml, install.sh)
+      - name: Installation files (compose.yaml, install.sh, cloud-host.sh)
         run: |
           version="${GITHUB_REF_NAME#v}"
           sed -E 's/(CON10ER_VERSION:-)[0-9][^}]*/\1'"${version}"'/' deploy/docker-compose.yml > dist/compose.yaml
           grep -q "CON10ER_VERSION:-${version}}" dist/compose.yaml
           install -m 0755 scripts/install.sh dist/install.sh
-          cd dist && sha256sum con10er-* compose.yaml install.sh > SHA256SUMS
+          install -m 0755 scripts/cloud-host.sh dist/cloud-host.sh
+          cd dist && sha256sum con10er-* compose.yaml install.sh cloud-host.sh > SHA256SUMS
 
       - name: Sign binaries (keyless)
         run: |
           cd dist
-          for f in con10er-* compose.yaml install.sh SHA256SUMS; do
+          for f in con10er-* compose.yaml install.sh cloud-host.sh SHA256SUMS; do
             cosign sign-blob --yes --bundle "$f.sigstore.json" "$f"
           done
 

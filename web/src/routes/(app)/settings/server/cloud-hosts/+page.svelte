@@ -11,6 +11,7 @@
 		TriangleAlert
 	} from '@lucide/svelte';
 	import CloudHostDialog from '#lib/components/cloud/CloudHostDialog.svelte';
+	import CloudHostSetupDialog from '#lib/components/cloud/CloudHostSetupDialog.svelte';
 	import CloudSettingsDialog from '#lib/components/cloud/CloudSettingsDialog.svelte';
 	import ConfirmDialog from '#lib/components/ConfirmDialog.svelte';
 	import Menu, { type MenuEntry } from '#lib/components/Menu.svelte';
@@ -51,6 +52,8 @@
 
 	let hostOpen = $state(false);
 	let editing = $state<CloudHost | undefined>();
+	let setupOpen = $state(false);
+	let connected = $state<string | undefined>();
 	let settingsOpen = $state(false);
 	let removeOpen = $state(false);
 	let removing = $state<CloudHost | undefined>();
@@ -59,6 +62,19 @@
 	function dialog(h?: CloudHost) {
 		editing = h;
 		hostOpen = true;
+	}
+	function setup() {
+		hostOpen = false;
+		connected = undefined;
+		setupOpen = true;
+	}
+	/** The new server is there: check it and take it into the cloud. */
+	async function added(envId: string) {
+		await refresh();
+		if (!setupOpen) return;
+		setupOpen = false;
+		connected = envId;
+		dialog();
 	}
 
 	async function drain(h: CloudHost, on: boolean) {
@@ -197,8 +213,11 @@
 			>
 				{m.nav_settings()}
 			</button>
-			<button type="button" class="btn btn-primary" onclick={() => dialog()}>
-				<Plus class="size-4" aria-hidden="true" />{m.hosts_add()}
+			<button type="button" class="btn btn-secondary text-ink" onclick={() => dialog()}>
+				{m.cloud_ch_add_existing()}
+			</button>
+			<button type="button" class="btn btn-primary" onclick={setup}>
+				<Plus class="size-4" aria-hidden="true" />{m.cloud_ch_new_title()}
 			</button>
 		{/snippet}
 	</PageHeader>
@@ -254,8 +273,8 @@
 		{#if data.hosts.length === 0}
 			<div class="card flex flex-col items-start gap-3 p-6 text-sm text-ink-muted">
 				<p class="max-w-[64ch]">{m.cloud_ch_none()}</p>
-				<button type="button" class="btn btn-primary" onclick={() => dialog()}>
-					<Plus class="size-4" aria-hidden="true" />{m.hosts_add()}
+				<button type="button" class="btn btn-primary" onclick={setup}>
+					<Plus class="size-4" aria-hidden="true" />{m.cloud_ch_new_title()}
 				</button>
 			</div>
 		{/if}
@@ -344,7 +363,15 @@
 	bind:open={hostOpen}
 	host={editing}
 	candidates={data?.candidates ?? []}
+	preselect={connected}
+	onsetup={setup}
 	ondone={refresh}
+/>
+<CloudHostSetupDialog
+	bind:open={setupOpen}
+	candidates={data?.candidates ?? []}
+	onchange={refresh}
+	onconnected={(e) => void added(e.id)}
 />
 <CloudSettingsDialog bind:open={settingsOpen} ondone={refresh} />
 <ConfirmDialog

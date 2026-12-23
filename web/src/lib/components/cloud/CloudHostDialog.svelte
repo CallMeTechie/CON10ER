@@ -15,12 +15,18 @@
 		open = $bindable(false),
 		host,
 		candidates,
+		preselect,
+		onsetup,
 		ondone
 	}: {
 		open?: boolean;
 		/** Set: only the number of places changes. */
 		host?: CloudHost;
 		candidates: CloudHostOverview['candidates'];
+		/** The host to choose first, e.g. one that was just set up. */
+		preselect?: string;
+		/** Opens the dialog for a new server. */
+		onsetup: () => void;
 		ondone: () => void;
 	} = $props();
 	const id = $props.id();
@@ -36,7 +42,9 @@
 	onOpen(
 		() => open,
 		() => {
-			envId = host ? '' : (candidates.find((c) => c.status === 'online')?.environmentId ?? '');
+			const online = candidates.filter((c) => c.status === 'online');
+			const first = online.find((c) => c.environmentId === preselect) ?? online[0];
+			envId = host ? '' : (first?.environmentId ?? '');
 			max = String(host?.maxStacks ?? 50);
 			failure = '';
 		}
@@ -113,9 +121,9 @@
 			{#if candidates.length === 0}
 				<Notice kind="info">
 					{m.cloud_ch_no_candidates()}
-					<a href="/hosts/new" class="font-semibold text-brand-blue underline">
-						{m.cloud_ch_connect()}
-					</a>
+					<button type="button" class="font-semibold text-brand-blue underline" onclick={onsetup}>
+						{m.cloud_ch_new_title()}
+					</button>
 				</Notice>
 			{:else}
 				<div class="flex flex-col gap-1.5">
