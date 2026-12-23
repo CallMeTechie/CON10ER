@@ -10914,6 +10914,8 @@
 	"cloud_on_kind_cpu": "CPU-Kerne",
 	"cloud_on_kind_disk": "Speicherplatz (MB)",
 	"cloud_on_kind_containers": "Container",
+	"cloud_on_delete_unwarned": "Löschung eines Kunden wartet",
+	"cloud_on_delete_unwarned_text": "{tenant}: Die Ankündigung der Löschung ließ sich nicht an alle zustellen. CON10ER löscht erst, wenn alle Bescheid wissen. Prüfe den E-Mail-Versand und die Adressen der Administratoren.",
 	"cloud_on_hold_failed": "Stacks eines Kunden lassen sich nicht anhalten oder starten",
 	"cloud_on_hold_failed_text": "CON10ER versucht es weiter: {tenant}. Einzelheiten stehen im Protokoll des Servers.",
 	"cloud_on_resume_failed": "Stack eines Kunden startet nicht wieder",

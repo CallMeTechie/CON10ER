@@ -134,7 +134,7 @@ Shop-Anbindung“.
 
 | Variable | Standard | Bedeutung |
 |---|---|---|
-| `CON10ER_CLOUD` | `off` | `on` schaltet die Cloud-Schnittstelle (`/api/v1/cloud/…`), die Seite Einstellungen › Server › Cloud-Kunden und den stündlichen Lebenszyklus ein (Erinnerungen 7 Tage und 1 Tag vor der Löschung, Löschung gekündigter Mandanten, Hinweis auf überfällige Testphasen). `off`: Die Endpunkte antworten 404 `cloud_disabled`; Limits, „nur lesen“ und Sperren bestehender Cloud-Mandanten gelten weiter. Andere Werte als `on`/`off` verhindern den Start. Einladungen brauchen den E-Mail-Versand. |
+| `CON10ER_CLOUD` | `off` | `on` schaltet die Cloud-Schnittstelle (`/api/v1/cloud/…`), die Seite Einstellungen › Server › Cloud-Kunden und den stündlichen Lebenszyklus ein (Erinnerungen 7 Tage und 1 Tag vor der Löschung, Löschung gekündigter Mandanten, Hinweis auf überfällige Testphasen). `off`: Die Endpunkte antworten 404 `cloud_disabled`; Limits, „nur lesen“ und Sperren bestehender Cloud-Mandanten gelten weiter. Andere Werte als `on`/`off` verhindern den Start. Einladungen und die Löschung gekündigter Mandanten brauchen den E-Mail-Versand: Ohne zugestellte Ankündigung löscht CON10ER nicht. |
 
 Der Shop meldet sich mit einem Token der Berechtigung `cloud:manage` an. Es entsteht über „Shop verbinden“ und liegt als
 Secret `CON10ER_CLOUD_TOKEN` im Stack des **Shops**; der CON10ER-Server selbst liest diese Variable nicht.

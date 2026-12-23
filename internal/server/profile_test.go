@@ -28,10 +28,11 @@ import (
 
 // mailbox is a minimal SMTP server that keeps every message.
 type mailbox struct {
-	ln   net.Listener
-	mu   sync.Mutex
-	msgs []sentMail
-	wg   sync.WaitGroup
+	refused string
+	ln      net.Listener
+	mu      sync.Mutex
+	msgs    []sentMail
+	wg      sync.WaitGroup
 	// delay holds a message back before it is accepted, by its number.
 	delay func(n int) time.Duration
 	seen  int
@@ -68,6 +69,19 @@ func startMailbox(t *testing.T) *mailbox {
 	return mb
 }
 
+// refuse makes the mail server refuse addresses that contain part ("" = none).
+func (mb *mailbox) refuse(part string) {
+	mb.mu.Lock()
+	mb.refused = part
+	mb.mu.Unlock()
+}
+
+func (mb *mailbox) refuses(line string) bool {
+	mb.mu.Lock()
+	defer mb.mu.Unlock()
+	return mb.refused != "" && strings.Contains(line, mb.refused)
+}
+
 func (mb *mailbox) serve(c net.Conn) {
 	defer func() { _ = c.Close() }()
 	_ = c.SetDeadline(time.Now().Add(10 * time.Second))
@@ -87,6 +101,8 @@ func (mb *mailbox) serve(c net.Conn) {
 		case strings.HasPrefix(cmd, "MAIL FROM"):
 			to = nil
 			w("250 ok")
+		case strings.HasPrefix(cmd, "RCPT TO") && mb.refuses(line):
+			w("550 no such mailbox")
 		case strings.HasPrefix(cmd, "RCPT TO"):
 			to = append(to, strings.Trim(strings.TrimSpace(line[len("RCPT TO:"):]), "<>"))
 			w("250 ok")

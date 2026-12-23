@@ -91,6 +91,10 @@ const NOTICES: Record<string, (p: Params) => OperatorText> = {
 			limit: p.limit ?? ''
 		})
 	}),
+	delete_unwarned: (p) => ({
+		title: m.cloud_on_delete_unwarned(),
+		text: m.cloud_on_delete_unwarned_text({ tenant: p.tenant ?? '' })
+	}),
 	hold_failed: (p) => ({
 		title: m.cloud_on_hold_failed(),
 		text: m.cloud_on_hold_failed_text({ tenant: p.tenant ?? '' })
