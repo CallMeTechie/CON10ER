@@ -64,6 +64,9 @@ type ApprovalRequest struct {
 	// proposed the plan (remote support, 0.8.0): only that view sees and
 	// decides it, and it runs with the rights of the grant.
 	ViewSessionID string
+	// Autonomous marks a plan of the built-in assistant that ran without
+	// asking: every step is on the list of harmless tools (0.12.0).
+	Autonomous bool
 }
 
 // ApprovalDecision is one person's approval or rejection.
@@ -79,7 +82,7 @@ type ApprovalDecision struct {
 const approvalColumns = `id, requested_by_id, requested_by, actor_kind, connection, token_id, conversation_id, title, reason,
 	plan, environments, level, required, status, created_at, expires_at, decided_at, executed_at, error,
 	schedule_mode, scheduled_at, run_until, window_id, selection, parent_id, job_id, tenant_id, four_eyes, rule,
-	view_session_id`
+	view_session_id, autonomous`
 
 func scanApproval(row interface{ Scan(...any) error }) (ApprovalRequest, error) {
 	var (
@@ -91,7 +94,7 @@ func scanApproval(row interface{ Scan(...any) error }) (ApprovalRequest, error) 
 	err := row.Scan(&a.ID, &a.RequestedByID, &a.RequestedBy, &a.ActorKind, &a.Connection, &a.TokenID, &a.ConversationID,
 		&a.Title, &a.Reason, &a.Plan, &a.Environments, &a.Level, &a.Required, &a.Status, &created, &expires, &decided,
 		&executed, &a.Error, &a.ScheduleMode, &scheduled, &until, &a.WindowID, &a.Selection, &a.ParentID, &a.JobID,
-		&a.TenantID, &a.FourEyes, &a.Rule, &a.ViewSessionID)
+		&a.TenantID, &a.FourEyes, &a.Rule, &a.ViewSessionID, &a.Autonomous)
 	if errors.Is(err, sql.ErrNoRows) {
 		return a, ErrNotFound
 	}
@@ -110,11 +113,11 @@ func (d *DB) CreateApproval(ctx context.Context, a ApprovalRequest) error {
 		a.TenantID = tenantOf(ctx)
 	}
 	_, err := d.ExecContext(ctx, d.q(`INSERT INTO approval_requests (`+approvalColumns+`)
-		VALUES (?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?)`),
+		VALUES (?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?)`),
 		a.ID, a.RequestedByID, a.RequestedBy, a.ActorKind, a.Connection, a.TokenID, a.ConversationID, a.Title, a.Reason,
 		a.Plan, a.Environments, a.Level, a.Required, a.Status, micros(a.CreatedAt), micros(a.ExpiresAt),
 		nullMicros(a.DecidedAt), nullMicros(a.ExecutedAt), a.Error, a.ScheduleMode, nullMicros(a.ScheduledAt),
-		nullMicros(a.RunUntil), a.WindowID, a.Selection, a.ParentID, a.JobID, a.TenantID, a.FourEyes, a.Rule, a.ViewSessionID)
+		nullMicros(a.RunUntil), a.WindowID, a.Selection, a.ParentID, a.JobID, a.TenantID, a.FourEyes, a.Rule, a.ViewSessionID, a.Autonomous)
 	return err
 }
 
@@ -259,11 +262,11 @@ func (d *DB) SplitApproval(ctx context.Context, id, plan, environments, level st
 			a.TenantID = tenantOf(ctx)
 		}
 		_, err := tx.ExecContext(ctx, d.q(`INSERT INTO approval_requests (`+approvalColumns+`)
-			VALUES (?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?)`),
+			VALUES (?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?)`),
 			a.ID, a.RequestedByID, a.RequestedBy, a.ActorKind, a.Connection, a.TokenID, a.ConversationID, a.Title, a.Reason,
 			a.Plan, a.Environments, a.Level, a.Required, a.Status, micros(a.CreatedAt), micros(a.ExpiresAt),
 			nullMicros(a.DecidedAt), nullMicros(a.ExecutedAt), a.Error, a.ScheduleMode, nullMicros(a.ScheduledAt),
-			nullMicros(a.RunUntil), a.WindowID, a.Selection, a.ParentID, a.JobID, a.TenantID, a.FourEyes, a.Rule, a.ViewSessionID)
+			nullMicros(a.RunUntil), a.WindowID, a.Selection, a.ParentID, a.JobID, a.TenantID, a.FourEyes, a.Rule, a.ViewSessionID, a.Autonomous)
 		return err
 	})
 }

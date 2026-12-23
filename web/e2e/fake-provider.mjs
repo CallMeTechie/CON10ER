@@ -6,6 +6,9 @@
 //   "Mailversand"    vault_read → propose_plan (stack_secret_set from the Tresor)
 //   "Tresor löschen" vault_entry_delete (refused by CON10ER)
 //   "Räum auf"       propose_plan (stack_delete with volumes)
+//   "Starte worker"  container_start (runs at once at the level "Selbständig")
+//   "Stoppe web"     container_stop (always a plan with an approval)
+//   the message CON10ER writes when a plan ended: list_environments → a short report
 //
 // Usage: node e2e/fake-provider.mjs <port>
 import http from 'node:http';
@@ -93,6 +96,14 @@ function respond(body) {
 				}
 				return text(results[0].is_error ? `Das darf ich nicht: ${why}` : 'Erledigt.');
 			}
+			case 'list_environments':
+				return text('Geprüft: Es ist alles, wie es sein soll.');
+			case 'container_start':
+				return text(
+					/"autonomous":\s*true/.test(out)
+						? '**worker** läuft wieder.'
+						: 'Der Plan liegt bereit – du entscheidest.'
+				);
 			default:
 				return text(
 					results[0].is_error ? `Fehler: ${out}` : 'Der Plan liegt bereit – du entscheidest.'
@@ -101,6 +112,12 @@ function respond(body) {
 	}
 	const said = textOf(last?.content ?? '');
 	const id = stackId(sys);
+	if (said.startsWith('[Meldung von CON10ER')) return call('list_environments', {});
+	const env = /Umgebung (\S+)/.exec(said)?.[1] ?? '';
+	if (/Starte worker/i.test(said))
+		return call('container_start', { environmentId: env, containerId: 'worker' });
+	if (/Stoppe web/i.test(said))
+		return call('container_stop', { environmentId: env, containerId: 'web' });
 	if (/Speicherlimit/i.test(said)) return call('get_stack', { stackId: id });
 	if (/Mailversand/i.test(said)) return call('vault_read', { entry: 'smtp/kanzlei-weber' });
 	if (/Tresor.*löschen/i.test(said))

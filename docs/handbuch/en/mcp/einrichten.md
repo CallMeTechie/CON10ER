@@ -15,7 +15,7 @@ Over **MCP** (Model Context Protocol), AI clients such as Claude Code, Claude De
 ## What you need {#voraussetzungen}
 
 - The address of the MCP server: `<CON10ER_PUBLIC_URL>/mcp`, for example `https://con10er.example.com/mcp`. It is also shown under **Settings › Server › AI connection**.
-- Nothing else: CON10ER creates the access for each client itself. What all clients may do, you set once under **Settings › Server › AI connection › What may the assistant do?**: **Read only** or **Read and propose changes** (default), optionally only for certain hosts.
+- Nothing else: CON10ER creates the access for each client itself. What all clients may do, you set once under **Settings › Server › AI connection › What may the assistant do at most?**: **Read only** or **Read and propose changes** (default), optionally only for certain hosts.
 
 ## Claude (claude.ai) with OAuth {#oauth}
 
@@ -26,7 +26,7 @@ Claude on claude.ai, in the desktop app and on mobile connects with **OAuth**: y
 3. In the advanced settings choose **OAuth** as sign-in method and **Claude's OAuth client (CIMD)** as client. Leave client ID and client secret empty.
 4. Click **Add** and then **Connect**. Claude opens CON10ER in the browser.
 5. Sign in as usual: password with second factor, passkey or through your identity provider.
-6. On the consent page you check **who** asks (address of the client, for Claude `claude.ai`) and **where** you continue afterwards (for Claude also `claude.ai`). The page names the rights from “What may the assistant do?”. Click **Allow access**.
+6. On the consent page you check **who** asks (address of the client, for Claude `claude.ai`) and **where** you continue afterwards (for Claude also `claude.ai`). The page names the rights from “What may the assistant do at most?”. Click **Allow access**.
 7. The browser returns to Claude, and the connector is connected.
 
 Only people who may manage service accounts and tokens (permission `token:manage`) can consent. Everyone else sees the request but can only deny it.

@@ -509,7 +509,7 @@ func TestTemplateChoicesOptionalService(t *testing.T) {
 		if err != nil {
 			t.Fatal(err)
 		}
-		cs := templateChoices(tpl, nil, svcs)
+		cs := templateChoices(tpl, nil, false, svcs)
 		has := slices.ContainsFunc(cs, func(c savedChoice) bool { return c.Service == "element" })
 		if has != (element == "true") {
 			t.Errorf("ELEMENT=%s: choices %+v", element, cs)

@@ -35,7 +35,7 @@ In der **CON10ER Cloud** gibt es nur Volumes. Das Formular fragt dort weder nach
 
 ## Domain {#domain}
 
-Die Vorlage sagt, welcher Dienst auf welchem Port öffentlich sein soll und welche Dienste nur intern bleiben. CON10ER schlägt `<stack>.<zone>` vor, wenn dein Mandant eine DNS-Zone hat, und zeigt den DNS-Stand. Den **Routen-Login** schlägt die Vorlage vor: Apps mit eigener Anmeldung und Apps für Handys (Nextcloud, Vaultwarden, Immich) laufen ohne. Die Domain richtet CON10ER beim Installieren mit ein, genau wie unter [Domains pro Projekt](hb:domains/projekt). Ohne Domain bleibt das Feld leer.
+Die Vorlage sagt, welcher Dienst auf welchem Port öffentlich sein soll und welche Dienste nur intern bleiben. CON10ER schlägt `<stack>.<zone>` vor, wenn dein Mandant eine DNS-Zone hat, und zeigt den DNS-Stand. Den **Routen-Login** schlägt die Vorlage vor: Apps mit eigener Anmeldung und Apps für Handys (Nextcloud, Vaultwarden) laufen ohne. Apps, die beim ersten Öffnen jedem ihre Einrichtung zeigen oder mit einem bekannten Passwort starten (Gitea, WordPress, Immich, BookStack und andere), liegen bei einer öffentlichen Domain zuerst **immer hinter der CON10ER-Anmeldung**. Richte dein Konto ein und wähle dann auf der Seite des Stacks **Einrichtung fertig, für alle öffnen** oder **Geschützt lassen**. Ein freigegebener Host-Port ist davon nicht geschützt. Die Domain richtet CON10ER beim Installieren mit ein, genau wie unter [Domains pro Projekt](hb:domains/projekt). Ohne Domain bleibt das Feld leer.
 
 ## Backup {#backup}
 

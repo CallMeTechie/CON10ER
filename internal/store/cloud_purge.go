@@ -149,6 +149,13 @@ var purgeSteps = []purgeStep{
 	// Stored answers of the cloud API name the tenant and its administrator.
 	{table: "cloud_idempotency", where: `response LIKE '%' || ? || '%'`},
 
+	// The live log of remote support mirrors the audit log.
+	{table: "support_events", where: `grant_id IN (SELECT id FROM support_grants WHERE tenant_ids LIKE '%' || ? || '%')`},
+
+	// purgeAuditPersonal has deleted the rest before; this is the step the
+	// list needs.
+	{table: "audit_personal", where: `part <> 1 AND seq IN (SELECT seq FROM audit_events WHERE tenant_id = ?)`},
+
 	{table: "cloud_backups", where: `tenant_id = ?`},
 	{table: "cloud_slots", where: `tenant_id = ?`},
 	{table: "environments", where: `tenant_id = ?`},
@@ -159,51 +166,55 @@ var purgeSteps = []purgeStep{
 // purgeCascades are tables whose rows go with a row purgeSteps deletes:
 // table → parent, both checked against the schema by the test.
 var purgeCascades = map[string]string{ //nolint:gosec // G101: names of tables, not credentials
-	"alert_states":         "alert_rules",
-	"app_installs":         "stacks",
-	"approval_decisions":   "approval_requests",
-	"assistant_messages":   "assistant_conversations",
-	"backup_snapshots":     "backup_repositories",
-	"cloud_holds":          "cloud_slots",
-	"cloud_images":         "cloud_slots",
-	"cloud_usage":          "cloud_slots",
-	"cloud_notices":        "stacks",
-	"cloud_no_address":     "stacks",
-	"dns_records":          "dns_zones",
-	"environment_labels":   "environments",
-	"host_load_samples":    "environments",
-	"image_update_checks":  "environments",
-	"job_runs":             "jobs",
-	"metric_points":        "metric_series",
-	"metric_series":        "environments",
-	"module_findings":      "module_scan_runs",
-	"monitoring_events":    "environments",
-	"oauth_tokens":         "oauth_grants",
-	"recovery_codes":       "users",
-	"role_permissions":     "roles",
-	"sbom_packages":        "module_scan_runs",
-	"scan_policies":        "stacks",
-	"scan_runs":            "environments",
-	"stack_domains":        "stacks",
-	"stack_git":            "stacks",
-	"stack_git_requests":   "stacks",
-	"stack_group_members":  "environments",
-	"stack_operations":     "stacks",
-	"stack_revisions":      "stacks",
-	"stack_secrets":        "stacks",
-	"swarm_stacks":         "environments",
-	"uptime_daily":         "uptime_checks",
-	"uptime_results":       "uptime_checks",
-	"user_avatars":         "users",
-	"user_email_tokens":    "users",
-	"user_known_devices":   "users",
-	"vulnerabilities":      "scan_runs",
-	"webauthn_credentials": "users",
+	"alert_states":          "alert_rules",
+	"app_installs":          "stacks",
+	"approval_decisions":    "approval_requests",
+	"assistant_messages":    "assistant_conversations",
+	"assistant_preferences": "users",
+	"backup_snapshots":      "backup_repositories",
+	"cloud_delete_mails":    "tenants",
+	"cloud_holds":           "cloud_slots",
+	"cloud_images":          "cloud_slots",
+	"cloud_no_address":      "stacks",
+	"cloud_notices":         "stacks",
+	"cloud_usage":           "cloud_slots",
+	"dns_records":           "dns_zones",
+	"environment_labels":    "environments",
+	"host_load_samples":     "environments",
+	"image_update_checks":   "environments",
+	"job_runs":              "jobs",
+	"metric_points":         "metric_series",
+	"metric_series":         "environments",
+	"module_findings":       "module_scan_runs",
+	"monitoring_events":     "environments",
+	"oauth_tokens":          "oauth_grants",
+	"recovery_codes":        "users",
+	"role_permissions":      "roles",
+	"sbom_packages":         "module_scan_runs",
+	"scan_assessments":      "scan_runs",
+	"scan_policies":         "stacks",
+	"scan_runs":             "environments",
+	"stack_domains":         "stacks",
+	"stack_git":             "stacks",
+	"stack_git_requests":    "stacks",
+	"stack_group_members":   "environments",
+	"stack_operations":      "stacks",
+	"stack_revisions":       "stacks",
+	"stack_secrets":         "stacks",
+	"swarm_stacks":          "environments",
+	"uptime_daily":          "uptime_checks",
+	"uptime_results":        "uptime_checks",
+	"user_avatars":          "users",
+	"user_email_tokens":     "users",
+	"user_known_devices":    "users",
+	"vulnerabilities":       "scan_runs",
+	"webauthn_credentials":  "users",
 }
 
 // purgeKeeps are tables PurgeTenant leaves alone, with the reason.
 var purgeKeeps = map[string]string{
-	"audit_events":       "append-only log with a hash chain; removing entries would break it",
+	"audit_events":       "append-only log with a hash chain; it keeps IDs only, names and addresses are in audit_personal",
+	"audit_conversion":   "how the log was converted once, no tenant",
 	"cloud_tenants":      "tombstone: the shop can still ask what happened to a subscription",
 	"assistant_usage":    "numbers per day of the whole server",
 	"cloud_cleanups":     "what is still to be removed on cloud hosts and in backup targets, also after the tenant",
@@ -213,7 +224,6 @@ var purgeKeeps = map[string]string{
 	"oauth_clients":      "public metadata of assistant clients, shared by all tenants",
 	"oauth_requests":     "sign-ins of assistant clients not yet tied to a person; expire within minutes",
 	"scan_exceptions":    "exceptions of the server, set by the operator",
-	"support_events":     "log of the operator's remote support",
 	"support_grants":     "remote support of the operator (names tenants by ID only)",
 	"support_token_uses": "used one-time tokens, no tenant",
 	"tls_events":         "history of the server certificate",
@@ -223,12 +233,20 @@ var purgeKeeps = map[string]string{
 // never purged.
 var ErrNotCloudTenant = errors.New("not a cloud tenant")
 
+// DeletedCloudName stands for the name and the short name of a deleted cloud
+// tenant: both usually name a person or a company.
+func DeletedCloudName(tenantID string) string { return "deleted-" + tenantID[:min(8, len(tenantID))] }
+
 // PurgeTenant deletes a CON10ER Cloud tenant with everything it owns and
 // marks its cloud row as deleted, all in one transaction: either the whole
 // tenant goes or nothing. Tenants of another kind, the default tenant and
-// tenants with sub-tenants are refused.
+// tenants with sub-tenants are refused. Call ScrubDeleted afterwards.
 func (d *DB) PurgeTenant(ctx context.Context, tenantID string, at time.Time) error {
 	ctx = Unscoped(ctx)
+	// Entries of the old chain cannot lose their names before they are converted.
+	if err := d.ConvertAudit(ctx, false); err != nil {
+		return err
+	}
 	return d.InTx(ctx, func(tx *sql.Tx) error {
 		var kind string
 		err := tx.QueryRowContext(ctx, d.q(`SELECT kind FROM tenants WHERE id = ?`), tenantID).Scan(&kind)
@@ -251,6 +269,9 @@ func (d *DB) PurgeTenant(ctx context.Context, tenantID string, at time.Time) err
 		if err := d.planTenantCleanups(ctx, tx, tenantID, at); err != nil {
 			return err
 		}
+		if err := d.purgeAuditPersonal(ctx, tx, tenantID); err != nil {
+			return err
+		}
 		for _, s := range purgeSteps {
 			q := s.sql()
 			args := make([]any, strings.Count(q, "?"))
@@ -261,9 +282,10 @@ func (d *DB) PurgeTenant(ctx context.Context, tenantID string, at time.Time) err
 				return fmt.Errorf("purging %s: %w", s.table, err)
 			}
 		}
-		// The tombstone keeps names and dates, not the person.
-		_, err = tx.ExecContext(ctx, d.q(`UPDATE cloud_tenants SET state = ?, state_since = ?, admin_email = '', updated_at = ?
-			WHERE tenant_id = ?`), CloudDeleted, micros(at), micros(at), tenantID)
+		// The tombstone keeps dates and technical IDs, not the person.
+		gone := DeletedCloudName(tenantID)
+		_, err = tx.ExecContext(ctx, d.q(`UPDATE cloud_tenants SET state = ?, state_since = ?, name = ?, slug = ?, admin_email = '', contact_email = '', contact_lang = '', updated_at = ?
+			WHERE tenant_id = ?`), CloudDeleted, micros(at), gone, gone, micros(at), tenantID)
 		return err
 	})
 }

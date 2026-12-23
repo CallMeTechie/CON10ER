@@ -7,7 +7,7 @@ related: [schwachstellen/scanner-module, hosts/agent, betrieb/haertung]
 open_in: /scans?tab=host
 open_in_label: Vulnerabilities › Host
 keywords: [host check, cis, cis docker benchmark, daemon.json, no-new-privileges, live-restore, icc, userns-remap, audit rules, host hardening]
-updated: 0.9.0
+updated: 0.12.0
 questions: How securely is my Docker host set up? | What does the host check check? | Does CON10ER change my daemon.json?
 ---
 
@@ -25,6 +25,8 @@ Agents with `CON10ER_AGENT_DENY_PRIVILEGED=true` do not allow the check containe
 Each check is **passed**, **warning** (check manually), **failed**, **note** or **not applicable** (e.g. Swarm without Swarm). The result in percent is the share of passed checks among passed, warned and failed ones. The checks are grouped by the seven sections of the benchmark; the change since the last check is shown next to it.
 
 Add a **weekly** schedule under [Settings › Tenant › Scanner](app:/settings/tenant/scanning?tab=schedule); every run counts like a check by hand.
+
+Above the findings you see the **assessment**: critical open items mean “Act now”, high ones “Fix soon”, otherwise “Nothing to do”. Exceptions do not count. With an AI connection, the AI explains the result; it only gets the rule, the general title, the severity and the count, no names of hosts or containers. More under [Assessment](hb:schwachstellen/scans#einordnung).
 
 ## Fixes {#korrektur}
 

@@ -12,6 +12,8 @@ import (
 	"strconv"
 	"strings"
 	"testing"
+
+	"github.com/callmetechie/con10er/internal/store"
 )
 
 // auditActionsFile lists every action code the server writes to the audit
@@ -69,6 +71,13 @@ func TestAuditActions(t *testing.T) {
 	if len(list) < 100 {
 		t.Fatalf("only %d actions found", len(list))
 	}
+	// It has to be decided for every action what is personal in its events:
+	// that is what is hidden and what can be deleted.
+	for _, a := range list {
+		if !store.AuditActionClassified(a) {
+			t.Errorf("%s: add it to auditPersonal or auditPlainActions in internal/store/audit_personal.go", a)
+		}
+	}
 	b, _ := json.MarshalIndent(list, "", "\t")
 	b = append(b, '\n')
 	if os.Getenv("UPDATE_AUDIT_ACTIONS") != "" {
@@ -93,7 +102,7 @@ type actionCollector struct {
 
 func (c *actionCollector) inFunc(fd *ast.FuncDecl) {
 	// The writers themselves only pass the action through.
-	if fd.Body == nil || fd.Name.Name == "audit" || fd.Name.Name == "AuditSystem" {
+	if fd.Body == nil || fd.Name.Name == "writeAudit" || fd.Name.Name == "systemAudit" || fd.Name.Name == "AuditSystem" {
 		return
 	}
 	ast.Inspect(fd.Body, func(n ast.Node) bool {
@@ -113,7 +122,7 @@ func (c *actionCollector) inFunc(fd *ast.FuncDecl) {
 			name := callName(x.Fun)
 			idx := -1
 			switch name {
-			case "AuditSystem":
+			case "AuditSystem", "systemAudit":
 				idx = 2
 			case "auditSystem":
 				idx = 1

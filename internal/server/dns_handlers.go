@@ -210,7 +210,8 @@ func (h *handlers) applyZoneInput(z *store.DNSZone, in zoneInput) error {
 			return badRequest("provider: unbekannter Anbieter")
 		}
 		if *in.provider != z.Provider {
-			z.TokenOK, z.TokenInfo, z.TokenCheckedAt = false, "", nil
+			// The access of one provider is never sent to another one.
+			z.Token, z.TokenOK, z.TokenInfo, z.TokenCheckedAt = nil, false, "", nil
 		}
 		z.Provider = *in.provider
 	}

@@ -149,6 +149,8 @@ func (h *handlers) probeCloudHost(ctx context.Context, envID string, c *client.C
 try() { nc -z -w 2 "$2" "$3" >/dev/null 2>&1 && echo "open $1"; }
 try metadata 169.254.169.254 80
 [ -n "$gw" ] && { try host "$gw" 22; try docker "$gw" 2375; try docker "$gw" 2376; }
+[ -e /proc/net/if_inet6 ] && echo ipv6
+[ "$({ printf '\043'; head -c 47 /dev/zero; } | timeout 5 nc -u -w 3 ` + cloudProbeNTP + ` 123 2>/dev/null | head -c 48 | wc -c)" -eq 48 ] && echo ntp
 echo done`
 	res, err := c.ContainerCreate(ctx, client.ContainerCreateOptions{
 		Config: &container.Config{Image: h.opts.Files.HelperImage, Cmd: []string{"sh", "-c", script},
@@ -185,6 +187,15 @@ echo done`
 	if !strings.Contains(text, "done") {
 		return nil, skipped
 	}
+	problems, hints = cloudProbeFindings(text)
+	return problems, hints
+}
+
+// cloudProbeNTP is the time server apps like Joplin ask at their start.
+const cloudProbeNTP = "pool.ntp.org"
+
+// cloudProbeFindings reads what the probe printed.
+func cloudProbeFindings(text string) (problems, hints []api.CloudMessage) {
 	if strings.Contains(text, "open docker") {
 		problems = append(problems, cloudMessage("check_docker_api", "Container erreichen die Docker-Schnittstelle dieses Hosts über das Netz (Port 2375 oder 2376). Schalte sie ab."))
 	}
@@ -194,6 +205,14 @@ echo done`
 	}
 	if strings.Contains(text, "open host") {
 		hints = append(hints, cloudMessage("check_ssh", "Container erreichen den SSH-Port dieses Hosts. Sperre den Weg von Containern zum Host in der Kette INPUT."))
+	}
+	if !strings.Contains(text, "ipv6\n") {
+		hints = append(hints, cloudMessage("check_ipv6", "Container haben hier kein IPv6. Manche Apps starten so nicht, zum Beispiel BookStack und Paperless-ngx. "+
+			"Schalte IPv6 im Kernel des Hosts ein, siehe docs/cloud-hosts.md."))
+	}
+	if !strings.Contains(text, "ntp\n") {
+		hints = append(hints, cloudMessage("check_ntp", "Container erreichen keinen Zeitserver ("+cloudProbeNTP+", UDP-Port 123). Manche Apps starten so nicht, zum Beispiel Joplin. "+
+			"Erlaube ausgehend UDP 123, siehe docs/cloud-hosts.md.", "server", cloudProbeNTP))
 	}
 	return problems, hints
 }

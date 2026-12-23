@@ -21,13 +21,15 @@ import (
 
 	"github.com/miekg/dns"
 
+	"github.com/callmetechie/con10er/internal/dnsprovider"
+	"github.com/callmetechie/con10er/internal/dnsprovider/ovhfake"
 	"github.com/callmetechie/con10er/internal/dnsserver"
 	"github.com/callmetechie/con10er/internal/dnstest"
 	"github.com/callmetechie/con10er/internal/rfc2136"
 )
 
 // TestEdgeWildcardDNS01WithPebble obtains wildcard certificates (*.zone and
-// the zone) from a local Pebble with real DNS-01 validations, for all three
+// the zone) from a local Pebble with real DNS-01 validations, for all
 // ways of M36:
 //
 //  1. apps.c10.test lives in the DNS server of CON10ER: the TXT record is
@@ -35,7 +37,9 @@ import (
 //  2. extern.test lives on a DNS server of the customer: RFC 2136 update
 //     signed with TSIG;
 //  3. kunde.test lives at a provider: _acme-challenge.kunde.test is a CNAME
-//     into the CON10ER zone, where the record is set.
+//     into the CON10ER zone, where the record is set;
+//  4. anbieter.test lives at a provider with an API: the record is set and
+//     removed there, beside a TXT record of somebody else.
 //
 // Pebble asks a resolver (dnstest.Resolver) that follows the delegations
 // and CNAMEs. It also checks the failures (wrong CNAME, wrong TSIG secret),
@@ -75,8 +79,29 @@ func TestEdgeWildcardDNS01WithPebble(t *testing.T) {
 	cust.Add(t, "_acme-challenge.falsch.test. 300 IN CNAME woanders.example.")
 	custAddr := cust.Start(t)
 
+	// A zone at a provider with an API (stand-in for OVH) and its name server.
+	prov := ovhfake.New("anbieter.test")
+	defer prov.Close()
+	prov.Seed("anbieter.test", "_acme-challenge", "TXT", "somebody-else")
+	provAddr := serveTXT(t, func(name string) []string {
+		return prov.Published("anbieter.test", strings.TrimSuffix(name, ".anbieter.test."), "TXT")
+	})
+	pc, err := dnsprovider.New(dnsprovider.OVH, prov.Token(), "anbieter.test", dnsprovider.Options{BaseURL: prov.URL()})
+	if err != nil {
+		t.Fatal(err)
+	}
+	both := 0 // most values of ours at once
+	byAPI := &DNS01{
+		Set: func(ctx context.Context, _, v string) error {
+			err := pc.Add(ctx, "_acme-challenge", "TXT", v, 60)
+			both = max(both, len(prov.Published("anbieter.test", "_acme-challenge", "TXT"))-1)
+			return err
+		},
+		Unset: func(ctx context.Context, _, v string) error { return pc.Remove(ctx, "_acme-challenge", "TXT", v) },
+	}
+
 	res := &dnstest.Resolver{Zones: map[string]string{"apps.c10.test": own.LocalAddr(), "extern.test": custAddr,
-		"kunde.test": custAddr, "falsch.test": custAddr, "kaputt.test": custAddr}}
+		"kunde.test": custAddr, "anbieter.test": provAddr, "falsch.test": custAddr, "kaputt.test": custAddr}}
 	res.StartOn(t, os.Getenv("CON10ER_TEST_PEBBLE_DNS01_RESOLVER"))
 
 	cnameOf := func(ctx context.Context, domain string) (string, error) {
@@ -159,6 +184,7 @@ func TestEdgeWildcardDNS01WithPebble(t *testing.T) {
 		{Domain: "apps.c10.test", Solver: direct},
 		{Domain: "extern.test", Solver: update(good)},
 		{Domain: "kunde.test", Solver: delegated},
+		{Domain: "anbieter.test", Solver: byAPI},
 		{Domain: "falsch.test", Solver: delegated},
 		{Domain: "kaputt.test", Solver: update(rfc2136.Config{Server: custAddr, KeyName: "acme.extern.test", Secret: bad.Secret,
 			Zone: "kaputt.test"})},
@@ -183,7 +209,7 @@ func TestEdgeWildcardDNS01WithPebble(t *testing.T) {
 		return CertStatus{}
 	}
 	valid := func(s CertStatus) bool { return s.Status == CertValid }
-	for _, d := range []string{"apps.c10.test", "extern.test", "kunde.test"} {
+	for _, d := range []string{"apps.c10.test", "extern.test", "kunde.test", "anbieter.test"} {
 		wait(WildcardName(d), valid)
 		c := cm.Get("irgendwas." + d)
 		if c == nil || !slices.Contains(c.Leaf.DNSNames, "*."+d) || !slices.Contains(c.Leaf.DNSNames, d) ||
@@ -197,6 +223,10 @@ func TestEdgeWildcardDNS01WithPebble(t *testing.T) {
 	// The challenge records are gone afterwards.
 	if v := cust.TXT("_acme-challenge.extern.test"); len(v) != 0 {
 		t.Fatalf("RFC 2136 records left: %v", v)
+	}
+
+	if v := prov.Stored("anbieter.test", "_acme-challenge", "TXT"); both != 2 || !slices.Equal(v, []string{"somebody-else"}) {
+		t.Fatalf("records at the provider: %d at once, left %v", both, v)
 	}
 
 	// Failures: a wrong CNAME stays "not ready" without an order; a wrong
@@ -251,4 +281,28 @@ func TestEdgeWildcardDNS01WithPebble(t *testing.T) {
 	if errors.Is(ctx.Err(), context.Canceled) {
 		t.Fatal("cancelled")
 	}
+}
+
+// serveTXT is a name server that answers TXT questions from f.
+func serveTXT(t *testing.T, f func(name string) []string) string {
+	t.Helper()
+	pc, err := net.ListenPacket("udp", "127.0.0.1:0")
+	if err != nil {
+		t.Fatal(err)
+	}
+	srv := &dns.Server{PacketConn: pc, Handler: dns.HandlerFunc(func(w dns.ResponseWriter, m *dns.Msg) {
+		r := new(dns.Msg)
+		r.SetReply(m)
+		r.Authoritative = true
+		q := m.Question[0]
+		if q.Qtype == dns.TypeTXT {
+			for _, v := range f(strings.ToLower(q.Name)) {
+				r.Answer = append(r.Answer, &dns.TXT{Hdr: dns.RR_Header{Name: q.Name, Rrtype: dns.TypeTXT, Class: dns.ClassINET, Ttl: 60}, Txt: []string{v}})
+			}
+		}
+		_ = w.WriteMsg(r)
+	})}
+	go func() { _ = srv.ActivateAndServe() }()
+	t.Cleanup(func() { _ = srv.Shutdown() })
+	return pc.LocalAddr().String()
 }

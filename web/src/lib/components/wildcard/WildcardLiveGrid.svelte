@@ -7,7 +7,7 @@
 
 	/**
 	 * Step 2 of the wildcard page (mock-WildcardCert): one row per record and one column per
-	 * resolver and the provider's name server; RFC 2136 shows the single steps of the test update.
+	 * resolver and the provider's name server; RFC 2136 and the API of a provider show single steps.
 	 */
 	let {
 		wildcard,
@@ -40,8 +40,23 @@
 		return { tone: 'text-warning-ink', dot: 'bg-status-warning', text: m.wc_row_none() };
 	}
 
+	const byApi = $derived(wildcard.method === 'provider_api');
+	const failed = $derived(!check?.ok && !!check?.items.some((it) => it.state === 'error'));
+	/** The message, unless the row above it already says the same. */
+	const message = $derived(
+		check?.items.some((it) => it.detail === check?.message) ? '' : check?.message
+	);
+
 	function itemLabel(it: DnsCheckItem): string {
 		switch (it.id) {
+			case 'access':
+				return m.wc_item_access();
+			case 'provider_zone':
+				return m.wc_item_provider_zone({ zone: it.name ?? wildcard.zoneName ?? '' });
+			case 'right':
+				return m.wc_item_right();
+			case 'cname':
+				return m.wc_item_cname();
 			case 'dns_server':
 				return m.wc_item_dns_server();
 			case 'delegation':
@@ -49,9 +64,9 @@
 			case 'zone':
 				return m.wc_item_zone();
 			case 'update':
-				return m.wc_item_update();
+				return byApi ? m.wc_item_update_api() : m.wc_item_update();
 			case 'visible':
-				return m.wc_item_visible();
+				return byApi ? m.wc_item_visible_api() : m.wc_item_visible();
 			case 'cleanup':
 				return m.wc_item_cleanup();
 			default:
@@ -71,7 +86,11 @@
 		<b>{m.wc_step2()}</b>
 		<span class="flex items-center gap-2 text-xs text-ink-muted">
 			{#if checking}<Spinner />{/if}
-			{wildcard.method === 'rfc2136' ? m.wc_live_every_rfc() : m.wc_live_every()}
+			{byApi
+				? m.wc_live_every_api()
+				: wildcard.method === 'rfc2136'
+					? m.wc_live_every_rfc()
+					: m.wc_live_every()}
 		</span>
 	</div>
 	{#if !check}
@@ -177,9 +196,14 @@
 				</span>
 			</div>
 		{/each}
-		{#if check.message}
-			<p class="border-t border-line-soft px-3 py-2.5 text-[12.5px] text-danger-ink" role="status">
-				{check.message}
+		{#if message}
+			<p
+				class="border-t border-line-soft px-3 py-2.5 text-[12.5px] {byApi && !failed
+					? 'text-warning-ink'
+					: 'text-danger-ink'}"
+				role="status"
+			>
+				{message}
 			</p>
 		{/if}
 	{/if}

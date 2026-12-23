@@ -96,6 +96,13 @@ func TestCloudDomainOverlap(t *testing.T) {
 	}
 	must(409, "domain_reserved", bert, theirs, "panel.con10er.example")
 	must(409, "domain_conflict", bert, theirs, "x.panel.con10er.example")
+	// So are the additional names of CON10ER.
+	es := s.h.loadEdgeSettings(ctx)
+	es.ManagementNames = []string{"alt.panel.example"}
+	if err := s.h.saveEdgeSettings(ctx, es); err != nil {
+		t.Fatal(err)
+	}
+	must(409, "domain_reserved", bert, theirs, "alt.panel.example")
 	must(409, "domain_conflict", bert, theirs, "con10er.example")
 	must(409, "domain_conflict", bert, theirs, "mail.kanzlei.example")
 	if s.h.cloud.slots.told["domain_conflict:"+lena.TenantId].IsZero() {

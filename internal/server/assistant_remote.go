@@ -300,7 +300,9 @@ func (vc *vendorChats) list() []api.Conversation {
 	defer vc.mu.Unlock()
 	out := make([]api.Conversation, 0, len(vc.convs))
 	for _, c := range vc.convs {
-		out = append(out, toAPIConversation(c.c))
+		if len(c.msgs) > 0 {
+			out = append(out, toAPIConversation(c.c))
+		}
 	}
 	slices.SortFunc(out, func(a, b api.Conversation) int { return b.UpdatedAt.Compare(a.UpdatedAt) })
 	return out
@@ -404,7 +406,7 @@ func vendorSystemPrompt(p *principal, customer string) string {
 - Server-Einstellungen, andere Mandanten, Benutzer und Rollen sind im Fernsupport nicht erreichbar.
 - ` + vendorVaultPrompt(v.Mode) + `
 - Quellen aus dem Handbuch zitierst du als [hb:kapitel/artikel#abschnitt] direkt hinter der Aussage.
-- Du läufst als Seitenleiste neben jeder Seite. Schlage Änderungen als einen Plan vor und erkläre kurz, was sich ändert.
+- Du läufst als Seitenleiste neben jeder Seite. Leg Änderungen als einen Plan an, ohne vorher zu fragen, und erkläre kurz, was sich ändert.
 Heute ist ` + time.Now().UTC().Format("2006-01-02") + `.`
 }
 

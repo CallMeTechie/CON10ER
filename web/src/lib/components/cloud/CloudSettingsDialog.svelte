@@ -1,5 +1,6 @@
 <script lang="ts">
 	import { Plus, X } from '@lucide/svelte';
+	import AppDomainState from './AppDomainState.svelte';
 	import Field from '../Field.svelte';
 	import Modal from '../Modal.svelte';
 	import Notice from '../Notice.svelte';
@@ -172,6 +173,11 @@
 					spellcheck={false}
 					bind:value={f.appDomain}
 				/>
+				{#if f.appDomain.trim().toLowerCase() !== loaded.appDomain}
+					<p class="text-xs text-ink-muted">{m.cloud_ad_save_first()}</p>
+				{:else if loaded.appDomain}
+					<AppDomainState domain={loaded.appDomain} />
+				{/if}
 			</fieldset>
 			<fieldset class="flex flex-col gap-3">
 				<legend class="mb-1 text-sm font-bold">{m.cloud_cs_grants()}</legend>

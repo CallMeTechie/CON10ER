@@ -22,7 +22,9 @@
 	} from '#lib/vault.ts';
 	import { toasts } from '#lib/toast.svelte.ts';
 	import { session } from '#lib/session.svelte.ts';
+	import { meCloud } from '#lib/cloud.svelte.ts';
 	import { m } from '#lib/i18n.ts';
+	import { shellData } from '#lib/shell.svelte.ts';
 	import '#lib/vault.css';
 
 	let { entry }: { entry?: VaultEntry } = $props();
@@ -261,7 +263,9 @@
 									autocomplete="off"
 									{...IGNORE_MANAGERS}
 								/>
-								<span class="vt-hint">{m.v050_form_registry_hint()}</span>
+								<span class="vt-hint">
+									{meCloud() ? m.cloud_v050_form_registry_hint() : m.v050_form_registry_hint()}
+								</span>
 							</div>
 						{/if}
 						{#if withUser}
@@ -310,7 +314,7 @@
 								: '-----BEGIN OPENSSH PRIVATE KEY-----'}></textarea>
 						<label class="flex items-center gap-2 text-sm">
 							<input type="checkbox" class="size-4 accent-brand-blue" bind:checked={generateKey} />
-							{m.v050_form_generate()}
+							{meCloud() ? m.cloud_v050_form_generate() : m.v050_form_generate()}
 						</label>
 					{:else}
 						<div class="relative">
@@ -444,18 +448,20 @@
 							bind:checked={useScans}
 						/>{m.v050_form_registry_scans()}
 					</label>
-					<div class="flex flex-col gap-1.5">
-						<label for="{id}-scope" class="vt-lbl">{m.v050_form_registry_scope()}</label>
-						<input
-							id="{id}-scope"
-							class="input font-mono"
-							bind:value={hostLabel}
-							placeholder="env=prod"
-							autocomplete="off"
-							{...IGNORE_MANAGERS}
-						/>
-						<span class="vt-hint">{m.v050_form_registry_scope_hint()}</span>
-					</div>
+					{#if !shellData.cloudOnly}
+						<div class="flex flex-col gap-1.5">
+							<label for="{id}-scope" class="vt-lbl">{m.v050_form_registry_scope()}</label>
+							<input
+								id="{id}-scope"
+								class="input font-mono"
+								bind:value={hostLabel}
+								placeholder="env=prod"
+								autocomplete="off"
+								{...IGNORE_MANAGERS}
+							/>
+							<span class="vt-hint">{m.v050_form_registry_scope_hint()}</span>
+						</div>
+					{/if}
 					<PemField
 						bind:value={caCert}
 						label={m.v050_form_registry_ca()}
@@ -566,7 +572,7 @@
 						aria-hidden="true"
 					/>{m.v050_aside_never_title()}
 				</b>
-				<p>{m.v050_aside_never_text1()}</p>
+				<p>{meCloud() ? m.cloud_v050_aside_never_text1() : m.v050_aside_never_text1()}</p>
 				<p>{m.v050_aside_never_text2()}</p>
 			</section>
 			<section class="card flex flex-col gap-2.5 px-[18px] py-4">
@@ -587,7 +593,9 @@
 						: kind === 'registry'
 							? m.v050_tip_registry()
 							: ssh
-								? m.v050_tip_ssh()
+								? meCloud()
+									? m.cloud_v050_tip_ssh()
+									: m.v050_tip_ssh()
 								: m.v050_tip_generic()}
 				</p>
 				<a href="/handbook/tresor/ueberblick" class="text-[13px] font-semibold text-brand-blue">

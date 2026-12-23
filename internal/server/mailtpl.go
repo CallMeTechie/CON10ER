@@ -207,6 +207,21 @@ func inviteMail(lang, name, email, from, link string) mailContent {
 	}
 }
 
+// cloudInviteMail tells the first person of a new workspace in CON10ER Cloud
+// that it is ready.
+func cloudInviteMail(lang, name, email, link string) mailContent {
+	c := inviteMail(lang, name, email, "", link)
+	c.Subject = tr(lang, "Dein Arbeitsbereich in der CON10ER Cloud ist bereit", "Your workspace in CON10ER Cloud is ready")
+	c.Heading = c.Subject
+	c.Paras[1] = tr(lang, "dein Arbeitsbereich in der CON10ER Cloud ist bereit. Lege nur noch dein Passwort fest, dann startest du deine erste App.",
+		"your workspace in CON10ER Cloud is ready. Just set your password, then start your first app.")
+	c.Paras[2] = tr(lang, "Du meldest dich mit deiner E-Mail-Adresse "+email+" an. Mit dem Link ist sie auch bestätigt.",
+		"You sign in with your e-mail address "+email+". The link confirms it as well.")
+	c.Note = tr(lang, "Der Link gilt 7 Tage und nur einmal. Wenn du nichts bestellt hast, ignoriere diese Nachricht.",
+		"The link is valid for 7 days and works once. If you did not order anything, ignore this message.")
+	return c
+}
+
 // resetMail carries a password reset link.
 func resetMail(lang, name, link string) mailContent {
 	return mailContent{Lang: lang, Event: "user.password.reset", Link: link,

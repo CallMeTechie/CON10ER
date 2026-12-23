@@ -31,7 +31,7 @@ Formate:
 
 | Variable | Standard | Bedeutung |
 |---|---|---|
-| `CON10ER_PUBLIC_URL` | – | Adresse, unter der Browser und Agenten den Server erreichen, z. B. `https://con10er.example.com` (muss mit `http://` oder `https://` beginnen). Bestimmt Registrierungsbefehle der Agenten, Webhook-URLs, OIDC-Redirect-URL sowie Relying-Party-ID und Origin für WebAuthn. Ohne Angabe aus der Anfrage abgeleitet. **In Produktion setzen.** |
+| `CON10ER_PUBLIC_URL` | – | Adresse, unter der Browser und Agenten den Server erreichen, z. B. `https://con10er.example.com` (muss mit `http://` oder `https://` beginnen). Bestimmt Registrierungsbefehle der Agenten, Webhook-URLs, OIDC-Redirect-URL sowie Relying-Party-ID und Origin für WebAuthn. Ohne Angabe aus der Anfrage abgeleitet. **In Produktion setzen.** Ist sie gesetzt, zeigt CON10ER Edge die Oberfläche nur unter diesem Namen, den Namen des Server-Zertifikats, den weiteren Adressen (**Domains → Eingang**) sowie IP-Adressen und Heimnetz-Namen; andere Namen ohne Route bekommen eine neutrale Seite. |
 | `CON10ER_TRUSTED_PROXIES` | – | IPs oder CIDRs von Reverse-Proxys, deren `X-Forwarded-For` und `X-Forwarded-Proto` ausgewertet werden (z. B. `172.18.0.0/16`). Von anderen Absendern werden diese Header ignoriert. |
 | `CON10ER_COOKIE_SECURE` | `auto` | `auto`: Secure-Flag der Cookies, wenn die Anfrage über HTTPS kam (direkt oder laut vertrauenswürdigem Proxy); `true`: immer; `false`: nie. Hinter einem TLS-Proxy `true` setzen. |
 | `CON10ER_SESSION_IDLE` | `12h` | Sitzung endet nach dieser Zeit ohne Aktivität. |
@@ -112,7 +112,7 @@ Erreichbar sein muss `activ8.dev` (für Weitergaben an den Hersteller auch `con1
 | `CON10ER_LOCAL_DOCKER` | `true` | Den Docker-Host des Servers als Umgebung „local“ einbinden. |
 | `CON10ER_DOCKER_HOST` | `unix:///var/run/docker.sock` | Adresse des lokalen Docker-Daemons (auch `tcp://…`). |
 | `CON10ER_AGENTS` | `true` | Entfernte Hosts über `con10er-agent` zulassen (Endpunkte `/agent/v1/*`, interne CA). |
-| `CON10ER_AGENT_IMAGE` | `ghcr.io/callmetechie/con10er-agent:<Serverversion>` | Image im angezeigten Registrierungsbefehl. Standard ist das Agent-Image derselben Version wie der Server, z. B. `ghcr.io/callmetechie/con10er-agent:0.10.0`. |
+| `CON10ER_AGENT_IMAGE` | `ghcr.io/callmetechie/con10er-agent:<Serverversion>` | Image im angezeigten Registrierungsbefehl. Standard ist das Agent-Image derselben Version wie der Server, z. B. `ghcr.io/callmetechie/con10er-agent:0.11.0`. |
 | `CON10ER_COMPOSE_BINARY` | Suche in üblichen Pfaden | Pfad zu `docker-compose` (im Server-Image enthalten). Ohne Fund sind Stacks abgeschaltet. |
 | `CON10ER_STACKS_HOST_DIR` | `/opt/con10er/stacks` | Relative Pfade in Compose-Dateien zeigen auf dem Ziel-Host auf `<dir>/<stack>`. |
 | `CON10ER_TERMINAL_RECORDING` | `true` | Container-Terminals als asciicast unter `<DATA_DIR>/recordings` aufzeichnen. Host-Terminals werden immer aufgezeichnet. |
@@ -134,7 +134,7 @@ Shop-Anbindung“.
 
 | Variable | Standard | Bedeutung |
 |---|---|---|
-| `CON10ER_CLOUD` | `off` | `on` schaltet die Cloud-Schnittstelle (`/api/v1/cloud/…`), die Seite Einstellungen › Server › Cloud-Kunden und den stündlichen Lebenszyklus ein (Erinnerungen 7 Tage und 1 Tag vor der Löschung, Löschung gekündigter Mandanten, Hinweis auf überfällige Testphasen). `off`: Die Endpunkte antworten 404 `cloud_disabled`; Limits, „nur lesen“ und Sperren bestehender Cloud-Mandanten gelten weiter. Andere Werte als `on`/`off` verhindern den Start. Einladungen brauchen den E-Mail-Versand. |
+| `CON10ER_CLOUD` | `off` | `on` schaltet die Cloud-Schnittstelle (`/api/v1/cloud/…`), die Seite Einstellungen › Server › Cloud-Kunden und den stündlichen Lebenszyklus ein (Erinnerungen 7 Tage und 1 Tag vor der Löschung, Löschung gekündigter Mandanten, Hinweis auf überfällige Testphasen). `off`: Die Endpunkte antworten 404 `cloud_disabled`; Limits, „nur lesen“ und Sperren bestehender Cloud-Mandanten gelten weiter. Andere Werte als `on`/`off` verhindern den Start. Einladungen und die Löschung gekündigter Mandanten brauchen den E-Mail-Versand: Ohne zugestellte Ankündigung löscht CON10ER nicht. |
 
 Der Shop meldet sich mit einem Token der Berechtigung `cloud:manage` an. Es entsteht über „Shop verbinden“ und liegt als
 Secret `CON10ER_CLOUD_TOKEN` im Stack des **Shops**; der CON10ER-Server selbst liest diese Variable nicht.
@@ -265,6 +265,7 @@ Diese Variablen liest nicht der Server, sondern `docker compose` aus der `.env` 
 | `CON10ER_CONTAINER_NAME` | `con10er` | Name des Containers. |
 | `DOCKER_GID` | `999` | Gruppen-ID des Docker-Sockets (`stat -c %g /var/run/docker.sock`). |
 | `CON10ER_EDGE_HTTP_PORT`, `CON10ER_EDGE_HTTPS_PORT` | `80`, `443` | Nur mit `compose.edge.yaml` (`install.sh --edge`): Host-Ports für CON10ER Edge und das HTTPS des Servers. |
+| `CON10ER_IPV6` | – | `off` nach `install.sh --no-ipv6`: Das Skript schlägt das Netz mit IPv6 (`compose.ipv6.yaml`) nicht mehr vor, siehe [IPv6](installation.md#ipv6). |
 | `CON10ER_COMPOSE_SHA256` | – | Prüfsumme der von `install.sh` geschriebenen `compose.yaml`; weicht die Datei ab, ersetzt das Skript sie beim Update nicht. |
 
 ## Nur für Tests
@@ -325,5 +326,5 @@ Domains › GateControl ein; die WAF braucht in GateControl den Lizenzwert `waf`
 
 Ausgehend nutzt CON10ER DNS (UDP/TCP 53) zu `1.1.1.1`, `8.8.8.8`, `9.9.9.9`, `208.67.222.222`, `216.239.32.10` und den
 Nameservern der übergeordneten Zonen sowie HTTPS zu `api.cloudflare.com`, `api.hetzner.cloud`, `api.domrobot.com`,
-`api.hosting.ionos.com` und `desec.io`, wenn eine Zone den jeweiligen Anbieter nutzt.
+`api.hosting.ionos.com`, `api.eu.ovhcloud.com`, `api.ca.ovhcloud.com`, `api.us.ovhcloud.com` und `desec.io`, wenn eine Zone den jeweiligen Anbieter nutzt.
 

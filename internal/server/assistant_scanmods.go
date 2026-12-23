@@ -188,7 +188,7 @@ func scanModuleTools() []toolDef {
 				return h.ListModuleFindings(ctx, api.ListModuleFindingsRequestObject{Module: api.ScanModuleKey(a.Module), Params: p})
 			}),
 		readOnly(toolDef{name: "get_module_run", title: "Prüfung eines Scanner-Moduls", perm: auth.PermScanRead,
-			description: "Eine Prüfung mit allen Befunden (runId), oder ohne runId die letzten Prüfungen eines Moduls bzw. Stacks.",
+			description: "Eine Prüfung mit allen Befunden (runId; bei Host und Kubernetes mit Einordnung), oder ohne runId die letzten Prüfungen eines Moduls bzw. Stacks.",
 			schema: objSchema(map[string]any{"runId": strProp("ID der Prüfung"), "module": moduleEnum, "environmentId": strProp("ID der Umgebung"),
 				"stackId": strProp("ID des Stacks")})},
 			noCheck[struct {
@@ -205,7 +205,7 @@ func scanModuleTools() []toolDef {
 			},
 			) (any, error) {
 				if a.RunID != "" {
-					return h.GetModuleRun(ctx, api.GetModuleRunRequestObject{RunId: a.RunID, Params: api.GetModuleRunParams{Limit: ptr(200)}})
+					return h.moduleRunForTool(ctx, api.GetModuleRunRequestObject{RunId: a.RunID, Params: api.GetModuleRunParams{Limit: ptr(200)}})
 				}
 				p := api.ListModuleRunsParams{EnvironmentId: nonEmpty(a.EnvironmentID), TargetId: nonEmpty(a.StackID), Limit: ptr(20)}
 				if a.Module != "" {

@@ -27,7 +27,7 @@ If you switch CON10ER Cloud off again later, limits and suspensions of existing 
 The stacks of your customers run on **cloud hosts**: Linux hosts of yours that you connect through the agent as usual and then add to CON10ER Cloud. You manage them under **Settings › Server › Cloud hosts**: there you see stacks, customers and load per host and set the upper limits. Customers never see on which host something runs, nor how busy it is.
 
 - **Preparing:** customers have to be separated from the host (gVisor or `userns-remap`), and a firewall has to block the way into your internal network. CON10ER checks this as far as it can when you add the host. The full guide is in `docs/cloud-hosts.md` (German).
-- **Adding:** **Add host** and choose the host. The check tells you what is missing; you can add it only once the check passes.
+- **Adding:** **Add host** and choose the host. The check tells you what is missing; you can add it only once the check passes. Notes do not hold you back, for example when IPv6 is missing (BookStack and Paperless-ngx do not start then) or no time server can be reached (Joplin).
 - **Places:** every host takes at most as many stacks as you set (50 by default). New stacks go to the host with the smallest share of places in use. If all are full or offline, customers read that there is no place right now, and you get a notice.
 - **No new stacks:** takes a host out of the distribution. Existing stacks stay there.
 - **Removing:** works only when no stack and no pending removal is left on the host.
@@ -39,7 +39,7 @@ Only platform administrators change cloud hosts and their settings, not the shop
 - **Upper limits** apply to every stack of all customers: memory, CPU and processes per container, containers per stack and disk space. CON10ER measures every hour. When a stack hits a limit, the customer gets a notice without figures, and you see the measured values. New values apply to a container once its stack is deployed again. The default of 3072 MB per container is enough for every app in the catalog; the limits together may exceed the memory of the host. `docs/cloud-hosts.md` explains what to watch then.
 - **Disk space per customer** (default 50 GB): counts volumes, containers and pulled images on all cloud hosts. Above it CON10ER refuses new images, deployments and stacks until the customer has made room. What runs keeps running. A host that is nearly full gets no new stacks, and you are warned. If a host cannot be measured several times in a row, CON10ER tells you; until then the last values apply.
 - **Domains:** if a customer or you yourself use a domain, no other customer gets one below or above it. You enter exceptions in the settings of the cloud hosts under **Allowed domains**. No customer gets wildcards or DNS zones directly on a public suffix such as `co.uk`, not even with an exception.
-- **App domain:** new stacks get an address such as `blog-acme.con10er.cloud`. You need a DNS record `*.<app domain>` pointing to CON10ER Edge and a wildcard certificate. No customer can take over the address of another.
+- **App domain:** new stacks get an address such as `blog-acme.con10er.cloud`. You need a DNS record `*.<app domain>` pointing to CON10ER Edge and a wildcard certificate. **Settings › Server › Cloud hosts › Settings** shows whether both are in place, and you set them up with **Set up** or **Set via API**. The easiest way is [the API of your provider](hb:domains/wildcard-zertifikate#anbieter-api). Customers see nothing of this. No customer can take over the address of another.
 - **Backup target:** CON10ER backs up the volumes of all stacks every night and keeps them for 7 days. The newest successful backup of a stack stays after that too, as long as the stack exists. Every customer has a repository of their own there, with a password of its own. Only your CON10ER server has to reach the target (S3, SFTP or REST); its credentials never go to a cloud host. Without a target there is no backup.
 
 ## Connecting the shop {#shop-verbinden}
@@ -110,7 +110,9 @@ When the customer is active again, exactly the containers that CON10ER stopped s
 
 ## Deletion {#loeschung}
 
-A cancelled customer is deleted automatically on the deletion date. Its administrators get an e-mail 7 days and 1 day before, saying that they can **reactivate** the subscription in the customer area of the shop until then. CON10ER checks once an hour.
+A cancelled customer is deleted automatically on the deletion date. Its administrators and the contract partner named by the shop get an e-mail 7 days and 1 day before, saying that they can **reactivate** the subscription in the customer area of the shop until then. If both have the same address, only one e-mail is sent. The shop no longer writes about this itself. CON10ER checks once an hour.
+
+**Nothing is deleted without notice:** CON10ER deletes only when the mail server has accepted the notice for each of these addresses and the date named in it has come. If sending fails, CON10ER tries again every hour. If it has become too late for the notice (less than 1 day), the deletion moves to 7 days after the e-mail. When a deletion is waiting you get a notice in the inbox. Then check the outgoing e-mail and the addresses.
 
 On the cloud hosts CON10ER removes all containers, volumes and networks of the customer and then its daily backups. If a host or the backup target cannot be reached right now, CON10ER catches up as soon as it can. Until then the removal is listed in the overview of the cloud hosts.
 
@@ -118,8 +120,9 @@ Also removed are hosts, stacks, users, vault, schedules, domains and everything 
 
 What stays:
 
-- the **audit log**, because its entries are chained by checksums. It still holds names, e-mail and IP addresses of the customer's people.
-- a record with company name, short name, subscription number, plan and dates, so the shop can follow what happened,
+- the **audit log**, because its entries are chained by checksums. It still holds names, e-mail and IP addresses of the customer's people. Changing single entries would break the chain.
+- a record with identifier, subscription number, plan and times, so the shop can follow what happened. CON10ER replaces company name and short name with `deleted-` and the start of the identifier,
+- sometimes an **empty folder** on the backup target of your cloud hosts: CON10ER removes it on S3 and SFTP (with an SSH key); on a REST server it stays, and with Backblaze B2 leftovers are possible,
 - your own **server backups** until their retention ends. They contain the customer's data as well.
 - snapshots the customer wrote to their own targets with their own backup policies.
 

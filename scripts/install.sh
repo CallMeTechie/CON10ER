@@ -4,7 +4,8 @@
 #   curl -fsSL https://con10er.com/install.sh | sh
 #   curl -fsSL https://con10er.com/install.sh | sh -s -- --yes --port 8080
 #   sh install.sh [--dir /opt/con10er] [--port 8080] [--bind ADRESSE | --local]
-#                 [--domain con10er.example.com] [--edge] [--version vX.Y.Z] [--yes] [--update]
+#                 [--domain con10er.example.com] [--edge] [--ipv6 | --no-ipv6] [--version vX.Y.Z]
+#                 [--yes] [--update]
 #
 # Das Skript lädt compose.yaml des Releases von GitHub, prüft sie gegen SHA256SUMS des Releases,
 # legt Installationsverzeichnis, Datenverzeichnis und .env (mit einmalig erzeugtem Hauptschlüssel)
@@ -23,6 +24,12 @@
 # Adressen, IPv4 und IPv6). Mit --edge oder --domain ist der Standard 127.0.0.1 (Zugriff per SSH-Tunnel,
 # bis HTTPS läuft), sonst leer; --bind und --local überschreiben das. Docker veröffentlicht Ports an
 # der Firewall des Hosts vorbei. Ältere .env mit CON10ER_PORT=ADRESSE:PORT teilt das Skript auf.
+#
+# IPv6: Docker veröffentlicht Ports auch auf IPv6. Hat der Container selbst keine IPv6-Adresse, kommen
+# alle IPv6-Besucher mit der Adresse des Docker-Netzes an. Kann Docker es (ab Version 28, IPv6 auf dem
+# Host), hängt das Skript CON10ER bei einer neuen Installation deshalb zusätzlich an ein eigenes Netz mit
+# IPv6 (compose.ipv6.yaml), bei einer bestehenden nur mit --ipv6. Das vorhandene Netz bleibt dabei, wie es
+# ist: Andere Container darin merken nichts. --no-ipv6 schaltet ab.
 #
 # Nur für Tests (scripts/test-install.sh): CON10ER_INSTALL_API (URL von releases/latest),
 # CON10ER_INSTALL_BASE (Basis der Release-Downloads), CON10ER_CONTAINER_NAME. Auch dort nur https.
@@ -43,6 +50,7 @@ EDGE_HTTP_PORT="${CON10ER_EDGE_HTTP_PORT:-80}"
 EDGE_HTTPS_PORT="${CON10ER_EDGE_HTTPS_PORT:-443}"
 DATA_UID="65532" # user nonroot of the distroless image
 MIN_DOCKER_MAJOR=24
+MIN_IPV6_MAJOR=28 # assigns IPv6 subnets by itself and reports them in a form CON10ER can read
 
 OPT_DIR=""
 OPT_PORT=""
@@ -50,12 +58,15 @@ OPT_BIND=""
 OPT_BIND_SET=0
 OPT_DOMAIN=""
 OPT_EDGE=0
+OPT_IPV6="" # empty: decide by itself, 1: --ipv6, 0: --no-ipv6
 OPT_VERSION=""
 OPT_YES=0
 OPT_UPDATE=0
 
 USE_SUDO=0
 TMP_DIR=""
+engine=""
+IPV6_WHY=""
 TTY=0
 
 say() { printf '%s\n' "$*"; }
@@ -84,6 +95,9 @@ Optionen:
   --local           Weboberfläche nur auf diesem Server (= --bind 127.0.0.1), Zugriff per SSH-Tunnel
   --domain NAME     Domain, unter der CON10ER erreichbar sein soll (z. B. con10er.example.com)
   --edge            Ports 80 und 443 für CON10ER Edge und das HTTPS des Servers veröffentlichen
+  --ipv6            CON10ER an ein eigenes Docker-Netz mit IPv6 hängen, damit es die echten Adressen von
+                    IPv6-Besuchern sieht (bei einer neuen Installation Standard, wenn Docker es kann)
+  --no-ipv6         Das nicht tun bzw. rückgängig machen; das Skript merkt es sich in der .env
   --version vX.Y.Z  Diese Version statt der neuesten installieren
   --update          Bestehende Installation aktualisieren
   -y, --yes         Ohne Rückfragen (Standardwerte bzw. Optionen verwenden)
@@ -91,7 +105,7 @@ Optionen:
 
 Ohne Terminal (z. B. in Automatisierung) ist --yes nötig. Bestehende .env und Daten werden nie
 überschrieben; ein erneuter Aufruf aktualisiert nach Rückfrage auf die neueste Version.
---bind und --local wirken auch auf eine bestehende Installation (nur CON10ER_BIND/CON10ER_PORT in der .env).
+--bind, --local, --ipv6 und --no-ipv6 wirken auch auf eine bestehende Installation.
 EOF
 }
 
@@ -408,6 +422,111 @@ new_secret() {
 	fi
 }
 
+# --- IPv6 -------------------------------------------------------------------------------------
+
+# ipv6_available asks Docker for a network with IPv6 and removes it again: only that shows that the
+# version, its settings and the host can do it. Without it nothing changes.
+ipv6_available() {
+	major=${engine%%.*}
+	case "$major" in
+	'' | *[!0-9]*)
+		IPV6_WHY="die Docker-Version ist unbekannt"
+		return 1
+		;;
+	esac
+	if [ "$major" -lt "$MIN_IPV6_MAJOR" ]; then
+		IPV6_WHY="Docker $engine ist zu alt dafür (nötig: $MIN_IPV6_MAJOR)"
+		return 1
+	fi
+	probe="con10er-ipv6-probe-$$"
+	if ! dk network create --ipv6 "$probe" >/dev/null 2>&1; then
+		dk network rm "$probe" >/dev/null 2>&1 || true
+		IPV6_WHY="Docker kann auf diesem Host kein Netz mit IPv6 anlegen"
+		return 1
+	fi
+	dk network rm "$probe" >/dev/null 2>&1 || true
+	return 0
+}
+
+write_ipv6_file() {
+	cat >"$TMP_DIR/compose.ipv6.yaml" <<'EOF'
+# Angelegt von install.sh (--ipv6): ein zusätzliches Netz mit IPv6 für CON10ER.
+#
+# Docker veröffentlicht die Ports auch auf IPv6. Ohne eigene IPv6-Adresse sähe CON10ER alle
+# IPv6-Besucher nur mit der Adresse des Docker-Netzes. Das Standardnetz bleibt unverändert, damit
+# andere Container, die daran hängen, nichts merken. Rückgängig: install.sh --update --no-ipv6.
+services:
+  con10er:
+    networks:
+      default: {}
+      ipv6: {}
+
+networks:
+  ipv6:
+    enable_ipv6: true
+EOF
+	asroot cp "$TMP_DIR/compose.ipv6.yaml" "$INSTALL_DIR/compose.ipv6.yaml"
+	asroot chmod 644 "$INSTALL_DIR/compose.ipv6.yaml"
+}
+
+# apply_ipv6 brings the IPv6 network of an existing installation in line before docker compose up. Only
+# --ipv6 and --no-ipv6 change something: with an IPv6 address CON10ER also finds the public IPv6 address
+# of the server and names it in DNS records, which is for the operator to decide.
+apply_ipv6() {
+	files=$(env_get COMPOSE_FILE)
+	case ":$files:" in
+	*:compose.ipv6.yaml:*)
+		if [ "$OPT_IPV6" = 0 ]; then
+			files=$(printf '%s\n' ":$files:" | sed -e 's/:compose\.ipv6\.yaml:/:/' -e 's/^://' -e 's/:$//')
+			env_set COMPOSE_FILE "$files"
+			env_set CON10ER_IPV6 off
+			say "    Eigenes Netz mit IPv6 abgeschaltet."
+		fi
+		return 0
+		;;
+	esac
+	if [ "$OPT_IPV6" = 0 ]; then
+		env_set CON10ER_IPV6 off
+		return 0
+	fi
+	if [ "$OPT_IPV6" != 1 ]; then
+		[ "$(env_get CON10ER_IPV6)" != off ] || return 0
+		if ipv6_available; then
+			say "    Hinweis: CON10ER sieht IPv6-Besucher nur mit der Adresse des Docker-Netzes. Beheben (CON10ER startet dabei neu): $(script_hint --update --ipv6)"
+		fi
+		return 0
+	fi
+	if ! ipv6_available; then
+		warn "Kein eigenes Netz mit IPv6: $IPV6_WHY. Sonst läuft alles weiter wie bisher."
+		return 0
+	fi
+	if [ -z "$files" ]; then
+		# With COMPOSE_FILE docker compose no longer finds its files by itself.
+		for f in compose.yaml compose.yml docker-compose.yml docker-compose.yaml; do
+			if asroot test -f "$INSTALL_DIR/$f"; then
+				files="$f"
+				break
+			fi
+		done
+		for f in compose.override.yaml compose.override.yml docker-compose.override.yml docker-compose.override.yaml; do
+			if asroot test -f "$INSTALL_DIR/$f"; then
+				files="$files:$f"
+				break
+			fi
+		done
+	fi
+	write_ipv6_file
+	asroot cp -p "$ENV_FILE" "$TMP_DIR/env.before"
+	env_set COMPOSE_FILE "$files:compose.ipv6.yaml"
+	if ! compose config -q >/dev/null 2>&1; then
+		asroot cp "$TMP_DIR/env.before" "$ENV_FILE"
+		warn "Kein eigenes Netz mit IPv6: compose.ipv6.yaml passt nicht zu deiner Compose-Datei. Sonst läuft alles weiter wie bisher."
+		return 0
+	fi
+	[ -z "$(env_get CON10ER_IPV6)" ] || env_set CON10ER_IPV6 on
+	say "    CON10ER bekommt zusätzlich ein eigenes Netz mit IPv6 (compose.ipv6.yaml); bestehende Netze bleiben unverändert."
+}
+
 # --- start and health -------------------------------------------------------------------------
 
 start_and_wait() {
@@ -660,7 +779,7 @@ install_fresh() {
 # veröffentlicht CON10ER_EDGE_HTTP_PORT/_HTTPS_PORT aus der .env (Standard 80 und 443) dorthin.
 # Das HTTPS des Servers (Einstellungen › Server & TLS) ist mit denselben Ports vorbelegt
 # (CON10ER_TLS_PORT/_HTTP_PORT) und teilt sie mit Edge: Edge beantwortet die Hostnamen seiner
-# Routen, alle anderen gehen an CON10ER selbst. Den Eingang stellst du unter Domains › Eingang
+# Routen, die Namen von CON10ER an den Server selbst. Den Eingang stellst du unter Domains › Eingang
 # auf CON10ER Edge.
 #
 # Der Container läuft weiter als Benutzer 65532 ohne Capabilities: Ports unter 1024 im eigenen
@@ -682,6 +801,20 @@ EOF
 		asroot chmod 644 "$INSTALL_DIR/compose.edge.yaml"
 	fi
 
+	ipv6=0
+	if [ "$OPT_IPV6" != 0 ]; then
+		if ipv6_available; then
+			ipv6=1
+			write_ipv6_file
+			say "    Eigenes Netz mit IPv6: CON10ER sieht auch IPv6-Besucher mit ihrer Adresse."
+		elif [ "$OPT_IPV6" = 1 ]; then
+			warn "Kein eigenes Netz mit IPv6: $IPV6_WHY."
+		fi
+	fi
+	compose_files="compose.yaml"
+	[ "$edge" = 0 ] || compose_files="$compose_files:compose.edge.yaml"
+	[ "$ipv6" = 0 ] || compose_files="$compose_files:compose.ipv6.yaml"
+
 	public_url=""
 	[ -z "$domain" ] || public_url="https://$domain"
 	secret=$(new_secret)
@@ -689,7 +822,7 @@ EOF
 	{
 		say "# CON10ER – angelegt von install.sh am $(date -u +%Y-%m-%dT%H:%M:%SZ)."
 		say "# Enthält den Hauptschlüssel: zusammen mit den Daten sichern, nicht weitergeben."
-		say "# install.sh überschreibt diese Datei nie; beim Update ändert es nur CON10ER_VERSION (und mit --bind/--local CON10ER_BIND)."
+		say "# install.sh überschreibt diese Datei nie; beim Update ändert es nur einzelne Zeilen (CON10ER_VERSION, mit --bind/--local CON10ER_BIND, für IPv6 COMPOSE_FILE)."
 		say "CON10ER_VERSION=${TAG#v}"
 		say "# CON10ER_BIND: Host-Adresse der Weboberfläche (leer = alle Adressen, 127.0.0.1 = nur dieser Server)."
 		say "CON10ER_BIND=$bind"
@@ -698,8 +831,9 @@ EOF
 		say "CON10ER_PUBLIC_URL=$public_url"
 		say "DOCKER_GID=$gid"
 		[ "$CONTAINER" = con10er ] || say "CON10ER_CONTAINER_NAME=$CONTAINER"
+		[ "$compose_files" = compose.yaml ] || say "COMPOSE_FILE=$compose_files"
+		[ "$OPT_IPV6" != 0 ] || say "CON10ER_IPV6=off"
 		if [ "$edge" = 1 ]; then
-			say "COMPOSE_FILE=compose.yaml:compose.edge.yaml"
 			say "CON10ER_EDGE_HTTP_PORT=$EDGE_HTTP_PORT"
 			say "CON10ER_EDGE_HTTPS_PORT=$EDGE_HTTPS_PORT"
 		fi
@@ -774,6 +908,7 @@ update_existing() {
 		if [ "$c" = 0 ]; then
 			say "CON10ER ist aktuell."
 			apply_bind
+			apply_ipv6
 			step "Stelle sicher, dass CON10ER läuft"
 			compose up -d
 			start_wait_only
@@ -809,6 +944,7 @@ update_existing() {
 	fi
 	env_set CON10ER_VERSION "$target"
 	apply_bind
+	apply_ipv6
 
 	start_and_wait
 	now=$(running_version || true)
@@ -886,6 +1022,8 @@ parse_args() {
 		--domain=*) OPT_DOMAIN="${1#*=}" && shift ;;
 		--version=*) OPT_VERSION="${1#*=}" && shift ;;
 		--edge) OPT_EDGE=1 && shift ;;
+		--ipv6) OPT_IPV6=1 && shift ;;
+		--no-ipv6) OPT_IPV6=0 && shift ;;
 		--update) OPT_UPDATE=1 && shift ;;
 		-y | --yes) OPT_YES=1 && shift ;;
 		-h | --help)

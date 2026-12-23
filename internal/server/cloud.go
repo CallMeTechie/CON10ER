@@ -439,7 +439,7 @@ func cloudAlwaysAllowed(path string) bool {
 
 // cloudReadOnlyAllowed are the changes a read-only tenant may still make:
 // its own account (password, second factor, sessions, sign-out) and a
-// Komplettsicherung to download.
+// Komplettsicherung to download and check.
 func cloudReadOnlyAllowed(method, path string) bool {
 	path = cloudPath(path)
 	switch {
@@ -449,6 +449,9 @@ func cloudReadOnlyAllowed(method, path string) bool {
 		return true
 	case strings.HasPrefix(path, "/full-backups/key"):
 		return true
+	case method == http.MethodPost && strings.HasPrefix(path, "/full-backups/files/"):
+		// Whether the file is good; it reads, the test restore as well.
+		return strings.HasSuffix(path, "/check") || strings.HasSuffix(path, "/test-restore")
 	}
 	return false
 }
@@ -499,7 +502,7 @@ func (h *handlers) toAPICloud(ctx context.Context, c store.CloudTenant) (api.Clo
 		Limits: api.CloudLimits{Stacks: c.LimitStacks, Users: c.LimitUsers}, LimitsOverridden: c.LimitsOverridden,
 		PlanLimits: api.CloudLimits{Stacks: cloudPlans[c.Plan].stacks, Users: cloudPlans[c.Plan].users},
 		Features:   cloudFeatures(c.Plan), State: api.CloudTenantState(c.State), StateSince: c.StateSince, TrialEndsAt: c.TrialEndsAt, ReadOnlyUntil: c.ReadOnlyUntil,
-		DeleteAt: c.DeleteAt, CreatedAt: c.CreatedAt, UpdatedAt: c.UpdatedAt,
+		DeleteAt: c.DeleteAt, ContactEmail: nonEmpty(c.ContactEmail), CreatedAt: c.CreatedAt, UpdatedAt: c.UpdatedAt,
 		Admin: api.CloudAdmin{UserId: c.AdminUserID, Email: c.AdminEmail, InviteStatus: api.CloudAdminInviteStatusExpired}}
 	if c.State == store.CloudDeleted {
 		return out, nil
@@ -788,7 +791,7 @@ func (h *handlers) createCloud(ctx context.Context, p *principal, b api.CloudTen
 		Outcome: outcomeSuccess, Details: map[string]any{"slug": slug, "plan": c.Plan, "state": c.State, "externalRef": ref,
 			"admin": email, "limits": map[string]int{"stacks": c.LimitStacks, "users": c.LimitUsers}}})
 	if u, err = h.opts.Store.GetUser(uctx, u.ID); err == nil {
-		if err := h.sendInvite(ctx, u); err != nil {
+		if err := h.sendCloudInvite(ctx, u); err != nil {
 			h.log.WarnContext(ctx, "cloud invitation failed", "tenant", t.ID, "error", err)
 		} else {
 			h.audit(ctx, auditEntry{Action: "cloud.tenant.invite", ResourceType: "tenant", ResourceID: t.ID, ResourceName: t.Name,
@@ -887,6 +890,14 @@ func (h *handlers) updateCloud(ctx context.Context, p *principal, id string, b a
 		// Limits equal to the plan's end the override.
 		c.LimitsOverridden = b.Limits.Stacks != plan.stacks || b.Limits.Users != plan.users
 	}
+	contactChanged := false
+	if b.ContactEmail != nil {
+		email, err := normalizeEmail(*b.ContactEmail)
+		if err != nil {
+			return api.CloudTenant{}, badRequest("contactEmail: gültige E-Mail-Adresse")
+		}
+		contactChanged = email != c.ContactEmail
+	}
 	setDate := func(name string, cur **time.Time, v *time.Time) {
 		if v == nil {
 			return
@@ -912,6 +923,7 @@ func (h *handlers) updateCloud(ctx context.Context, p *principal, id string, b a
 			// The subscription runs again: a deletion planned before must not
 			// come back with the next cancellation.
 			c.ReadOnlyUntil, c.DeleteAt, c.Reminded7dAt, c.Reminded1dAt = nil, nil, nil, nil
+			c.ContactEmail, c.ContactLang = "", ""
 		}
 	}
 	setDate("trialEndsAt", &c.TrialEndsAt, b.TrialEndsAt)
@@ -919,6 +931,12 @@ func (h *handlers) updateCloud(ctx context.Context, p *principal, id string, b a
 	setDate("deleteAt", &c.DeleteAt, b.DeleteAt)
 	if changes["deleteAt"] != nil {
 		c.Reminded7dAt, c.Reminded1dAt = nil, nil // a new date gets its reminders again
+	}
+	if b.ContactEmail != nil {
+		c.ContactEmail, c.ContactLang = strings.TrimSpace(*b.ContactEmail), mailLang(deref(b.ContactLang))
+		if contactChanged {
+			changes["contact"] = c.ContactEmail != "" // the audit log needs no address
+		}
 	}
 	if reason := strings.TrimSpace(deref(b.Reason)); reason != "" {
 		changes["reason"] = truncate(reason, 500)
@@ -1052,13 +1070,15 @@ func (h *handlers) deleteCloud(ctx context.Context, c store.CloudTenant, why str
 	}
 	h.kickRoutes("")
 	h.kickCloudCleanups()
-	details := map[string]any{"slug": c.Slug, "externalRef": c.ExternalRef, "from": c.State, "by": why, "hosts": len(envs),
+	h.kickAuditCare()
+	// This entry stays for good: it names the customer by ID only.
+	details := map[string]any{"externalRef": c.ExternalRef, "from": c.State, "by": why, "hosts": len(envs),
 		"users": usage.Users, "fullBackups": backups.files, "fullBackupsRemote": backups.remote}
 	if len(backups.failed) > 0 {
-		details["fullBackupsRemoteFailed"] = backups.failed
+		details["fullBackupsRemoteLeft"] = backups.failed
 	}
 	h.audit(store.WithTenant(ctx, store.DefaultTenantID), auditEntry{Action: "cloud.tenant.delete", ResourceType: "tenant",
-		ResourceID: c.TenantID, ResourceName: c.Name, TenantID: store.DefaultTenantID, Outcome: outcomeSuccess, Details: details})
+		ResourceID: c.TenantID, ResourceName: store.DeletedCloudName(c.TenantID), TenantID: store.DefaultTenantID, Outcome: outcomeSuccess, Details: details})
 	return nil
 }
 
@@ -1110,7 +1130,8 @@ func (h *handlers) cloudDropBackups(ctx context.Context, tenantID string) (dropp
 		}
 		if err := h.fb.forget(rctx, f); err != nil {
 			h.log.WarnContext(ctx, "removing a full backup of a deleted tenant from its target failed", "file", f.ID, "error", err)
-			out.failed = append(out.failed, repos[f.RepositoryID]+": "+f.Name)
+			// Not the file name: it contains the short name of the customer.
+			out.failed = append(out.failed, repos[f.RepositoryID]+": snapshot "+f.SnapshotID)
 			continue
 		}
 		out.remote++
@@ -1146,7 +1167,7 @@ func (h *handlers) ResendCloudInvitation(ctx context.Context, req api.ResendClou
 		if u.PasswordHash != "" {
 			return 0, nil, errStatus(http.StatusConflict, "invite_accepted", "Der Admin hat die Einladung schon angenommen")
 		}
-		if err := h.sendInvite(ctx, u); err != nil {
+		if err := h.sendCloudInvite(ctx, u); err != nil {
 			return 0, nil, err
 		}
 		h.audit(ctx, auditEntry{Action: "cloud.tenant.invite", ResourceType: "tenant", ResourceID: c.TenantID, ResourceName: c.Name,
@@ -1277,13 +1298,14 @@ func (h *handlers) startCloud() {
 	}()
 }
 
-// cloudLifecycle reminds the admins of read-only tenants 7 days and 1 day
-// before deletion, deletes tenants whose time has come and tells the
-// operator about trials the shop did not follow up.
+// cloudLifecycle warns the people of read-only tenants 7 days and 1 day
+// before deletion, deletes tenants whose time has come and whose people were
+// warned, and tells the operator about trials the shop did not follow up.
 func (h *handlers) cloudLifecycle(ctx context.Context) {
 	ctx = withActor(store.WithTenant(ctx, store.DefaultTenantID), actor{Type: "system", Name: "cloud"})
 	uctx := store.Unscoped(ctx)
 	now := h.cloudNow()
+	h.cloudWarn(ctx, now)
 	h.cloud.tenants.Lock()
 	defer h.cloud.tenants.Unlock()
 	list, err := h.opts.Store.ListCloudTenants(uctx, store.CloudTenantFilter{})
@@ -1297,6 +1319,15 @@ func (h *handlers) cloudLifecycle(ctx context.Context) {
 			left := c.DeleteAt.Sub(now)
 			switch {
 			case left <= 0:
+				if unwarned, err := h.cloudUnwarned(ctx, c, now); err != nil || unwarned {
+					if err != nil {
+						h.log.WarnContext(ctx, "cloud deletion mails not readable, nothing deleted", "tenant", c.TenantID, "error", err)
+					}
+					h.tellOperators(ctx, "delete_unwarned:"+c.TenantID, "Löschung eines Kunden wartet",
+						c.Name+": Die Ankündigung der Löschung ließ sich nicht an alle zustellen. CON10ER löscht erst, wenn alle Bescheid wissen. "+
+							"Prüfe den E-Mail-Versand und die Adressen der Administratoren.", "tenant", c.Name)
+					continue
+				}
 				if err := h.deleteCloud(ctx, c, "lifecycle"); err != nil {
 					h.log.WarnContext(ctx, "deleting a cloud tenant failed", "tenant", c.TenantID, "error", err)
 				}
@@ -1326,34 +1357,15 @@ func (h *handlers) cloudLifecycle(ctx context.Context) {
 	}
 }
 
-// cloudRemind mails the admins of a read-only tenant before its deletion.
+// cloudRemind puts the coming deletion into the inbox of the admins; the
+// mails are in cloudWarn.
 func (h *handlers) cloudRemind(ctx context.Context, c store.CloudTenant, which string) {
 	admins, err := h.tenantAdminUsers(ctx, c.TenantID)
 	if err != nil {
 		return
 	}
-	reactivate := h.cloudUpgradeURL()
 	for _, u := range admins {
 		h.notice(ctx, u, c.TenantID, noticeCloud, c.TenantID, map[string]any{"event": "delete_" + which, "deleteAt": c.DeleteAt})
-		if u.Email == "" {
-			continue
-		}
-		lang := mailLang(u.Locale)
-		when := mailTime(*c.DeleteAt, lang, u.Timezone)
-		subject := tr(lang, "Dein CON10ER-Cloud-Arbeitsbereich wird in 7 Tagen gelöscht", "Your CON10ER Cloud workspace will be deleted in 7 days")
-		if which == "1d" {
-			subject = tr(lang, "Morgen wird dein CON10ER-Cloud-Arbeitsbereich gelöscht", "Your CON10ER Cloud workspace will be deleted tomorrow")
-		}
-		h.mailLater(ctx, u.Email, mailContent{Lang: lang, Event: "cloud.delete_reminder", Subject: subject, Heading: subject,
-			Paras: []string{
-				tr(lang, "Das Abo von „"+c.Name+"“ ist gekündigt. Am "+when+" löschen wir den Arbeitsbereich mit allen Daten und Sicherungen.",
-					"The subscription of “"+c.Name+"” has ended. On "+when+" we delete the workspace with all data and backups."),
-				tr(lang, "Willst du weitermachen? Dann klick bis dahin im Kundenbereich auf „Wieder aktivieren“: Deine Stacks und Daten sind sofort wieder da. "+reactivate,
-					"Want to go on? Choose “Reactivate” in your customer area before then: your stacks and data are back at once. "+reactivate),
-				tr(lang, "Lade vorher die Komplettsicherung herunter, wenn du CON10ER selbst betreiben oder später zurückkommen willst. Deine Container auf deinen Servern laufen weiter.",
-					"Download the full backup before, if you want to run CON10ER yourself or come back later. Your containers on your servers keep running."),
-			},
-			Button: tr(lang, "Komplettsicherung herunterladen", "Download the full backup"), Link: h.link(ctx, "/backups?tab=complete")})
 	}
 }
 

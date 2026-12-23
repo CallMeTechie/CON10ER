@@ -30,6 +30,7 @@ const permissionLabels: Record<string, () => string> = {
 	'file:read': m.perm_file_read,
 	'file:write': m.perm_file_write,
 	'audit:read': m.perm_audit_read,
+	'audit:reveal': m.perm_audit_reveal,
 	'user:manage': m.perm_user_manage,
 	'role:manage': m.perm_role_manage,
 	'token:manage': m.perm_token_manage,

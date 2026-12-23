@@ -834,6 +834,11 @@
 													: 'warn'}
 											label={categoryLabel(t.category)}
 										/>
+										{#if t.autonomousWhen !== undefined}
+											<span class="mt-1 block text-xs text-ink-muted" data-testid="tool-autonomous">
+												{m.ai_tools_autonomous()}
+											</span>
+										{/if}
 									</td>
 									<td class="font-mono text-xs">{t.permission || '–'}</td>
 								</tr>

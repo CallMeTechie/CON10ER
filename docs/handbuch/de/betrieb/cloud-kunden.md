@@ -27,7 +27,7 @@ Schaltest du CON10ER Cloud später wieder aus, bleiben Limits und Sperren besteh
 Die Stacks deiner Kunden laufen auf **Cloud-Hosts**: eigenen Linux-Hosts von dir, die du wie gewohnt über den Agent anbindest und dann in die CON10ER Cloud aufnimmst. Du verwaltest sie unter **Einstellungen › Server › Cloud-Hosts**: Dort siehst du je Host Stacks, Kunden und Auslastung und stellst die Obergrenzen ein. Kunden sehen nie, auf welchem Host etwas läuft, und auch keine Auslastung.
 
 - **Vorbereiten:** Die Kunden müssen vom Host getrennt sein (gVisor oder `userns-remap`), und eine Firewall muss den Weg ins interne Netz sperren. CON10ER prüft das bei der Aufnahme, so weit es geht. Die vollständige Anleitung steht in `docs/cloud-hosts.md`.
-- **Aufnehmen:** **Host hinzufügen** und den Host wählen. Die Vorprüfung sagt dir, was noch fehlt; erst wenn sie grün ist, kannst du ihn aufnehmen.
+- **Aufnehmen:** **Host hinzufügen** und den Host wählen. Die Vorprüfung sagt dir, was noch fehlt; erst wenn sie grün ist, kannst du ihn aufnehmen. Hinweise halten dich nicht auf, etwa wenn IPv6 fehlt (BookStack und Paperless-ngx starten dann nicht) oder kein Zeitserver erreichbar ist (Joplin).
 - **Plätze:** Jeder Host nimmt höchstens so viele Stacks auf, wie du einstellst (Standard 50). Neue Stacks gehen auf den Host mit dem kleinsten Anteil belegter Plätze. Sind alle voll oder offline, lesen Kunden, dass gerade kein Platz frei ist, und du bekommst einen Hinweis.
 - **Keine neuen Stacks:** nimmt einen Host aus der Verteilung. Vorhandene Stacks bleiben dort.
 - **Entfernen:** geht erst, wenn kein Stack und keine offene Löschung mehr auf dem Host liegt.
@@ -39,7 +39,7 @@ Cloud-Hosts und die Einstellungen dazu ändern nur Plattform-Administratoren, ni
 - **Obergrenzen** gelten für jeden Stack aller Kunden: Arbeitsspeicher, CPU und Prozesse je Container, Container je Stack und Speicherplatz. CON10ER misst jede Stunde. Stößt ein Stack an eine Grenze, bekommt der Kunde einen Hinweis ohne Zahlen, und du siehst die Messwerte. Neue Werte gelten für einen Container, sobald sein Stack neu deployt wird. Der Standard von 3072 MB je Container reicht für alle Apps im Katalog; die Summe der Obergrenzen darf größer sein als der Arbeitsspeicher des Hosts. Worauf du dabei achten musst, steht in `docs/cloud-hosts.md`.
 - **Speicherplatz je Kunde** (Standard 50 GB): Zählt Volumes, Container und geladene Images auf allen Cloud-Hosts. Darüber lehnt CON10ER neue Images, Deploys und Stacks ab, bis der Kunde aufgeräumt hat. Was läuft, läuft weiter. Ein fast voller Host bekommt keine neuen Stacks, und du wirst gewarnt. Lässt sich ein Host mehrmals hintereinander nicht messen, meldet CON10ER es dir; bis dahin gelten die letzten Werte.
 - **Domains:** Benutzt ein Kunde oder du selbst eine Domain, bekommt kein anderer Kunde eine darunter oder darüber. Ausnahmen trägst du in den Einstellungen der Cloud-Hosts unter **Freigegebene Domains** ein. Wildcards und DNS-Zonen direkt auf einer öffentlichen Endung wie `co.uk` bekommt kein Kunde, auch nicht mit Freigabe.
-- **App-Domain:** Neue Stacks bekommen eine Adresse wie `blog-acme.con10er.cloud`. Du brauchst einen DNS-Eintrag `*.<App-Domain>` auf CON10ER Edge und ein Wildcard-Zertifikat. Kein Kunde kann Adressen eines anderen übernehmen.
+- **App-Domain:** Neue Stacks bekommen eine Adresse wie `blog-acme.con10er.cloud`. Du brauchst einen DNS-Eintrag `*.<App-Domain>` auf CON10ER Edge und ein Wildcard-Zertifikat. Unter **Einstellungen › Server › Cloud-Hosts › Einstellungen** siehst du, ob beides passt, und richtest es mit **Einrichten** oder **Per API eintragen** ein. Am einfachsten geht es [per API beim Anbieter](hb:domains/wildcard-zertifikate#anbieter-api). Kunden sehen davon nichts. Kein Kunde kann Adressen eines anderen übernehmen.
 - **Backup-Ziel:** CON10ER sichert jede Nacht die Volumes aller Stacks und behält sie 7 Tage. Die neueste erfolgreiche Sicherung eines Stacks bleibt auch danach, solange es den Stack gibt. Jeder Kunde hat dort ein eigenes Repository mit eigenem Passwort. Das Ziel (S3, SFTP oder REST) muss nur dein CON10ER-Server erreichen, die Zugangsdaten kommen nie auf einen Cloud-Host. Ohne Ziel gibt es keine Sicherung.
 
 ## Shop verbinden {#shop-verbinden}
@@ -110,7 +110,9 @@ Wird der Kunde wieder aktiv, starten genau die Container, die CON10ER angehalten
 
 ## Löschung {#loeschung}
 
-Ein gekündigter Kunde wird zum Löschdatum automatisch gelöscht. Seine Administratoren bekommen 7 Tage und 1 Tag vorher eine E-Mail mit dem Hinweis, dass sie das Abo bis dahin im Kundenbereich des Shops **wieder aktivieren** können. CON10ER prüft einmal pro Stunde.
+Ein gekündigter Kunde wird zum Löschdatum automatisch gelöscht. Seine Administratoren und der Vertragspartner, den der Shop nennt, bekommen 7 Tage und 1 Tag vorher eine E-Mail mit dem Hinweis, dass sie das Abo bis dahin im Kundenbereich des Shops **wieder aktivieren** können. Haben beide dieselbe Adresse, kommt nur eine E-Mail. Der Shop schreibt dazu nichts mehr. CON10ER prüft einmal pro Stunde.
+
+**Ohne Ankündigung wird nichts gelöscht:** CON10ER löscht erst, wenn der E-Mail-Server die Ankündigung für jede dieser Adressen angenommen hat und das darin genannte Datum erreicht ist. Klappt der Versand nicht, versucht CON10ER es jede Stunde wieder. Ist es für die Ankündigung zu spät geworden (weniger als 1 Tag), verschiebt sich die Löschung auf 7 Tage nach der E-Mail. Wartet eine Löschung, bekommst du einen Hinweis im Eingang. Prüfe dann den E-Mail-Versand und die Adressen.
 
 Auf den Cloud-Hosts entfernt CON10ER alle Container, Volumes und Netze des Kunden und danach seine täglichen Sicherungen. Ist ein Host oder das Backup-Ziel gerade nicht erreichbar, holt CON10ER das nach, sobald es geht. Bis dahin steht die Löschung in der Übersicht der Cloud-Hosts.
 
@@ -118,8 +120,9 @@ Entfernt werden außerdem Hosts, Stacks, Benutzer, Tresor, Zeitpläne, Domains u
 
 Es bleiben:
 
-- das **Audit-Log**, weil seine Einträge über Prüfsummen verkettet sind. Es enthält weiterhin Namen, E-Mail- und IP-Adressen von Personen des Kunden.
-- ein Eintrag mit Firmenname, Kurzname, Abo-Nummer, Plan und Daten, damit der Shop den Verlauf nachvollziehen kann,
+- das **Audit-Log**, weil seine Einträge über Prüfsummen verkettet sind. Es enthält weiterhin Namen, E-Mail- und IP-Adressen von Personen des Kunden. Einzelne Einträge zu ändern, würde die Kette brechen.
+- ein Eintrag mit Kennung, Abo-Nummer, Plan und Zeitpunkten, damit der Shop den Verlauf nachvollziehen kann. Firmenname und Kurzname ersetzt CON10ER durch `deleted-` und den Anfang der Kennung,
+- auf dem Backup-Ziel deiner Cloud-Hosts manchmal ein **leerer Ordner**: CON10ER räumt ihn bei S3 und SFTP (mit SSH-Schlüssel) mit weg, auf einem REST-Server bleibt er stehen, bei Backblaze B2 können Reste bleiben,
 - deine eigenen **Server-Sicherungen**, bis ihre Aufbewahrung abläuft. Auch sie enthalten die Daten des Kunden.
 - Snapshots, die der Kunde mit eigenen Backup-Richtlinien auf eigene Ziele geschrieben hat.
 

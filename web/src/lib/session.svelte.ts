@@ -64,6 +64,7 @@ export type Permission =
 	| 'file:read'
 	| 'file:write'
 	| 'audit:read'
+	| 'audit:reveal'
 	| 'user:manage'
 	| 'role:manage'
 	| 'token:manage'

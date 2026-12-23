@@ -70,6 +70,9 @@ func TestConversationStore(t *testing.T) {
 		if err := db.CreateConversation(ctx, c); err != nil {
 			t.Fatal(err)
 		}
+		if list, err := db.ListConversations(ctx, "u1", 10); err != nil || len(list) != 0 {
+			t.Fatalf("a conversation without messages is not history: %+v %v", list, err)
+		}
 		for i, role := range []string{"user", "assistant"} {
 			seq, err := db.AppendChatMessage(ctx, ChatMessage{ConversationID: "c1", Role: role, Content: `[]`, CreatedAt: now})
 			if err != nil || seq != int64(i+1) {

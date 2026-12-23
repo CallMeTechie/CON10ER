@@ -1,7 +1,7 @@
 openapi: 3.0.3
 info:
   title: CON10ER API
-  version: 0.10.0
+  version: 0.11.0
   description: |
     API of the CON10ER server. Everything the web interface can do is available here.
 
@@ -2026,7 +2026,14 @@ paths:
             type: string
         - name: actor
           in: query
-          description: Only events of this actor name
+          description: >-
+            Only events of this full actor name. Without `audit:reveal` it only finds names that are
+            shown in full (system, service accounts) and the caller's own name.
+          schema:
+            type: string
+        - name: actorId
+          in: query
+          description: Only events of the account with this ID
           schema:
             type: string
         - name: tenantId
@@ -2062,6 +2069,80 @@ paths:
             application/json:
               schema:
                 $ref: "#/components/schemas/AuditVerification"
+  /audit/reveal:
+    post:
+      operationId: revealAuditPersonal
+      tags: [audit]
+      summary: Show the personal data of single audit events in full (needs `audit:reveal`)
+      description: |
+        Everywhere else names, addresses and user agents are partly hidden. Every call is recorded
+        in the audit log before anything is shown: who, and which events, without the data itself.
+        Not available to the assistant, in a borrowed view and in remote support.
+      requestBody:
+        required: true
+        content:
+          application/json:
+            schema:
+              $ref: "#/components/schemas/AuditRevealRequest"
+      responses:
+        "200":
+          description: The events that still have personal data, in full
+          content:
+            application/json:
+              schema:
+                $ref: "#/components/schemas/AuditRevealResult"
+  /audit/personal:
+    get:
+      operationId: getAuditPersonal
+      tags: [audit]
+      summary: Deleted users with personal data in the audit log, and the time limit (needs `audit:reveal`)
+      parameters:
+        - $ref: "#/components/parameters/AuditPersonalScope"
+      responses:
+        "200":
+          description: Overview; names are partly hidden
+          content:
+            application/json:
+              schema:
+                $ref: "#/components/schemas/AuditPersonalOverview"
+  /audit/personal/erase:
+    post:
+      operationId: eraseAuditPersonal
+      tags: [audit]
+      summary: Delete the personal data of a deleted user from the audit log for good (needs `audit:reveal` and `user:manage`)
+      description: |
+        The events stay, with "deleted" in place of the name. 409 `user_exists` while the user still exists.
+      requestBody:
+        required: true
+        content:
+          application/json:
+            schema:
+              $ref: "#/components/schemas/AuditEraseRequest"
+      responses:
+        "200":
+          description: Deleted
+          content:
+            application/json:
+              schema:
+                $ref: "#/components/schemas/AuditEraseResult"
+  /audit/personal/retention:
+    put:
+      operationId: updateAuditRetention
+      tags: [audit]
+      summary: Delete personal data in the audit log after a number of days, for the whole server (platform administrators)
+      requestBody:
+        required: true
+        content:
+          application/json:
+            schema:
+              $ref: "#/components/schemas/AuditRetention"
+      responses:
+        "200":
+          description: Saved
+          content:
+            application/json:
+              schema:
+                $ref: "#/components/schemas/AuditRetention"
   /permissions:
     get:
       operationId: listPermissions
@@ -2757,6 +2838,7 @@ paths:
       summary: Newest successful scan per image of an environment (for the images page)
       parameters:
         - $ref: "#/components/parameters/EnvId"
+        - $ref: "#/components/parameters/AssessmentLang"
       responses:
         "200":
           description: Scan runs without findings
@@ -2787,6 +2869,7 @@ paths:
             enum: [running, succeeded, failed]
         - $ref: "#/components/parameters/Limit"
         - $ref: "#/components/parameters/Offset"
+        - $ref: "#/components/parameters/AssessmentLang"
       responses:
         "200":
           description: Page of scan runs
@@ -2833,6 +2916,52 @@ paths:
       responses:
         "204":
           description: Deleted
+  /scans/{scanId}/assessment:
+    parameters:
+      - $ref: "#/components/parameters/ScanId"
+    get:
+      operationId: getScanAssessment
+      tags: [scans]
+      summary: What a scan result means in plain words (needs `scan:read`)
+      description: |
+        The fixed rules of the server answer at once, without a language model. If a finished
+        assessment by the configured AI provider is stored for the language and still fits, it comes
+        with it. This request never asks the AI and costs nothing; `autoStart` tells the interface
+        to start it with `POST`.
+      parameters:
+        - $ref: "#/components/parameters/AssessmentLang"
+      responses:
+        "200":
+          description: Assessment
+          content:
+            application/json:
+              schema:
+                $ref: "#/components/schemas/ScanAssessment"
+    post:
+      operationId: startScanAssessment
+      tags: [scans]
+      summary: Let the AI assess a scan result (needs `scan:read` and `assistant:use`), audited
+      description: |
+        Runs in the background; poll `GET` until `aiState` is not `running`. However many windows
+        ask at once, the AI is asked once per scan and language. `refresh` asks again for a finished
+        or failed one, at most once a minute. The request counts towards the usage and the limits of
+        the AI provider of the tenant the host belongs to. Only counts, a summary of the most
+        important findings, the image name and the state of the container are sent. Not with an API
+        token and not in a borrowed view. 409 `assistant_not_configured`, `assistant_paused` or
+        `assessment_unavailable`.
+      requestBody:
+        required: true
+        content:
+          application/json:
+            schema:
+              $ref: "#/components/schemas/StartAssessmentRequest"
+      responses:
+        "202":
+          description: Started, or already running or stored
+          content:
+            application/json:
+              schema:
+                $ref: "#/components/schemas/ScanAssessment"
   /scans/{scanId}/export:
     parameters:
       - $ref: "#/components/parameters/ScanId"
@@ -2930,6 +3059,35 @@ paths:
             application/json:
               schema:
                 $ref: "#/components/schemas/ScanSettings"
+  /settings/scanning/assessment:
+    get:
+      operationId: getAssessmentSettings
+      tags: [scans]
+      summary: Whether the AI assesses scan results of the active tenant by itself when they are opened
+      responses:
+        "200":
+          description: Settings
+          content:
+            application/json:
+              schema:
+                $ref: "#/components/schemas/AssessmentSettings"
+    put:
+      operationId: setAssessmentSettings
+      tags: [scans]
+      summary: Turn the automatic AI assessment of scan results on or off (needs `assistant:manage`), audited
+      requestBody:
+        required: true
+        content:
+          application/json:
+            schema:
+              $ref: "#/components/schemas/AssessmentSettingsUpdate"
+      responses:
+        "200":
+          description: Settings
+          content:
+            application/json:
+              schema:
+                $ref: "#/components/schemas/AssessmentSettings"
   /settings/scanning/tenant:
     get:
       operationId: getTenantScanSettings
@@ -4016,8 +4174,13 @@ paths:
               properties:
                 text:
                   type: string
-                  minLength: 1
                   maxLength: 20000
+                  description: The message; empty together with `planResult`
+                planResult:
+                  type: string
+                  description: |
+                    ID of a plan of this conversation that just ended: the assistant checks the result by itself and
+                    reports. Once per plan (`plan_result_done`).
                 context:
                   type: array
                   description: |
@@ -4528,6 +4691,39 @@ paths:
             application/json:
               schema:
                 $ref: "#/components/schemas/AssistantRules"
+  /assistant/autonomy:
+    get:
+      operationId: getAssistantAutonomy
+      tags: [assistant]
+      summary: How independently the built-in assistant works for the caller
+      description: Session only (needs `assistant:use`). API tokens, service accounts and MCP always need approval.
+      responses:
+        "200":
+          description: Level of the caller and the highest level the tenant allows
+          content:
+            application/json:
+              schema:
+                $ref: "#/components/schemas/AssistantAutonomy"
+    put:
+      operationId: updateAssistantAutonomy
+      tags: [assistant]
+      summary: Choose the caller's own level, or note that the hint about the new default was read
+      description: |
+        Session only (needs `assistant:use`); a person sets the level for themself, never the assistant.
+        A level above the highest one of the tenant is refused with `autonomy_limit`.
+      requestBody:
+        required: true
+        content:
+          application/json:
+            schema:
+              $ref: "#/components/schemas/AssistantAutonomyUpdate"
+      responses:
+        "200":
+          description: Stored
+          content:
+            application/json:
+              schema:
+                $ref: "#/components/schemas/AssistantAutonomy"
   /assistant/usage:
     get:
       operationId: getAssistantUsage
@@ -7332,6 +7528,21 @@ paths:
             application/json:
               schema:
                 $ref: "#/components/schemas/CloudSettings"
+  /cloud/app-domain:
+    get:
+      operationId: getCloudAppDomain
+      tags: [cloud]
+      summary: Whether DNS and the wildcard certificate of the app domain are in place (platform administrators)
+      description: |
+        Asks public resolvers for a random name below the app domain, so `*.<domain>` answers, and looks at the wildcard
+        certificate of the operator. Changes nothing. Customers get 403 and never see anything about the app domain.
+      responses:
+        "200":
+          description: State
+          content:
+            application/json:
+              schema:
+                $ref: "#/components/schemas/CloudAppDomain"
   /stacks/{stackId}/cloud-backups:
     parameters:
       - $ref: "#/components/parameters/StackId"
@@ -7468,6 +7679,14 @@ paths:
           schema:
             type: string
             format: date-time
+        - name: reveal
+          in: query
+          description: >-
+            Personal data in full (needs `audit:reveal`, recorded in the audit log). Without it names,
+            addresses and user agents are partly hidden.
+          schema:
+            type: boolean
+            default: false
       responses:
         "200":
           description: CSV file
@@ -8054,6 +8273,53 @@ paths:
             application/json:
               schema:
                 $ref: "#/components/schemas/StackApp"
+  /stacks/{stackId}/entry:
+    parameters:
+      - $ref: "#/components/parameters/StackId"
+    get:
+      operationId: getStackEntry
+      tags: [apps]
+      summary: The web address of a stack, whether the app answers there and whether its first setup is still open (needs `stack:read`)
+      description: |
+        `state` is `ready` once the app answers behind its address and the certificate is there. Works for every stack
+        with a web address, also without an app template.
+      responses:
+        "200":
+          description: Address and state
+          content:
+            application/json:
+              schema:
+                $ref: "#/components/schemas/StackEntry"
+  /stacks/{stackId}/entry/setup:
+    parameters:
+      - $ref: "#/components/parameters/StackId"
+    post:
+      operationId: finishStackSetup
+      tags: [apps]
+      summary: Say that the app is set up and open its address for everybody or keep the route login (needs `stack:read` and `proxy:manage`), audited
+      description: |
+        Apps whose first visitor could take them over (they ask for the first account or have a well-known default
+        password) start with the route login before every address. While that is pending, the login cannot be switched
+        off elsewhere (409 `app_setup_pending`). 409 `no_setup` when the app has none.
+      requestBody:
+        required: true
+        content:
+          application/json:
+            schema:
+              $ref: "#/components/schemas/StackSetupInput"
+      responses:
+        "200":
+          description: Address and state afterwards
+          content:
+            application/json:
+              schema:
+                $ref: "#/components/schemas/StackEntry"
+        "409":
+          description: Nothing to decide
+          content:
+            application/json:
+              schema:
+                $ref: "#/components/schemas/Error"
   /stacks/{stackId}/app/update:
     parameters:
       - $ref: "#/components/parameters/StackId"
@@ -10666,6 +10932,53 @@ paths:
       responses:
         "204":
           description: Deleted
+  /scan-modules/runs/{runId}/assessment:
+    parameters:
+      - $ref: "#/components/parameters/ModuleRunId"
+    get:
+      operationId: getModuleRunAssessment
+      tags: [scans]
+      summary: What the result of a host or Kubernetes check means in plain words (needs `scan:read`)
+      description: |
+        The fixed rules of the server answer at once, without a language model. If a finished
+        assessment by the configured AI provider is stored for the language and still fits, it comes
+        with it. This request never asks the AI and costs nothing; `autoStart` tells the interface
+        to start it with `POST`.
+        400 for the other modules.
+      parameters:
+        - $ref: "#/components/parameters/AssessmentLang"
+      responses:
+        "200":
+          description: Assessment
+          content:
+            application/json:
+              schema:
+                $ref: "#/components/schemas/ScanAssessment"
+    post:
+      operationId: startModuleRunAssessment
+      tags: [scans]
+      summary: Let the AI assess the result of a host or Kubernetes check (needs `scan:read` and `assistant:use`), audited
+      description: |
+        Runs in the background; poll `GET` until `aiState` is not `running`. However many windows
+        ask at once, the AI is asked once per scan and language. `refresh` asks again for a finished
+        or failed one, at most once a minute. The request counts towards the usage and the limits of
+        the AI provider of the tenant the host belongs to. Only counts, a summary of the most
+        important findings, the image name and the state of the container are sent. Not with an API
+        token and not in a borrowed view. 409 `assistant_not_configured`, `assistant_paused` or
+        `assessment_unavailable`.
+      requestBody:
+        required: true
+        content:
+          application/json:
+            schema:
+              $ref: "#/components/schemas/StartAssessmentRequest"
+      responses:
+        "202":
+          description: Started, or already running or stored
+          content:
+            application/json:
+              schema:
+                $ref: "#/components/schemas/ScanAssessment"
   /scan-modules/runs/{runId}/export:
     parameters:
       - $ref: "#/components/parameters/ModuleRunId"
@@ -11191,6 +11504,20 @@ components:
       scheme: bearer
       description: API token (`c10t_…`) of a user or service account
   parameters:
+    AuditPersonalScope:
+      name: scope
+      in: query
+      description: server = the log of every tenant and of the server (platform administrators)
+      schema:
+        $ref: "#/components/schemas/AuditScope"
+    AssessmentLang:
+      name: lang
+      in: query
+      description: Language of the assessment
+      schema:
+        type: string
+        enum: [de, en]
+        default: de
     ScanModuleKey:
       name: module
       in: path
@@ -12345,6 +12672,11 @@ components:
           type: string
           format: date-time
           description: Newest successful daily backup of a stack in CON10ER Cloud
+        setupApp:
+          type: string
+          description: >-
+            Name of the app when its owner has yet to create the account: its address stays behind the route login
+            until then (finishStackSetup)
         hold:
           $ref: "#/components/schemas/StackHold"
         id:
@@ -13223,9 +13555,121 @@ components:
         signal:
           type: string
           description: For kill; default SIGKILL
+    AuditDataState:
+      type: string
+      enum: [none, masked, shown, deleted]
+      description: "none: no personal data; masked: partly hidden; shown: in full; deleted: was deleted for good"
+    AuditDataStates:
+      type: object
+      required: [actor, resource]
+      properties:
+        actor:
+          description: Who acted (name, IP address, user agent)
+          allOf:
+            - $ref: "#/components/schemas/AuditDataState"
+        resource:
+          description: Whom or what the event describes (name and details)
+          allOf:
+            - $ref: "#/components/schemas/AuditDataState"
+    AuditRevealRequest:
+      type: object
+      properties:
+        seqs:
+          description: Sequence numbers of the events
+          type: array
+          maxItems: 500
+          items:
+            type: integer
+            format: int64
+        people:
+          description: IDs of deleted users from `GET /audit/personal`
+          type: array
+          maxItems: 200
+          items:
+            type: string
+        scope:
+          $ref: "#/components/schemas/AuditScope"
+    AuditRevealResult:
+      type: object
+      required: [items, people]
+      properties:
+        items:
+          type: array
+          items:
+            $ref: "#/components/schemas/AuditEvent"
+        people:
+          type: array
+          items:
+            $ref: "#/components/schemas/AuditPerson"
+    AuditScope:
+      type: string
+      enum: [tenant, server]
+      description: server = the log of every tenant and of the server (platform administrators); default tenant
+    AuditPerson:
+      type: object
+      required: [id, name, events, lastAt]
+      properties:
+        id:
+          type: string
+        name:
+          type: string
+          description: Partly hidden unless revealed
+        events:
+          type: integer
+          format: int64
+        lastAt:
+          type: string
+          format: date-time
+    AuditPersonalOverview:
+      type: object
+      required: [people, retentionDays, canSetRetention, converting]
+      properties:
+        people:
+          type: array
+          items:
+            $ref: "#/components/schemas/AuditPerson"
+        retentionDays:
+          type: integer
+          description: Personal data is deleted after this many days; 0 = never
+        canSetRetention:
+          type: boolean
+        converting:
+          type: boolean
+          description: Entries from before the separate storage of personal data are still being converted
+        converted:
+          type: integer
+          format: int64
+        toConvert:
+          type: integer
+          format: int64
+    AuditEraseRequest:
+      type: object
+      required: [userId]
+      properties:
+        userId:
+          type: string
+        scope:
+          $ref: "#/components/schemas/AuditScope"
+    AuditEraseResult:
+      type: object
+      required: [erased]
+      properties:
+        erased:
+          type: integer
+          format: int64
+          description: Number of deleted records
+    AuditRetention:
+      type: object
+      required: [days]
+      properties:
+        days:
+          type: integer
+          minimum: 0
+          maximum: 36500
+          description: 0 = never
     AuditEvent:
       type: object
-      required: [seq, id, at, actorType, actorName, action, resourceType, outcome]
+      required: [seq, id, at, actorType, actorName, action, resourceType, outcome, personal]
       properties:
         seq:
           type: integer
@@ -13235,6 +13679,8 @@ components:
         at:
           type: string
           format: date-time
+        personal:
+          $ref: "#/components/schemas/AuditDataStates"
         actorType:
           type: string
           enum: [user, system, anonymous, token, service, webhook, assistant]
@@ -13293,6 +13739,16 @@ components:
           format: int64
         message:
           type: string
+        brokenBefore:
+          type: boolean
+          description: The log was already damaged before its entries were converted; the entries since then are intact
+        erased:
+          type: integer
+          format: int64
+          description: Entries whose personal data was deleted
+        converting:
+          type: boolean
+          description: Entries from before the separate storage of personal data are still being converted
     PermissionInfo:
       type: object
       required: [name, description, scope]
@@ -14003,6 +14459,8 @@ components:
           type: string
         createdBy:
           type: string
+        assessment:
+          $ref: "#/components/schemas/AssessmentBrief"
     Vulnerability:
       type: object
       required: [vulnId, pkgName, pkgType, installedVersion, severity]
@@ -14028,6 +14486,169 @@ components:
         location:
           type: string
           description: Where the package sits in the image (file paths, comma-separated), e.g. the binary a Go module is compiled into
+    AssessmentVerdict:
+      type: string
+      description: none = nothing to do, soon = act in the next days, now = act now
+      enum: [none, soon, now]
+    AssessmentHeadline:
+      type: string
+      description: The verdict in more detail; update, check and fix are all `soon`, old means a newer scan counts
+      enum: [none, update, check, fix, now, old]
+    AssessmentBrief:
+      type: object
+      description: Short result for lists (rules, or the stored AI assessment if it still fits); finished scans only
+      required: [verdict, headline, source]
+      properties:
+        verdict:
+          $ref: "#/components/schemas/AssessmentVerdict"
+        headline:
+          $ref: "#/components/schemas/AssessmentHeadline"
+        source:
+          type: string
+          enum: [rule, ai]
+    AssessmentFacts:
+      type: object
+      description: What the rules looked at
+      required: [scanAgeDays]
+      properties:
+        usage:
+          type: string
+          description: Whether containers use the image (images only)
+          enum: [running, stopped, unused, unknown]
+        exposure:
+          type: string
+          description: Whether a container of the image can be reached from outside (domain, published port or host network)
+          enum: [public, internal, unknown]
+        update:
+          type: string
+          description: Whether a newer image is known under the same tag
+          enum: [available, none, unknown]
+        otherImage:
+          type: boolean
+          description: The container runs another state of the image than the one scanned
+        scanAgeDays:
+          type: integer
+        databaseAgeDays:
+          type: integer
+          description: Age of the scanner's database when the scan ran; absent if unknown
+        excepted:
+          type: integer
+          description: |
+            Findings that active exceptions take out of this assessment (the counts of the scan still
+            contain them); absent if there are none
+        exceptedUntil:
+          type: string
+          format: date-time
+          description: When the first of these exceptions ends
+    ScanAssessment:
+      type: object
+      description: |
+        What a scan result means. The AI may be more careful than the rules of the server, never
+        milder. All texts are plain text.
+      required: [verdict, headline, source, why, steps, rule, aiState, autoStart, canStart, canConfigure, facts]
+      properties:
+        verdict:
+          $ref: "#/components/schemas/AssessmentVerdict"
+        headline:
+          $ref: "#/components/schemas/AssessmentHeadline"
+        source:
+          type: string
+          enum: [rule, ai]
+        why:
+          type: array
+          items:
+            type: string
+        steps:
+          type: array
+          description: What to do, at most three steps
+          items:
+            type: string
+        uncertainty:
+          type: string
+          description: What the AI says it cannot know
+        createdAt:
+          type: string
+          format: date-time
+          description: When the AI answered (source `ai` only)
+        newerScanId:
+          type: string
+          description: A later scan of the same image on the same host
+        rule:
+          type: string
+          description: ID of the rule that decides the floor, e.g. `critical_fixable`
+        aiState:
+          type: string
+          description: |
+            ready = shown here, outdated = stored but no longer fitting, so the rules are shown,
+            missing = not asked yet, unavailable = see `aiReason`
+          enum: [ready, outdated, running, missing, failed, unavailable]
+        aiReason:
+          type: string
+          enum: [not_configured, disabled, paused, host_excluded]
+        autoStart:
+          type: boolean
+          description: The interface should start the AI assessment now
+        canStart:
+          type: boolean
+          description: The caller may ask the AI (again)
+        canConfigure:
+          type: boolean
+          description: The caller may set up the AI provider
+        facts:
+          $ref: "#/components/schemas/AssessmentFacts"
+    AssessmentExport:
+      type: object
+      description: What a scan result means, in exports and for the assistant
+      required: [verdict, headline, source, why, steps, facts]
+      properties:
+        verdict:
+          $ref: "#/components/schemas/AssessmentVerdict"
+        headline:
+          $ref: "#/components/schemas/AssessmentHeadline"
+        source:
+          type: string
+          enum: [rule, ai]
+        why:
+          type: array
+          items:
+            type: string
+        steps:
+          type: array
+          items:
+            type: string
+        uncertainty:
+          type: string
+        createdAt:
+          type: string
+          format: date-time
+          description: When the AI answered (source `ai` only)
+        newerScanId:
+          type: string
+        facts:
+          $ref: "#/components/schemas/AssessmentFacts"
+    StartAssessmentRequest:
+      type: object
+      required: [lang]
+      properties:
+        lang:
+          type: string
+          enum: [de, en]
+        refresh:
+          type: boolean
+    AssessmentSettings:
+      type: object
+      required: [auto, canEdit]
+      properties:
+        auto:
+          type: boolean
+        canEdit:
+          type: boolean
+    AssessmentSettingsUpdate:
+      type: object
+      required: [auto]
+      properties:
+        auto:
+          type: boolean
     ScanSettings:
       type: object
       required: [defaultScanner, configured, envDefault, tenantOverride, grypeImage, trivyImage]
@@ -14111,6 +14732,8 @@ components:
           $ref: "#/components/schemas/ScanRun"
         environmentName:
           type: string
+        assessment:
+          $ref: "#/components/schemas/AssessmentExport"
         filter:
           $ref: "#/components/schemas/ScanExportFilter"
         findings:
@@ -15209,6 +15832,9 @@ components:
           format: date-time
         error:
           type: string
+        autonomous:
+          type: boolean
+          description: The built-in assistant ran this plan without asking (level `auto`, only harmless steps)
         steps:
           type: array
           items:
@@ -15294,6 +15920,38 @@ components:
         scheduled:
           type: integer
           description: Scheduled plans the caller can see
+    AutonomyLevel:
+      type: string
+      enum: [read, ask, auto]
+      description: |
+        How independently the built-in assistant works: `read` only looks, `ask` makes every change a plan that needs
+        approval, `auto` runs harmless steps (a fixed list of the server) at once and asks for everything else.
+    AssistantAutonomy:
+      type: object
+      required: [level, effective, max, noticePending]
+      properties:
+        level:
+          $ref: "#/components/schemas/AutonomyLevel"
+        effective:
+          $ref: "#/components/schemas/AutonomyLevel"
+        max:
+          $ref: "#/components/schemas/AutonomyLevel"
+        limitedBy:
+          type: string
+          enum: [tenant, second_person]
+          description: |
+            Why `effective` is below `level`: the highest level of the tenant, or its rule that nobody approves
+            the plans of their own chat.
+        noticePending:
+          type: boolean
+          description: The caller used the assistant before `auto` became the default and has not confirmed the hint yet
+    AssistantAutonomyUpdate:
+      type: object
+      properties:
+        level:
+          $ref: "#/components/schemas/AutonomyLevel"
+        noticeSeen:
+          type: boolean
     AssistantTool:
       type: object
       required: [name, title, description, category, permission, inputSchema, available]
@@ -15314,6 +15972,11 @@ components:
         available:
           type: boolean
           description: Whether the caller holds the permission globally or for at least one environment
+        autonomousWhen:
+          type: string
+          description: |
+            The built-in assistant runs this changing tool without asking at the level `auto` when this condition
+            holds; missing = it always needs approval.
     AssistantStatus:
       type: object
       required: [enabled, chatConfigured, mcpUrl]
@@ -15540,7 +16203,7 @@ components:
       description: "approval: one person; four_eyes: two distinct people"
     AssistantSettings:
       type: object
-      required: [enabled, levels, expiryMinutes, providerUrl, model, apiKeySet, access, environmentIds]
+      required: [enabled, levels, expiryMinutes, providerUrl, model, apiKeySet, access, environmentIds, maxAutonomy]
       properties:
         enabled:
           type: boolean
@@ -15560,6 +16223,8 @@ components:
           description: Base URL of an Anthropic-compatible Messages API
         model:
           type: string
+        maxAutonomy:
+          $ref: "#/components/schemas/AutonomyLevel"
         apiKeySet:
           type: boolean
     AssistantLevels:
@@ -15596,6 +16261,10 @@ components:
           description: Limit the assistant to these hosts; empty list = all hosts
           items:
             type: string
+        maxAutonomy:
+          type: string
+          enum: [ask, auto]
+          description: Highest level people may choose for the built-in assistant (`access` = `read` limits it to reading)
     Conversation:
       type: object
       required: [id, title, createdAt, updatedAt]
@@ -19202,7 +19871,7 @@ components:
       description: provider = wildcard record at the own DNS provider; authoritative = CON10ER is the DNS server of a delegated zone
     DnsProvider:
       type: string
-      enum: [cloudflare, hetzner, inwx, ionos, strato, desec, other]
+      enum: [cloudflare, hetzner, inwx, ionos, ovh, strato, desec, other]
     DnsZone:
       type: object
       required: [id, name, mode, state, hasToken, tokenOk, wildcardNames, dyndns, ttl, serial, nameservers, secondaryIps,
@@ -19338,7 +20007,7 @@ components:
         token:
           type: string
           maxLength: 4096
-          description: API token of the provider (INWX user:password); stored encrypted, never returned
+          description: API token of the provider (INWX user:password; OVH region:applicationKey:applicationSecret:consumerKey with region eu, ca or us); stored encrypted, never returned
         wildcardNames:
           type: array
           maxItems: 20
@@ -19993,6 +20662,9 @@ components:
       required: [stackId, stackName, environmentId, environmentName, domain, configured, stale, newServices, removedServices,
         addresses, certificate, services, dnsRecords, preview, backup, supported, gatecontrolConnected]
       properties:
+        setupPending:
+          type: boolean
+          description: The app waits for its first setup; the route login stays on until finishStackSetup
         ingress:
           type: string
           enum: [gatecontrol, edge, none]
@@ -20811,6 +21483,11 @@ components:
           type: string
           format: date-time
           nullable: true
+        contactEmail:
+          type: string
+          description: |
+            Contract partner the shop has named. CON10ER mails this address 7 days and 1 day before the deletion,
+            besides the administrators; the shop then sends no mail of its own about it.
         usage:
           $ref: "#/components/schemas/CloudUsage"
         admin:
@@ -20871,6 +21548,14 @@ components:
           description: |
             New reference of the shop, e.g. when a new subscription takes over a read-only tenant.
             Unique over all cloud tenants, also deleted ones.
+        contactEmail:
+          type: string
+          description: |
+            Address of the contract partner, mailed before the deletion besides the administrators (an administrator
+            with the same address gets one mail only). Empty removes it; so does a subscription that runs again.
+        contactLang:
+          type: string
+          description: Language of the mails to contactEmail, de or en
         reason:
           type: string
           description: Why the operator changed something (audit log; e.g. overriding the limits)
@@ -21285,7 +21970,7 @@ components:
             backup_failed (count), host_offline, host_disk (percent), host_memory (percent), measure_failed, host_no_place; from the check of a
             host check_no_agent, check_tenant, check_offline, check_docker, check_runtime, check_swarm, check_userns, check_isolation,
             check_networks (count, min), check_disk, check_manual, check_skipped (image), check_create (error), check_start (error),
-            check_docker_api, check_metadata, check_ssh
+            check_docker_api, check_metadata, check_ssh, check_ipv6, check_ntp (server)
         text:
           type: string
         params:
@@ -21378,6 +22063,65 @@ components:
             Without the field a change keeps what is stored
           items:
             $ref: "#/components/schemas/CloudDomainGrant"
+    CloudAppDomainZone:
+      type: object
+      description: Zone of the operator at a DNS provider the domain lies in, if there is one
+      required: [id, name, provider, canApply]
+      properties:
+        id:
+          type: string
+        name:
+          type: string
+        provider:
+          $ref: "#/components/schemas/DnsProvider"
+        canApply:
+          type: boolean
+          description: CON10ER can set `*.<domain>` through the API of the provider (`applyDNSWildcard`)
+    CloudAppDomain:
+      type: object
+      required: [domain, ownTenant, dns, certificate]
+      properties:
+        domain:
+          type: string
+          description: App domain of the settings ("" = none, the rest is empty then)
+        ownTenant:
+          type: boolean
+          description: The session works in the operator's tenant; only there the app domain can be set up
+        zone:
+          $ref: "#/components/schemas/CloudAppDomainZone"
+        dns:
+          type: object
+          required: [state, expected, found]
+          properties:
+            state:
+              type: string
+              enum: [none, ok, missing, different, unknown]
+              description: unknown = no answer from the resolvers, or the address of the entrance is not known
+            expected:
+              type: array
+              description: Addresses of the entrance `*.<domain>` should point to
+              items:
+                type: string
+            found:
+              type: array
+              items:
+                type: string
+        certificate:
+          type: object
+          required: [state]
+          properties:
+            state:
+              type: string
+              enum: [none, setup, pending, valid, expiring, failed]
+              description: none = no wildcard certificate, else as `EdgeWildcard.state`
+            method:
+              $ref: "#/components/schemas/EdgeWildcardMethod"
+            notAfter:
+              type: string
+              format: date-time
+            message:
+              type: string
+              description: Last error, or what it waits for
     CloudDomainGrant:
       type: object
       required: [domain, tenantId]
@@ -21656,6 +22400,8 @@ components:
           type: string
         actorType:
           type: string
+        personal:
+          $ref: "#/components/schemas/AuditDataStates"
         action:
           type: string
         resourceName:
@@ -22053,6 +22799,44 @@ components:
           minimum: 1
           maximum: 720
           description: How long a route login lasts
+        managementNames:
+          type: array
+          maxItems: 20
+          items:
+            type: string
+            maxLength: 253
+          description: >-
+            Additional hostnames the web interface and the API answer to over CON10ER Edge, besides the public address and the
+            domains of the server's own certificate (platform administrators only; left out in a request: unchanged)
+    EdgeManagement:
+      type: object
+      required: [names, restricted]
+      properties:
+        names:
+          type: array
+          items:
+            type: string
+          description: Hostnames CON10ER itself is reached by
+        restricted:
+          type: boolean
+          description: >-
+            Other hostnames without a route get a neutral page. False while no public address of CON10ER is known: then every
+            hostname without a route reaches the web interface
+    EdgeSharedAddress:
+      type: object
+      required: [addresses, requests, lastSeen]
+      properties:
+        addresses:
+          type: array
+          items:
+            type: string
+          description: Addresses of the Docker gateway
+        requests:
+          type: integer
+          description: Requests from these addresses since the start
+        lastSeen:
+          type: string
+          format: date-time
     EdgeListener:
       type: object
       required: [addr, kind]
@@ -22110,6 +22894,10 @@ components:
         serverAddress:
           type: string
           description: Public address of the server (target of DNS records of tenants without an own address)
+        management:
+          $ref: "#/components/schemas/EdgeManagement"
+        sharedAddress:
+          $ref: "#/components/schemas/EdgeSharedAddress"
     IngressHost:
       type: object
       required: [environmentId, name, runtime, state]
@@ -22655,6 +23443,11 @@ components:
           description: The domain of the request or a proposal (<stack>.<zone>)
         routeLogin:
           type: boolean
+        setupPending:
+          type: boolean
+          description: >-
+            The first visitor could take the app over: its address stays behind the route login until the owner has
+            set it up, whatever `routeLogin` of the request says
         routes:
           type: array
           items:
@@ -23062,6 +23855,49 @@ components:
           type: array
           items:
             $ref: "#/components/schemas/AppProblem"
+    StackSetupInput:
+      type: object
+      required: [open]
+      properties:
+        open:
+          type: boolean
+          description: true opens the address for everybody, false keeps the route login
+    StackEntry:
+      type: object
+      required: [state, protected]
+      properties:
+        url:
+          type: string
+          description: Web address of the app; missing when the stack has none
+        state:
+          type: string
+          enum: [none, stopped, starting, certificate, ready]
+          description: >-
+            `none`: no web address, `stopped`: nothing runs, `starting`: the app does not answer yet, `certificate`: it
+            answers but the certificate of the address is not there yet, `ready`: it can be opened
+        protected:
+          type: boolean
+          description: The address asks for the sign-in of CON10ER (route login)
+        appName:
+          type: string
+          description: Name of the app template the stack was installed from
+        setup:
+          type: string
+          enum: [pending, kept, open]
+          description: >-
+            Only for apps whose first visitor could take them over. `pending`: the owner has yet to create the account,
+            the address stays behind the route login; `kept` and `open`: what the owner decided
+        firstLogin:
+          $ref: "#/components/schemas/StackFirstLogin"
+    StackFirstLogin:
+      type: object
+      description: Well-known login of a fresh app that has to be changed first (only while the setup is pending)
+      required: [user, password]
+      properties:
+        user:
+          type: string
+        password:
+          type: string
     StackApp:
       type: object
       required: [stackId, sourceId, sourceName, appId, appName, icon, templateVersion, appVersion, installedAt, installedBy]
@@ -23997,9 +24833,10 @@ components:
 
     EdgeWildcardMethod:
       type: string
-      enum: [con10er_dns, rfc2136, cname]
+      enum: [provider_api, con10er_dns, rfc2136, cname]
       description: |
-        Where the DNS-01 record is written: con10er_dns = zone of the built-in DNS server, rfc2136 = DNS server of the
+        Where the DNS-01 record is written: provider_api = zone at the DNS provider, CON10ER sets and removes the record through
+        its API (access of the zone, see `DnsZone`), con10er_dns = zone of the built-in DNS server, rfc2136 = DNS server of the
         customer (dynamic update with TSIG), cname = CNAME _acme-challenge at the provider into a zone of the built-in DNS server
     EdgeWildcardRfc2136:
       type: object
@@ -24065,7 +24902,7 @@ components:
           $ref: "#/components/schemas/EdgeWildcardMethod"
         zoneId:
           type: string
-          description: Zone of the built-in DNS server (con10er_dns, cname)
+          description: Zone of the built-in DNS server (con10er_dns, cname) or zone at the provider (provider_api)
         zoneName:
           type: string
         enabled:
@@ -24128,7 +24965,7 @@ components:
           $ref: "#/components/schemas/EdgeWildcardMethod"
         zoneId:
           type: string
-          description: "con10er_dns: zone the domain lies in (default: found by name); cname: zone the CNAME points into (default: the first zone of the built-in DNS server)"
+          description: "provider_api: zone at the provider the domain lies in, with mode `provider` and an API access (default: found by name); con10er_dns: zone the domain lies in (default: found by name); cname: zone the CNAME points into (default: the first zone of the built-in DNS server)"
         rfc2136:
           $ref: "#/components/schemas/EdgeWildcardRfc2136Input"
         enabled:

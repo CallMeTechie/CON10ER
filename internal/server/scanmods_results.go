@@ -147,20 +147,25 @@ func (h *handlers) newModuleAnnotator(ctx context.Context) moduleAnnotator {
 	return a
 }
 
+// covering returns the active exceptions of a finding.
+func (a moduleAnnotator) covering(f scanmods.Finding, r store.ModuleRun) []store.ScanException {
+	var out []store.ScanException
+	for _, x := range a.exceptions {
+		// The target is the stack ID, host ID or image reference.
+		if x.Module == r.Module && scanmods.Exempt([]store.ScanException{x}, r.Module, r.TargetID, f, a.now) {
+			out = append(out, x)
+		}
+	}
+	return out
+}
+
 // annotate sets action, excepted and false alarm of a finding.
 func (a moduleAnnotator) annotate(out *api.ModuleFinding, f scanmods.Finding, r store.ModuleRun) {
 	module := r.Module
-	target := r.TargetID // stack ID, host ID or image reference
-	for _, x := range a.exceptions {
-		if x.Module != module || !a.now.Before(x.ExpiresAt) {
-			continue
-		}
-		if scanmods.Exempt([]store.ScanException{x}, module, target, f, a.now) {
-			out.Excepted, out.ExceptionId = true, ptr(x.ID)
-			if x.FalsePositive {
-				out.FalsePositive = ptr(true)
-			}
-			break
+	if list := a.covering(f, r); len(list) > 0 {
+		out.Excepted, out.ExceptionId = true, ptr(list[0].ID)
+		if list[0].FalsePositive {
+			out.FalsePositive = ptr(true)
 		}
 	}
 	if r.TargetKind != scanmods.TargetStack || (module != scanmods.Config && module != scanmods.Secrets) {
@@ -288,6 +293,9 @@ func (h *handlers) ExportModuleRun(ctx context.Context, req api.ExportModuleRunR
 	now := time.Now().UTC()
 	meta := scanmods.ExportMeta{RunID: r.ID, Module: r.Module, Target: r.TargetName, TargetKind: r.TargetKind, Host: envName,
 		Tool: strings.TrimSpace(r.Tool + " " + r.ToolVersion), StartedAt: r.StartedAt, Generator: "CON10ER " + version.Version, GeneratedAt: now, Lang: lang}
+	if a := h.moduleAssessmentFor(ctx, r, lang); a != nil {
+		meta.Assessment, meta.AssessmentData = assessmentMarkdown(a, lang), assessmentExport(a)
+	}
 	var (
 		body []byte
 		ext  = format

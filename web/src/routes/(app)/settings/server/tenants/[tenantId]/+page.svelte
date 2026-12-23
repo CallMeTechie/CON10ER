@@ -142,7 +142,7 @@
 	/** Audit line: done work ("hat … angelegt") or a refused/failed attempt ("wollte … anlegen"). */
 	function auditLine(a: TenantDetail['audit'][number]) {
 		const v = tenantVerb(a.action);
-		const name = a.resourceName || '–';
+		const name = a.resourceName || (a.personal?.resource === 'deleted' ? m.audit_deleted() : '–');
 		const st = attemptStatus(a.outcome, a.reason);
 		if (st) {
 			const [before = '', after = ''] = m
@@ -452,7 +452,10 @@
 						<div class="flex gap-3 text-[13px]">
 							<span class="w-14 shrink-0 font-mono text-xs text-ink-muted">{time(a.at)}</span>
 							<span>
-								{a.actorName}{a.platform ? ' ' + m.ten_platform_suffix() : ''}
+								{a.actorName ||
+									(a.personal?.actor === 'deleted' ? m.audit_deleted() : '')}{a.platform
+									? ' ' + m.ten_platform_suffix()
+									: ''}
 								{l.before}<b>{l.name}</b>{l.after}
 								{#if l.status}
 									<span class="ml-1 inline-block align-middle">

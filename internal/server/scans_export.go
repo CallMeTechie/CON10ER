@@ -69,6 +69,7 @@ type scanExportData struct {
 	envName  string
 	findings []scan.Finding
 	meta     scan.ExportMeta
+	assess   *api.AssessmentExport
 }
 
 // loadScanExport loads a scan with its (filtered) findings for an export;
@@ -103,6 +104,8 @@ func (h *handlers) loadScanExport(ctx context.Context, perm, id string, f scanEx
 	d.meta = scan.ExportMeta{ScanID: r.ID, Image: r.ImageRef, ImageID: r.ImageID, ImageDigest: r.ImageDigest, Host: d.envName,
 		Scanner: r.Scanner, ScannerVersion: r.ScannerVersion, ScannerImage: r.ScannerImage, DBVersion: r.DBVersion, StartedAt: r.StartedAt,
 		Summary: sum, Filter: f.describe(lang), Generator: "CON10ER " + version.Version, GeneratedAt: time.Now().UTC(), Lang: lang}
+	a := h.scanAssessmentFor(ctx, r, lang)
+	d.assess, d.meta.Assessment = assessmentExport(a), assessmentMarkdown(a, lang)
 	return d, nil
 }
 
@@ -158,7 +161,7 @@ func (h *handlers) ExportScan(ctx context.Context, req api.ExportScanRequestObje
 // scanExportJSON builds the machine-readable export (schema ScanExport).
 func (h *handlers) scanExportJSON(d scanExportData, f scanExportFilter, lang string) api.ScanExport {
 	out := api.ScanExport{SchemaVersion: scan.ExportSchemaVersion, GeneratedAt: d.meta.GeneratedAt, Scan: toAPIScan(d.run),
-		EnvironmentName: nonEmpty(d.envName), Findings: make([]api.Vulnerability, 0, len(d.findings)),
+		EnvironmentName: nonEmpty(d.envName), Assessment: d.assess, Findings: make([]api.Vulnerability, 0, len(d.findings)),
 		Remediation: []api.ScanRemediation{}, Filter: api.ScanExportFilter{Filtered: f.active(), Fixable: nil, Q: nonEmpty(f.q)}}
 	out.Generator.Name, out.Generator.Version = "CON10ER", version.Version
 	if f.fixable {

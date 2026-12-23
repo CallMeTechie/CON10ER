@@ -101,7 +101,7 @@ Eine Datei aus einer **neueren CON10ER-Version** lehnt der Import ab: „Bitte z
 
 ## Rechte und Protokoll {#rechte}
 
-Sichern braucht das Recht `backup:full-export`, Einspielen `backup:full-import`. Mandanten-Admins sichern und importieren nur ihren eigenen Mandanten; die Server-Sicherung bleibt dem Betreiber vorbehalten. Jede Sicherung, jeder Download, jeder Import und jedes Rückgängigmachen steht im Audit-Log.
+Sichern braucht das Recht `backup:full-export`, Einspielen `backup:full-import`. Nimmst du das Audit-Log mit auf, brauchst du zusätzlich `audit:reveal`, denn die Datei enthält alle Namen und Adressen daraus. Mandanten-Admins sichern und importieren nur ihren eigenen Mandanten; die Server-Sicherung bleibt dem Betreiber vorbehalten. Jede Sicherung, jeder Download, jeder Import und jedes Rückgängigmachen steht im Audit-Log.
 
 **Einspielen darf nie mehr, als du selbst darfst.** `backup:full-import` öffnet den Import. Für jeden Eintrag prüft CON10ER zusätzlich das Recht, mit dem du ihn von Hand anlegen würdest, zum Beispiel `vault:manage` für den Tresor oder `user:manage` für Benutzer, und prüft die Werte wie in der Oberfläche. Benutzer, Rollen und Gruppen mit mehr Rechten, als du hast, werden nicht eingespielt. Was CON10ER ausgelassen hat, steht mit Grund im Bericht.
 

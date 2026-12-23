@@ -67,6 +67,19 @@ Registrierungsbefehle für neue Hosts nennen automatisch das Agent-Image der Ser
 2. Neue Binaries und deren Signatur prüfen ([Release-Verifizierung](release-verifizierung.md)).
 3. `systemctl stop con10er`, Binary ersetzen, `systemctl start con10er`, `journalctl -u con10er` wie oben prüfen.
 
+## Umstellung des Audit-Logs (Migration 00083)
+
+Persönliche Daten liegen ab dieser Migration getrennt vom Audit-Log. Vorhandene Einträge stellt der Server nach dem Start
+im Hintergrund um; im Log stehen `converting the audit log` und am Ende `audit log converted`.
+
+- **Dauer:** gemessen mit 1 Mio. Einträgen auf 4 Kernen rund 1,5 Minuten (SQLite) und 3 Minuten (PostgreSQL), Datenbank im
+  Arbeitsspeicher; auf einer Festplatte dauert es länger. CON10ER ist dabei benutzbar.
+- **Abbruch:** jederzeit möglich, der nächste Start macht weiter.
+- **Platz:** SQLite schreibt die Datei am Ende neu (`VACUUM`) und braucht dafür bis zum Doppelten der Datenbankgröße. Fehlt der
+  Platz, versucht es der Server stündlich wieder und meldet es im Log.
+- **Alte Kette:** wird beim Umstellen geprüft. Ihr letzter Hash steht im Eintrag `audit.anchor`, das Ergebnis in `audit.convert`.
+- **Zurück** geht es nur mit der Sicherung von vorher.
+
 ## Wenn etwas schiefgeht
 
 | Meldung | Ursache und Lösung |

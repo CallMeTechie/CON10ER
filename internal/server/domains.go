@@ -86,6 +86,8 @@ type domainContext struct {
 	// targets are the public addresses of GateControl (DNS target).
 	targets  domains.Targets
 	parseErr string
+	// setup is the setup state of the app the stack was installed from.
+	setup string
 }
 
 // servicesHash identifies the set of services a decision was made for.
@@ -224,6 +226,11 @@ func (h *handlers) loadDomainContext(ctx context.Context, s store.Stack, env sto
 		return nil, err
 	}
 	dc.targets.IPv4, dc.targets.IPv6, _ = h.ingressTargets(ctx, env.TenantID)
+	inst, err := h.opts.Store.GetAppInstall(ctx, s.ID)
+	if err != nil && !isStoreNotFound(err) {
+		return nil, err // without it nobody knows whether the address may be open
+	}
+	dc.setup = inst.Setup
 	return dc, nil
 }
 
@@ -559,7 +566,7 @@ func (h *handlers) buildProposal(ctx context.Context, dc *domainContext, in doma
 		out.Certificate.Mode = "none"
 		return out, nil, nil
 	}
-	dc.proposal = domains.Propose(dc.services, domains.Options{ClientIP: in.clientIP})
+	dc.proposal = dc.propose(in.clientIP)
 	saved := dc.savedCh
 	if dc.saved != nil && in.domain != dc.saved.Domain {
 		saved = nil
@@ -570,6 +577,10 @@ func (h *handlers) buildProposal(ctx context.Context, dc *domainContext, in doma
 	cs, err := effectiveChoices(dc.proposal, saved, in.choices)
 	if err != nil {
 		return out, nil, err
+	}
+	dc.protect(cs)
+	if dc.setup == store.AppSetupPending {
+		out.SetupPending = ptr(true)
 	}
 	adoptRouteAliases(dc, in.domain, cs, in.choices)
 	// Changes of the services since the domain was applied.
@@ -922,6 +933,7 @@ type domainApplied struct {
 // the decision. Everything is validated before anything is written.
 func (h *handlers) applyDomainRoutes(ctx context.Context, dc *domainContext, in domainInput, cs []domains.Choice) (domainApplied, error) {
 	var res domainApplied
+	dc.protect(cs)
 	if err := domains.Check(in.domain, cs); err != nil {
 		return res, badRequest(err.Error())
 	}
@@ -982,6 +994,12 @@ func (h *handlers) applyDomainRoutes(ctx context.Context, dc *domainContext, in 
 		return res, err
 	}
 	res.routes = rows
+	if dc.setup == store.AppSetupKept && !slices.ContainsFunc(rows, func(r store.ProxyRoute) bool { return r.RouteLogin }) {
+		// The owner switched the login off here instead of on the stack.
+		if err := h.opts.Store.SetAppSetup(ctx, dc.stack.ID, store.AppSetupOpen, false, nil, nil, now); err != nil {
+			return res, err
+		}
+	}
 	h.kickRoutes(dc.env.ID)
 	return res, nil
 }
@@ -1062,7 +1080,7 @@ func (h *handlers) prepareDomainApply(ctx context.Context, stackID string, in do
 		return nil, nil, badRequest(dc.parseErr)
 	}
 	h.prepareAdoption(ctx, dc, in.domain)
-	dc.proposal = domains.Propose(dc.services, domains.Options{ClientIP: in.clientIP})
+	dc.proposal = dc.propose(in.clientIP)
 	saved := dc.savedCh
 	if dc.saved != nil && dc.saved.Domain != in.domain {
 		saved = nil
@@ -1074,6 +1092,7 @@ func (h *handlers) prepareDomainApply(ctx context.Context, stackID string, in do
 	if err != nil {
 		return nil, nil, err
 	}
+	dc.protect(cs)
 	adoptRouteAliases(dc, in.domain, cs, in.choices)
 	if err := domains.Check(in.domain, cs); err != nil {
 		return nil, nil, badRequest(err.Error())

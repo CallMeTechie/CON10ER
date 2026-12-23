@@ -126,6 +126,17 @@ WantedBy=multi-user.target docker.service
 Hast du IPv6 für Docker eingeschaltet, brauchst du dieselben Regeln mit `ip6tables` (private Netze: `fc00::/7`,
 `fe80::/10`). Ohne diese Einstellung haben Container kein IPv6.
 
+### IPv6 im Kernel und Zeitserver
+
+Beides ist keine Pflicht, sonst scheitern aber einzelne Apps beim Start:
+
+- **IPv6 im Kernel:** BookStack und Paperless-ngx öffnen auch einen IPv6-Port (`[::]`). Fehlt IPv6 im Kernel ganz, brechen
+  sie ab. Eine IPv6-Adresse nach außen ist nicht nötig. Prüfe den Host mit `test -e /proc/net/if_inet6 && echo ok`. Kommt
+  nichts, entferne `ipv6.disable=1` aus den Startoptionen des Kernels und starte den Host neu.
+- **Zeitserver:** Joplin fragt beim Start `pool.ntp.org`. Die Regeln oben lassen das zu. Sperrt eine Firewall davor
+  ausgehenden Verkehr, erlaube **UDP 123** nach außen. Halte auch die Uhr des Hosts selbst mit `chrony` oder
+  `systemd-timesyncd` genau, Container übernehmen sie.
+
 ### Verbindungen des Docker-Dienstes
 
 Images lädt nicht der Container, sondern der Docker-Dienst. Ein Kunde kann ihn mit einer Image-Adresse wie
@@ -184,6 +195,8 @@ Vor der Aufnahme startet CON10ER kurz einen Test-Container wie den eines Kunden.
 | SSH-Port des Hosts aus Containern erreichbar | Hinweis |
 | Platz für weniger als 256 Netze (Docker ohne `default-address-pools` hat etwa 31) | abgelehnt |
 | Weniger als 20 GB Speicherplatz frei | Hinweis |
+| Container haben kein IPv6 | Hinweis |
+| Container erreichen keinen Zeitserver (`pool.ntp.org`, UDP 123) | Hinweis |
 | Port 25, private Netze, Verbindungen des Docker-Dienstes | nicht prüfbar, bitte selbst prüfen |
 
 Danach verteilt CON10ER neue Stacks auf den Cloud-Host mit dem kleinsten Anteil belegter Plätze. **Plätze** ist die
@@ -217,7 +230,8 @@ Diese Werte gelten für alle Cloud-Hosts:
   32 Prüfungen und Deploys). Ein Kunde belegt höchstens 4 Prüfungen und 3 Deploys und nie mehr als die Hälfte; wer wartet, kommt der Reihe
   nach dran. Dateien, die durch Variablen auf mehr als 8 MB anwachsen, lehnt CON10ER ab.
 - **App-Domain**, zum Beispiel `con10er.cloud`: Jeder Stack bekommt eine Adresse `<stack>-<kurzname>.con10er.cloud`. Richte
-  einen DNS-Eintrag `*.con10er.cloud` auf CON10ER Edge ein und unter **DNS & Zertifikate** ein **Wildcard-Zertifikat**. Ohne
+  einen DNS-Eintrag `*.con10er.cloud` auf CON10ER Edge ein und unter **DNS & Zertifikate** ein **Wildcard-Zertifikat**, am einfachsten auf dem Weg „Beim Anbieter per API“. Die
+  Einstellungen der Cloud-Hosts zeigen unter der App-Domain, ob beides passt, und führen zum Einrichten. Ohne
   das Wildcard-Zertifikat braucht jede Adresse ein eigenes, und Let's Encrypt stellt je Domain nur 50 pro Woche aus. Nimm
   eine eigene Domain, auf der sonst nichts läuft: Kunden veröffentlichen darunter eigene Seiten.
 - **Backup-Ziel**: ein S3-, SFTP- oder REST-Ziel. Ein Ordner auf einem Host geht nicht. Ohne Ziel gibt es keine Sicherung, und

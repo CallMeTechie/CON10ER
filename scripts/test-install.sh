@@ -21,6 +21,8 @@
 #     preset) answers the domain, first alone, then shared with CON10ER Edge as entrance; login over
 #     https://<domain> works; with --edge the web interface is published on 127.0.0.1 only (SSH tunnel
 #     hint), --bind all on that installation warns with the command to go back (--local)
+#   - --ipv6/--no-ipv6 on that installation: CON10ER joins and leaves its own network with IPv6 (or says
+#     that Docker or the host cannot do it), the default network and a container in it stay as they are
 #
 # Needs: docker with compose v2, curl, openssl, python3, setsid (no terminal for install.sh), root (data directory belongs to 65532).
 # Images: CON10ER_TEST_IMAGE_OLD (default ghcr.io/callmetechie/con10er:0.2.0) and
@@ -69,6 +71,7 @@ fail() {
 cleanup() {
 	set +e
 	log "Aufräumen"
+	docker rm -f "$ID-other" >/dev/null 2>&1 # it is in a network of docker compose
 	for d in "$INST" "$INST_EDGE"; do
 		if [ -f "$d/compose.yaml" ]; then
 			(cd "$d" && docker compose down -v --remove-orphans >/dev/null 2>&1)
@@ -335,7 +338,7 @@ if ! CON10ER_CONTAINER_NAME="$EDGE_NAME" CON10ER_EDGE_HTTP_PORT="$EDGE_HTTP_PORT
 	fail "Installation mit --edge fehlgeschlagen"
 fi
 cat "$WORK/run8.log"
-grep -q "^COMPOSE_FILE=compose.yaml:compose.edge.yaml$" "$INST_EDGE/.env" || fail "COMPOSE_FILE fehlt"
+grep -Eq "^COMPOSE_FILE=compose.yaml:compose.edge.yaml(:compose.ipv6.yaml)?$" "$INST_EDGE/.env" || fail "COMPOSE_FILE fehlt"
 grep -q "^CON10ER_EDGE_HTTP_PORT=$EDGE_HTTP_PORT$" "$INST_EDGE/.env" || fail "CON10ER_EDGE_HTTP_PORT fehlt"
 grep -q "^CON10ER_EDGE_HTTPS_PORT=$EDGE_HTTPS_PORT$" "$INST_EDGE/.env" || fail "CON10ER_EDGE_HTTPS_PORT fehlt"
 grep -q "^CON10ER_PUBLIC_URL=https://$EDGE_DOMAIN$" "$INST_EDGE/.env" || fail "CON10ER_PUBLIC_URL fehlt"
@@ -447,5 +450,35 @@ grep -q "von überall erreichbar" "$WORK/run10b.log" && fail "Warnung nach --loc
 grep -q "Setup-Token" "$WORK/run10b.log" && fail "Setup-Token-Hinweis trotz Admin nach --local"
 dom https "$EDGE_HTTPS_PORT" /api/v1/auth/status | grep -q '"setupRequired":false' || fail "https://$EDGE_DOMAIN nach --local nicht erreichbar"
 ok "Warnung mit Befehl, --local veröffentlicht wieder nur auf 127.0.0.1, HTTPS über Edge läuft weiter"
+
+log "11. Eigenes Netz mit IPv6 an und aus, ein fremder Container im Standardnetz bleibt unberührt"
+run11() { # log-file args...
+	local out="$1"
+	shift
+	CON10ER_CONTAINER_NAME="$EDGE_NAME" setsid -w sh "$INSTALL_SH" --dir "$INST_EDGE" --version v0.4.0 --yes "$@" </dev/null >"$out" 2>&1 ||
+		{ cat "$out"; fail "install.sh $* fehlgeschlagen"; }
+}
+edge_nets() { docker inspect --format '{{range $n, $e := .NetworkSettings.Networks}}{{$n}} {{end}}' "$EDGE_NAME"; }
+default_net=$(edge_nets | tr ' ' '\n' | grep '_default$')
+docker run -d --name "$ID-other" --network "$default_net" --entrypoint /bin/registry "$REGISTRY_IMAGE" serve /etc/docker/registry/config.yml >/dev/null
+net_id=$(docker network inspect --format '{{.Id}}' "$default_net")
+run11 "$WORK/run11a.log" --update --no-ipv6
+grep -q "^CON10ER_IPV6=off$" "$INST_EDGE/.env" || fail "--no-ipv6 steht nicht in der .env"
+grep -q "compose.ipv6.yaml" <(grep '^COMPOSE_FILE=' "$INST_EDGE/.env") && fail "COMPOSE_FILE nennt nach --no-ipv6 noch compose.ipv6.yaml"
+case "$(edge_nets)" in *_ipv6*) fail "nach --no-ipv6 noch im IPv6-Netz: $(edge_nets)" ;; esac
+run11 "$WORK/run11b.log" --update --ipv6
+if docker network create --ipv6 "$ID-probe" >/dev/null 2>&1 && docker network rm "$ID-probe" >/dev/null &&
+	[ "$(docker version --format '{{.Server.Version}}' | cut -d. -f1)" -ge 28 ]; then
+	grep -q "^COMPOSE_FILE=compose.yaml:compose.edge.yaml:compose.ipv6.yaml$" "$INST_EDGE/.env" || fail "COMPOSE_FILE ohne compose.ipv6.yaml"
+	case "$(edge_nets)" in *_ipv6*) ;; *) fail "nicht im IPv6-Netz: $(edge_nets)" ;; esac
+	ok "--ipv6: CON10ER zusätzlich im Netz mit IPv6"
+else
+	grep -q "Kein eigenes Netz mit IPv6" "$WORK/run11b.log" || { cat "$WORK/run11b.log"; fail "kein Hinweis, dass es hier nicht geht"; }
+	ok "--ipv6: Docker oder der Host kann es nicht, CON10ER läuft wie bisher"
+fi
+[ "$(docker network inspect --format '{{.Id}}' "$default_net")" = "$net_id" ] || fail "das Standardnetz wurde neu angelegt"
+[ "$(docker inspect --format '{{.State.Running}}' "$ID-other")" = true ] || fail "der fremde Container läuft nicht mehr"
+dom https "$EDGE_HTTPS_PORT" /api/v1/auth/status | grep -q '"setupRequired":false' || fail "https://$EDGE_DOMAIN nicht erreichbar"
+ok "Standardnetz und fremder Container unverändert"
 
 printf '\nAlle %d Prüfungen bestanden.\n' "$PASS"

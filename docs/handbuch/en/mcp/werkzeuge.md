@@ -6,7 +6,7 @@ related: [mcp/einrichten, assistent/freigaben, assistent/einstellungen]
 open_in: /settings/tenant/assistant?sub=tools
 open_in_label: AI assistant › Tools
 keywords: [tools, mcp tools, handbook.search, handbook.read, propose_plan, human_step, you, backup_target_create, registry, schedule, notification, approval]
-updated: 0.2.0
+updated: 0.12.0
 ---
 
 MCP, the chat and the API offer the same tools. Almost everything you operate in CON10ER an assistant can do too – with the same approvals, limits and audit log entries. A tool only shows up if the account has the required permission. **Settings › Server › AI connection › Tools** shows the full list with descriptions.
@@ -26,7 +26,7 @@ There are reading tools for every area, for example:
 
 ## Change (after approval) {#aendern}
 
-Changing tools do not run anything. They answer with the ID of an approval request; `get_approval` returns its state. Every step has a risk: low, medium, high or critical.
+Over MCP and the API, changing tools do not run anything. They answer with the ID of an approval request; `get_approval` returns its state. Every step has a risk: low, medium, high or critical.
 
 - **Containers and stacks:** start, stop, remove; create stacks, change Compose, deploy, set secrets, connect to Git.
 - **Backups:** create and change targets (SFTP too) and policies, initialise the repository, back up, check, restore.

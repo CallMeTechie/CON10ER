@@ -110,6 +110,7 @@ func (h *handlers) namePolicy(ctx context.Context, tenantID string) (store.NameP
 	if u, err := url.Parse(h.opts.PublicURL); err == nil && u.Hostname() != "" && net.ParseIP(u.Hostname()) == nil {
 		own = append(own, store.NameClaim{Name: strings.ToLower(u.Hostname()), TenantID: store.DefaultTenantID})
 	}
+	own = append(own, h.managementClaims(store.Unscoped(ctx))...)
 	return func(names []string, others []store.NameClaim) error {
 		for _, n := range names {
 			if base, wild := strings.CutPrefix(n, "*."); wild && customer != nil && publicSuffix(base) {

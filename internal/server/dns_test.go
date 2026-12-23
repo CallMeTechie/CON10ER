@@ -87,6 +87,19 @@ func (p *memProvider) Delete(ctx context.Context, name, typ string) error {
 	return p.Set(ctx, name, typ, nil, 0)
 }
 
+func (p *memProvider) Add(_ context.Context, name, typ, value string, _ int) error {
+	p.mu.Lock()
+	defer p.mu.Unlock()
+	p.recs[name+" "+typ] = append(p.recs[name+" "+typ], value)
+	return nil
+}
+func (p *memProvider) Remove(_ context.Context, name, typ, value string) error {
+	p.mu.Lock()
+	defer p.mu.Unlock()
+	p.recs[name+" "+typ] = slices.DeleteFunc(p.recs[name+" "+typ], func(v string) bool { return v == value })
+	return nil
+}
+
 func dnsEnv(t *testing.T) (*env, *fakeResolvers, *memProvider) {
 	f := &fakeResolvers{}
 	prov := &memProvider{recs: map[string][]string{}}

@@ -17,6 +17,7 @@ import (
 	"path/filepath"
 	"strings"
 	"sync"
+	"sync/atomic"
 	"time"
 
 	_ "github.com/jackc/pgx/v5/stdlib" // registers the "pgx" driver
@@ -37,6 +38,10 @@ type DB struct {
 
 	// auditMu serialises appends to the audit hash chain within this process.
 	auditMu sync.Mutex
+	// auditAnchored is set once the end of the old chain is
+	// recorded (or there is none). convertMu admits one conversion.
+	auditAnchored atomic.Bool
+	convertMu     sync.Mutex
 
 	// NamePolicyOf prepares the policy for hostnames of a tenant, outside of
 	// a transaction. Set it before the first request; nil allows all.
@@ -193,6 +198,8 @@ func sqliteDSN(dsn string) string {
 	q.Add("_pragma", "journal_mode(WAL)")
 	q.Add("_pragma", "busy_timeout(5000)")
 	q.Add("_pragma", "synchronous(NORMAL)")
+	// Deleted personal data must not stay readable in free pages.
+	q.Add("_pragma", "secure_delete(1)")
 	// Write transactions take the lock at BEGIN: a deferred transaction
 	// that upgrades later fails at once (SQLITE_BUSY) while another writer
 	// holds the lock, without waiting for busy_timeout.

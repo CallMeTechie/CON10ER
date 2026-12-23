@@ -173,6 +173,28 @@ func hetznerFake(m *memDNS) http.Handler {
 		set(key(r.PathValue("name"), r.PathValue("type")), in.Records)
 		writeJSON(w, 201, map[string]any{})
 	}))
+	mux.HandleFunc("POST /zones/{zone}/rrsets/{name}/{type}/actions/add_records", auth(func(w http.ResponseWriter, r *http.Request) {
+		var in hzRRSet
+		_ = json.NewDecoder(r.Body).Decode(&in)
+		k := key(r.PathValue("name"), r.PathValue("type"))
+		if len(m.recs[k]) > 0 && in.TTL != nil {
+			writeJSON(w, 422, map[string]any{"error": map[string]any{"message": "ttl differs from the RRset"}})
+			return
+		}
+		for _, x := range in.Records {
+			m.recs[k] = append(m.recs[k], x.Value)
+		}
+		writeJSON(w, 201, map[string]any{})
+	}))
+	mux.HandleFunc("POST /zones/{zone}/rrsets/{name}/{type}/actions/remove_records", auth(func(w http.ResponseWriter, r *http.Request) {
+		var in hzRRSet
+		_ = json.NewDecoder(r.Body).Decode(&in)
+		k := key(r.PathValue("name"), r.PathValue("type"))
+		for _, x := range in.Records {
+			m.recs[k] = slices.DeleteFunc(m.recs[k], func(v string) bool { return v == x.Value })
+		}
+		writeJSON(w, 201, map[string]any{})
+	}))
 	mux.HandleFunc("DELETE /zones/{zone}/rrsets/{name}/{type}", auth(func(w http.ResponseWriter, r *http.Request) {
 		delete(m.recs, key(r.PathValue("name"), r.PathValue("type")))
 		writeJSON(w, 201, map[string]any{})
@@ -382,6 +404,7 @@ func TestProviders(t *testing.T) {
 			if vals, _ := p.Get(ctx, "_acme-challenge", "TXT"); len(vals) != 0 {
 				t.Fatalf("after delete: %v", vals)
 			}
+			testChallenges(t, p)
 			// A wrong token is reported as such.
 			bad, _ := New(c.kind, strings.Replace(c.token, goodToken, "wrong", 1), "example.de", Options{BaseURL: srv.URL})
 			if _, err := bad.Verify(ctx); err == nil {
@@ -394,6 +417,47 @@ func TestProviders(t *testing.T) {
 			}
 		})
 	}
+}
+
+// testChallenges: two challenges at once beside a TXT record of somebody
+// else; adding and removing touches only the own value.
+func testChallenges(t *testing.T, p Provider) {
+	t.Helper()
+	ctx := context.Background()
+	const name = "_acme-challenge.shop"
+	want := func(vals ...string) {
+		t.Helper()
+		got, err := p.Get(ctx, name, "TXT")
+		if err != nil || !slices.Equal(got, vals) {
+			t.Fatalf("got %v (%v), want %v", got, err, vals)
+		}
+	}
+	must := func(err error) {
+		t.Helper()
+		if err != nil {
+			t.Fatal(err)
+		}
+	}
+	must(p.Add(ctx, name, "TXT", "a-foreign", 300))
+	var wg sync.WaitGroup
+	errs := make([]error, 2)
+	for i, v := range []string{"b-domain", "c-wildcard"} {
+		wg.Add(1)
+		go func() {
+			defer wg.Done()
+			errs[i] = p.Add(ctx, name, "TXT", v, 60)
+		}()
+	}
+	wg.Wait()
+	must(errors.Join(errs...))
+	want("a-foreign", "b-domain", "c-wildcard")
+	must(p.Add(ctx, name, "TXT", "b-domain", 60)) // again: no duplicate
+	want("a-foreign", "b-domain", "c-wildcard")
+	must(p.Remove(ctx, name, "TXT", "b-domain"))
+	want("a-foreign", "c-wildcard")
+	must(p.Remove(ctx, name, "TXT", "b-domain")) // already gone
+	must(p.Remove(ctx, name, "TXT", "c-wildcard"))
+	want("a-foreign")
 }
 
 func TestNoAPI(t *testing.T) {

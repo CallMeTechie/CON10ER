@@ -6,10 +6,10 @@ related: [assistent/regeln, assistent/einstellungen, zugriff/benutzer-und-rollen
 open_in: /approvals
 open_in_label: Approvals
 keywords: [approval, plan, step, four eyes, level, risk, reject, time]
-updated: 0.2.0
+updated: 0.12.0
 ---
 
-If the assistant wants to change something, it creates a **plan**. It shows up in the chat, in the **inbox** at the top right and under **Approvals**.
+If the assistant wants to change something, it creates a **plan**. It shows up in the chat, in the **inbox** at the top right and under **Approvals**. Only a few harmless actions run without an approval in the built-in chat, see [How independently the assistant works](hb:assistent/chat#selbstaendig).
 
 ## Review a plan {#pruefen}
 
@@ -39,7 +39,7 @@ You set the levels under **Settings › Tenant › AI assistant › Approval lev
 
 ## Rules for approvals {#regeln}
 
-- Nobody approves their own request.
+- Nobody approves their own request. You may approve plans from your own chat unless your tenant requires a second person.
 - Service accounts and API tokens never approve.
 - Whoever approves needs `approval:decide` and the permissions of every step.
 - Four eyes are off by default; where they apply and who may approve is described under [Four-eyes approvals](hb:zugriff/vier-augen).

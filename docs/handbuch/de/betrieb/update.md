@@ -6,7 +6,7 @@ related: [backups/con10er-datenbank, betrieb/sicherung, hosts/agent]
 keywords: [update, upgrade, aktualisieren, selbst-update, signatur, cosign, migration, neue version, downgrade, agent aktualisieren, backup vor update, zurückrollen]
 open_in: /settings/server/updates
 open_in_label: Updates
-updated: 0.2.0
+updated: 0.11.0
 questions: Wie aktualisiere ich CON10ER? | Kann ich auf die alte Version zurück?
 ---
 
@@ -47,7 +47,7 @@ docker compose up -d
 
 Die Datenbank wird beim Start automatisch migriert. Im Log siehst du `applied migration` und `database ready`. Damit ein späteres `docker compose up` nach einem Update aus der Oberfläche nicht die alte Version startet, passe auch dann `CON10ER_VERSION` an.
 
-Hast du mit dem [Installationsskript](hb:erste-schritte/installation#skript) installiert, erledigt ein erneuter Aufruf Schritt 3: `curl -fsSL https://con10er.com/install.sh | sh` zeigt installierte und neue Version und aktualisiert nach deiner Bestätigung (`--yes` ohne Rückfrage, `--version vX.Y.Z` für eine bestimmte Version). Es prüft die Prüfsumme der neuen `compose.yaml`, behält die alte als `compose.yaml.bak` und setzt `CON10ER_VERSION` auch nach einem Update aus der Oberfläche richtig. Hast du `compose.yaml` von Hand geändert, bleibt sie unverändert und die neue Fassung liegt als `compose.yaml.new` daneben.
+Hast du mit dem [Installationsskript](hb:erste-schritte/installation#skript) installiert, erledigt ein erneuter Aufruf Schritt 3: `curl -fsSL https://con10er.com/install.sh | sh` zeigt installierte und neue Version und aktualisiert nach deiner Bestätigung (`--yes` ohne Rückfrage, `--version vX.Y.Z` für eine bestimmte Version). Es prüft die Prüfsumme der neuen `compose.yaml`, behält die alte als `compose.yaml.bak` und setzt `CON10ER_VERSION` auch nach einem Update aus der Oberfläche richtig. Hast du `compose.yaml` von Hand geändert, bleibt sie unverändert und die neue Fassung liegt als `compose.yaml.new` daneben. Docker-Netze ändert ein Update nicht; könnte CON10ER ein Netz mit IPv6 gebrauchen, nennt das Skript den Befehl dafür (`--ipv6`, siehe [IPv6](hb:domains/edge#ipv6)).
 
 ## Agenten nachziehen {#agenten}
 

@@ -1,13 +1,13 @@
 ---
 title: Wildcard-Zertifikate
-summary: Ein Zertifikat für *.example.de und example.de per DNS-01 für CON10ER Edge – Zone im CON10ER-DNS, eigener DNS-Server per RFC 2136 oder CNAME-Delegation beim Anbieter, mit Live-Prüfung und Fehlersuche.
+summary: Ein Zertifikat für *.example.de und example.de per DNS-01 für CON10ER Edge – per API beim Anbieter, Zone im CON10ER-DNS, eigener DNS-Server per RFC 2136 oder CNAME-Delegation beim Anbieter, mit Live-Prüfung und Fehlersuche.
 order: 43
 related: [domains/edge, dns/dns-server, dns/wildcard, domains/eingang]
 open_in: /domains/dns/wildcard
 open_in_label: Domains › DNS & Zertifikate › Wildcard
-keywords: [wildcard, wildcard-zertifikat, dns-01, acme, lets encrypt, _acme-challenge, cname, delegation, rfc 2136, nsupdate, tsig, bind, knot, powerdns, inwx, pro, lizenz]
-updated: 0.4.0
-questions: Wie bekomme ich ein Wildcard-Zertifikat? | Was trage ich beim Anbieter für die CNAME-Delegation ein? | Wie richte ich RFC 2136 mit TSIG ein? | Warum bleibt mein Wildcard-Zertifikat auf „wartet“?
+keywords: [wildcard, wildcard-zertifikat, dns-01, api, ovh, acme, lets encrypt, _acme-challenge, cname, delegation, rfc 2136, nsupdate, tsig, bind, knot, powerdns, inwx, pro, lizenz]
+updated: 0.11.0
+questions: Wie bekomme ich ein Wildcard-Zertifikat? | Wie geht es per API bei OVH, Hetzner oder Cloudflare? | Was trage ich beim Anbieter für die CNAME-Delegation ein? | Wie richte ich RFC 2136 mit TSIG ein? | Warum bleibt mein Wildcard-Zertifikat auf „wartet“?
 ---
 
 Ein Wildcard-Zertifikat gilt für alle Namen direkt unter einer Domain: `*.example.de` deckt `shop.example.de` und `cloud.example.de` ab, CON10ER nimmt `example.de` selbst mit dazu. Das spart Ausstellungen bei Let’s Encrypt und verrät keine Hostnamen in den öffentlichen Zertifikatslogs. Routen von CON10ER Edge unter der Domain nutzen das Wildcard-Zertifikat automatisch und brauchen kein eigenes mehr. Namen zwei Ebenen tiefer (`a.b.example.de`) deckt es nicht ab; sie bekommen weiter ein eigenes Zertifikat.
@@ -20,9 +20,22 @@ Wildcard-Zertifikate gehören zur Edition **Pro** und gelten nur für **CON10ER 
 
 | Weg | Wann | Was du tust |
 |---|---|---|
+| **Beim Anbieter per API** | Die Zone liegt bei Cloudflare, Hetzner, INWX, IONOS, OVH oder deSEC. | Einmal einen API-Zugang hinterlegen. CON10ER setzt den TXT-Eintrag selbst und löscht ihn wieder. |
 | **Zone im CON10ER-DNS** | Die Domain liegt in einer Zone, für die CON10ER der DNS-Server ist (z. B. `apps.example.de`). | Nichts. CON10ER setzt den TXT-Eintrag direkt in der eigenen Zone. |
 | **Eigener DNS-Server: RFC 2136** | Die Zone liegt auf deinem DNS-Server (BIND, Knot, PowerDNS …). | Einen TSIG-Schlüssel anlegen, der nur `_acme-challenge` ändern darf, und in CON10ER eintragen. |
-| **Zone beim Anbieter: CNAME-Delegation** | Die Zone liegt bei einem Anbieter wie INWX, Hetzner oder Cloudflare, und CON10ER hat eine eigene Zone. | Einmal einen CNAME beim Anbieter eintragen. Ein API-Token des Anbieters braucht CON10ER nicht. |
+| **Zone beim Anbieter: CNAME-Delegation** | Die Zone liegt bei einem Anbieter ohne API-Anbindung (z. B. Strato), oder du willst CON10ER keinen Zugang geben, und CON10ER hat eine eigene Zone. | Einmal einen CNAME beim Anbieter eintragen. Ein API-Token des Anbieters braucht CON10ER nicht. |
+
+## Beim Anbieter per API {#anbieter-api}
+
+1. Wähle die Domain, z. B. `example.de`, und den Weg **Beim Anbieter per API**.
+2. Prüfe die **Zone beim Anbieter**. Für `shop.example.de` ist das meist `example.de`. Den Anbieter erkennt CON10ER an den Nameservern.
+3. Trag den API-Zugang ein und klicke auf **Zugang prüfen und speichern**. Wo du ihn bekommst, steht unter [API-Token](hb:dns/wildcard#token); für OVH gibt es einen fertigen Link, siehe [OVH](hb:dns/wildcard#ovh). Hast du die Zone schon mit Zugang eingerichtet, nimmt CON10ER diesen.
+4. Die **Live-Prüfung** setzt einen Testeintrag, wartet, bis alle Nameserver der Zone ihn zeigen, und löscht ihn wieder. Fehlt etwas, siehst du genau was: Zugang, Zone im Konto oder ein Recht. „Ausstehend“ heißt nur, dass der Anbieter noch einen Moment braucht.
+5. Klicke auf **Zertifikat jetzt holen** oder **Später automatisch**.
+
+CON10ER schreibt nur TXT-Einträge unter `_acme-challenge.<domain>`. Andere TXT-Einträge unter diesem Namen, etwa von einem zweiten Server, bleiben unberührt. Let’s Encrypt fragt CON10ER erst, wenn alle erreichbaren Nameserver der Zone den Eintrag zeigen; sonst bricht es nach 3 Minuten ab und versucht es später erneut.
+
+Der Zugang gehört zur Zone und gilt auch für die [Wildcard-Einträge](hb:dns/wildcard) (A und AAAA). CON10ER speichert ihn verschlüsselt und zeigt ihn nie wieder an. Wechselst du den Anbieter der Zone, löscht CON10ER den alten Zugang.
 
 ## Zone im CON10ER-DNS {#con10er-dns}
 
@@ -87,12 +100,16 @@ GateControl holt Zertifikate pro Hostname per HTTP-01. Wildcard-Zertifikate per 
 
 ## Mit dem Assistenten {#assistent}
 
-Der Assistent liest mit `wildcard_list` und prüft mit `wildcard_check`. `wildcard_create` ist ein kritischer Schritt mit Freigabe; bei der CNAME-Delegation plant er danach einen Schritt für dich („CNAME bei INWX eintragen …“) und macht weiter, sobald der CNAME sichtbar ist. Ein TSIG-Secret gibst du selbst in einem Formular ein; der Assistent sieht es nicht.
+Den API-Zugang beim Anbieter hinterlegst du selbst; der Assistent sieht ihn nie. Der Assistent liest mit `wildcard_list` und prüft mit `wildcard_check`. `wildcard_create` ist ein kritischer Schritt mit Freigabe; bei der CNAME-Delegation plant er danach einen Schritt für dich („CNAME bei INWX eintragen …“) und macht weiter, sobald der CNAME sichtbar ist. Ein TSIG-Secret gibst du selbst in einem Formular ein; der Assistent sieht es nicht.
 
 ## Fehlersuche {#probleme}
 
 | Meldung | Ursache und Abhilfe |
 |---|---|
+| „Zugang gültig“ mit Fehler | Schlüssel falsch, abgelaufen oder gelöscht. Neuen Zugang anlegen und über **Zugang ändern** eintragen. |
+| „Zone … im Konto“ mit Fehler | Der Zugang gehört zu einem anderen Konto, oder die Zone heißt beim Anbieter anders. |
+| „Rechte für die Zone“ mit Fehler | Dem Zugang fehlt das genannte Recht. Bei OVH neue Schlüssel über den Link in CON10ER erstellen. |
+| „Kein CNAME im Weg“ mit Fehler | Unter `_acme-challenge` steht noch ein CNAME einer früheren Delegation. Lösch ihn beim Anbieter. |
 | „der CNAME … ist noch nicht sichtbar“ | Eintrag fehlt oder alte Antworten sind noch im Cache (TTL). Eintrag prüfen, ein paar Minuten warten. |
 | „der CNAME … zeigt auf … statt auf …“ | Tippfehler im Ziel oder ein alter Eintrag. Ziel mit **Kopieren** neu übernehmen. |
 | „der DNS-Server lehnt den TSIG-Schlüssel ab“ / NOTAUTH | Schlüsselname, Verfahren oder Secret stimmen nicht mit dem Server überein. |

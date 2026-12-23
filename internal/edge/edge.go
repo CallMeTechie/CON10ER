@@ -74,9 +74,10 @@ type Options struct {
 	// ProbeID is answered on /.con10er-edge/probe so that checks know they
 	// reached this Edge.
 	ProbeID string
-	// Fallback serves plain HTTP for hostnames without a route (e.g. the
-	// redirect and ACME challenge of the server's own TLS when it shares
-	// the port); nil answers 404.
+	// Fallback serves plain HTTP for hostnames without a route that are a
+	// name of CON10ER itself (SetNames), e.g. the redirect and ACME challenge
+	// of the server's own TLS when it shares the port. Every other hostname,
+	// and all of them without a Fallback, get the neutral page.
 	Fallback http.Handler
 	// FallbackTLS and FallbackHTTPS serve HTTPS for hostnames without a
 	// route (the server's own certificate when it shares the port). They
@@ -125,11 +126,14 @@ type Server struct {
 	log   *slog.Logger
 	table atomic.Pointer[Table]
 	cfg   atomic.Pointer[Config]
-	login *login
-	limit *limiter
-	tr    *http.Transport
-	httpP int
-	tlsP  int
+	names atomic.Pointer[Names]
+	// shared are the addresses many visitors share, see shared.go.
+	shared sharedAddrs
+	login  *login
+	limit  *limiter
+	tr     *http.Transport
+	httpP  int
+	tlsP   int
 
 	mu        sync.Mutex
 	listeners map[lkey]*listener
@@ -442,6 +446,9 @@ func (s *Server) serve(w http.ResponseWriter, r *http.Request, secure bool) {
 		_ = json.NewEncoder(w).Encode(map[string]string{"edge": "con10er", "id": s.o.ProbeID})
 		return
 	}
+	if s.shared.is(clientIP(r)) && r.UserAgent() != uptimeAgent && !strings.HasPrefix(r.URL.Path, "/.well-known/acme-challenge/") {
+		s.shared.seen()
+	}
 	t := s.table.Load()
 	local := localAddr(r)
 	host := hostOnly(r.Host)
@@ -464,14 +471,12 @@ func (s *Server) serve(w http.ResponseWriter, r *http.Request, secure bool) {
 	}()
 	if rt == nil {
 		if !t.HasHost(local, host) {
-			if fb := s.o.Fallback; fb != nil && !secure {
-				fb.ServeHTTP(w, r)
+			if s.serveUnknown(w, r, host, secure) {
 				return
 			}
-			if fb := s.o.FallbackHTTPS; fb != nil && secure {
-				fb.ServeHTTP(w, r)
-				return
-			}
+			note = "no_route"
+			NothingHere(rec, r)
+			return
 		}
 		note = "no_route"
 		writePage(rec, http.StatusNotFound, "Keine Route", "Für "+host+" gibt es hier keine Route.")
@@ -515,7 +520,7 @@ func (s *Server) serve(w http.ResponseWriter, r *http.Request, secure bool) {
 		writePage(rec, http.StatusForbidden, "Kein Zugriff", "Deine Adresse ist für diese Route nicht freigegeben.")
 		return
 	}
-	if rt.RateLimit > 0 && !staticAsset(r) && !s.limit.allow(rt.ID+"|"+ip, rt.RateLimit) {
+	if rt.RateLimit > 0 && !staticAsset(r) && !s.allowRate(rt, r, ip) {
 		note = "rate_limited"
 		rec.Header().Set("Retry-After", "60")
 		writePage(rec, http.StatusTooManyRequests, "Zu viele Anfragen", "Bitte warte einen Moment.")
@@ -665,10 +670,7 @@ func (s *Server) getCertificate(hello *tls.ClientHelloInfo) (*tls.Certificate, e
 		}
 		return nil, fmt.Errorf("noch kein Zertifikat für %s", name)
 	}
-	if s.o.FallbackTLS != nil {
-		return s.o.FallbackTLS(hello)
-	}
-	return nil, fmt.Errorf("keine Route für %q", name)
+	return s.unknownCertificate(hello, name)
 }
 
 // ---- TCP ----

@@ -39,15 +39,22 @@ type auditEntry struct {
 // audit records an event with actor and source taken from the request context.
 // Failures to write the audit log are logged; the caller's action has already happened.
 func (h *handlers) audit(ctx context.Context, e auditEntry) {
+	if err := h.writeAudit(ctx, e); err != nil {
+		h.log.ErrorContext(ctx, "writing audit event failed", "error", err, "action", e.Action)
+	}
+}
+
+// writeAudit is audit for callers that must not go on without the entry.
+func (h *handlers) writeAudit(ctx context.Context, e auditEntry) error {
 	if h.opts.Store == nil {
-		return
+		return nil
 	}
 	if quietForCustomer(ctx, e.Action) {
 		// The vendor's assistant in remote support (0.8.0): its chat, tools and
 		// the approvals of its plans stay out of the customer's audit log; the
 		// changes are recorded like every change of the remote support.
 		h.log.InfoContext(ctx, "vendor assistant", "action", e.Action, "resource", e.ResourceName, "outcome", e.Outcome)
-		return
+		return nil
 	}
 	ri := reqFrom(ctx)
 	ev := store.AuditEvent{
@@ -109,6 +116,7 @@ func (h *handlers) audit(ctx context.Context, e auditEntry) {
 			e.Details["actingFor"], e.Details["assistant"] = actingRemoteSupport, true
 		default:
 			if a.Assistant {
+				ev.ServiceActor = ev.ActorType == "service" || isServicePrincipal(ctx)
 				ev.ActorType, ev.ActorName = "assistant", "assistant:"+ev.ActorName
 			}
 			if a.Connection != "" {
@@ -120,7 +128,15 @@ func (h *handlers) audit(ctx context.Context, e auditEntry) {
 		}
 		if a.ApprovalID != "" {
 			e.Details["approvalId"] = a.ApprovalID
-			e.Details["approvedBy"] = a.Approvers
+			if a.Autonomous {
+				// Without approval: harmless steps at the level "Selbständig".
+				e.Details["autonomous"] = true
+				if p, ok := principalFrom(ctx); ok {
+					e.Details["onBehalfOf"] = p.User.LoginName()
+				}
+			} else {
+				e.Details["approvedBy"] = a.Approvers
+			}
 			if a.Scheduled {
 				e.Details["startedBy"] = "system/scheduler"
 			}
@@ -136,11 +152,15 @@ func (h *handlers) audit(ctx context.Context, e auditEntry) {
 	// AppendAudit tries again while SQLite is busy, within this time.
 	wctx, cancel := context.WithTimeout(context.WithoutCancel(ctx), storeWriteTimeout)
 	defer cancel()
-	if _, err := h.opts.Store.AppendAudit(wctx, ev); err != nil {
-		h.log.ErrorContext(ctx, "writing audit event failed", "error", err, "action", e.Action)
-	}
+	_, err := h.opts.Store.AppendAudit(wctx, ev)
 	// Security-relevant changes always reach the person by e-mail (0.4.2).
 	h.securityNotice(ctx, e)
+	return err
+}
+
+func isServicePrincipal(ctx context.Context) bool {
+	p, ok := principalFrom(ctx)
+	return ok && p.User.Kind == store.UserKindService
 }
 
 // storeWriteTimeout bounds writes that must not get lost (audit events, the
@@ -169,9 +189,21 @@ func AuditSystem(ctx context.Context, db *store.DB, action, resourceType, resour
 	return err
 }
 
+// toAPIAudit returns an event with its personal data partly hidden. Every
+// answer uses it but that of revealAuditPersonal.
 func toAPIAudit(e store.AuditEvent) api.AuditEvent {
+	masked, states := e.Masked()
+	return apiAudit(masked, states)
+}
+
+func apiDataStates(s store.AuditDataStates) api.AuditDataStates {
+	return api.AuditDataStates{Actor: api.AuditDataState(s.Actor), Resource: api.AuditDataState(s.Resource)}
+}
+
+func apiAudit(e store.AuditEvent, states store.AuditDataStates) api.AuditEvent {
 	out := api.AuditEvent{
-		Seq: e.Seq, Id: e.ID, At: e.At, ActorType: api.AuditEventActorType(e.ActorType), ActorName: e.ActorName,
+		Personal: apiDataStates(states),
+		Seq:      e.Seq, Id: e.ID, At: e.At, ActorType: api.AuditEventActorType(e.ActorType), ActorName: e.ActorName,
 		Action: e.Action, ResourceType: e.ResourceType, Outcome: api.AuditEventOutcome(e.Outcome),
 		ActorId: nonEmpty(e.ActorID), SourceIp: nonEmpty(e.SourceIP), UserAgent: nonEmpty(e.UserAgent),
 		ResourceId: nonEmpty(e.ResourceID), ResourceName: nonEmpty(e.ResourceName),
@@ -209,10 +241,18 @@ func (h *handlers) ListAuditEvents(ctx context.Context, req api.ListAuditEventsR
 		}
 		ctx = store.Unscoped(ctx)
 	}
-	events, err := h.opts.Store.ListAudit(ctx, store.AuditFilter{
+	f := store.AuditFilter{
 		Limit: limit, BeforeSeq: deref(req.Params.Before), ActionPrefix: deref(req.Params.Action), Actor: deref(req.Params.Actor),
-		TenantID: deref(req.Params.TenantId),
-	})
+		ActorID: deref(req.Params.ActorId), TenantID: deref(req.Params.TenantId),
+	}
+	if _, err := h.requireReveal(ctx); err != nil {
+		// Whoever may not see names must not be able to test guesses.
+		f.ActorPlainOnly = true
+		if p, ok := principalFrom(ctx); ok && p.View == nil {
+			f.ActorSelf, f.ActorSelfName = p.User.ID, p.User.LoginName()
+		}
+	}
+	events, err := h.opts.Store.ListAudit(ctx, f)
 	if err != nil {
 		return nil, err
 	}
@@ -240,8 +280,9 @@ func (h *handlers) VerifyAuditLog(ctx context.Context, _ api.VerifyAuditLogReque
 	if err != nil {
 		return nil, err
 	}
-	res := api.AuditVerification{Ok: v.OK, Checked: v.Checked}
+	res := api.AuditVerification{Ok: v.OK, Checked: v.Checked, Erased: ptr(v.Erased), Converting: ptr(v.Converting)}
 	if !v.OK {
+		res.BrokenBefore = ptr(v.Before)
 		res.BrokenAtSeq, res.Message = ptr(v.BrokenAtSeq), ptr(v.Reason)
 		h.log.ErrorContext(ctx, "audit log integrity check failed", "seq", v.BrokenAtSeq, "reason", v.Reason)
 	}
@@ -261,6 +302,17 @@ func (h *handlers) ExportAuditEvents(ctx context.Context, req api.ExportAuditEve
 	if err := h.requireTenantFeature(ctx, featureAuditExport); err != nil {
 		return nil, err
 	}
+	reveal := deref(req.Params.Reveal)
+	if reveal {
+		if _, err := h.requireReveal(ctx); err != nil {
+			return nil, err
+		}
+		// Recorded before anything is read: no entry, no file.
+		if err := h.writeAudit(ctx, auditEntry{Action: "audit.reveal", ResourceType: "audit", Outcome: outcomeSuccess,
+			Details: map[string]any{"export": true, "action": deref(req.Params.Action), "since": req.Params.Since}}); err != nil {
+			return nil, err
+		}
+	}
 	var buf bytes.Buffer
 	w := csv.NewWriter(&buf)
 	_ = w.Write([]string{"time", "actorType", "actorName", "sourceIp", "action", "resourceType", "resourceId", "resourceName",
@@ -278,6 +330,10 @@ func (h *handlers) ExportAuditEvents(ctx context.Context, req api.ExportAuditEve
 				done = true
 				break
 			}
+			before = e.Seq
+			if !reveal {
+				e, _ = e.Masked()
+			}
 			row := []string{e.At.UTC().Format(time.RFC3339Nano), e.ActorType, e.ActorName, e.SourceIP, e.Action, e.ResourceType,
 				e.ResourceID, e.ResourceName, e.EnvironmentID, e.Outcome, e.Details, e.RequestID, e.Hash}
 			for i, v := range row {
@@ -287,7 +343,6 @@ func (h *handlers) ExportAuditEvents(ctx context.Context, req api.ExportAuditEve
 				}
 			}
 			_ = w.Write(row)
-			before = e.Seq
 			n++
 		}
 		if done || len(events) == 0 {
@@ -295,7 +350,7 @@ func (h *handlers) ExportAuditEvents(ctx context.Context, req api.ExportAuditEve
 		}
 	}
 	w.Flush()
-	h.audit(ctx, auditEntry{Action: "audit.export", ResourceType: "audit", Outcome: outcomeSuccess, Details: map[string]any{"events": n}})
+	h.audit(ctx, auditEntry{Action: "audit.export", ResourceType: "audit", Outcome: outcomeSuccess, Details: map[string]any{"events": n, "personal": reveal}})
 	name := fmt.Sprintf("con10er-audit-%s.csv", time.Now().UTC().Format("2006-01-02"))
 	return api.ExportAuditEvents200TextcsvResponse{Body: &buf, ContentLength: int64(buf.Len()),
 		Headers: api.ExportAuditEvents200ResponseHeaders{ContentDisposition: ptr(`attachment; filename="` + name + `"`)}}, nil

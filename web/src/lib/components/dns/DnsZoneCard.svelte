@@ -1,9 +1,9 @@
 <script lang="ts">
-	import { secretField } from '#lib/autofill.ts';
 	import { itext } from '#lib/ingress.svelte.ts';
 	import { Trash2, TriangleAlert, X } from '@lucide/svelte';
 	import ConfirmDialog from '#lib/components/ConfirmDialog.svelte';
 	import Toggle from '#lib/components/Toggle.svelte';
+	import DnsAccessFields from './DnsAccessFields.svelte';
 	import DnsCodeBlock from './DnsCodeBlock.svelte';
 	import DnsWayCards from './DnsWayCards.svelte';
 	import GcBadge from '#lib/components/gatecontrol/GcBadge.svelte';
@@ -293,21 +293,22 @@
 		</div>
 		{#if hasApi(zone.provider)}
 			<div class="flex flex-col gap-1.5">
-				<label class="text-xs font-semibold text-ink-muted" for="token-{zone.id}">
-					{m.dns_token_label()}
-				</label>
-				<div class="flex gap-2">
-					<input
-						id="token-{zone.id}"
-						class="input h-[42px]"
-						placeholder={zone.hasToken ? '••••••••••••••••••••••••••••' : m.dns_token_placeholder()}
-						bind:value={token}
-						disabled={!canManage}
-						{...secretField('dns-api-token')}
-					/>
+				<div
+					class="flex flex-col gap-2 {zone.provider === 'ovh' ? '' : 'sm:flex-row sm:items-end'}"
+				>
+					<div class="min-w-0 flex-1">
+						<DnsAccessFields
+							provider={zone.provider}
+							zone={zone.name}
+							stored={zone.hasToken}
+							disabled={!canManage}
+							placeholder={m.dns_token_placeholder()}
+							bind:value={token}
+						/>
+					</div>
 					<button
 						type="button"
-						class="btn btn-secondary h-[42px]"
+						class="btn btn-secondary h-[42px] self-start sm:self-auto"
 						disabled={!canManage || busy || (!token && !zone.hasToken)}
 						onclick={checkToken}
 					>

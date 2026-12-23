@@ -6,7 +6,7 @@ related: [backups/con10er-datenbank, betrieb/sicherung, hosts/agent]
 keywords: [update, upgrade, self-update, signature, cosign, new version, migration, downgrade, update agent, backup before update, rollback]
 open_in: /settings/server/updates
 open_in_label: Updates
-updated: 0.2.0
+updated: 0.11.0
 questions: How do I update CON10ER? | Can I go back to the old version?
 ---
 
@@ -47,7 +47,7 @@ docker compose up -d
 
 The database is migrated automatically on start. In the log you see `applied migration` and `database ready`. So that a later `docker compose up` doesn't start the old version after an update from the interface, adjust `CON10ER_VERSION` then too.
 
-If you installed with the [installation script](hb:erste-schritte/installation#skript), running it again does step 3: `curl -fsSL https://con10er.com/install.sh | sh` shows the installed and the new version and updates after you confirm (`--yes` without asking, `--version vX.Y.Z` for a specific version). It checks the checksum of the new `compose.yaml`, keeps the old one as `compose.yaml.bak` and sets `CON10ER_VERSION` correctly even after an update from the interface. If you changed `compose.yaml` by hand, it stays as it is and the new version is placed next to it as `compose.yaml.new`.
+If you installed with the [installation script](hb:erste-schritte/installation#skript), running it again does step 3: `curl -fsSL https://con10er.com/install.sh | sh` shows the installed and the new version and updates after you confirm (`--yes` without asking, `--version vX.Y.Z` for a specific version). It checks the checksum of the new `compose.yaml`, keeps the old one as `compose.yaml.bak` and sets `CON10ER_VERSION` correctly even after an update from the interface. If you changed `compose.yaml` by hand, it stays as it is and the new version is placed next to it as `compose.yaml.new`. An update does not change Docker networks; if CON10ER could use a network with IPv6, the script names the command for it (`--ipv6`, see [IPv6](hb:domains/edge#ipv6)).
 
 ## Update the agents {#agenten}
 
