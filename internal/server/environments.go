@@ -468,7 +468,11 @@ func (h *handlers) CreateEnrollment(ctx context.Context, req api.CreateEnrollmen
 	serverURL, fp := h.publicURL(ctx), h.opts.Hub.ca.Fingerprint()
 	h.audit(ctx, auditEntry{Action: "environment.enrollment.create", ResourceType: "environment", ResourceID: e.ID, ResourceName: e.Name,
 		EnvironmentID: e.ID, Outcome: "success", Details: map[string]any{"expiresAt": exp}})
-	return api.CreateEnrollment201JSONResponse{Token: token, ExpiresAt: exp, ServerUrl: serverURL, CaFingerprint: fp, Command: cmd}, nil
+	out := api.CreateEnrollment201JSONResponse{Token: token, ExpiresAt: exp, ServerUrl: serverURL, CaFingerprint: fp, Command: cmd}
+	if _, err := h.requireCloudOperator(ctx); err == nil && !podman && e.TenantID == store.DefaultTenantID {
+		out.CloudHostCommand = ptr(cloudHostCommand(serverURL, token, fp, h.agentImage()))
+	}
+	return out, nil
 }
 
 // agentJoinCommand issues an enrollment token for an agent host and
@@ -483,10 +487,7 @@ func (h *handlers) agentJoinCommand(ctx context.Context, e store.Environment, po
 	}
 	serverURL := h.publicURL(ctx)
 	fp := h.opts.Hub.ca.Fingerprint()
-	image := h.opts.AgentImage
-	if image == "" {
-		image = DefaultAgentImage()
-	}
+	image := h.agentImage()
 	cmd := fmt.Sprintf(`docker run -d --name con10er-agent --restart unless-stopped \
   -v /var/run/docker.sock:/var/run/docker.sock \
   -v con10er-agent:/var/lib/con10er-agent \
@@ -512,6 +513,14 @@ func (h *handlers) agentJoinCommand(ctx context.Context, e store.Environment, po
   %s`, serverURL, token, fp, image)
 	}
 	return token, exp, cmd, nil
+}
+
+// agentImage is the image for new agents.
+func (h *handlers) agentImage() string {
+	if h.opts.AgentImage != "" {
+		return h.opts.AgentImage
+	}
+	return DefaultAgentImage()
 }
 
 func (h *handlers) publicURL(ctx context.Context) string {

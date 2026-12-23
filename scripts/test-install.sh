@@ -20,7 +20,8 @@
 #     container on :80/:443 as user 65532 without capabilities; the server's own HTTPS (port 443
 #     preset) answers the domain, first alone, then shared with CON10ER Edge as entrance; login over
 #     https://<domain> works; with --edge the web interface is published on 127.0.0.1 only (SSH tunnel
-#     hint), --bind all on that installation warns with the command to go back (--local)
+#     hint), a later run names https://<domain> instead of the hints for the setup, --bind all on that
+#     installation warns with the command to go back (--local)
 #   - --ipv6/--no-ipv6 on that installation: CON10ER joins and leaves its own network with IPv6 (or says
 #     that Docker or the host cannot do it), the default network and a container in it stay as they are
 #
@@ -409,8 +410,9 @@ ok "Anmeldung über https://$EDGE_DOMAIN"
 
 # CON10ER Edge as entrance: it takes 80/443 in the container and hands the domain to the server.
 code=$(dom https "$EDGE_HTTPS_PORT" /api/v1/ingress -o /dev/null -w '%{http_code}' -b "$WORK/edge-https.jar" -X PUT \
-	-H 'Content-Type: application/json' -H "$origin" -d '{"mode":"edge"}')
-[ "$code" = 200 ] || fail "Eingang Edge: HTTP $code"
+	-H 'Content-Type: application/json' -H "$origin" -d '{"mode":"edge"}') || code="cut"
+# The server gives its ports away while it answers; on a slow host that cuts the answer. The probe decides.
+[ "$code" = 200 ] || [ "$code" = cut ] || fail "Eingang Edge: HTTP $code"
 probe=""
 for _ in $(seq 1 90); do
 	probe=$(dom http "$EDGE_HTTP_PORT" /.con10er-edge/probe 2>/dev/null || true)
@@ -432,7 +434,9 @@ CON10ER_CONTAINER_NAME="$EDGE_NAME" setsid -w sh "$INSTALL_SH" --dir "$INST_EDGE
 grep -q "ist aktuell" "$WORK/run9.log" || { cat "$WORK/run9.log"; fail "zweiter Lauf (Edge) meldet nicht 'aktuell'"; }
 grep -q "Ports $EDGE_HTTP_PORT (HTTP) und $EDGE_HTTPS_PORT (HTTPS)" "$WORK/run9.log" || { cat "$WORK/run9.log"; fail "Edge-Hinweis fehlt"; }
 [ "$(sha256sum "$INST_EDGE/.env" | awk '{print $1}')" = "$before" ] || fail ".env (Edge) wurde geändert"
-ok "nichts geändert, Edge-Ports aus der .env"
+grep -q "Weboberfläche: https://$EDGE_DOMAIN\$" "$WORK/run9.log" || { cat "$WORK/run9.log"; fail "die öffentliche Adresse fehlt in der Abschlussausgabe"; }
+grep -q -e "Solange HTTPS aus ist" -e "ssh -L" -e "Server & TLS: HTTPS" "$WORK/run9.log" && { cat "$WORK/run9.log"; fail "Hinweise zum Einrichten, obwohl HTTPS läuft"; }
+ok "nichts geändert, Edge-Ports aus der .env, Abschlussausgabe nennt https://$EDGE_DOMAIN"
 
 log "10. --edge mit öffentlicher Weboberfläche warnt, --local stellt zurück"
 CON10ER_CONTAINER_NAME="$EDGE_NAME" setsid -w sh "$INSTALL_SH" --dir "$INST_EDGE" --version v0.4.0 --bind all --yes </dev/null >"$WORK/run10.log" 2>&1 ||

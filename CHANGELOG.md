@@ -6,6 +6,15 @@ Alle nennenswerten Änderungen an CON10ER stehen in dieser Datei. Das Format fol
 
 ## [Unreleased]
 
+### Hinzugefügt
+
+- **Cloud-Host mit einem Befehl:** Unter Einstellungen › Server › Cloud-Hosts zeigt **Neuen Cloud-Host einrichten** einen Befehl für einen leeren Linux-Server. Das Skript `cloud-host.sh` prüft den Server, installiert Docker und gVisor, ergänzt `daemon.json`, setzt Firewall und Grenzen für den Docker-Dienst, verbindet den Agent und testet das Ergebnis. Es bricht vor jeder Änderung ab, wenn der Server nicht leer ist, und ändert beim zweiten Lauf nichts mehr. `--check` prüft nur. Das Skript liegt signiert an jedem Release. Anleitung: [docs/cloud-hosts.md](docs/cloud-hosts.md).
+- **API:** `POST /environments/{id}/enrollment` liefert Plattform-Administratoren zusätzlich `cloudHostCommand`, solange CON10ER Cloud eingeschaltet ist.
+
+### Behoben
+
+- **`install.sh --update`** behauptete bei Installationen mit CON10ER Edge und laufendem HTTPS, die Weboberfläche sei nur auf dem Server selbst erreichbar. Jetzt steht dort die öffentliche Adresse.
+
 ## [0.11.0] – 2026-12-22
 
 CON10ER Cloud (Standard aus), Wildcard-Zertifikate per API beim DNS-Anbieter und Schutz für neue Apps mit öffentlicher Adresse.

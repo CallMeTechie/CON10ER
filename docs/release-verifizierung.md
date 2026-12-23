@@ -12,8 +12,9 @@ veröffentlicht. Dabei entstehen:
   Repository öffentlich ist (siehe [Build-Provenienz](#build-provenienz))
 - Binaries `con10er-server_<version>_linux_<arch>` und `con10er-agent_<version>_linux_<arch>` mit `SHA256SUMS`,
   Signatur-Bundles (`*.sigstore.json`) und, bei öffentlichem Repository, Provenienz
-- `install.sh` (Installationsskript) und `compose.yaml` mit Signatur-Bundles; ihre Prüfsummen stehen ebenfalls in
-  `SHA256SUMS` (siehe [Installationsskript prüfen](#installationsskript-prüfen))
+- `install.sh` (Installationsskript), `cloud-host.sh` ([Cloud-Hosts](cloud-hosts.md)) und `compose.yaml` mit
+  Signatur-Bundles; ihre Prüfsummen stehen ebenfalls in `SHA256SUMS` (siehe
+  [Installationsskript prüfen](#installationsskript-prüfen))
 
 Benötigt werden [cosign](https://docs.sigstore.dev/cosign/system_config/installation/) 3 (geprüft mit 3.1.6) und für
 die Provenienz die GitHub CLI (`gh`).
@@ -109,7 +110,8 @@ sha256sum --check --ignore-missing SHA256SUMS
 sh install.sh --version "v$VERSION"
 ```
 
-`https://con10er.com/install.sh` leitet auf das Asset `install.sh` des neuesten Releases weiter.
+`https://con10er.com/install.sh` leitet auf das Asset `install.sh` des neuesten Releases weiter. `cloud-host.sh` prüfst du
+auf dieselbe Weise (`-p cloud-host.sh`).
 
 ## Richtlinie in Kubernetes oder Registries
 
