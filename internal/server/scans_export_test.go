@@ -139,7 +139,7 @@ func TestScanExport(t *testing.T) {
 		t.Fatalf("export without scan:read: %d", code)
 	}
 	if !admin.waitAudit(func(ev api.AuditEvent) bool {
-		return ev.Action == "scan.export" && deref(ev.ResourceId) == r.ID && ev.ActorName == "vic"
+		return ev.Action == "scan.export" && deref(ev.ResourceId) == r.ID && ev.ActorName == "v***"
 	}) {
 		t.Fatal("scan.export not audited")
 	}

@@ -15,6 +15,7 @@
 		FileText,
 		Trash2
 	} from '@lucide/svelte';
+	import AssessmentCard from '#lib/components/AssessmentCard.svelte';
 	import ConfirmDialog from '#lib/components/ConfirmDialog.svelte';
 	import Menu, { type MenuEntry } from '#lib/components/Menu.svelte';
 	import Notice from '#lib/components/Notice.svelte';
@@ -285,9 +286,11 @@
 		{#if run.status === 'succeeded'}
 			<section aria-labelledby="scan-summary" class="flex flex-col gap-3">
 				<h2 id="scan-summary" class="sr-only">{m.scans_summary()}</h2>
-				<ul class="grid grid-cols-2 gap-3 sm:grid-cols-3 @main-lg:grid-cols-6">
+				<ul class="grid grid-cols-2 gap-3 sm:grid-cols-3 @main-xl:grid-cols-6">
 					{#each SEVERITIES as s (s)}
-						<li class="card flex flex-col gap-1 p-4">
+						<li
+							class="card flex flex-col gap-1 px-3 py-4 [&>span:first-child]:tracking-normal [&>span:first-child]:normal-case"
+						>
 							<StatusChip small tone={severityTone(s)} label={severityLabel(s)} />
 							<span class="font-display text-2xl font-bold tabular-nums">
 								{run.summary.bySeverity[s]}
@@ -302,6 +305,11 @@
 					{m.scans_total_line({ total: run.summary.total, fixable: run.summary.fixable })}
 				</p>
 			</section>
+			<AssessmentCard
+				kind="scan"
+				id={run.id}
+				question={m.assess_question_image({ image: run.image, id: run.id })}
+			/>
 		{/if}
 
 		<section class="card p-5" aria-labelledby="scan-facts">

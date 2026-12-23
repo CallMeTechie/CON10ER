@@ -49,7 +49,7 @@ func TestSetupAndLoginWithEmail(t *testing.T) {
 	anon.do("GET", "/audit?action=auth.login", nil, &page)
 	found := false
 	for _, ev := range page.Items {
-		if ev.Outcome == "failure" && deref(ev.ResourceName) == "nobody@example.com" {
+		if ev.Outcome == "failure" && deref(ev.ResourceName) == "n***@e***.com" {
 			found = true
 		}
 	}
@@ -229,7 +229,7 @@ func TestEmailChangeRevert(t *testing.T) {
 	admin.do("GET", "/audit?action=user.email.revert", nil, &page)
 	ok := false
 	for _, ev := range page.Items {
-		ok = ok || ev.Outcome == "success" && ev.ActorName == "lena@example.com"
+		ok = ok || ev.Outcome == "success" && ev.ActorName == "l***@e***.com"
 	}
 	if !ok {
 		t.Fatalf("audit: %+v", page.Items)

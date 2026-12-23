@@ -6,10 +6,10 @@ related: [assistent/regeln, assistent/einstellungen, zugriff/benutzer-und-rollen
 open_in: /approvals
 open_in_label: Freigaben
 keywords: [freigabe, approval, plan, schritt, vier-augen, stufe, risiko, ablehnen, zeitpunkt]
-updated: 0.2.0
+updated: 0.12.0
 ---
 
-Will der Assistent etwas ändern, legt er einen **Plan** an. Er erscheint im Chat, im **Eingang** oben rechts und unter **Freigaben**.
+Will der Assistent etwas ändern, legt er einen **Plan** an. Er erscheint im Chat, im **Eingang** oben rechts und unter **Freigaben**. Nur wenige unkritische Aktionen laufen im eingebauten Chat ohne Freigabe, siehe [Wie selbständig der Assistent arbeitet](hb:assistent/chat#selbstaendig).
 
 ## Einen Plan prüfen {#pruefen}
 
@@ -39,7 +39,7 @@ Die Stufen stellst du unter **Einstellungen › Mandant › KI-Assistent › Fre
 
 ## Regeln für Freigaben {#regeln}
 
-- Niemand gibt seine eigene Anfrage frei.
+- Niemand gibt seine eigene Anfrage frei. Pläne aus deinem eigenen Chat darfst du freigeben, solange dein Mandant keine zweite Person verlangt.
 - Dienstkonten und API-Tokens geben nie frei.
 - Wer freigibt, braucht `approval:decide` und die Rechte jedes Schritts.
 - Vier-Augen ist standardmäßig aus; wo es gilt und wer freigeben darf, steht unter [Vier-Augen-Freigaben](hb:zugriff/vier-augen).

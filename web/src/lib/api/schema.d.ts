@@ -1658,6 +1658,82 @@ export interface paths {
 		patch?: never;
 		trace?: never;
 	};
+	'/audit/reveal': {
+		parameters: {
+			query?: never;
+			header?: never;
+			path?: never;
+			cookie?: never;
+		};
+		get?: never;
+		put?: never;
+		/**
+		 * Show the personal data of single audit events in full (needs `audit:reveal`)
+		 * @description Everywhere else names, addresses and user agents are partly hidden. Every call is recorded
+		 *     in the audit log before anything is shown: who, and which events, without the data itself.
+		 *     Not available to the assistant, in a borrowed view and in remote support.
+		 */
+		post: operations['revealAuditPersonal'];
+		delete?: never;
+		options?: never;
+		head?: never;
+		patch?: never;
+		trace?: never;
+	};
+	'/audit/personal': {
+		parameters: {
+			query?: never;
+			header?: never;
+			path?: never;
+			cookie?: never;
+		};
+		/** Deleted users with personal data in the audit log, and the time limit (needs `audit:reveal`) */
+		get: operations['getAuditPersonal'];
+		put?: never;
+		post?: never;
+		delete?: never;
+		options?: never;
+		head?: never;
+		patch?: never;
+		trace?: never;
+	};
+	'/audit/personal/erase': {
+		parameters: {
+			query?: never;
+			header?: never;
+			path?: never;
+			cookie?: never;
+		};
+		get?: never;
+		put?: never;
+		/**
+		 * Delete the personal data of a deleted user from the audit log for good (needs `audit:reveal` and `user:manage`)
+		 * @description The events stay, with "deleted" in place of the name. 409 `user_exists` while the user still exists.
+		 */
+		post: operations['eraseAuditPersonal'];
+		delete?: never;
+		options?: never;
+		head?: never;
+		patch?: never;
+		trace?: never;
+	};
+	'/audit/personal/retention': {
+		parameters: {
+			query?: never;
+			header?: never;
+			path?: never;
+			cookie?: never;
+		};
+		get?: never;
+		/** Delete personal data in the audit log after a number of days, for the whole server (platform administrators) */
+		put: operations['updateAuditRetention'];
+		post?: never;
+		delete?: never;
+		options?: never;
+		head?: never;
+		patch?: never;
+		trace?: never;
+	};
 	'/permissions': {
 		parameters: {
 			query?: never;
@@ -2213,6 +2289,41 @@ export interface paths {
 		patch?: never;
 		trace?: never;
 	};
+	'/scans/{scanId}/assessment': {
+		parameters: {
+			query?: never;
+			header?: never;
+			path: {
+				scanId: components['parameters']['ScanId'];
+			};
+			cookie?: never;
+		};
+		/**
+		 * What a scan result means in plain words (needs `scan:read`)
+		 * @description The fixed rules of the server answer at once, without a language model. If a finished
+		 *     assessment by the configured AI provider is stored for the language and still fits, it comes
+		 *     with it. This request never asks the AI and costs nothing; `autoStart` tells the interface
+		 *     to start it with `POST`.
+		 */
+		get: operations['getScanAssessment'];
+		put?: never;
+		/**
+		 * Let the AI assess a scan result (needs `scan:read` and `assistant:use`), audited
+		 * @description Runs in the background; poll `GET` until `aiState` is not `running`. However many windows
+		 *     ask at once, the AI is asked once per scan and language. `refresh` asks again for a finished
+		 *     or failed one, at most once a minute. The request counts towards the usage and the limits of
+		 *     the AI provider of the tenant the host belongs to. Only counts, a summary of the most
+		 *     important findings, the image name and the state of the container are sent. Not with an API
+		 *     token and not in a borrowed view. 409 `assistant_not_configured`, `assistant_paused` or
+		 *     `assessment_unavailable`.
+		 */
+		post: operations['startScanAssessment'];
+		delete?: never;
+		options?: never;
+		head?: never;
+		patch?: never;
+		trace?: never;
+	};
 	'/scans/{scanId}/export': {
 		parameters: {
 			query?: never;
@@ -2252,6 +2363,24 @@ export interface paths {
 		get: operations['getScanSettings'];
 		/** Set the server default of the scanner and the tenant override (needs `settings:manage`), audited */
 		put: operations['setScanSettings'];
+		post?: never;
+		delete?: never;
+		options?: never;
+		head?: never;
+		patch?: never;
+		trace?: never;
+	};
+	'/settings/scanning/assessment': {
+		parameters: {
+			query?: never;
+			header?: never;
+			path?: never;
+			cookie?: never;
+		};
+		/** Whether the AI assesses scan results of the active tenant by itself when they are opened */
+		get: operations['getAssessmentSettings'];
+		/** Turn the automatic AI assessment of scan results on or off (needs `assistant:manage`), audited */
+		put: operations['setAssessmentSettings'];
 		post?: never;
 		delete?: never;
 		options?: never;
@@ -3496,6 +3625,31 @@ export interface paths {
 		get: operations['getAssistantRules'];
 		/** Change the execution rules (needs `assistant:manage`; the backup target also `backup:read`) */
 		put: operations['updateAssistantRules'];
+		post?: never;
+		delete?: never;
+		options?: never;
+		head?: never;
+		patch?: never;
+		trace?: never;
+	};
+	'/assistant/autonomy': {
+		parameters: {
+			query?: never;
+			header?: never;
+			path?: never;
+			cookie?: never;
+		};
+		/**
+		 * How independently the built-in assistant works for the caller
+		 * @description Session only (needs `assistant:use`). API tokens, service accounts and MCP always need approval.
+		 */
+		get: operations['getAssistantAutonomy'];
+		/**
+		 * Choose the caller's own level, or note that the hint about the new default was read
+		 * @description Session only (needs `assistant:use`); a person sets the level for themself, never the assistant.
+		 *     A level above the highest one of the tenant is refused with `autonomy_limit`.
+		 */
+		put: operations['updateAssistantAutonomy'];
 		post?: never;
 		delete?: never;
 		options?: never;
@@ -8754,6 +8908,42 @@ export interface paths {
 		patch?: never;
 		trace?: never;
 	};
+	'/scan-modules/runs/{runId}/assessment': {
+		parameters: {
+			query?: never;
+			header?: never;
+			path: {
+				runId: components['parameters']['ModuleRunId'];
+			};
+			cookie?: never;
+		};
+		/**
+		 * What the result of a host or Kubernetes check means in plain words (needs `scan:read`)
+		 * @description The fixed rules of the server answer at once, without a language model. If a finished
+		 *     assessment by the configured AI provider is stored for the language and still fits, it comes
+		 *     with it. This request never asks the AI and costs nothing; `autoStart` tells the interface
+		 *     to start it with `POST`.
+		 *     400 for the other modules.
+		 */
+		get: operations['getModuleRunAssessment'];
+		put?: never;
+		/**
+		 * Let the AI assess the result of a host or Kubernetes check (needs `scan:read` and `assistant:use`), audited
+		 * @description Runs in the background; poll `GET` until `aiState` is not `running`. However many windows
+		 *     ask at once, the AI is asked once per scan and language. `refresh` asks again for a finished
+		 *     or failed one, at most once a minute. The request counts towards the usage and the limits of
+		 *     the AI provider of the tenant the host belongs to. Only counts, a summary of the most
+		 *     important findings, the image name and the state of the container are sent. Not with an API
+		 *     token and not in a borrowed view. 409 `assistant_not_configured`, `assistant_paused` or
+		 *     `assessment_unavailable`.
+		 */
+		post: operations['startModuleRunAssessment'];
+		delete?: never;
+		options?: never;
+		head?: never;
+		patch?: never;
+		trace?: never;
+	};
 	'/scan-modules/runs/{runId}/export': {
 		parameters: {
 			query?: never;
@@ -10250,12 +10440,76 @@ export interface components {
 			/** @description For kill; default SIGKILL */
 			signal?: string;
 		};
+		/**
+		 * @description none: no personal data; masked: partly hidden; shown: in full; deleted: was deleted for good
+		 * @enum {string}
+		 */
+		AuditDataState: 'none' | 'masked' | 'shown' | 'deleted';
+		AuditDataStates: {
+			/** @description Who acted (name, IP address, user agent) */
+			actor: components['schemas']['AuditDataState'];
+			/** @description Whom or what the event describes (name and details) */
+			resource: components['schemas']['AuditDataState'];
+		};
+		AuditRevealRequest: {
+			/** @description Sequence numbers of the events */
+			seqs?: number[];
+			/** @description IDs of deleted users from `GET /audit/personal` */
+			people?: string[];
+			scope?: components['schemas']['AuditScope'];
+		};
+		AuditRevealResult: {
+			items: components['schemas']['AuditEvent'][];
+			people: components['schemas']['AuditPerson'][];
+		};
+		/**
+		 * @description server = the log of every tenant and of the server (platform administrators); default tenant
+		 * @enum {string}
+		 */
+		AuditScope: 'tenant' | 'server';
+		AuditPerson: {
+			id: string;
+			/** @description Partly hidden unless revealed */
+			name: string;
+			/** Format: int64 */
+			events: number;
+			/** Format: date-time */
+			lastAt: string;
+		};
+		AuditPersonalOverview: {
+			people: components['schemas']['AuditPerson'][];
+			/** @description Personal data is deleted after this many days; 0 = never */
+			retentionDays: number;
+			canSetRetention: boolean;
+			/** @description Entries from before the separate storage of personal data are still being converted */
+			converting: boolean;
+			/** Format: int64 */
+			converted?: number;
+			/** Format: int64 */
+			toConvert?: number;
+		};
+		AuditEraseRequest: {
+			userId: string;
+			scope?: components['schemas']['AuditScope'];
+		};
+		AuditEraseResult: {
+			/**
+			 * Format: int64
+			 * @description Number of deleted records
+			 */
+			erased: number;
+		};
+		AuditRetention: {
+			/** @description 0 = never */
+			days: number;
+		};
 		AuditEvent: {
 			/** Format: int64 */
 			seq: number;
 			id: string;
 			/** Format: date-time */
 			at: string;
+			personal: components['schemas']['AuditDataStates'];
 			/**
 			 * @description token: a user acting with an API token; service: a service account; webhook: a Git webhook delivery; assistant: the KI-Assistent (MCP, chat) acting for a service account or user
 			 * @enum {string}
@@ -10291,6 +10545,15 @@ export interface components {
 			/** Format: int64 */
 			brokenAtSeq?: number;
 			message?: string;
+			/** @description The log was already damaged before its entries were converted; the entries since then are intact */
+			brokenBefore?: boolean;
+			/**
+			 * Format: int64
+			 * @description Entries whose personal data was deleted
+			 */
+			erased?: number;
+			/** @description Entries from before the separate storage of personal data are still being converted */
+			converting?: boolean;
 		};
 		PermissionInfo: {
 			/** @example container:exec */
@@ -10710,6 +10973,7 @@ export interface components {
 			summary: components['schemas']['ScanSummary'];
 			error?: string;
 			createdBy?: string;
+			assessment?: components['schemas']['AssessmentBrief'];
 		};
 		Vulnerability: {
 			/** @example CVE-2024-1234 */
@@ -10724,6 +10988,124 @@ export interface components {
 			url?: string;
 			/** @description Where the package sits in the image (file paths, comma-separated), e.g. the binary a Go module is compiled into */
 			location?: string;
+		};
+		/**
+		 * @description none = nothing to do, soon = act in the next days, now = act now
+		 * @enum {string}
+		 */
+		AssessmentVerdict: 'none' | 'soon' | 'now';
+		/**
+		 * @description The verdict in more detail; update, check and fix are all `soon`, old means a newer scan counts
+		 * @enum {string}
+		 */
+		AssessmentHeadline: 'none' | 'update' | 'check' | 'fix' | 'now' | 'old';
+		/** @description Short result for lists (rules, or the stored AI assessment if it still fits); finished scans only */
+		AssessmentBrief: {
+			verdict: components['schemas']['AssessmentVerdict'];
+			headline: components['schemas']['AssessmentHeadline'];
+			/** @enum {string} */
+			source: 'rule' | 'ai';
+		};
+		/** @description What the rules looked at */
+		AssessmentFacts: {
+			/**
+			 * @description Whether containers use the image (images only)
+			 * @enum {string}
+			 */
+			usage?: 'running' | 'stopped' | 'unused' | 'unknown';
+			/**
+			 * @description Whether a container of the image can be reached from outside (domain, published port or host network)
+			 * @enum {string}
+			 */
+			exposure?: 'public' | 'internal' | 'unknown';
+			/**
+			 * @description Whether a newer image is known under the same tag
+			 * @enum {string}
+			 */
+			update?: 'available' | 'none' | 'unknown';
+			/** @description The container runs another state of the image than the one scanned */
+			otherImage?: boolean;
+			scanAgeDays: number;
+			/** @description Age of the scanner's database when the scan ran; absent if unknown */
+			databaseAgeDays?: number;
+			/**
+			 * @description Findings that active exceptions take out of this assessment (the counts of the scan still
+			 *     contain them); absent if there are none
+			 */
+			excepted?: number;
+			/**
+			 * Format: date-time
+			 * @description When the first of these exceptions ends
+			 */
+			exceptedUntil?: string;
+		};
+		/**
+		 * @description What a scan result means. The AI may be more careful than the rules of the server, never
+		 *     milder. All texts are plain text.
+		 */
+		ScanAssessment: {
+			verdict: components['schemas']['AssessmentVerdict'];
+			headline: components['schemas']['AssessmentHeadline'];
+			/** @enum {string} */
+			source: 'rule' | 'ai';
+			why: string[];
+			/** @description What to do, at most three steps */
+			steps: string[];
+			/** @description What the AI says it cannot know */
+			uncertainty?: string;
+			/**
+			 * Format: date-time
+			 * @description When the AI answered (source `ai` only)
+			 */
+			createdAt?: string;
+			/** @description A later scan of the same image on the same host */
+			newerScanId?: string;
+			/** @description ID of the rule that decides the floor, e.g. `critical_fixable` */
+			rule: string;
+			/**
+			 * @description ready = shown here, outdated = stored but no longer fitting, so the rules are shown,
+			 *     missing = not asked yet, unavailable = see `aiReason`
+			 * @enum {string}
+			 */
+			aiState: 'ready' | 'outdated' | 'running' | 'missing' | 'failed' | 'unavailable';
+			/** @enum {string} */
+			aiReason?: 'not_configured' | 'disabled' | 'paused' | 'host_excluded';
+			/** @description The interface should start the AI assessment now */
+			autoStart: boolean;
+			/** @description The caller may ask the AI (again) */
+			canStart: boolean;
+			/** @description The caller may set up the AI provider */
+			canConfigure: boolean;
+			facts: components['schemas']['AssessmentFacts'];
+		};
+		/** @description What a scan result means, in exports and for the assistant */
+		AssessmentExport: {
+			verdict: components['schemas']['AssessmentVerdict'];
+			headline: components['schemas']['AssessmentHeadline'];
+			/** @enum {string} */
+			source: 'rule' | 'ai';
+			why: string[];
+			steps: string[];
+			uncertainty?: string;
+			/**
+			 * Format: date-time
+			 * @description When the AI answered (source `ai` only)
+			 */
+			createdAt?: string;
+			newerScanId?: string;
+			facts: components['schemas']['AssessmentFacts'];
+		};
+		StartAssessmentRequest: {
+			/** @enum {string} */
+			lang: 'de' | 'en';
+			refresh?: boolean;
+		};
+		AssessmentSettings: {
+			auto: boolean;
+			canEdit: boolean;
+		};
+		AssessmentSettingsUpdate: {
+			auto: boolean;
 		};
 		ScanSettings: {
 			defaultScanner: components['schemas']['ScannerName'];
@@ -10780,6 +11162,7 @@ export interface components {
 			};
 			scan: components['schemas']['ScanRun'];
 			environmentName?: string;
+			assessment?: components['schemas']['AssessmentExport'];
 			filter: components['schemas']['ScanExportFilter'];
 			findings: components['schemas']['Vulnerability'][];
 			/** @description What to do, per package, version and location (most severe first) */
@@ -11457,6 +11840,8 @@ export interface components {
 			/** Format: date-time */
 			executedAt?: string;
 			error?: string;
+			/** @description The built-in assistant ran this plan without asking (level `auto`, only harmless steps) */
+			autonomous?: boolean;
 			steps: components['schemas']['PlanStep'][];
 			decisions: components['schemas']['ApprovalDecision'][];
 			/** @description Whether the caller may approve or reject now */
@@ -11508,6 +11893,29 @@ export interface components {
 			/** @description Scheduled plans the caller can see */
 			scheduled?: number;
 		};
+		/**
+		 * @description How independently the built-in assistant works: `read` only looks, `ask` makes every change a plan that needs
+		 *     approval, `auto` runs harmless steps (a fixed list of the server) at once and asks for everything else.
+		 * @enum {string}
+		 */
+		AutonomyLevel: 'read' | 'ask' | 'auto';
+		AssistantAutonomy: {
+			level: components['schemas']['AutonomyLevel'];
+			effective: components['schemas']['AutonomyLevel'];
+			max: components['schemas']['AutonomyLevel'];
+			/**
+			 * @description Why `effective` is below `level`: the highest level of the tenant, or its rule that nobody approves
+			 *     the plans of their own chat.
+			 * @enum {string}
+			 */
+			limitedBy?: 'tenant' | 'second_person';
+			/** @description The caller used the assistant before `auto` became the default and has not confirmed the hint yet */
+			noticePending: boolean;
+		};
+		AssistantAutonomyUpdate: {
+			level?: components['schemas']['AutonomyLevel'];
+			noticeSeen?: boolean;
+		};
 		AssistantTool: {
 			name: string;
 			title: string;
@@ -11519,6 +11927,11 @@ export interface components {
 			};
 			/** @description Whether the caller holds the permission globally or for at least one environment */
 			available: boolean;
+			/**
+			 * @description The built-in assistant runs this changing tool without asking at the level `auto` when this condition
+			 *     holds; missing = it always needs approval.
+			 */
+			autonomousWhen?: string;
 		};
 		AssistantStatus: {
 			/** @description false while the kill switch is active */
@@ -11674,6 +12087,7 @@ export interface components {
 			/** @description Base URL of an Anthropic-compatible Messages API */
 			providerUrl: string;
 			model: string;
+			maxAutonomy: components['schemas']['AutonomyLevel'];
 			apiKeySet: boolean;
 		};
 		AssistantLevels: {
@@ -11691,6 +12105,11 @@ export interface components {
 			access?: components['schemas']['AssistantAccess'];
 			/** @description Limit the assistant to these hosts; empty list = all hosts */
 			environmentIds?: string[];
+			/**
+			 * @description Highest level people may choose for the built-in assistant (`access` = `read` limits it to reading)
+			 * @enum {string}
+			 */
+			maxAutonomy?: 'ask' | 'auto';
 		};
 		Conversation: {
 			id: string;
@@ -14616,6 +15035,11 @@ export interface components {
 			readOnlyUntil: string | null;
 			/** Format: date-time */
 			deleteAt: string | null;
+			/**
+			 * @description Contract partner the shop has named. CON10ER mails this address 7 days and 1 day before the deletion,
+			 *     besides the administrators; the shop then sends no mail of its own about it.
+			 */
+			contactEmail?: string;
 			usage: components['schemas']['CloudUsage'];
 			admin: components['schemas']['CloudAdmin'];
 			/** Format: date-time */
@@ -14651,6 +15075,13 @@ export interface components {
 			 *     Unique over all cloud tenants, also deleted ones.
 			 */
 			externalRef?: string;
+			/**
+			 * @description Address of the contract partner, mailed before the deletion besides the administrators (an administrator
+			 *     with the same address gets one mail only). Empty removes it; so does a subscription that runs again.
+			 */
+			contactEmail?: string;
+			/** @description Language of the mails to contactEmail, de or en */
+			contactLang?: string;
 			/** @description Why the operator changed something (audit log; e.g. overriding the limits) */
 			reason?: string;
 		};
@@ -15143,6 +15574,7 @@ export interface components {
 			at: string;
 			actorName: string;
 			actorType?: string;
+			personal?: components['schemas']['AuditDataStates'];
 			action: string;
 			resourceName?: string;
 			/** @description Done by a platform administrator */
@@ -18838,6 +19270,10 @@ export interface components {
 		};
 	};
 	parameters: {
+		/** @description server = the log of every tenant and of the server (platform administrators) */
+		AuditPersonalScope: components['schemas']['AuditScope'];
+		/** @description Language of the assessment */
+		AssessmentLang: 'de' | 'en';
 		ScanModuleKey: components['schemas']['ScanModuleKey'];
 		ExternalDomainName: string;
 		ModuleRunId: string;
@@ -21420,8 +21856,10 @@ export interface operations {
 				before?: number;
 				/** @description Only events whose action starts with this text */
 				action?: string;
-				/** @description Only events of this actor name */
+				/** @description Only events of this full actor name. Without `audit:reveal` it only finds names that are shown in full (system, service accounts) and the caller's own name. */
 				actor?: string;
+				/** @description Only events of the account with this ID */
+				actorId?: string;
 				/** @description Only events of this tenant (platform view; in a tenant only its events are listed) */
 				tenantId?: string;
 				/** @description server lists the events of every tenant and of the server itself, whatever tenant the platform administrator works in (Einstellungen › Server › Server-Audit-Log); only platform administrators. Default tenant. */
@@ -21460,6 +21898,101 @@ export interface operations {
 				};
 				content: {
 					'application/json': components['schemas']['AuditVerification'];
+				};
+			};
+		};
+	};
+	revealAuditPersonal: {
+		parameters: {
+			query?: never;
+			header?: never;
+			path?: never;
+			cookie?: never;
+		};
+		requestBody: {
+			content: {
+				'application/json': components['schemas']['AuditRevealRequest'];
+			};
+		};
+		responses: {
+			/** @description The events that still have personal data, in full */
+			200: {
+				headers: {
+					[name: string]: unknown;
+				};
+				content: {
+					'application/json': components['schemas']['AuditRevealResult'];
+				};
+			};
+		};
+	};
+	getAuditPersonal: {
+		parameters: {
+			query?: {
+				/** @description server = the log of every tenant and of the server (platform administrators) */
+				scope?: components['parameters']['AuditPersonalScope'];
+			};
+			header?: never;
+			path?: never;
+			cookie?: never;
+		};
+		requestBody?: never;
+		responses: {
+			/** @description Overview; names are partly hidden */
+			200: {
+				headers: {
+					[name: string]: unknown;
+				};
+				content: {
+					'application/json': components['schemas']['AuditPersonalOverview'];
+				};
+			};
+		};
+	};
+	eraseAuditPersonal: {
+		parameters: {
+			query?: never;
+			header?: never;
+			path?: never;
+			cookie?: never;
+		};
+		requestBody: {
+			content: {
+				'application/json': components['schemas']['AuditEraseRequest'];
+			};
+		};
+		responses: {
+			/** @description Deleted */
+			200: {
+				headers: {
+					[name: string]: unknown;
+				};
+				content: {
+					'application/json': components['schemas']['AuditEraseResult'];
+				};
+			};
+		};
+	};
+	updateAuditRetention: {
+		parameters: {
+			query?: never;
+			header?: never;
+			path?: never;
+			cookie?: never;
+		};
+		requestBody: {
+			content: {
+				'application/json': components['schemas']['AuditRetention'];
+			};
+		};
+		responses: {
+			/** @description Saved */
+			200: {
+				headers: {
+					[name: string]: unknown;
+				};
+				content: {
+					'application/json': components['schemas']['AuditRetention'];
 				};
 			};
 		};
@@ -22423,7 +22956,10 @@ export interface operations {
 	};
 	listLatestScans: {
 		parameters: {
-			query?: never;
+			query?: {
+				/** @description Language of the assessment */
+				lang?: components['parameters']['AssessmentLang'];
+			};
 			header?: never;
 			path: {
 				envId: components['parameters']['EnvId'];
@@ -22451,6 +22987,8 @@ export interface operations {
 				status?: 'running' | 'succeeded' | 'failed';
 				limit?: components['parameters']['Limit'];
 				offset?: components['parameters']['Offset'];
+				/** @description Language of the assessment */
+				lang?: components['parameters']['AssessmentLang'];
 			};
 			header?: never;
 			path?: never;
@@ -22517,6 +23055,57 @@ export interface operations {
 					[name: string]: unknown;
 				};
 				content?: never;
+			};
+		};
+	};
+	getScanAssessment: {
+		parameters: {
+			query?: {
+				/** @description Language of the assessment */
+				lang?: components['parameters']['AssessmentLang'];
+			};
+			header?: never;
+			path: {
+				scanId: components['parameters']['ScanId'];
+			};
+			cookie?: never;
+		};
+		requestBody?: never;
+		responses: {
+			/** @description Assessment */
+			200: {
+				headers: {
+					[name: string]: unknown;
+				};
+				content: {
+					'application/json': components['schemas']['ScanAssessment'];
+				};
+			};
+		};
+	};
+	startScanAssessment: {
+		parameters: {
+			query?: never;
+			header?: never;
+			path: {
+				scanId: components['parameters']['ScanId'];
+			};
+			cookie?: never;
+		};
+		requestBody: {
+			content: {
+				'application/json': components['schemas']['StartAssessmentRequest'];
+			};
+		};
+		responses: {
+			/** @description Started, or already running or stored */
+			202: {
+				headers: {
+					[name: string]: unknown;
+				};
+				content: {
+					'application/json': components['schemas']['ScanAssessment'];
+				};
 			};
 		};
 	};
@@ -22598,6 +23187,50 @@ export interface operations {
 				};
 				content: {
 					'application/json': components['schemas']['ScanSettings'];
+				};
+			};
+		};
+	};
+	getAssessmentSettings: {
+		parameters: {
+			query?: never;
+			header?: never;
+			path?: never;
+			cookie?: never;
+		};
+		requestBody?: never;
+		responses: {
+			/** @description Settings */
+			200: {
+				headers: {
+					[name: string]: unknown;
+				};
+				content: {
+					'application/json': components['schemas']['AssessmentSettings'];
+				};
+			};
+		};
+	};
+	setAssessmentSettings: {
+		parameters: {
+			query?: never;
+			header?: never;
+			path?: never;
+			cookie?: never;
+		};
+		requestBody: {
+			content: {
+				'application/json': components['schemas']['AssessmentSettingsUpdate'];
+			};
+		};
+		responses: {
+			/** @description Settings */
+			200: {
+				headers: {
+					[name: string]: unknown;
+				};
+				content: {
+					'application/json': components['schemas']['AssessmentSettings'];
 				};
 			};
 		};
@@ -24033,7 +24666,13 @@ export interface operations {
 		requestBody: {
 			content: {
 				'application/json': {
+					/** @description The message; empty together with `planResult` */
 					text: string;
+					/**
+					 * @description ID of a plan of this conversation that just ended: the assistant checks the result by itself and
+					 *     reports. Once per plan (`plan_result_done`).
+					 */
+					planResult?: string;
 					/**
 					 * @description What the person looks at while writing (0.8.0, assistant panel): the page and the objects on it.
 					 *     Sent to the model as context of this message and stored with it.
@@ -24657,6 +25296,50 @@ export interface operations {
 				};
 				content: {
 					'application/json': components['schemas']['AssistantRules'];
+				};
+			};
+		};
+	};
+	getAssistantAutonomy: {
+		parameters: {
+			query?: never;
+			header?: never;
+			path?: never;
+			cookie?: never;
+		};
+		requestBody?: never;
+		responses: {
+			/** @description Level of the caller and the highest level the tenant allows */
+			200: {
+				headers: {
+					[name: string]: unknown;
+				};
+				content: {
+					'application/json': components['schemas']['AssistantAutonomy'];
+				};
+			};
+		};
+	};
+	updateAssistantAutonomy: {
+		parameters: {
+			query?: never;
+			header?: never;
+			path?: never;
+			cookie?: never;
+		};
+		requestBody: {
+			content: {
+				'application/json': components['schemas']['AssistantAutonomyUpdate'];
+			};
+		};
+		responses: {
+			/** @description Stored */
+			200: {
+				headers: {
+					[name: string]: unknown;
+				};
+				content: {
+					'application/json': components['schemas']['AssistantAutonomy'];
 				};
 			};
 		};
@@ -28519,6 +29202,8 @@ export interface operations {
 				action?: string;
 				/** @description Only events from this time on */
 				since?: string;
+				/** @description Personal data in full (needs `audit:reveal`, recorded in the audit log). Without it names, addresses and user agents are partly hidden. */
+				reveal?: boolean;
 			};
 			header?: never;
 			path?: never;
@@ -32683,6 +33368,57 @@ export interface operations {
 					[name: string]: unknown;
 				};
 				content?: never;
+			};
+		};
+	};
+	getModuleRunAssessment: {
+		parameters: {
+			query?: {
+				/** @description Language of the assessment */
+				lang?: components['parameters']['AssessmentLang'];
+			};
+			header?: never;
+			path: {
+				runId: components['parameters']['ModuleRunId'];
+			};
+			cookie?: never;
+		};
+		requestBody?: never;
+		responses: {
+			/** @description Assessment */
+			200: {
+				headers: {
+					[name: string]: unknown;
+				};
+				content: {
+					'application/json': components['schemas']['ScanAssessment'];
+				};
+			};
+		};
+	};
+	startModuleRunAssessment: {
+		parameters: {
+			query?: never;
+			header?: never;
+			path: {
+				runId: components['parameters']['ModuleRunId'];
+			};
+			cookie?: never;
+		};
+		requestBody: {
+			content: {
+				'application/json': components['schemas']['StartAssessmentRequest'];
+			};
+		};
+		responses: {
+			/** @description Started, or already running or stored */
+			202: {
+				headers: {
+					[name: string]: unknown;
+				};
+				content: {
+					'application/json': components['schemas']['ScanAssessment'];
+				};
 			};
 		};
 	};

@@ -1,12 +1,12 @@
 ---
 title: How the AI assistant works
-summary: The assistant reads along, explains and proposes changes as a plan. Nothing runs until people approve – with its own, limited permissions.
+summary: The assistant reads along, explains and plans changes. Anything disruptive runs only when people approve – with limited permissions.
 order: 10
 related: [assistent/chat, assistent/freigaben, mcp/einrichten, assistent/einstellungen]
 open_in: /assistant
 open_in_label: AI assistant
 keywords: [ai, assistant, ai assistant, claude, chat, mcp, language model, llm, automation, security]
-updated: 0.2.0
+updated: 0.12.0
 questions: What is the assistant allowed to do? | How do I connect Claude Code to CON10ER?
 ---
 
@@ -22,7 +22,9 @@ The same rules, approvals and limits apply to all three.
 
 ## Reading is instant, changing needs approval {#prinzip}
 
-Read tools, such as listing containers, reading logs or searching the handbook, run right away. Changing tools don't run anything: they create an **approval request**. Only when people agree does CON10ER run the plan – with the permissions of whoever requested it.
+Read tools, such as listing containers, reading logs or searching the handbook, run right away. Changing tools create an **approval request**. Only when people agree does CON10ER run the plan – with the permissions of whoever requested it.
+
+There is one exception in the built-in chat: a few harmless actions, such as a scan or a backup, run at once there at the level **Independent**. [How independently the assistant works](hb:assistent/chat#selbstaendig) lists them and explains how to change this.
 
 ![The assistant reads right away, proposes changes as a plan, people approve, CON10ER runs it.](assistent-en.svg)
 

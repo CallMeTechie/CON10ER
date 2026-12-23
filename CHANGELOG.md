@@ -6,14 +6,50 @@ Alle nennenswerten Änderungen an CON10ER stehen in dieser Datei. Das Format fol
 
 ## [Unreleased]
 
+Persönliche Daten im Audit-Log sind verdeckt, getrennt gespeichert und löschbar.
+
+### Vor dem Update prüfen
+
+- **Sicherung anlegen.** Das Update ändert die Datenbank (Migration 00083). Eine ältere Version startet danach nicht mehr mit ihr; zurück geht es nur über eine Sicherung von vorher.
+- **Das Audit-Log wird einmalig umgestellt**, im Hintergrund, während CON10ER läuft. Eine Million Einträge brauchen einige Minuten. SQLite schreibt die Datenbank am Ende einmal neu und braucht dafür kurz freien Platz von etwa der doppelten Größe der Datenbank.
+- **API und Skripte:** `GET /audit` und der CSV-Export liefern Namen, E-Mail- und IP-Adressen jetzt teilweise verdeckt. Wertest du sie aus, nutze die Konto-ID (`actorId`) oder den Export mit `reveal=true`.
+- **Der KI-Assistent arbeitet im eingebauten Chat jetzt standardmäßig „Selbständig“:** Wenige unkritische Aktionen führt er ohne Freigabe aus: Scans und Prüfungen ohne Kosten, eine Sicherung nach einer vorhandenen Richtlinie, ein schon geladenes Image erneut laden, nach neuen Image-Versionen sehen, einen gestoppten Container starten. Alles andere braucht weiter eine Freigabe. Willst du das nicht, stell unter Einstellungen › Mandant › KI-Assistent › Freigabe-Stufen die höchste Stufe auf „Immer fragen“; jede Person kann das auch für sich am Zahnrad im Chat. Gibt bei euch immer eine zweite Person Änderungen frei, ändert sich nichts. MCP, Tokens und Fernsupport brauchen weiter für jede Änderung eine Freigabe.
+
 ### Hinzugefügt
 
 - **Cloud-Host mit einem Befehl:** Unter Einstellungen › Server › Cloud-Hosts zeigt **Neuen Cloud-Host einrichten** einen Befehl für einen leeren Linux-Server. Das Skript `cloud-host.sh` prüft den Server, installiert Docker und gVisor, ergänzt `daemon.json`, setzt Firewall und Grenzen für den Docker-Dienst, verbindet den Agent und testet das Ergebnis. Es bricht vor jeder Änderung ab, wenn der Server nicht leer ist, und ändert beim zweiten Lauf nichts mehr. `--check` prüft nur. Das Skript liegt signiert an jedem Release. Anleitung: [docs/cloud-hosts.md](docs/cloud-hosts.md).
 - **API:** `POST /environments/{id}/enrollment` liefert Plattform-Administratoren zusätzlich `cloudHostCommand`, solange CON10ER Cloud eingeschaltet ist.
+- **Aufdecken mit dem Auge:** Mit dem neuen Recht `audit:reveal` (vordefiniert nur in der Rolle Administrator) zeigst du die Angaben eines Eintrags oder aller gezeigten Einträge vollständig. Jedes Aufdecken steht selbst im Audit-Log. Verlässt du die Seite, sind sie wieder verdeckt.
+- **Persönliche Daten löschen:** Unter Audit-Log › Persönliche Daten löschst du die Angaben zu einem gelöschten Benutzer endgültig. Der Betreiber kann sie außerdem nach einer Frist automatisch löschen lassen (Standard: aus). Die Einträge bleiben und zeigen „gelöscht“.
+- **API:** `POST /audit/reveal`, `GET /audit/personal`, `POST /audit/personal/erase`, `PUT /audit/personal/retention`, Filter `actorId` bei `GET /audit`, `reveal` bei `GET /audit/export`; Felder `personal` in Audit-Einträgen sowie `erased`, `brokenBefore` und `converting` im Prüfergebnis.
+- **Einordnung auf der Ergebnisseite von Scans:** Eine Karte sagt sofort, ob etwas zu tun ist („Nichts zu tun“, „Bald aktualisieren“, „Jetzt handeln“), warum, und empfiehlt höchstens drei Schritte. Feste Regeln antworten immer, auch ohne KI: Schweregrad, vorhandene Korrektur, Alter von Scan und Datenbank, läuft der Container, ist er von außen erreichbar, gibt es einen neueren Stand des Images. Auch für die Host- und die Kubernetes-Prüfung, als Spalte in der Scan-Liste, im Export (Markdown, JSON) und in den Werkzeugen `get_scan`, `list_scans` und `get_module_run`.
+- **Ausnahmen in der Einordnung:** Funde mit einer gültigen Ausnahme zählen nicht mit, nach derselben Regel wie beim Deploy. Die Karte nennt Anzahl und frühestes Ablaufdatum; Zähler und Fundliste bleiben vollständig. Ändern sich die Ausnahmen, gilt sofort die neue Einordnung.
+- **KI-Einordnung:** Mit KI-Zugang erklärt die KI das Ergebnis, sobald es jemand mit `assistant:use` zum ersten Mal öffnet. Genau eine Anfrage je Scan, Sprache und Stand der Ausnahmen, danach gespeichert; sie zählt zu Verbrauch und Monatslimit des Mandanten. Die Regeln sind die Untergrenze, unbelegte Behauptungen, Links und Befehle verwirft CON10ER. An die KI gehen nur Zahlen, die wichtigsten Funde, der Image-Name und die Lage des Containers. Abschalten unter Einstellungen › Mandant › Scanner › Scanner-Auswahl.
+- **API:** `/scans/{scanId}/assessment`, `/scan-modules/runs/{runId}/assessment`, `/settings/scanning/assessment`, Feld `assessment` in Scan-Listen und im JSON-Export; Audit-Aktionen `scan.assess` und `tenant.scanning.assessment`.
+- **KI-Einstellungen am Zahnrad:** Oben im Chat und in der Seitenleiste wählst du, wie selbständig der Assistent für dich arbeitet: „Nur ansehen“, „Immer fragen“ oder „Selbständig“. Dazu stehen dort Backup vor Änderungen, Aktionen am Tag und das Modell. Der Mandant legt die höchste erlaubte Stufe fest.
+- **Ohne Nachfrage ausgeführt:** Was der Assistent selbständig macht, zeigt der Chat als eigene Karte. Im Audit-Log steht es als selbständig durch den Assistenten, mit der Person, für die er gehandelt hat. Auch jede Änderung der Stufe steht dort.
+- **Verlauf neben dem Chat:** Die Seite KI-Assistent zeigt deine letzten Unterhaltungen mit Datum als Liste; auf dem Handy stehen sie im Verlaufsmenü.
+
+### Geändert
+
+- **Audit-Log teilweise verdeckt:** Namen, E-Mail- und IP-Adressen erscheinen überall als `ma***`, `m***@e***.de` oder `203.0.***.***`, der Browser nur mit Name und System. Der Server verdeckt sie; der KI-Assistent bekommt sie nie vollständig. System- und Dienstkonten bleiben lesbar.
+- **Der Filter „Akteur“** findet ohne `audit:reveal` nur System- und Dienstkonten und den eigenen Namen.
+- **Komplettsicherung mit Audit-Log** braucht zusätzlich `audit:reveal`, weil die verschlüsselte Datei alle Namen enthält. Bestehende Zeitpläne laufen weiter.
+- **Gelöschte Cloud-Kunden:** Ihre persönlichen Daten verschwinden aus ihrem Audit-Log und aus dem des Betreibers, auch die von Kunden, die schon vor dem Update gelöscht wurden.
+- **Der KI-Assistent fragt weniger nach:** Er sieht nach, prüft und legt Pläne an, ohne vorher zu fragen. Die Freigabe des Plans ist die einzige Nachfrage. Ist ein Plan gelaufen, prüft er das Ergebnis selbst und berichtet kurz.
+- **Ankündigung der Löschung in der CON10ER Cloud:** Nur noch CON10ER schreibt 7 Tage und 1 Tag vorher, und zwar den Administratoren und dem Vertragspartner, den der Shop nennt; je Adresse eine E-Mail. API: `contactEmail` und `contactLang` bei `PATCH /cloud/tenants/{id}`, `contactEmail` in der Antwort. Migration 00082.
 
 ### Behoben
 
 - **`install.sh --update`** behauptete bei Installationen mit CON10ER Edge und laufendem HTTPS, die Weboberfläche sei nur auf dem Server selbst erreichbar. Jetzt steht dort die öffentliche Adresse.
+- **Ergebnisseite eines Scans:** Das Etikett „Vernachlässigbar“ läuft nicht mehr aus seinem Feld.
+- **KI-Assistent, Verlauf:** Ein Klick auf eine frühere Unterhaltung öffnet sie wieder. Vorher änderte sich nur die Adresse, der Chat blieb leer. Zurück, Vor, Neuladen und Links mit `?c=` funktionieren ebenso; der Link zu einer gelöschten Unterhaltung sagt, dass es sie nicht mehr gibt.
+- **Keine leeren Unterhaltungen mehr:** Eine Unterhaltung entsteht erst mit der ersten Nachricht. Bereits vorhandene leere erscheinen nicht mehr im Verlauf.
+- **Keine Löschung ohne Ankündigung:** CON10ER löscht einen gekündigten Cloud-Kunden erst, wenn der E-Mail-Server die Ankündigung für alle Empfänger angenommen hat und das genannte Datum erreicht ist. Fehlgeschlagene E-Mails wiederholt es stündlich; vorher ging eine solche E-Mail verloren und die Löschung lief trotzdem. Kommt die Ankündigung zu spät, verschiebt sich die Löschung auf 7 Tage danach. Wartet eine Löschung, steht ein Hinweis im Eingang des Betreibers.
+
+### Sicherheit
+
+- **Prüfkette mit Abdruck:** Persönliche Daten liegen in einer eigenen Tabelle, die Kette enthält nur einen Abdruck mit zufälligem Salz. Nach dem Löschen geht die Prüfung weiter auf. War das alte Log schon beschädigt, meldet die Prüfung das dauerhaft.
 
 ## [0.11.0] – 2026-12-22
 

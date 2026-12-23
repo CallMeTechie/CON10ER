@@ -7,7 +7,7 @@ related: [schwachstellen/funktionsweise, schwachstellen/scans, schwachstellen/au
 open_in: /scans
 open_in_label: Vulnerabilities
 keywords: [export, markdown, json, csv, sarif, github code scanning, copy for ai, ai, developer, report, fix, go toolchain, base image, update dependencies]
-updated: 0.7.2
+updated: 0.12.0
 questions: How do I hand scan results to developers? | How do I load findings into GitHub code scanning? | How do I fix the reported vulnerabilities?
 ---
 
@@ -18,6 +18,7 @@ A scan is only useful once somebody fixes the findings. The result page shows th
 Under **Vulnerabilities** you open a scan. At the top are the image, host, **scanner with version** and time, below that:
 
 - **Tiles per severity** with the number of findings and how many of them are fixable.
+- **Assessment:** whether there is something to do, why and what is recommended, see [Assessment](hb:schwachstellen/scans#einordnung). It is also in the Markdown and JSON export.
 - **Facts:** database version (with Grype), duration, who started the scan, image ID, digest and the scanner image used. The digest shows unambiguously which state of the image was scanned.
 - **Findings** as a table: severity, identifier (linked to the source), package with type and **location in the image** (e.g. `in /usr/local/bin/docker-compose`), installed version, **Fixed in** and title.
 

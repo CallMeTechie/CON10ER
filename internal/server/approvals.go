@@ -342,6 +342,9 @@ func (h *handlers) proposePlan(ctx context.Context, p *principal, in planInput) 
 		r.RequestedByID, r.ViewSessionID, r.Required = creator, vendor.ID, 1
 		r.TenantID = vendor.WorkTenant()
 	}
+	if h.mayRunAlone(ctx, r, steps) {
+		r.Autonomous, r.ScheduleMode = true, string(api.ApprovalScheduleChoiceModeImmediate)
+	}
 	if err := h.opts.Store.CreateApproval(ctx, r); err != nil {
 		return api.ApprovalRequest{}, err
 	}
@@ -351,7 +354,14 @@ func (h *handlers) proposePlan(ctx context.Context, p *principal, in planInput) 
 	}
 	h.audit(ctx, auditEntry{Action: "approval.request", ResourceType: "approval", ResourceID: r.ID, ResourceName: r.Title,
 		EnvironmentID: first(envs), Outcome: outcomeSuccess, Details: map[string]any{"tools": tools, "level": level,
-			"required": required, "expiresAt": r.ExpiresAt, "connection": r.Connection, "actorKind": kind, "fourEyes": fourEyes, "rule": rule}})
+			"required": required, "expiresAt": r.ExpiresAt, "connection": r.Connection, "actorKind": kind, "fourEyes": fourEyes, "rule": rule,
+			"autonomous": r.Autonomous}})
+	if r.Autonomous {
+		if r, err = h.runAlone(ctx, r); err != nil {
+			return api.ApprovalRequest{}, err
+		}
+		return h.toAPIApproval(ctx, p, r)
+	}
 	var body strings.Builder
 	how := "eine Freigabe"
 	switch {
@@ -573,6 +583,9 @@ func (h *handlers) toAPIApproval(ctx context.Context, p *principal, r store.Appr
 		out.CannotDecideReason = ptr(why)
 	}
 	out.FourEyes, out.Rule = ptr(r.FourEyes), nonEmpty(r.Rule)
+	if r.Autonomous {
+		out.Autonomous = ptr(true)
+	}
 	out.Undo = h.planUndo(ctx, r, steps)
 	if status == store.ApprovalApproved && h.pauseRequested(r.ID) {
 		out.PauseRequested = ptr(true)
@@ -1040,6 +1053,15 @@ func (h *handlers) requesterPrincipal(ctx context.Context, r store.ApprovalReque
 	return p, nil
 }
 
+// executeDetails adds to the audit entry of a plan that it ran without
+// approval, and for whom.
+func executeDetails(r store.ApprovalRequest, d map[string]any) map[string]any {
+	if r.Autonomous {
+		d["autonomous"], d["onBehalfOf"] = true, r.RequestedBy
+	}
+	return d
+}
+
 // executePlan runs the steps of an approved request in order, each with
 // the requester's current permissions (checked again by the handlers), and
 // stops at the first failure.
@@ -1080,7 +1102,7 @@ func (h *handlers) executePlan(id string, scheduled bool) {
 			h.log.ErrorContext(ctx, "finish plan", "error", err)
 		}
 		h.audit(ctx, auditEntry{Action: "approval.execute", ResourceType: "approval", ResourceID: r.ID, ResourceName: r.Title,
-			EnvironmentID: first(stepEnvs(steps)), Outcome: outcomeFailure, Details: map[string]any{"error": msg, "step": i + 1}})
+			EnvironmentID: first(stepEnvs(steps)), Outcome: outcomeFailure, Details: executeDetails(r, map[string]any{"error": msg, "step": i + 1})})
 		h.notify(ctx, first(stepEnvs(steps)), message{event: eventApprovalFailed, severity: sevError,
 			title: "Plan fehlgeschlagen: " + r.Title, body: msg, link: "/approvals/" + r.ID})
 		h.closeChildren(ctx, r.ID, "Abgebrochen: Der vorherige Teil des Plans ist fehlgeschlagen")
@@ -1099,7 +1121,7 @@ func (h *handlers) executePlan(id string, scheduled bool) {
 	pctx := context.WithValue(ctx, ctxPrincipal, p)
 	pctx = withAssistant(pctx, assistantCtx{Assistant: r.ActorKind == "assistant", Connection: r.Connection,
 		Conversation: r.ConversationID, ApprovalID: r.ID, Approvers: approverNames(decisions), Scheduled: scheduled, FourEyes: r.FourEyes,
-		Acting: acting})
+		Acting: acting, Autonomous: r.Autonomous})
 	for i := range steps {
 		if steps[i].Status == stepSucceeded {
 			continue // done before the plan waited for a person
@@ -1162,9 +1184,13 @@ func (h *handlers) executePlan(id string, scheduled bool) {
 		h.log.ErrorContext(ctx, "finish plan", "error", err)
 	}
 	h.audit(ctx, auditEntry{Action: "approval.execute", ResourceType: "approval", ResourceID: r.ID, ResourceName: r.Title,
-		EnvironmentID: first(stepEnvs(steps)), Outcome: outcomeSuccess, Details: map[string]any{"steps": len(steps)}})
+		EnvironmentID: first(stepEnvs(steps)), Outcome: outcomeSuccess, Details: executeDetails(r, map[string]any{"steps": len(steps)})})
+	title := "Plan ausgeführt: "
+	if r.Autonomous {
+		title = "Vom Assistenten ohne Nachfrage ausgeführt: "
+	}
 	h.notify(ctx, first(stepEnvs(steps)), message{event: eventApprovalExecuted, severity: sevInfo,
-		title: "Plan ausgeführt: " + r.Title, body: fmt.Sprintf("%d Schritt(e) ausgeführt.", len(steps)), link: "/approvals/" + r.ID})
+		title: title + r.Title, body: fmt.Sprintf("%d Schritt(e) ausgeführt.", len(steps)), link: "/approvals/" + r.ID})
 }
 
 // expireApproval closes a pending request whose time ran out.

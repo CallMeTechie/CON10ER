@@ -7,10 +7,10 @@ related: [schwachstellen/richtlinien, schwachstellen/scans, zugriff/audit-log]
 open_in: /scans?tab=policies
 open_in_label: Schwachstellen › Richtlinien
 keywords: [ausnahme, exception, cve ignorieren, begründung, ablaufdatum, false positive]
-updated: 0.9.0
+updated: 0.12.0
 ---
 
-Nicht jede Lücke betrifft dich. Steckt sie zum Beispiel in einem Teil, den dein Container nie nutzt, legst du eine **Ausnahme** an. Dann zählt der Befund bei Richtlinien nicht mehr.
+Nicht jede Lücke betrifft dich. Steckt sie zum Beispiel in einem Teil, den dein Container nie nutzt, legst du eine **Ausnahme** an. Dann zählt der Befund bei Richtlinien nicht mehr. Auch die [Einordnung](hb:schwachstellen/scans#einordnung-ausnahmen) des Scans lässt ihn weg.
 
 ## Ausnahme anlegen {#anlegen}
 

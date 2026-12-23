@@ -39,13 +39,17 @@ type CloudTenant struct {
 	Reminded7dAt     *time.Time
 	Reminded1dAt     *time.Time
 	TrialNoticedAt   *time.Time
-	CreatedAt        time.Time
-	UpdatedAt        time.Time
+	// ContactEmail is the contract partner ("" = unknown): mailed before a
+	// deletion like the admins. ContactLang is de or en.
+	ContactEmail string
+	ContactLang  string
+	CreatedAt    time.Time
+	UpdatedAt    time.Time
 }
 
 const cloudColumns = `tenant_id, slug, name, external_ref, plan, limit_stacks, limit_users, limits_overridden, state, state_since,
 	trial_ends_at, read_only_until, delete_at, admin_user_id, admin_email, reminded_7d_at, reminded_1d_at, trial_noticed_at,
-	created_at, updated_at`
+	created_at, updated_at, contact_email, contact_lang`
 
 func scanCloud(row interface{ Scan(...any) error }) (CloudTenant, error) {
 	var (
@@ -54,7 +58,8 @@ func scanCloud(row interface{ Scan(...any) error }) (CloudTenant, error) {
 		since, created, updated         int64
 	)
 	err := row.Scan(&c.TenantID, &c.Slug, &c.Name, &c.ExternalRef, &c.Plan, &c.LimitStacks, &c.LimitUsers, &c.LimitsOverridden, &c.State, &since,
-		&trial, &ro, &del, &c.AdminUserID, &c.AdminEmail, &r7, &r1, &noticed, &created, &updated)
+		&trial, &ro, &del, &c.AdminUserID, &c.AdminEmail, &r7, &r1, &noticed, &created, &updated,
+		&c.ContactEmail, &c.ContactLang)
 	if errors.Is(err, sql.ErrNoRows) {
 		return CloudTenant{}, ErrNotFound
 	}
@@ -71,10 +76,11 @@ func scanCloud(row interface{ Scan(...any) error }) (CloudTenant, error) {
 // external reference is taken.
 func (d *DB) CreateCloudTenant(ctx context.Context, c CloudTenant) error {
 	_, err := d.ExecContext(ctx, d.q(`INSERT INTO cloud_tenants (`+cloudColumns+`)
-		VALUES (?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?)`),
+		VALUES (?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?)`),
 		c.TenantID, c.Slug, c.Name, c.ExternalRef, c.Plan, c.LimitStacks, c.LimitUsers, c.LimitsOverridden, c.State, micros(c.StateSince),
 		nullMicros(c.TrialEndsAt), nullMicros(c.ReadOnlyUntil), nullMicros(c.DeleteAt), c.AdminUserID, c.AdminEmail,
-		nullMicros(c.Reminded7dAt), nullMicros(c.Reminded1dAt), nullMicros(c.TrialNoticedAt), micros(c.CreatedAt), micros(c.UpdatedAt))
+		nullMicros(c.Reminded7dAt), nullMicros(c.Reminded1dAt), nullMicros(c.TrialNoticedAt), micros(c.CreatedAt), micros(c.UpdatedAt),
+		c.ContactEmail, c.ContactLang)
 	if isUniqueViolation(err) {
 		return ErrConflict
 	}
@@ -85,14 +91,57 @@ func (d *DB) CreateCloudTenant(ctx context.Context, c CloudTenant) error {
 func (d *DB) UpdateCloudTenant(ctx context.Context, c CloudTenant) error {
 	res, err := d.ExecContext(ctx, d.q(`UPDATE cloud_tenants SET slug = ?, name = ?, external_ref = ?, plan = ?, limit_stacks = ?, limit_users = ?,
 		limits_overridden = ?, state = ?, state_since = ?, trial_ends_at = ?, read_only_until = ?, delete_at = ?, admin_user_id = ?, admin_email = ?,
-		reminded_7d_at = ?, reminded_1d_at = ?, trial_noticed_at = ?, updated_at = ? WHERE tenant_id = ?`),
+		reminded_7d_at = ?, reminded_1d_at = ?, trial_noticed_at = ?, updated_at = ?,
+		contact_email = ?, contact_lang = ? WHERE tenant_id = ?`),
 		c.Slug, c.Name, c.ExternalRef, c.Plan, c.LimitStacks, c.LimitUsers, c.LimitsOverridden, c.State, micros(c.StateSince), nullMicros(c.TrialEndsAt),
 		nullMicros(c.ReadOnlyUntil), nullMicros(c.DeleteAt), c.AdminUserID, c.AdminEmail, nullMicros(c.Reminded7dAt),
-		nullMicros(c.Reminded1dAt), nullMicros(c.TrialNoticedAt), micros(c.UpdatedAt), c.TenantID)
+		nullMicros(c.Reminded1dAt), nullMicros(c.TrialNoticedAt), micros(c.UpdatedAt),
+		c.ContactEmail, c.ContactLang, c.TenantID)
 	if err != nil {
 		return err
 	}
 	return mustAffect(res)
+}
+
+// CloudDeleteMail is a mail before the deletion of a tenant that the mail
+// server accepted.
+type CloudDeleteMail struct {
+	// Person is a user ID or "contact:" and the address of the contract partner.
+	Person string
+	Stage  string // 7d or 1d
+	// DeleteAt is the date the mail names.
+	DeleteAt time.Time
+	SentAt   time.Time
+}
+
+// PutCloudDeleteMail notes a mail; it replaces an older one of the same stage.
+func (d *DB) PutCloudDeleteMail(ctx context.Context, tenantID string, m CloudDeleteMail) error {
+	_, err := d.ExecContext(ctx, d.q(`INSERT INTO cloud_delete_mails (tenant_id, person, stage, delete_at, sent_at) VALUES (?, ?, ?, ?, ?)
+		ON CONFLICT (tenant_id, person, stage) DO UPDATE SET delete_at = excluded.delete_at, sent_at = excluded.sent_at`),
+		tenantID, m.Person, m.Stage, micros(m.DeleteAt), micros(m.SentAt))
+	return err
+}
+
+// ListCloudDeleteMails returns the mails noted for a tenant.
+func (d *DB) ListCloudDeleteMails(ctx context.Context, tenantID string) ([]CloudDeleteMail, error) {
+	rows, err := d.QueryContext(ctx, d.q(`SELECT person, stage, delete_at, sent_at FROM cloud_delete_mails WHERE tenant_id = ?`), tenantID)
+	if err != nil {
+		return nil, err
+	}
+	defer func() { _ = rows.Close() }()
+	var out []CloudDeleteMail
+	for rows.Next() {
+		var (
+			m         CloudDeleteMail
+			del, sent int64
+		)
+		if err := rows.Scan(&m.Person, &m.Stage, &del, &sent); err != nil {
+			return nil, err
+		}
+		m.DeleteAt, m.SentAt = fromMicros(del), fromMicros(sent)
+		out = append(out, m)
+	}
+	return out, rows.Err()
 }
 
 // DeleteCloudTenant removes the cloud row of a tenant (a failed creation).

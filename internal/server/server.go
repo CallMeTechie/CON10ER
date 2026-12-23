@@ -316,6 +316,7 @@ func newServer(o Options) (*handlers, http.Handler) {
 	h.wireDNSGateControl()
 	h.startDNS()
 	h.startViewSweeper()
+	h.startAuditCare()
 	h.startFullBackup()
 	h.startCloudSlots()
 	h.startCloud()
@@ -434,6 +435,8 @@ type handlers struct {
 	git   *gitState
 	files *fileState
 	bg    context.Context // parent of background work
+	// auditCare wakes startAuditCare.
+	auditCare chan struct{}
 
 	kinds     map[string]jobKind
 	runner    *jobs.Runner
@@ -466,6 +469,8 @@ type handlers struct {
 	dom         domainState // domains per project (M26)
 
 	lic *license.Manager // edition and licence (M34)
+
+	assess assessHosts // containers of hosts, for scan assessments
 
 	taken     addrLimiter  // see takenGuard
 	takenLast sync.Map     // tenant → name counted last, see askRouteOwner

@@ -134,7 +134,7 @@ The workspace is then **read-only for 30 days**. You can sign in, look at everyt
 
 If you want to stay, choose **Reactivate** in the customer area of the shop during this time. When your subscription runs again, the stacks that CON10ER stopped start by themselves after a short while. What you had stopped yourself before stays stopped.
 
-All administrators get an e-mail 7 days and 1 day before the deletion. On that day CON10ER removes the workspace with all data: your **stacks in CON10ER Cloud with their volumes and daily backups** and your full backups, **including those on your backup targets**. So download the file before and keep it somewhere else. While the workspace is read-only, you can also check under **Backups** whether the file can be read. The snapshots of your backup policies on your own targets stay, and so do the containers on your own hosts.
+All administrators and the contract partner get an e-mail 7 days and 1 day before the deletion. On that day CON10ER removes the workspace with all data: your **stacks in CON10ER Cloud with their volumes and daily backups** and your full backups, **including those on your backup targets**. So download the file before and keep it somewhere else. While the workspace is read-only, you can also check under **Backups** whether the file can be read. The snapshots of your backup policies on your own targets stay, and so do the containers on your own hosts.
 
 ## Moving to your own installation {#wechsel}
 

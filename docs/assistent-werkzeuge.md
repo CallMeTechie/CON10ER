@@ -99,6 +99,8 @@ also genau die der API.
 | `listAssistantProgramAccess` | `GET /assistant/access` | – | ausgeschlossen | – | Zugänge des Assistenten verwalten nur Menschen |
 | `createAssistantProgramAccess` | `POST /assistant/access` | – | ausgeschlossen | – | Zugänge des Assistenten legen nur Menschen an |
 | `listAssistantActivity` | `GET /assistant/activity` | `list_assistant_activity` | lesen (automatisch) | – | Aktivität des Assistenten |
+| `getAssistantAutonomy` | `GET /assistant/autonomy` | – | ausgeschlossen | – | Wie selbständig der Assistent arbeitet, bestimmt der Mensch; dem Chat sagt es CON10ER selbst |
+| `updateAssistantAutonomy` | `PUT /assistant/autonomy` | – | ausgeschlossen | – | Der Assistent ändert seine eigene Stufe nie; das macht nur ein Mensch in seiner Sitzung |
 | `sendChatMessage` | `POST /assistant/conversations/{conversationId}/messages` | – | ausgeschlossen | – | Chat-Verläufe: der Chat ist der Assistent |
 | `listConversationVault` | `GET /assistant/conversations/{conversationId}/vault` | – | ausgeschlossen | – | Chat-Verläufe: Tresor-Zugänge eines Gesprächs zeigt die Oberfläche |
 | `deleteConversation` | `DELETE /assistant/conversations/{conversationId}` | – | ausgeschlossen | – | Chat-Verläufe: der Chat ist der Assistent |
@@ -130,6 +132,10 @@ also genau die der API.
 | Operation | Methode und Pfad | Werkzeug | Stufe | Risiko | Hinweis |
 |---|---|---|---|---|---|
 | `exportAuditEvents` | `GET /audit/export` | – | ausgeschlossen | – | Datei für Menschen; der Assistent liest das Audit-Log seitenweise (list_audit_events) |
+| `eraseAuditPersonal` | `POST /audit/personal/erase` | – | ausgeschlossen | – | Persönliche Daten im Audit-Log löscht nur ein Mensch, endgültig |
+| `updateAuditRetention` | `PUT /audit/personal/retention` | – | ausgeschlossen | – | Die Frist für persönliche Daten im Audit-Log legt nur ein Mensch beim Betreiber fest |
+| `getAuditPersonal` | `GET /audit/personal` | – | ausgeschlossen | – | Persönliche Daten im Audit-Log verwaltet nur ein Mensch |
+| `revealAuditPersonal` | `POST /audit/reveal` | – | ausgeschlossen | – | Namen und Adressen im Audit-Log deckt nur ein Mensch auf; der Assistent sieht sie nie in voller Länge |
 | `verifyAuditLog` | `GET /audit/verify` | `verify_audit_log` | lesen (automatisch) | – | Audit-Log prüfen |
 | `listAuditEvents` | `GET /audit` | `list_audit_events` | lesen (automatisch) | – | Audit-Log |
 | `getTerminalRecording` | `GET /terminal-sessions/{sessionId}/recording` | – | ausgeschlossen | – | Terminal-Aufzeichnungen können eingetippte Secrets enthalten |
@@ -604,14 +610,20 @@ also genau die der API.
 | `updateScanException` | `PUT /scan-exceptions/{exceptionId}` | `scan_exception_update` | Freigabe | mittel | Ausnahme ändern |
 | `listScanExceptions` | `GET /scan-exceptions` | `list_scan_exceptions` | lesen (automatisch) | – | Ausnahmen |
 | `createScanException` | `POST /scan-exceptions` | `scan_exception_create` | Freigabe | mittel | Ausnahme anlegen |
+| `getModuleRunAssessment` | `GET /scan-modules/runs/{runId}/assessment` | `get_module_run` | lesen (automatisch) | – | Prüfung eines Scanner-Moduls |
+| `startModuleRunAssessment` | `POST /scan-modules/runs/{runId}/assessment` | – | ausgeschlossen | – | Die KI-Einordnung startet beim Öffnen des Ergebnisses; der Assistent ordnet selbst ein (get_module_run) |
 | `deleteScanPolicy` | `DELETE /scan-policies/{policyId}` | `scan_policy_delete` | Freigabe | mittel | Scan-Richtlinie löschen |
 | `updateScanPolicy` | `PUT /scan-policies/{policyId}` | `scan_policy_update` | Freigabe | mittel | Scan-Richtlinie ändern |
 | `listScanPolicies` | `GET /scan-policies` | `list_scan_policies` | lesen (automatisch) | – | Scan-Richtlinien |
 | `createScanPolicy` | `POST /scan-policies` | `scan_policy_create` | Freigabe | mittel | Scan-Richtlinie anlegen |
+| `getScanAssessment` | `GET /scans/{scanId}/assessment` | `get_scan` | lesen (automatisch) | – | Scan-Befunde |
+| `startScanAssessment` | `POST /scans/{scanId}/assessment` | – | ausgeschlossen | – | Die KI-Einordnung startet beim Öffnen des Ergebnisses; der Assistent ordnet selbst ein (get_scan) |
 | `exportScan` | `GET /scans/{scanId}/export` | `export_scan_report` | lesen (automatisch) | – | Scan-Bericht für Entwickler |
 | `deleteScan` | `DELETE /scans/{scanId}` | `scan_delete` | Freigabe | niedrig | Scan löschen |
 | `getScan` | `GET /scans/{scanId}` | `get_scan` | lesen (automatisch) | – | Scan-Befunde |
 | `listScans` | `GET /scans` | `list_scan_runs` | lesen (automatisch) | – | Scan-Läufe |
+| `getAssessmentSettings` | `GET /settings/scanning/assessment` | – | ausgeschlossen | – | Ob die KI Scan-Ergebnisse einordnet, stellt ein Mensch in der Oberfläche ein (Einstellungen › Mandant › Schwachstellen-Scans) |
+| `setAssessmentSettings` | `PUT /settings/scanning/assessment` | – | ausgeschlossen | – | Ob die KI Scan-Ergebnisse einordnet, stellt ein Mensch in der Oberfläche ein (Einstellungen › Mandant › Schwachstellen-Scans) |
 | `getTenantScanSettings` | `GET /settings/scanning/tenant` | `get_scanner_setting` | lesen (automatisch) | – | Scanner des Mandanten |
 | `setTenantScanSettings` | `PUT /settings/scanning/tenant` | – | ausgeschlossen | – | Den Scanner des Mandanten wählt ein Mensch in der Oberfläche (Einstellungen › Mandant › Schwachstellen-Scans) |
 | `getScanSettings` | `GET /settings/scanning` | – | ausgeschlossen | – | Den Standard-Scanner stellt der Betreiber in der Oberfläche ein (Einstellungen › Server › Schwachstellen-Scans) |
@@ -855,4 +867,4 @@ also genau die der API.
 
 ## Summe
 
-612 Operationen: 346 mit Werkzeug, 266 ausgeschlossen. 374 Werkzeuge.
+624 Operationen: 348 mit Werkzeug, 276 ausgeschlossen. 374 Werkzeuge.

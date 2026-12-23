@@ -3,6 +3,7 @@
 	import { goto } from '$app/navigation';
 	import { page } from '$app/state';
 	import { ChevronLeft, ChevronRight } from '@lucide/svelte';
+	import AssessmentChip from '#lib/components/AssessmentChip.svelte';
 	import Notice from '#lib/components/Notice.svelte';
 	import ScanBadge from '#lib/components/ScanBadge.svelte';
 	import SearchField from '#lib/components/SearchField.svelte';
@@ -19,7 +20,7 @@
 		type ScanRun
 	} from '#lib/jobs.ts';
 	import { usePolling } from '#lib/polling.svelte.ts';
-	import { formatDateTime, formatRelative, m } from '#lib/i18n.ts';
+	import { formatDateTime, formatRelative, getLocale, m } from '#lib/i18n.ts';
 
 	// The image scans (base module): every run with filters, as before 0.9.0.
 	const PAGE_SIZE = 50;
@@ -48,6 +49,7 @@
 								environmentId: envFilter || undefined,
 								status: statusFilter || undefined,
 								image: imageFilter || undefined,
+								lang: getLocale() === 'en' ? 'en' : 'de',
 								limit: PAGE_SIZE,
 								offset
 							}
@@ -143,13 +145,14 @@
 		{#if !items}
 			{#if !failure}<div class="p-6"><Spinner label={m.common_loading()} /></div>{/if}
 		{:else}
-			<table class="data-table min-w-[1000px]">
+			<table class="data-table min-w-[1120px]">
 				<caption class="sr-only">{m.scans_caption()}</caption>
 				<thead>
 					<tr>
 						<th scope="col">{m.col_image()}</th>
 						<th scope="col">{m.jobs_col_host()}</th>
 						<th scope="col">{m.jobs_col_status()}</th>
+						<th scope="col">{m.assess_title()}</th>
 						<th scope="col">{m.scans_col_findings()}</th>
 						<th scope="col" class="text-right">{m.scans_col_fixable()}</th>
 						<th scope="col">{m.scans_field_scanner()}</th>
@@ -180,6 +183,9 @@
 								</span>
 							</td>
 							<td>
+								{#if s.assessment}<AssessmentChip brief={s.assessment} />{:else}–{/if}
+							</td>
+							<td>
 								{#if s.status === 'succeeded'}
 									<ScanBadge scan={s} />
 								{:else if s.status === 'failed'}
@@ -205,7 +211,7 @@
 						</tr>
 					{:else}
 						<tr>
-							<td colspan="8" class="py-10 text-center text-ink-muted">
+							<td colspan="9" class="py-10 text-center text-ink-muted">
 								{filtered ? m.scans_no_match() : m.scans_empty()}
 							</td>
 						</tr>

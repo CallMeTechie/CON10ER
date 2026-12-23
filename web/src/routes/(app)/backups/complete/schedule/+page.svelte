@@ -20,6 +20,7 @@
 		type FullBackupTestRestore,
 		type Scope
 	} from '#lib/fullbackup.ts';
+	import { session } from '#lib/session.svelte.ts';
 	import { toasts } from '#lib/toast.svelte.ts';
 	import { m } from '#lib/i18n.ts';
 
@@ -394,7 +395,7 @@
 							type="checkbox"
 							class="size-4"
 							bind:checked={includeAudit}
-							disabled={!canManage}
+							disabled={!canManage || (!includeAudit && !session.can('audit:reveal'))}
 						/>{m.fb_include_audit()}
 					</label>
 				</section>

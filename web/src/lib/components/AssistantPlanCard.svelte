@@ -8,7 +8,8 @@
 		Pause,
 		Pencil,
 		Play,
-		Undo2
+		Undo2,
+		Zap
 	} from '@lucide/svelte';
 	import HumanStepPanel from './HumanStepPanel.svelte';
 	import ComposeDiff from './assistant/ComposeDiff.svelte';
@@ -316,21 +317,37 @@
 	<div
 		class="flex flex-wrap items-center justify-between gap-3 border-b border-line bg-[#f4f7fc] px-4 py-3"
 	>
-		<h3 id={titleId} class="min-w-0 flex-1 truncate text-sm font-semibold" title={a.title}>
-			{m.asst2_plan_title({ title: a.title })}
+		<h3
+			id={titleId}
+			class="{a.autonomous ? 'min-w-36' : 'min-w-0'} flex-1 truncate text-sm font-semibold"
+			title={a.title}
+		>
+			{a.autonomous ? a.title : m.asst2_plan_title({ title: a.title })}
 		</h3>
 		<span class="text-xs whitespace-nowrap text-ink-muted tabular-nums">
-			{running
+			{running && !a.autonomous
 				? m.dock_step_of({ n: Math.min(doneSteps + 1, n), count: n })
 				: [
 						n === 1 ? m.asst2_steps_count_one() : m.asst2_steps_count({ count: n }),
-						dock ? '' : m.asst2_actions_count({ count: a.actions ?? n }),
+						dock || a.autonomous ? '' : m.asst2_actions_count({ count: a.actions ?? n }),
 						pending ? m.asst_plan_expires({ time: countdown(a.expiresAt, now) }) : ''
 					]
 						.filter(Boolean)
 						.join(' · ')}
 		</span>
-		{#if !pending}
+		{#if a.autonomous}
+			<span
+				class="inline-flex items-center gap-1 rounded-full bg-[#e8f7fd] px-2 py-0.5 text-[11px] font-semibold text-[#075985]"
+				data-testid="plan-autonomous"
+			>
+				<Zap class="size-3" aria-hidden="true" />{running
+					? m.asst_auto_running()
+					: a.status === 'executed'
+						? m.asst_auto_done()
+						: m.asst_auto_badge()}
+			</span>
+		{/if}
+		{#if !pending && !(a.autonomous && (running || a.status === 'executed'))}
 			<StatusChip small tone={approvalStatusTone(a.status)} label={approvalStatusLabel(a.status)} />
 		{/if}
 	</div>
@@ -347,7 +364,7 @@
 	{/if}
 	<ol>
 		{#each a.steps as s, i (i)}
-			{@const risk = riskOf(s)}
+			{@const risk = a.autonomous ? 'low' : riskOf(s)}
 			{@const on = !deciding || i < count}
 			{@const num = numberOf(s, i)}
 			{@const b = a.steps[bound(s)]}
@@ -451,13 +468,15 @@
 				{:else if (s.status !== 'pending' || !pending) && !(s.human && s.status === 'waiting')}
 					<StatusChip small tone={stepStatusTone(s.status)} label={stepStatusLabel(s.status)} />
 				{/if}
-				<span
-					class="text-[11px] font-bold tracking-[0.04em] whitespace-nowrap uppercase {riskText[
-						risk
-					]}"
-				>
-					<span class="sr-only">{m.asst_plan_risk()}:</span>{riskLabel(risk)}
-				</span>
+				{#if !a.autonomous}
+					<span
+						class="text-[11px] font-bold tracking-[0.04em] whitespace-nowrap uppercase {riskText[
+							risk
+						]}"
+					>
+						<span class="sr-only">{m.asst_plan_risk()}:</span>{riskLabel(risk)}
+					</span>
+				{/if}
 			</li>
 		{/each}
 	</ol>
@@ -590,7 +609,9 @@
 			<span class="flex-[1_1_100%]">
 				{a.pauseRequested
 					? m.dock_running_pausing()
-					: m.dock_running_text({ users: a.approvedBy ?? '', time: decidedAt })}
+					: a.autonomous
+						? m.asst_auto_running_text()
+						: m.dock_running_text({ users: a.approvedBy ?? '', time: decidedAt })}
 			</span>
 			<span class="flex-1"></span>
 			{#if onpause && !a.pauseRequested && runningIdx < n - 1}
@@ -611,7 +632,7 @@
 				</button>
 			{/if}
 		</div>
-	{:else if a.status === 'executed' && dock}
+	{:else if a.status === 'executed' && (dock || a.autonomous)}
 		<div
 			class="flex flex-wrap items-center gap-2 border-t border-[#b7e4c7] bg-[#eefaf2] px-4 py-3 text-[13px] text-[#166534]"
 			data-testid="plan-footer"
@@ -619,7 +640,9 @@
 			<span class="flex-[1_1_100%]">
 				{a.continuationId
 					? m.dock_stopped_text({ n: n })
-					: m.dock_done_text({ users: a.approvedBy ?? '', time: executedAt })}
+					: a.autonomous
+						? m.asst_auto_done_text({ user: a.requestedBy, time: executedAt })
+						: m.dock_done_text({ users: a.approvedBy ?? '', time: executedAt })}
 				{#if a.continuationId}
 					<a href={approvalHref(a.continuationId)} class="font-semibold underline">
 						{m.dock_stopped_rest()}

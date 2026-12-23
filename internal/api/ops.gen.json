@@ -6608,6 +6608,35 @@
   ]
  },
  {
+  "id": "eraseAuditPersonal",
+  "method": "POST",
+  "path": "/audit/personal/erase",
+  "summary": "Delete the personal data of a deleted user from the audit log for good (needs `audit:reveal` and `user:manage`)",
+  "tags": [
+   "audit"
+  ],
+  "body": {
+   "properties": {
+    "scope": {
+     "description": "server = the log of every tenant and of the server (platform administrators); default tenant",
+     "enum": [
+      "tenant",
+      "server"
+     ],
+     "type": "string"
+    },
+    "userId": {
+     "type": "string"
+    }
+   },
+   "required": [
+    "userId"
+   ],
+   "type": "object"
+  },
+  "bodyRequired": true
+ },
+ {
   "id": "escalateSupportRequest",
   "method": "POST",
   "path": "/support/requests/{number}/escalate",
@@ -6821,6 +6850,15 @@
      "type": "string"
     },
     "description": "Only events from this time on"
+   },
+   {
+    "name": "reveal",
+    "in": "query",
+    "schema": {
+     "default": false,
+     "type": "boolean"
+    },
+    "description": "Personal data in full (needs `audit:reveal`, recorded in the audit log). Without it names, addresses and user agents are partly hidden."
    }
   ]
  },
@@ -7198,6 +7236,24 @@
   ]
  },
  {
+  "id": "getAssessmentSettings",
+  "method": "GET",
+  "path": "/settings/scanning/assessment",
+  "summary": "Whether the AI assesses scan results of the active tenant by itself when they are opened",
+  "tags": [
+   "scans"
+  ]
+ },
+ {
+  "id": "getAssistantAutonomy",
+  "method": "GET",
+  "path": "/assistant/autonomy",
+  "summary": "How independently the built-in assistant works for the caller",
+  "tags": [
+   "assistant"
+  ]
+ },
+ {
   "id": "getAssistantRules",
   "method": "GET",
   "path": "/assistant/rules",
@@ -7249,6 +7305,30 @@
   "summary": "Actions of the assistant today against the daily limit, and which safety nets are on",
   "tags": [
    "assistant"
+  ]
+ },
+ {
+  "id": "getAuditPersonal",
+  "method": "GET",
+  "path": "/audit/personal",
+  "summary": "Deleted users with personal data in the audit log, and the time limit (needs `audit:reveal`)",
+  "tags": [
+   "audit"
+  ],
+  "params": [
+   {
+    "name": "scope",
+    "in": "query",
+    "schema": {
+     "description": "server = the log of every tenant and of the server (platform administrators); default tenant",
+     "enum": [
+      "tenant",
+      "server"
+     ],
+     "type": "string"
+    },
+    "description": "server = the log of every tenant and of the server (platform administrators)"
+   }
   ]
  },
  {
@@ -8402,6 +8482,38 @@
   ]
  },
  {
+  "id": "getModuleRunAssessment",
+  "method": "GET",
+  "path": "/scan-modules/runs/{runId}/assessment",
+  "summary": "What the result of a host or Kubernetes check means in plain words (needs `scan:read`)",
+  "tags": [
+   "scans"
+  ],
+  "params": [
+   {
+    "name": "runId",
+    "in": "path",
+    "required": true,
+    "schema": {
+     "type": "string"
+    }
+   },
+   {
+    "name": "lang",
+    "in": "query",
+    "schema": {
+     "default": "de",
+     "enum": [
+      "de",
+      "en"
+     ],
+     "type": "string"
+    },
+    "description": "Language of the assessment"
+   }
+  ]
+ },
+ {
   "id": "getMonitoringOverview",
   "method": "GET",
   "path": "/monitoring/overview",
@@ -8624,6 +8736,38 @@
      "minimum": 0,
      "type": "integer"
     }
+   }
+  ]
+ },
+ {
+  "id": "getScanAssessment",
+  "method": "GET",
+  "path": "/scans/{scanId}/assessment",
+  "summary": "What a scan result means in plain words (needs `scan:read`)",
+  "tags": [
+   "scans"
+  ],
+  "params": [
+   {
+    "name": "scanId",
+    "in": "path",
+    "required": true,
+    "schema": {
+     "type": "string"
+    }
+   },
+   {
+    "name": "lang",
+    "in": "query",
+    "schema": {
+     "default": "de",
+     "enum": [
+      "de",
+      "en"
+     ],
+     "type": "string"
+    },
+    "description": "Language of the assessment"
    }
   ]
  },
@@ -9949,7 +10093,15 @@
     "schema": {
      "type": "string"
     },
-    "description": "Only events of this actor name"
+    "description": "Only events of this full actor name. Without `audit:reveal` it only finds names that are shown in full (system, service accounts) and the caller's own name."
+   },
+   {
+    "name": "actorId",
+    "in": "query",
+    "schema": {
+     "type": "string"
+    },
+    "description": "Only events of the account with this ID"
    },
    {
     "name": "tenantId",
@@ -10827,6 +10979,19 @@
     "schema": {
      "type": "string"
     }
+   },
+   {
+    "name": "lang",
+    "in": "query",
+    "schema": {
+     "default": "de",
+     "enum": [
+      "de",
+      "en"
+     ],
+     "type": "string"
+    },
+    "description": "Language of the assessment"
    }
   ]
  },
@@ -11394,6 +11559,19 @@
      "minimum": 0,
      "type": "integer"
     }
+   },
+   {
+    "name": "lang",
+    "in": "query",
+    "schema": {
+     "default": "de",
+     "enum": [
+      "de",
+      "en"
+     ],
+     "type": "string"
+    },
+    "description": "Language of the assessment"
    }
   ]
  },
@@ -14306,6 +14484,46 @@
   ]
  },
  {
+  "id": "revealAuditPersonal",
+  "method": "POST",
+  "path": "/audit/reveal",
+  "summary": "Show the personal data of single audit events in full (needs `audit:reveal`)",
+  "tags": [
+   "audit"
+  ],
+  "body": {
+   "properties": {
+    "people": {
+     "description": "IDs of deleted users from `GET /audit/personal`",
+     "items": {
+      "type": "string"
+     },
+     "maxItems": 200,
+     "type": "array"
+    },
+    "scope": {
+     "description": "server = the log of every tenant and of the server (platform administrators); default tenant",
+     "enum": [
+      "tenant",
+      "server"
+     ],
+     "type": "string"
+    },
+    "seqs": {
+     "description": "Sequence numbers of the events",
+     "items": {
+      "format": "int64",
+      "type": "integer"
+     },
+     "maxItems": 500,
+     "type": "array"
+    }
+   },
+   "type": "object"
+  },
+  "bodyRequired": true
+ },
+ {
   "id": "revealDNSTsigKey",
   "method": "POST",
   "path": "/dns/zones/{zoneId}/tsig-key",
@@ -14894,9 +15112,13 @@
      "maxItems": 4,
      "type": "array"
     },
+    "planResult": {
+     "description": "ID of a plan of this conversation that just ended: the assistant checks the result by itself and\nreports. Once per plan (`plan_result_done`).\n",
+     "type": "string"
+    },
     "text": {
+     "description": "The message; empty together with `planResult`",
      "maxLength": 20000,
-     "minLength": 1,
      "type": "string"
     }
    },
@@ -14950,6 +15172,27 @@
    },
    "required": [
     "text"
+   ],
+   "type": "object"
+  },
+  "bodyRequired": true
+ },
+ {
+  "id": "setAssessmentSettings",
+  "method": "PUT",
+  "path": "/settings/scanning/assessment",
+  "summary": "Turn the automatic AI assessment of scan results on or off (needs `assistant:manage`), audited",
+  "tags": [
+   "scans"
+  ],
+  "body": {
+   "properties": {
+    "auto": {
+     "type": "boolean"
+    }
+   },
+   "required": [
+    "auto"
    ],
    "type": "object"
   },
@@ -15811,6 +16054,44 @@
   "bodyRequired": true
  },
  {
+  "id": "startModuleRunAssessment",
+  "method": "POST",
+  "path": "/scan-modules/runs/{runId}/assessment",
+  "summary": "Let the AI assess the result of a host or Kubernetes check (needs `scan:read` and `assistant:use`), audited",
+  "tags": [
+   "scans"
+  ],
+  "params": [
+   {
+    "name": "runId",
+    "in": "path",
+    "required": true,
+    "schema": {
+     "type": "string"
+    }
+   }
+  ],
+  "body": {
+   "properties": {
+    "lang": {
+     "enum": [
+      "de",
+      "en"
+     ],
+     "type": "string"
+    },
+    "refresh": {
+     "type": "boolean"
+    }
+   },
+   "required": [
+    "lang"
+   ],
+   "type": "object"
+  },
+  "bodyRequired": true
+ },
+ {
   "id": "startModuleScan",
   "method": "POST",
   "path": "/scan-modules/{module}/scans",
@@ -15895,6 +16176,44 @@
    },
    "required": [
     "image"
+   ],
+   "type": "object"
+  },
+  "bodyRequired": true
+ },
+ {
+  "id": "startScanAssessment",
+  "method": "POST",
+  "path": "/scans/{scanId}/assessment",
+  "summary": "Let the AI assess a scan result (needs `scan:read` and `assistant:use`), audited",
+  "tags": [
+   "scans"
+  ],
+  "params": [
+   {
+    "name": "scanId",
+    "in": "path",
+    "required": true,
+    "schema": {
+     "type": "string"
+    }
+   }
+  ],
+  "body": {
+   "properties": {
+    "lang": {
+     "enum": [
+      "de",
+      "en"
+     ],
+     "type": "string"
+    },
+    "refresh": {
+     "type": "boolean"
+    }
+   },
+   "required": [
+    "lang"
    ],
    "type": "object"
   },
@@ -17143,6 +17462,33 @@
   "bodyRequired": true
  },
  {
+  "id": "updateAssistantAutonomy",
+  "method": "PUT",
+  "path": "/assistant/autonomy",
+  "summary": "Choose the caller's own level, or note that the hint about the new default was read",
+  "tags": [
+   "assistant"
+  ],
+  "body": {
+   "properties": {
+    "level": {
+     "description": "How independently the built-in assistant works: `read` only looks, `ask` makes every change a plan that needs\napproval, `auto` runs harmless steps (a fixed list of the server) at once and asks for everything else.\n",
+     "enum": [
+      "read",
+      "ask",
+      "auto"
+     ],
+     "type": "string"
+    },
+    "noticeSeen": {
+     "type": "boolean"
+    }
+   },
+   "type": "object"
+  },
+  "bodyRequired": true
+ },
+ {
   "id": "updateAssistantRules",
   "method": "PUT",
   "path": "/assistant/rules",
@@ -17256,6 +17602,14 @@
       "critical"
      ],
      "type": "object"
+    },
+    "maxAutonomy": {
+     "description": "Highest level people may choose for the built-in assistant (`access` = `read` limits it to reading)",
+     "enum": [
+      "ask",
+      "auto"
+     ],
+     "type": "string"
     },
     "model": {
      "maxLength": 200,
@@ -17373,6 +17727,30 @@
      "type": "string"
     }
    },
+   "type": "object"
+  },
+  "bodyRequired": true
+ },
+ {
+  "id": "updateAuditRetention",
+  "method": "PUT",
+  "path": "/audit/personal/retention",
+  "summary": "Delete personal data in the audit log after a number of days, for the whole server (platform administrators)",
+  "tags": [
+   "audit"
+  ],
+  "body": {
+   "properties": {
+    "days": {
+     "description": "0 = never",
+     "maximum": 36500,
+     "minimum": 0,
+     "type": "integer"
+    }
+   },
+   "required": [
+    "days"
+   ],
    "type": "object"
   },
   "bodyRequired": true
@@ -18102,6 +18480,14 @@
   ],
   "body": {
    "properties": {
+    "contactEmail": {
+     "description": "Address of the contract partner, mailed before the deletion besides the administrators (an administrator\nwith the same address gets one mail only). Empty removes it; so does a subscription that runs again.\n",
+     "type": "string"
+    },
+    "contactLang": {
+     "description": "Language of the mails to contactEmail, de or en",
+     "type": "string"
+    },
     "deleteAt": {
      "format": "date-time",
      "type": "string"

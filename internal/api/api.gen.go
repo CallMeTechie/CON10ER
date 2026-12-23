@@ -557,6 +557,159 @@ func (e ApprovalStatus) Valid() bool {
 	}
 }
 
+// Defines values for AssessmentBriefSource.
+const (
+	AssessmentBriefSourceAi   AssessmentBriefSource = "ai"
+	AssessmentBriefSourceRule AssessmentBriefSource = "rule"
+)
+
+// Valid indicates whether the value is a known member of the AssessmentBriefSource enum.
+func (e AssessmentBriefSource) Valid() bool {
+	switch e {
+	case AssessmentBriefSourceAi:
+		return true
+	case AssessmentBriefSourceRule:
+		return true
+	default:
+		return false
+	}
+}
+
+// Defines values for AssessmentExportSource.
+const (
+	AssessmentExportSourceAi   AssessmentExportSource = "ai"
+	AssessmentExportSourceRule AssessmentExportSource = "rule"
+)
+
+// Valid indicates whether the value is a known member of the AssessmentExportSource enum.
+func (e AssessmentExportSource) Valid() bool {
+	switch e {
+	case AssessmentExportSourceAi:
+		return true
+	case AssessmentExportSourceRule:
+		return true
+	default:
+		return false
+	}
+}
+
+// Defines values for AssessmentFactsExposure.
+const (
+	AssessmentFactsExposureInternal AssessmentFactsExposure = "internal"
+	AssessmentFactsExposurePublic   AssessmentFactsExposure = "public"
+	AssessmentFactsExposureUnknown  AssessmentFactsExposure = "unknown"
+)
+
+// Valid indicates whether the value is a known member of the AssessmentFactsExposure enum.
+func (e AssessmentFactsExposure) Valid() bool {
+	switch e {
+	case AssessmentFactsExposureInternal:
+		return true
+	case AssessmentFactsExposurePublic:
+		return true
+	case AssessmentFactsExposureUnknown:
+		return true
+	default:
+		return false
+	}
+}
+
+// Defines values for AssessmentFactsUpdate.
+const (
+	AssessmentFactsUpdateAvailable AssessmentFactsUpdate = "available"
+	AssessmentFactsUpdateNone      AssessmentFactsUpdate = "none"
+	AssessmentFactsUpdateUnknown   AssessmentFactsUpdate = "unknown"
+)
+
+// Valid indicates whether the value is a known member of the AssessmentFactsUpdate enum.
+func (e AssessmentFactsUpdate) Valid() bool {
+	switch e {
+	case AssessmentFactsUpdateAvailable:
+		return true
+	case AssessmentFactsUpdateNone:
+		return true
+	case AssessmentFactsUpdateUnknown:
+		return true
+	default:
+		return false
+	}
+}
+
+// Defines values for AssessmentFactsUsage.
+const (
+	AssessmentFactsUsageRunning AssessmentFactsUsage = "running"
+	AssessmentFactsUsageStopped AssessmentFactsUsage = "stopped"
+	AssessmentFactsUsageUnknown AssessmentFactsUsage = "unknown"
+	AssessmentFactsUsageUnused  AssessmentFactsUsage = "unused"
+)
+
+// Valid indicates whether the value is a known member of the AssessmentFactsUsage enum.
+func (e AssessmentFactsUsage) Valid() bool {
+	switch e {
+	case AssessmentFactsUsageRunning:
+		return true
+	case AssessmentFactsUsageStopped:
+		return true
+	case AssessmentFactsUsageUnknown:
+		return true
+	case AssessmentFactsUsageUnused:
+		return true
+	default:
+		return false
+	}
+}
+
+// Defines values for AssessmentHeadline.
+const (
+	AssessmentHeadlineCheck  AssessmentHeadline = "check"
+	AssessmentHeadlineFix    AssessmentHeadline = "fix"
+	AssessmentHeadlineNone   AssessmentHeadline = "none"
+	AssessmentHeadlineNow    AssessmentHeadline = "now"
+	AssessmentHeadlineOld    AssessmentHeadline = "old"
+	AssessmentHeadlineUpdate AssessmentHeadline = "update"
+)
+
+// Valid indicates whether the value is a known member of the AssessmentHeadline enum.
+func (e AssessmentHeadline) Valid() bool {
+	switch e {
+	case AssessmentHeadlineCheck:
+		return true
+	case AssessmentHeadlineFix:
+		return true
+	case AssessmentHeadlineNone:
+		return true
+	case AssessmentHeadlineNow:
+		return true
+	case AssessmentHeadlineOld:
+		return true
+	case AssessmentHeadlineUpdate:
+		return true
+	default:
+		return false
+	}
+}
+
+// Defines values for AssessmentVerdict.
+const (
+	AssessmentVerdictNone AssessmentVerdict = "none"
+	AssessmentVerdictNow  AssessmentVerdict = "now"
+	AssessmentVerdictSoon AssessmentVerdict = "soon"
+)
+
+// Valid indicates whether the value is a known member of the AssessmentVerdict enum.
+func (e AssessmentVerdict) Valid() bool {
+	switch e {
+	case AssessmentVerdictNone:
+		return true
+	case AssessmentVerdictNow:
+		return true
+	case AssessmentVerdictSoon:
+		return true
+	default:
+		return false
+	}
+}
+
 // Defines values for AssistantAccess.
 const (
 	AssistantAccessPropose AssistantAccess = "propose"
@@ -569,6 +722,24 @@ func (e AssistantAccess) Valid() bool {
 	case AssistantAccessPropose:
 		return true
 	case AssistantAccessRead:
+		return true
+	default:
+		return false
+	}
+}
+
+// Defines values for AssistantAutonomyLimitedBy.
+const (
+	AssistantAutonomyLimitedBySecondPerson AssistantAutonomyLimitedBy = "second_person"
+	AssistantAutonomyLimitedByTenant       AssistantAutonomyLimitedBy = "tenant"
+)
+
+// Valid indicates whether the value is a known member of the AssistantAutonomyLimitedBy enum.
+func (e AssistantAutonomyLimitedBy) Valid() bool {
+	switch e {
+	case AssistantAutonomyLimitedBySecondPerson:
+		return true
+	case AssistantAutonomyLimitedByTenant:
 		return true
 	default:
 		return false
@@ -635,6 +806,24 @@ func (e AssistantRulesUpdateOnLimit) Valid() bool {
 	}
 }
 
+// Defines values for AssistantSettingsUpdateMaxAutonomy.
+const (
+	AssistantSettingsUpdateMaxAutonomyAsk  AssistantSettingsUpdateMaxAutonomy = "ask"
+	AssistantSettingsUpdateMaxAutonomyAuto AssistantSettingsUpdateMaxAutonomy = "auto"
+)
+
+// Valid indicates whether the value is a known member of the AssistantSettingsUpdateMaxAutonomy enum.
+func (e AssistantSettingsUpdateMaxAutonomy) Valid() bool {
+	switch e {
+	case AssistantSettingsUpdateMaxAutonomyAsk:
+		return true
+	case AssistantSettingsUpdateMaxAutonomyAuto:
+		return true
+	default:
+		return false
+	}
+}
+
 // Defines values for AssistantVendorMode.
 const (
 	AssistantVendorModeRead  AssistantVendorMode = "read"
@@ -671,6 +860,30 @@ func (e AssistantVendorReason) Valid() bool {
 	case AssistantVendorReasonMissing:
 		return true
 	case AssistantVendorReasonRejected:
+		return true
+	default:
+		return false
+	}
+}
+
+// Defines values for AuditDataState.
+const (
+	AuditDataStateDeleted AuditDataState = "deleted"
+	AuditDataStateMasked  AuditDataState = "masked"
+	AuditDataStateNone    AuditDataState = "none"
+	AuditDataStateShown   AuditDataState = "shown"
+)
+
+// Valid indicates whether the value is a known member of the AuditDataState enum.
+func (e AuditDataState) Valid() bool {
+	switch e {
+	case AuditDataStateDeleted:
+		return true
+	case AuditDataStateMasked:
+		return true
+	case AuditDataStateNone:
+		return true
+	case AuditDataStateShown:
 		return true
 	default:
 		return false
@@ -731,6 +944,24 @@ func (e AuditEventOutcome) Valid() bool {
 	}
 }
 
+// Defines values for AuditScope.
+const (
+	AuditScopeServer AuditScope = "server"
+	AuditScopeTenant AuditScope = "tenant"
+)
+
+// Valid indicates whether the value is a known member of the AuditScope enum.
+func (e AuditScope) Valid() bool {
+	switch e {
+	case AuditScopeServer:
+		return true
+	case AuditScopeTenant:
+		return true
+	default:
+		return false
+	}
+}
+
 // Defines values for AuthSettingsMfaPolicy.
 const (
 	AuthSettingsMfaPolicyAll   AuthSettingsMfaPolicy = "all"
@@ -764,6 +995,27 @@ func (e AuthSource) Valid() bool {
 	case AuthSourceExternal:
 		return true
 	case AuthSourceLocal:
+		return true
+	default:
+		return false
+	}
+}
+
+// Defines values for AutonomyLevel.
+const (
+	AutonomyLevelAsk  AutonomyLevel = "ask"
+	AutonomyLevelAuto AutonomyLevel = "auto"
+	AutonomyLevelRead AutonomyLevel = "read"
+)
+
+// Valid indicates whether the value is a known member of the AutonomyLevel enum.
+func (e AutonomyLevel) Valid() bool {
+	switch e {
+	case AutonomyLevelAsk:
+		return true
+	case AutonomyLevelAuto:
+		return true
+	case AutonomyLevelRead:
 		return true
 	default:
 		return false
@@ -5258,6 +5510,78 @@ func (e SbomPackageLicenseClass) Valid() bool {
 	}
 }
 
+// Defines values for ScanAssessmentAiReason.
+const (
+	ScanAssessmentAiReasonDisabled      ScanAssessmentAiReason = "disabled"
+	ScanAssessmentAiReasonHostExcluded  ScanAssessmentAiReason = "host_excluded"
+	ScanAssessmentAiReasonNotConfigured ScanAssessmentAiReason = "not_configured"
+	ScanAssessmentAiReasonPaused        ScanAssessmentAiReason = "paused"
+)
+
+// Valid indicates whether the value is a known member of the ScanAssessmentAiReason enum.
+func (e ScanAssessmentAiReason) Valid() bool {
+	switch e {
+	case ScanAssessmentAiReasonDisabled:
+		return true
+	case ScanAssessmentAiReasonHostExcluded:
+		return true
+	case ScanAssessmentAiReasonNotConfigured:
+		return true
+	case ScanAssessmentAiReasonPaused:
+		return true
+	default:
+		return false
+	}
+}
+
+// Defines values for ScanAssessmentAiState.
+const (
+	ScanAssessmentAiStateFailed      ScanAssessmentAiState = "failed"
+	ScanAssessmentAiStateMissing     ScanAssessmentAiState = "missing"
+	ScanAssessmentAiStateOutdated    ScanAssessmentAiState = "outdated"
+	ScanAssessmentAiStateReady       ScanAssessmentAiState = "ready"
+	ScanAssessmentAiStateRunning     ScanAssessmentAiState = "running"
+	ScanAssessmentAiStateUnavailable ScanAssessmentAiState = "unavailable"
+)
+
+// Valid indicates whether the value is a known member of the ScanAssessmentAiState enum.
+func (e ScanAssessmentAiState) Valid() bool {
+	switch e {
+	case ScanAssessmentAiStateFailed:
+		return true
+	case ScanAssessmentAiStateMissing:
+		return true
+	case ScanAssessmentAiStateOutdated:
+		return true
+	case ScanAssessmentAiStateReady:
+		return true
+	case ScanAssessmentAiStateRunning:
+		return true
+	case ScanAssessmentAiStateUnavailable:
+		return true
+	default:
+		return false
+	}
+}
+
+// Defines values for ScanAssessmentSource.
+const (
+	ScanAssessmentSourceAi   ScanAssessmentSource = "ai"
+	ScanAssessmentSourceRule ScanAssessmentSource = "rule"
+)
+
+// Valid indicates whether the value is a known member of the ScanAssessmentSource enum.
+func (e ScanAssessmentSource) Valid() bool {
+	switch e {
+	case ScanAssessmentSourceAi:
+		return true
+	case ScanAssessmentSourceRule:
+		return true
+	default:
+		return false
+	}
+}
+
 // Defines values for ScanCheckDecision.
 const (
 	ScanCheckDecisionAllow ScanCheckDecision = "allow"
@@ -6632,6 +6956,24 @@ func (e StackVariableSuggest) Valid() bool {
 	case StackVariableSuggestEnv:
 		return true
 	case StackVariableSuggestSecret:
+		return true
+	default:
+		return false
+	}
+}
+
+// Defines values for StartAssessmentRequestLang.
+const (
+	StartAssessmentRequestLangDe StartAssessmentRequestLang = "de"
+	StartAssessmentRequestLangEn StartAssessmentRequestLang = "en"
+)
+
+// Valid indicates whether the value is a known member of the StartAssessmentRequestLang enum.
+func (e StartAssessmentRequestLang) Valid() bool {
+	switch e {
+	case StartAssessmentRequestLangDe:
+		return true
+	case StartAssessmentRequestLangEn:
 		return true
 	default:
 		return false
@@ -8615,6 +8957,24 @@ func (e VulnerabilitySeverity) Valid() bool {
 	}
 }
 
+// Defines values for AssessmentLang.
+const (
+	AssessmentLangDe AssessmentLang = "de"
+	AssessmentLangEn AssessmentLang = "en"
+)
+
+// Valid indicates whether the value is a known member of the AssessmentLang enum.
+func (e AssessmentLang) Valid() bool {
+	switch e {
+	case AssessmentLangDe:
+		return true
+	case AssessmentLangEn:
+		return true
+	default:
+		return false
+	}
+}
+
 // Defines values for FullBackupScope.
 const (
 	FullBackupScopeServer FullBackupScope = "server"
@@ -8906,6 +9266,24 @@ func (e GetKubernetesObjectYamlParamsKind) Valid() bool {
 	case GetKubernetesObjectYamlParamsKindService:
 		return true
 	case GetKubernetesObjectYamlParamsKindStatefulSet:
+		return true
+	default:
+		return false
+	}
+}
+
+// Defines values for ListLatestScansParamsLang.
+const (
+	ListLatestScansParamsLangDe ListLatestScansParamsLang = "de"
+	ListLatestScansParamsLangEn ListLatestScansParamsLang = "en"
+)
+
+// Valid indicates whether the value is a known member of the ListLatestScansParamsLang enum.
+func (e ListLatestScansParamsLang) Valid() bool {
+	switch e {
+	case ListLatestScansParamsLangDe:
+		return true
+	case ListLatestScansParamsLangEn:
 		return true
 	default:
 		return false
@@ -9353,6 +9731,24 @@ func (e ExportScanModuleBillingParamsFormat) Valid() bool {
 	}
 }
 
+// Defines values for GetModuleRunAssessmentParamsLang.
+const (
+	GetModuleRunAssessmentParamsLangDe GetModuleRunAssessmentParamsLang = "de"
+	GetModuleRunAssessmentParamsLangEn GetModuleRunAssessmentParamsLang = "en"
+)
+
+// Valid indicates whether the value is a known member of the GetModuleRunAssessmentParamsLang enum.
+func (e GetModuleRunAssessmentParamsLang) Valid() bool {
+	switch e {
+	case GetModuleRunAssessmentParamsLangDe:
+		return true
+	case GetModuleRunAssessmentParamsLangEn:
+		return true
+	default:
+		return false
+	}
+}
+
 // Defines values for ExportModuleRunParamsFormat.
 const (
 	ExportModuleRunParamsFormatCsv       ExportModuleRunParamsFormat = "csv"
@@ -9485,6 +9881,42 @@ func (e ListScansParamsStatus) Valid() bool {
 	case ListScansParamsStatusRunning:
 		return true
 	case ListScansParamsStatusSucceeded:
+		return true
+	default:
+		return false
+	}
+}
+
+// Defines values for ListScansParamsLang.
+const (
+	ListScansParamsLangDe ListScansParamsLang = "de"
+	ListScansParamsLangEn ListScansParamsLang = "en"
+)
+
+// Valid indicates whether the value is a known member of the ListScansParamsLang enum.
+func (e ListScansParamsLang) Valid() bool {
+	switch e {
+	case ListScansParamsLangDe:
+		return true
+	case ListScansParamsLangEn:
+		return true
+	default:
+		return false
+	}
+}
+
+// Defines values for GetScanAssessmentParamsLang.
+const (
+	GetScanAssessmentParamsLangDe GetScanAssessmentParamsLang = "de"
+	GetScanAssessmentParamsLangEn GetScanAssessmentParamsLang = "en"
+)
+
+// Valid indicates whether the value is a known member of the GetScanAssessmentParamsLang enum.
+func (e GetScanAssessmentParamsLang) Valid() bool {
+	switch e {
+	case GetScanAssessmentParamsLangDe:
+		return true
+	case GetScanAssessmentParamsLangEn:
 		return true
 	default:
 		return false
@@ -10269,7 +10701,10 @@ type ApprovalRequest struct {
 
 	// ApprovedBy Who approved, for "durch Assistent, freigegeben von …"
 	ApprovedBy *string `json:"approvedBy,omitempty"`
-	CanCancel  bool    `json:"canCancel"`
+
+	// Autonomous The built-in assistant ran this plan without asking (level `auto`, only harmless steps)
+	Autonomous *bool `json:"autonomous,omitempty"`
+	CanCancel  bool  `json:"canCancel"`
 
 	// CanDecide Whether the caller may approve or reject now
 	CanDecide     bool  `json:"canDecide"`
@@ -10490,6 +10925,94 @@ type ApprovalVaultEntry struct {
 	WritesToday        int           `json:"writesToday"`
 }
 
+// AssessmentBrief Short result for lists (rules, or the stored AI assessment if it still fits); finished scans only
+type AssessmentBrief struct {
+	// Headline The verdict in more detail; update, check and fix are all `soon`, old means a newer scan counts
+	Headline AssessmentHeadline    `json:"headline"`
+	Source   AssessmentBriefSource `json:"source"`
+
+	// Verdict none = nothing to do, soon = act in the next days, now = act now
+	Verdict AssessmentVerdict `json:"verdict"`
+}
+
+// AssessmentBriefSource defines model for AssessmentBrief.Source.
+type AssessmentBriefSource string
+
+// AssessmentExport What a scan result means, in exports and for the assistant
+type AssessmentExport struct {
+	// CreatedAt When the AI answered (source `ai` only)
+	CreatedAt *time.Time `json:"createdAt,omitempty"`
+
+	// Facts What the rules looked at
+	Facts AssessmentFacts `json:"facts"`
+
+	// Headline The verdict in more detail; update, check and fix are all `soon`, old means a newer scan counts
+	Headline    AssessmentHeadline     `json:"headline"`
+	NewerScanId *string                `json:"newerScanId,omitempty"`
+	Source      AssessmentExportSource `json:"source"`
+	Steps       []string               `json:"steps"`
+	Uncertainty *string                `json:"uncertainty,omitempty"`
+
+	// Verdict none = nothing to do, soon = act in the next days, now = act now
+	Verdict AssessmentVerdict `json:"verdict"`
+	Why     []string          `json:"why"`
+}
+
+// AssessmentExportSource defines model for AssessmentExport.Source.
+type AssessmentExportSource string
+
+// AssessmentFacts What the rules looked at
+type AssessmentFacts struct {
+	// DatabaseAgeDays Age of the scanner's database when the scan ran; absent if unknown
+	DatabaseAgeDays *int `json:"databaseAgeDays,omitempty"`
+
+	// Excepted Findings that active exceptions take out of this assessment (the counts of the scan still
+	// contain them); absent if there are none
+	Excepted *int `json:"excepted,omitempty"`
+
+	// ExceptedUntil When the first of these exceptions ends
+	ExceptedUntil *time.Time `json:"exceptedUntil,omitempty"`
+
+	// Exposure Whether a container of the image can be reached from outside (domain, published port or host network)
+	Exposure *AssessmentFactsExposure `json:"exposure,omitempty"`
+
+	// OtherImage The container runs another state of the image than the one scanned
+	OtherImage  *bool `json:"otherImage,omitempty"`
+	ScanAgeDays int   `json:"scanAgeDays"`
+
+	// Update Whether a newer image is known under the same tag
+	Update *AssessmentFactsUpdate `json:"update,omitempty"`
+
+	// Usage Whether containers use the image (images only)
+	Usage *AssessmentFactsUsage `json:"usage,omitempty"`
+}
+
+// AssessmentFactsExposure Whether a container of the image can be reached from outside (domain, published port or host network)
+type AssessmentFactsExposure string
+
+// AssessmentFactsUpdate Whether a newer image is known under the same tag
+type AssessmentFactsUpdate string
+
+// AssessmentFactsUsage Whether containers use the image (images only)
+type AssessmentFactsUsage string
+
+// AssessmentHeadline The verdict in more detail; update, check and fix are all `soon`, old means a newer scan counts
+type AssessmentHeadline string
+
+// AssessmentSettings defines model for AssessmentSettings.
+type AssessmentSettings struct {
+	Auto    bool `json:"auto"`
+	CanEdit bool `json:"canEdit"`
+}
+
+// AssessmentSettingsUpdate defines model for AssessmentSettingsUpdate.
+type AssessmentSettingsUpdate struct {
+	Auto bool `json:"auto"`
+}
+
+// AssessmentVerdict none = nothing to do, soon = act in the next days, now = act now
+type AssessmentVerdict string
+
 // AssignmentSource `local` (assigned by an administrator) or `external:<provider id>` (group sync of an
 // identity provider; replaced at the user's next sign-in through it)
 //
@@ -10498,6 +11021,40 @@ type AssignmentSource = string
 
 // AssistantAccess What the assistant may do: read only, or read and propose changes (approval needed)
 type AssistantAccess string
+
+// AssistantAutonomy defines model for AssistantAutonomy.
+type AssistantAutonomy struct {
+	// Effective How independently the built-in assistant works: `read` only looks, `ask` makes every change a plan that needs
+	// approval, `auto` runs harmless steps (a fixed list of the server) at once and asks for everything else.
+	Effective AutonomyLevel `json:"effective"`
+
+	// Level How independently the built-in assistant works: `read` only looks, `ask` makes every change a plan that needs
+	// approval, `auto` runs harmless steps (a fixed list of the server) at once and asks for everything else.
+	Level AutonomyLevel `json:"level"`
+
+	// LimitedBy Why `effective` is below `level`: the highest level of the tenant, or its rule that nobody approves
+	// the plans of their own chat.
+	LimitedBy *AssistantAutonomyLimitedBy `json:"limitedBy,omitempty"`
+
+	// Max How independently the built-in assistant works: `read` only looks, `ask` makes every change a plan that needs
+	// approval, `auto` runs harmless steps (a fixed list of the server) at once and asks for everything else.
+	Max AutonomyLevel `json:"max"`
+
+	// NoticePending The caller used the assistant before `auto` became the default and has not confirmed the hint yet
+	NoticePending bool `json:"noticePending"`
+}
+
+// AssistantAutonomyLimitedBy Why `effective` is below `level`: the highest level of the tenant, or its rule that nobody approves
+// the plans of their own chat.
+type AssistantAutonomyLimitedBy string
+
+// AssistantAutonomyUpdate defines model for AssistantAutonomyUpdate.
+type AssistantAutonomyUpdate struct {
+	// Level How independently the built-in assistant works: `read` only looks, `ask` makes every change a plan that needs
+	// approval, `auto` runs harmless steps (a fixed list of the server) at once and asks for everything else.
+	Level      *AutonomyLevel `json:"level,omitempty"`
+	NoticeSeen *bool          `json:"noticeSeen,omitempty"`
+}
 
 // AssistantContextItem A page or object the person sees (0.8.0). `kind` names the type (page, stack, container, volume, image,
 // network, domains, domain, environment, backups, vault, scans, approval, settings …), `label` is the text of
@@ -10673,7 +11230,11 @@ type AssistantSettings struct {
 	EnvironmentIds []string        `json:"environmentIds"`
 	ExpiryMinutes  int             `json:"expiryMinutes"`
 	Levels         AssistantLevels `json:"levels"`
-	Model          string          `json:"model"`
+
+	// MaxAutonomy How independently the built-in assistant works: `read` only looks, `ask` makes every change a plan that needs
+	// approval, `auto` runs harmless steps (a fixed list of the server) at once and asks for everything else.
+	MaxAutonomy AutonomyLevel `json:"maxAutonomy"`
+	Model       string        `json:"model"`
 
 	// ProviderUrl Base URL of an Anthropic-compatible Messages API
 	ProviderUrl string `json:"providerUrl"`
@@ -10692,9 +11253,15 @@ type AssistantSettingsUpdate struct {
 	EnvironmentIds *[]string        `json:"environmentIds,omitempty"`
 	ExpiryMinutes  *int             `json:"expiryMinutes,omitempty"`
 	Levels         *AssistantLevels `json:"levels,omitempty"`
-	Model          *string          `json:"model,omitempty"`
-	ProviderUrl    *string          `json:"providerUrl,omitempty"`
+
+	// MaxAutonomy Highest level people may choose for the built-in assistant (`access` = `read` limits it to reading)
+	MaxAutonomy *AssistantSettingsUpdateMaxAutonomy `json:"maxAutonomy,omitempty"`
+	Model       *string                             `json:"model,omitempty"`
+	ProviderUrl *string                             `json:"providerUrl,omitempty"`
 }
+
+// AssistantSettingsUpdateMaxAutonomy Highest level people may choose for the built-in assistant (`access` = `read` limits it to reading)
+type AssistantSettingsUpdateMaxAutonomy string
 
 // AssistantShareDefaults What new tenants get
 type AssistantShareDefaults struct {
@@ -10805,6 +11372,10 @@ type AssistantTenantProvider struct {
 
 // AssistantTool defines model for AssistantTool.
 type AssistantTool struct {
+	// AutonomousWhen The built-in assistant runs this changing tool without asking at the level `auto` when this condition
+	// holds; missing = it always needs approval.
+	AutonomousWhen *string `json:"autonomousWhen,omitempty"`
+
 	// Available Whether the caller holds the permission globally or for at least one environment
 	Available bool `json:"available"`
 
@@ -10858,6 +11429,31 @@ type AssistantVendorMode string
 // AssistantVendorReason Why it is not available (missing: the shop has no provider or sent no token)
 type AssistantVendorReason string
 
+// AuditDataState none: no personal data; masked: partly hidden; shown: in full; deleted: was deleted for good
+type AuditDataState string
+
+// AuditDataStates defines model for AuditDataStates.
+type AuditDataStates struct {
+	// Actor Who acted (name, IP address, user agent)
+	Actor AuditDataState `json:"actor"`
+
+	// Resource Whom or what the event describes (name and details)
+	Resource AuditDataState `json:"resource"`
+}
+
+// AuditEraseRequest defines model for AuditEraseRequest.
+type AuditEraseRequest struct {
+	// Scope server = the log of every tenant and of the server (platform administrators); default tenant
+	Scope  *AuditScope `json:"scope,omitempty"`
+	UserId string      `json:"userId"`
+}
+
+// AuditEraseResult defines model for AuditEraseResult.
+type AuditEraseResult struct {
+	// Erased Number of deleted records
+	Erased int64 `json:"erased"`
+}
+
 // AuditEvent defines model for AuditEvent.
 type AuditEvent struct {
 	// Action Example: container.stop
@@ -10872,6 +11468,7 @@ type AuditEvent struct {
 	EnvironmentId *string             `json:"environmentId,omitempty"`
 	Id            string              `json:"id"`
 	Outcome       AuditEventOutcome   `json:"outcome"`
+	Personal      AuditDataStates     `json:"personal"`
 	RequestId     *string             `json:"requestId,omitempty"`
 	ResourceId    *string             `json:"resourceId,omitempty"`
 	ResourceName  *string             `json:"resourceName,omitempty"`
@@ -10894,12 +11491,72 @@ type AuditPage struct {
 	NextBefore *int64       `json:"nextBefore,omitempty"`
 }
 
+// AuditPerson defines model for AuditPerson.
+type AuditPerson struct {
+	Events int64     `json:"events"`
+	Id     string    `json:"id"`
+	LastAt time.Time `json:"lastAt"`
+
+	// Name Partly hidden unless revealed
+	Name string `json:"name"`
+}
+
+// AuditPersonalOverview defines model for AuditPersonalOverview.
+type AuditPersonalOverview struct {
+	CanSetRetention bool   `json:"canSetRetention"`
+	Converted       *int64 `json:"converted,omitempty"`
+
+	// Converting Entries from before the separate storage of personal data are still being converted
+	Converting bool          `json:"converting"`
+	People     []AuditPerson `json:"people"`
+
+	// RetentionDays Personal data is deleted after this many days; 0 = never
+	RetentionDays int    `json:"retentionDays"`
+	ToConvert     *int64 `json:"toConvert,omitempty"`
+}
+
+// AuditRetention defines model for AuditRetention.
+type AuditRetention struct {
+	// Days 0 = never
+	Days int `json:"days"`
+}
+
+// AuditRevealRequest defines model for AuditRevealRequest.
+type AuditRevealRequest struct {
+	// People IDs of deleted users from `GET /audit/personal`
+	People *[]string `json:"people,omitempty"`
+
+	// Scope server = the log of every tenant and of the server (platform administrators); default tenant
+	Scope *AuditScope `json:"scope,omitempty"`
+
+	// Seqs Sequence numbers of the events
+	Seqs *[]int64 `json:"seqs,omitempty"`
+}
+
+// AuditRevealResult defines model for AuditRevealResult.
+type AuditRevealResult struct {
+	Items  []AuditEvent  `json:"items"`
+	People []AuditPerson `json:"people"`
+}
+
+// AuditScope server = the log of every tenant and of the server (platform administrators); default tenant
+type AuditScope string
+
 // AuditVerification defines model for AuditVerification.
 type AuditVerification struct {
-	BrokenAtSeq *int64  `json:"brokenAtSeq,omitempty"`
-	Checked     int64   `json:"checked"`
-	Message     *string `json:"message,omitempty"`
-	Ok          bool    `json:"ok"`
+	BrokenAtSeq *int64 `json:"brokenAtSeq,omitempty"`
+
+	// BrokenBefore The log was already damaged before its entries were converted; the entries since then are intact
+	BrokenBefore *bool `json:"brokenBefore,omitempty"`
+	Checked      int64 `json:"checked"`
+
+	// Converting Entries from before the separate storage of personal data are still being converted
+	Converting *bool `json:"converting,omitempty"`
+
+	// Erased Entries whose personal data was deleted
+	Erased  *int64  `json:"erased,omitempty"`
+	Message *string `json:"message,omitempty"`
+	Ok      bool    `json:"ok"`
 }
 
 // AuthSettings defines model for AuthSettings.
@@ -10932,6 +11589,10 @@ type AuthStatus struct {
 	PasswordReset *bool `json:"passwordReset,omitempty"`
 	SetupRequired bool  `json:"setupRequired"`
 }
+
+// AutonomyLevel How independently the built-in assistant works: `read` only looks, `ask` makes every change a plan that needs
+// approval, `auto` runs harmless steps (a fixed list of the server) at once and asks for everything else.
+type AutonomyLevel string
 
 // AvatarUpload defines model for AvatarUpload.
 type AvatarUpload struct {
@@ -12017,9 +12678,13 @@ type CloudStackNoticeKind string
 
 // CloudTenant defines model for CloudTenant.
 type CloudTenant struct {
-	Admin     CloudAdmin `json:"admin"`
-	CreatedAt time.Time  `json:"createdAt"`
-	DeleteAt  *time.Time `json:"deleteAt"`
+	Admin CloudAdmin `json:"admin"`
+
+	// ContactEmail Contract partner the shop has named. CON10ER mails this address 7 days and 1 day before the deletion,
+	// besides the administrators; the shop then sends no mail of its own about it.
+	ContactEmail *string    `json:"contactEmail,omitempty"`
+	CreatedAt    time.Time  `json:"createdAt"`
+	DeleteAt     *time.Time `json:"deleteAt"`
 
 	// ExternalRef Subscription ID of the shop, unique
 	ExternalRef string        `json:"externalRef"`
@@ -12076,7 +12741,13 @@ type CloudTenantState string
 
 // CloudTenantUpdate defines model for CloudTenantUpdate.
 type CloudTenantUpdate struct {
-	DeleteAt *time.Time `json:"deleteAt"`
+	// ContactEmail Address of the contract partner, mailed before the deletion besides the administrators (an administrator
+	// with the same address gets one mail only). Empty removes it; so does a subscription that runs again.
+	ContactEmail *string `json:"contactEmail,omitempty"`
+
+	// ContactLang Language of the mails to contactEmail, de or en
+	ContactLang *string    `json:"contactLang,omitempty"`
+	DeleteAt    *time.Time `json:"deleteAt"`
 
 	// ExternalRef New reference of the shop, e.g. when a new subscription takes over a read-only tenant.
 	// Unique over all cloud tenants, also deleted ones.
@@ -17792,6 +18463,61 @@ type SbomPackagePage struct {
 	Total int         `json:"total"`
 }
 
+// ScanAssessment What a scan result means. The AI may be more careful than the rules of the server, never
+// milder. All texts are plain text.
+type ScanAssessment struct {
+	AiReason *ScanAssessmentAiReason `json:"aiReason,omitempty"`
+
+	// AiState ready = shown here, outdated = stored but no longer fitting, so the rules are shown,
+	// missing = not asked yet, unavailable = see `aiReason`
+	AiState ScanAssessmentAiState `json:"aiState"`
+
+	// AutoStart The interface should start the AI assessment now
+	AutoStart bool `json:"autoStart"`
+
+	// CanConfigure The caller may set up the AI provider
+	CanConfigure bool `json:"canConfigure"`
+
+	// CanStart The caller may ask the AI (again)
+	CanStart bool `json:"canStart"`
+
+	// CreatedAt When the AI answered (source `ai` only)
+	CreatedAt *time.Time `json:"createdAt,omitempty"`
+
+	// Facts What the rules looked at
+	Facts AssessmentFacts `json:"facts"`
+
+	// Headline The verdict in more detail; update, check and fix are all `soon`, old means a newer scan counts
+	Headline AssessmentHeadline `json:"headline"`
+
+	// NewerScanId A later scan of the same image on the same host
+	NewerScanId *string `json:"newerScanId,omitempty"`
+
+	// Rule ID of the rule that decides the floor, e.g. `critical_fixable`
+	Rule   string               `json:"rule"`
+	Source ScanAssessmentSource `json:"source"`
+
+	// Steps What to do, at most three steps
+	Steps []string `json:"steps"`
+
+	// Uncertainty What the AI says it cannot know
+	Uncertainty *string `json:"uncertainty,omitempty"`
+
+	// Verdict none = nothing to do, soon = act in the next days, now = act now
+	Verdict AssessmentVerdict `json:"verdict"`
+	Why     []string          `json:"why"`
+}
+
+// ScanAssessmentAiReason defines model for ScanAssessment.AiReason.
+type ScanAssessmentAiReason string
+
+// ScanAssessmentAiState ready = shown here, outdated = stored but no longer fitting, so the rules are shown,
+// missing = not asked yet, unavailable = see `aiReason`
+type ScanAssessmentAiState string
+
+// ScanAssessmentSource defines model for ScanAssessment.Source.
+type ScanAssessmentSource string
+
 // ScanCheck defines model for ScanCheck.
 type ScanCheck struct {
 	// CanOverride The caller may deploy despite a block (with a reason)
@@ -17923,10 +18649,12 @@ type ScanExceptionInputModule string
 
 // ScanExport Machine-readable export of a scan run (`GET /scans/{scanId}/export?format=json`)
 type ScanExport struct {
-	EnvironmentName *string          `json:"environmentName,omitempty"`
-	Filter          ScanExportFilter `json:"filter"`
-	Findings        []Vulnerability  `json:"findings"`
-	GeneratedAt     time.Time        `json:"generatedAt"`
+	// Assessment What a scan result means, in exports and for the assistant
+	Assessment      *AssessmentExport `json:"assessment,omitempty"`
+	EnvironmentName *string           `json:"environmentName,omitempty"`
+	Filter          ScanExportFilter  `json:"filter"`
+	Findings        []Vulnerability   `json:"findings"`
+	GeneratedAt     time.Time         `json:"generatedAt"`
 	Generator       struct {
 		// Name Example: CON10ER
 		Name    string `json:"name"`
@@ -18410,7 +19138,9 @@ type ScanRemediation struct {
 
 // ScanRun defines model for ScanRun.
 type ScanRun struct {
-	CreatedBy *string `json:"createdBy,omitempty"`
+	// Assessment Short result for lists (rules, or the stored AI assessment if it still fits); finished scans only
+	Assessment *AssessmentBrief `json:"assessment,omitempty"`
+	CreatedBy  *string          `json:"createdBy,omitempty"`
 
 	// DbVersion Vulnerability database version or build time, if the scanner reports it
 	DbVersion     *string    `json:"dbVersion,omitempty"`
@@ -19490,6 +20220,15 @@ type StackVariableStatus string
 // StackVariableSuggest Where a value belongs by its name (heuristic, see the handbook)
 type StackVariableSuggest string
 
+// StartAssessmentRequest defines model for StartAssessmentRequest.
+type StartAssessmentRequest struct {
+	Lang    StartAssessmentRequestLang `json:"lang"`
+	Refresh *bool                      `json:"refresh,omitempty"`
+}
+
+// StartAssessmentRequestLang defines model for StartAssessmentRequest.Lang.
+type StartAssessmentRequestLang string
+
 // StartScanRequest defines model for StartScanRequest.
 type StartScanRequest struct {
 	// Image Local image (name, name:tag or ID)
@@ -20494,7 +21233,8 @@ type TenantAuditEntry struct {
 	At        time.Time `json:"at"`
 
 	// Outcome Result as stored in the audit log; failure and denied are attempts
-	Outcome *TenantAuditEntryOutcome `json:"outcome,omitempty"`
+	Outcome  *TenantAuditEntryOutcome `json:"outcome,omitempty"`
+	Personal *AuditDataStates         `json:"personal,omitempty"`
 
 	// Platform Done by a platform administrator
 	Platform *bool `json:"platform,omitempty"`
@@ -21809,6 +22549,12 @@ type AppSourceId = string
 // ApprovalId defines model for ApprovalId.
 type ApprovalId = string
 
+// AssessmentLang defines model for AssessmentLang.
+type AssessmentLang string
+
+// AuditPersonalScope server = the log of every tenant and of the server (platform administrators); default tenant
+type AuditPersonalScope = AuditScope
+
 // ChannelId defines model for ChannelId.
 type ChannelId = string
 
@@ -22012,7 +22758,13 @@ type SendChatMessageJSONBody struct {
 	// Context What the person looks at while writing (0.8.0, assistant panel): the page and the objects on it.
 	// Sent to the model as context of this message and stored with it.
 	Context *[]AssistantContextItem `json:"context,omitempty"`
-	Text    string                  `json:"text"`
+
+	// PlanResult ID of a plan of this conversation that just ended: the assistant checks the result by itself and
+	// reports. Once per plan (`plan_result_done`).
+	PlanResult *string `json:"planResult,omitempty"`
+
+	// Text The message; empty together with `planResult`
+	Text string `json:"text"`
 }
 
 // SetAssistantEnabledJSONBody defines body for SetAssistantEnabled for application/json ContentType.
@@ -22036,8 +22788,11 @@ type ListAuditEventsParams struct {
 	// Action Only events whose action starts with this text
 	Action *string `form:"action,omitempty" json:"action,omitempty"`
 
-	// Actor Only events of this actor name
+	// Actor Only events of this full actor name. Without `audit:reveal` it only finds names that are shown in full (system, service accounts) and the caller's own name.
 	Actor *string `form:"actor,omitempty" json:"actor,omitempty"`
+
+	// ActorId Only events of the account with this ID
+	ActorId *string `form:"actorId,omitempty" json:"actorId,omitempty"`
 
 	// TenantId Only events of this tenant (platform view; in a tenant only its events are listed)
 	TenantId *string `form:"tenantId,omitempty" json:"tenantId,omitempty"`
@@ -22056,6 +22811,15 @@ type ExportAuditEventsParams struct {
 
 	// Since Only events from this time on
 	Since *time.Time `form:"since,omitempty" json:"since,omitempty"`
+
+	// Reveal Personal data in full (needs `audit:reveal`, recorded in the audit log). Without it names, addresses and user agents are partly hidden.
+	Reveal *bool `form:"reveal,omitempty" json:"reveal,omitempty"`
+}
+
+// GetAuditPersonalParams defines parameters for GetAuditPersonal.
+type GetAuditPersonalParams struct {
+	// Scope server = the log of every tenant and of the server (platform administrators)
+	Scope *AuditPersonalScope `form:"scope,omitempty" json:"scope,omitempty"`
 }
 
 // ListBackupBindMountsParams defines parameters for ListBackupBindMounts.
@@ -22325,6 +23089,15 @@ type GetKubernetesObjectYamlParams struct {
 
 // GetKubernetesObjectYamlParamsKind defines parameters for GetKubernetesObjectYaml.
 type GetKubernetesObjectYamlParamsKind string
+
+// ListLatestScansParams defines parameters for ListLatestScans.
+type ListLatestScansParams struct {
+	// Lang Language of the assessment
+	Lang *ListLatestScansParamsLang `form:"lang,omitempty" json:"lang,omitempty"`
+}
+
+// ListLatestScansParamsLang defines parameters for ListLatestScans.
+type ListLatestScansParamsLang string
 
 // UpdateSwarmNodeJSONBody defines body for UpdateSwarmNode for application/json ContentType.
 type UpdateSwarmNodeJSONBody struct {
@@ -22718,6 +23491,15 @@ type GetModuleRunParams struct {
 	Offset   *int            `form:"offset,omitempty" json:"offset,omitempty"`
 }
 
+// GetModuleRunAssessmentParams defines parameters for GetModuleRunAssessment.
+type GetModuleRunAssessmentParams struct {
+	// Lang Language of the assessment
+	Lang *GetModuleRunAssessmentParamsLang `form:"lang,omitempty" json:"lang,omitempty"`
+}
+
+// GetModuleRunAssessmentParamsLang defines parameters for GetModuleRunAssessment.
+type GetModuleRunAssessmentParamsLang string
+
 // ExportModuleRunParams defines parameters for ExportModuleRun.
 type ExportModuleRunParams struct {
 	Format *ExportModuleRunParamsFormat `form:"format,omitempty" json:"format,omitempty"`
@@ -22777,10 +23559,16 @@ type ListScansParams struct {
 	Status        *ListScansParamsStatus `form:"status,omitempty" json:"status,omitempty"`
 	Limit         *Limit                 `form:"limit,omitempty" json:"limit,omitempty"`
 	Offset        *Offset                `form:"offset,omitempty" json:"offset,omitempty"`
+
+	// Lang Language of the assessment
+	Lang *ListScansParamsLang `form:"lang,omitempty" json:"lang,omitempty"`
 }
 
 // ListScansParamsStatus defines parameters for ListScans.
 type ListScansParamsStatus string
+
+// ListScansParamsLang defines parameters for ListScans.
+type ListScansParamsLang string
 
 // GetScanParams defines parameters for GetScan.
 type GetScanParams struct {
@@ -22795,6 +23583,15 @@ type GetScanParams struct {
 	Limit  *Limit  `form:"limit,omitempty" json:"limit,omitempty"`
 	Offset *Offset `form:"offset,omitempty" json:"offset,omitempty"`
 }
+
+// GetScanAssessmentParams defines parameters for GetScanAssessment.
+type GetScanAssessmentParams struct {
+	// Lang Language of the assessment
+	Lang *GetScanAssessmentParamsLang `form:"lang,omitempty" json:"lang,omitempty"`
+}
+
+// GetScanAssessmentParamsLang defines parameters for GetScanAssessment.
+type GetScanAssessmentParamsLang string
 
 // ExportScanParams defines parameters for ExportScan.
 type ExportScanParams struct {
@@ -23005,6 +23802,9 @@ type PreviewAppInstallJSONRequestBody = AppInstallInput
 // CreateAssistantProgramAccessJSONRequestBody defines body for CreateAssistantProgramAccess for application/json ContentType.
 type CreateAssistantProgramAccessJSONRequestBody = AssistantProgramAccessRequest
 
+// UpdateAssistantAutonomyJSONRequestBody defines body for UpdateAssistantAutonomy for application/json ContentType.
+type UpdateAssistantAutonomyJSONRequestBody = AssistantAutonomyUpdate
+
 // CreateConversationJSONRequestBody defines body for CreateConversation for application/json ContentType.
 type CreateConversationJSONRequestBody CreateConversationJSONBody
 
@@ -23040,6 +23840,15 @@ type CreateMaintenanceWindowJSONRequestBody = MaintenanceWindowRequest
 
 // UpdateMaintenanceWindowJSONRequestBody defines body for UpdateMaintenanceWindow for application/json ContentType.
 type UpdateMaintenanceWindowJSONRequestBody = MaintenanceWindowRequest
+
+// EraseAuditPersonalJSONRequestBody defines body for EraseAuditPersonal for application/json ContentType.
+type EraseAuditPersonalJSONRequestBody = AuditEraseRequest
+
+// UpdateAuditRetentionJSONRequestBody defines body for UpdateAuditRetention for application/json ContentType.
+type UpdateAuditRetentionJSONRequestBody = AuditRetention
+
+// RevealAuditPersonalJSONRequestBody defines body for RevealAuditPersonal for application/json ContentType.
+type RevealAuditPersonalJSONRequestBody = AuditRevealRequest
 
 // ConfirmEmailJSONRequestBody defines body for ConfirmEmail for application/json ContentType.
 type ConfirmEmailJSONRequestBody = TokenRequest
@@ -23488,6 +24297,9 @@ type SetScanModuleSettingsJSONRequestBody = ScanModuleSettingsUpdate
 // SetKubernetesCheckSettingsJSONRequestBody defines body for SetKubernetesCheckSettings for application/json ContentType.
 type SetKubernetesCheckSettingsJSONRequestBody = KubernetesCheckSettings
 
+// StartModuleRunAssessmentJSONRequestBody defines body for StartModuleRunAssessment for application/json ContentType.
+type StartModuleRunAssessmentJSONRequestBody = StartAssessmentRequest
+
 // MoveSecretToVaultJSONRequestBody defines body for MoveSecretToVault for application/json ContentType.
 type MoveSecretToVaultJSONRequestBody = MoveSecretRequest
 
@@ -23505,6 +24317,9 @@ type CreateScanPolicyJSONRequestBody = ScanPolicyInput
 
 // UpdateScanPolicyJSONRequestBody defines body for UpdateScanPolicy for application/json ContentType.
 type UpdateScanPolicyJSONRequestBody = ScanPolicyInput
+
+// StartScanAssessmentJSONRequestBody defines body for StartScanAssessment for application/json ContentType.
+type StartScanAssessmentJSONRequestBody = StartAssessmentRequest
 
 // CreateScheduleJSONRequestBody defines body for CreateSchedule for application/json ContentType.
 type CreateScheduleJSONRequestBody = CreateScheduleRequest
@@ -23526,6 +24341,9 @@ type UpdateAuthSettingsJSONRequestBody = AuthSettings
 
 // SetScanSettingsJSONRequestBody defines body for SetScanSettings for application/json ContentType.
 type SetScanSettingsJSONRequestBody = ScanSettingsUpdate
+
+// SetAssessmentSettingsJSONRequestBody defines body for SetAssessmentSettings for application/json ContentType.
+type SetAssessmentSettingsJSONRequestBody = AssessmentSettingsUpdate
 
 // SetTenantScanSettingsJSONRequestBody defines body for SetTenantScanSettings for application/json ContentType.
 type SetTenantScanSettingsJSONRequestBody = TenantScanSettingsUpdate
@@ -23772,6 +24590,12 @@ type ServerInterface interface {
 	// ListAssistantActivity Recent audit events of the assistant acting for the caller (needs `assistant:use`)
 	// (GET /assistant/activity)
 	ListAssistantActivity(w http.ResponseWriter, r *http.Request, params ListAssistantActivityParams)
+	// GetAssistantAutonomy How independently the built-in assistant works for the caller
+	// (GET /assistant/autonomy)
+	GetAssistantAutonomy(w http.ResponseWriter, r *http.Request)
+	// UpdateAssistantAutonomy Choose the caller's own level, or note that the hint about the new default was read
+	// (PUT /assistant/autonomy)
+	UpdateAssistantAutonomy(w http.ResponseWriter, r *http.Request)
 	// ListConversations The caller's chat conversations (needs `assistant:use`)
 	// (GET /assistant/conversations)
 	ListConversations(w http.ResponseWriter, r *http.Request)
@@ -23853,6 +24677,18 @@ type ServerInterface interface {
 	// ExportAuditEvents Audit events of the active tenant as CSV (needs `audit:read`; cloud tenants need a plan with audit export)
 	// (GET /audit/export)
 	ExportAuditEvents(w http.ResponseWriter, r *http.Request, params ExportAuditEventsParams)
+	// GetAuditPersonal Deleted users with personal data in the audit log, and the time limit (needs `audit:reveal`)
+	// (GET /audit/personal)
+	GetAuditPersonal(w http.ResponseWriter, r *http.Request, params GetAuditPersonalParams)
+	// EraseAuditPersonal Delete the personal data of a deleted user from the audit log for good (needs `audit:reveal` and `user:manage`)
+	// (POST /audit/personal/erase)
+	EraseAuditPersonal(w http.ResponseWriter, r *http.Request)
+	// UpdateAuditRetention Delete personal data in the audit log after a number of days, for the whole server (platform administrators)
+	// (PUT /audit/personal/retention)
+	UpdateAuditRetention(w http.ResponseWriter, r *http.Request)
+	// RevealAuditPersonal Show the personal data of single audit events in full (needs `audit:reveal`)
+	// (POST /audit/reveal)
+	RevealAuditPersonal(w http.ResponseWriter, r *http.Request)
 	// VerifyAuditLog Check the hash chain of the audit log
 	// (GET /audit/verify)
 	VerifyAuditLog(w http.ResponseWriter, r *http.Request)
@@ -24410,7 +25246,7 @@ type ServerInterface interface {
 	StartScan(w http.ResponseWriter, r *http.Request, envId EnvId)
 	// ListLatestScans Newest successful scan per image of an environment (for the images page)
 	// (GET /environments/{envId}/scans/latest)
-	ListLatestScans(w http.ResponseWriter, r *http.Request, envId EnvId)
+	ListLatestScans(w http.ResponseWriter, r *http.Request, envId EnvId, params ListLatestScansParams)
 	// ListStacks Managed stacks and unmanaged Compose projects found on the host
 	// (GET /environments/{envId}/stacks)
 	ListStacks(w http.ResponseWriter, r *http.Request, envId EnvId)
@@ -25029,6 +25865,12 @@ type ServerInterface interface {
 	// GetModuleRun A run of a scanner module with its findings (needs `scan:read`)
 	// (GET /scan-modules/runs/{runId})
 	GetModuleRun(w http.ResponseWriter, r *http.Request, runId ModuleRunId, params GetModuleRunParams)
+	// GetModuleRunAssessment What the result of a host or Kubernetes check means in plain words (needs `scan:read`)
+	// (GET /scan-modules/runs/{runId}/assessment)
+	GetModuleRunAssessment(w http.ResponseWriter, r *http.Request, runId ModuleRunId, params GetModuleRunAssessmentParams)
+	// StartModuleRunAssessment Let the AI assess the result of a host or Kubernetes check (needs `scan:read` and `assistant:use`), audited
+	// (POST /scan-modules/runs/{runId}/assessment)
+	StartModuleRunAssessment(w http.ResponseWriter, r *http.Request, runId ModuleRunId)
 	// ExportModuleRun Export a run (needs `scan:read`), audited
 	// (GET /scan-modules/runs/{runId}/export)
 	ExportModuleRun(w http.ResponseWriter, r *http.Request, runId ModuleRunId, params ExportModuleRunParams)
@@ -25077,6 +25919,12 @@ type ServerInterface interface {
 	// GetScan A scan run with its findings (filtered and paged)
 	// (GET /scans/{scanId})
 	GetScan(w http.ResponseWriter, r *http.Request, scanId ScanId, params GetScanParams)
+	// GetScanAssessment What a scan result means in plain words (needs `scan:read`)
+	// (GET /scans/{scanId}/assessment)
+	GetScanAssessment(w http.ResponseWriter, r *http.Request, scanId ScanId, params GetScanAssessmentParams)
+	// StartScanAssessment Let the AI assess a scan result (needs `scan:read` and `assistant:use`), audited
+	// (POST /scans/{scanId}/assessment)
+	StartScanAssessment(w http.ResponseWriter, r *http.Request, scanId ScanId)
 	// ExportScan Export a scan run with its findings (needs `scan:read`), audited
 	// (GET /scans/{scanId}/export)
 	ExportScan(w http.ResponseWriter, r *http.Request, scanId ScanId, params ExportScanParams)
@@ -25134,6 +25982,12 @@ type ServerInterface interface {
 	// SetScanSettings Set the server default of the scanner and the tenant override (needs `settings:manage`), audited
 	// (PUT /settings/scanning)
 	SetScanSettings(w http.ResponseWriter, r *http.Request)
+	// GetAssessmentSettings Whether the AI assesses scan results of the active tenant by itself when they are opened
+	// (GET /settings/scanning/assessment)
+	GetAssessmentSettings(w http.ResponseWriter, r *http.Request)
+	// SetAssessmentSettings Turn the automatic AI assessment of scan results on or off (needs `assistant:manage`), audited
+	// (PUT /settings/scanning/assessment)
+	SetAssessmentSettings(w http.ResponseWriter, r *http.Request)
 	// GetTenantScanSettings Scanner of the active tenant and the effective scanner for new scans
 	// (GET /settings/scanning/tenant)
 	GetTenantScanSettings(w http.ResponseWriter, r *http.Request)
@@ -25703,6 +26557,18 @@ func (_ Unimplemented) ListAssistantActivity(w http.ResponseWriter, r *http.Requ
 	w.WriteHeader(http.StatusNotImplemented)
 }
 
+// GetAssistantAutonomy How independently the built-in assistant works for the caller
+// (GET /assistant/autonomy)
+func (_ Unimplemented) GetAssistantAutonomy(w http.ResponseWriter, r *http.Request) {
+	w.WriteHeader(http.StatusNotImplemented)
+}
+
+// UpdateAssistantAutonomy Choose the caller's own level, or note that the hint about the new default was read
+// (PUT /assistant/autonomy)
+func (_ Unimplemented) UpdateAssistantAutonomy(w http.ResponseWriter, r *http.Request) {
+	w.WriteHeader(http.StatusNotImplemented)
+}
+
 // ListConversations The caller's chat conversations (needs `assistant:use`)
 // (GET /assistant/conversations)
 func (_ Unimplemented) ListConversations(w http.ResponseWriter, r *http.Request) {
@@ -25862,6 +26728,30 @@ func (_ Unimplemented) ListAuditEvents(w http.ResponseWriter, r *http.Request, p
 // ExportAuditEvents Audit events of the active tenant as CSV (needs `audit:read`; cloud tenants need a plan with audit export)
 // (GET /audit/export)
 func (_ Unimplemented) ExportAuditEvents(w http.ResponseWriter, r *http.Request, params ExportAuditEventsParams) {
+	w.WriteHeader(http.StatusNotImplemented)
+}
+
+// GetAuditPersonal Deleted users with personal data in the audit log, and the time limit (needs `audit:reveal`)
+// (GET /audit/personal)
+func (_ Unimplemented) GetAuditPersonal(w http.ResponseWriter, r *http.Request, params GetAuditPersonalParams) {
+	w.WriteHeader(http.StatusNotImplemented)
+}
+
+// EraseAuditPersonal Delete the personal data of a deleted user from the audit log for good (needs `audit:reveal` and `user:manage`)
+// (POST /audit/personal/erase)
+func (_ Unimplemented) EraseAuditPersonal(w http.ResponseWriter, r *http.Request) {
+	w.WriteHeader(http.StatusNotImplemented)
+}
+
+// UpdateAuditRetention Delete personal data in the audit log after a number of days, for the whole server (platform administrators)
+// (PUT /audit/personal/retention)
+func (_ Unimplemented) UpdateAuditRetention(w http.ResponseWriter, r *http.Request) {
+	w.WriteHeader(http.StatusNotImplemented)
+}
+
+// RevealAuditPersonal Show the personal data of single audit events in full (needs `audit:reveal`)
+// (POST /audit/reveal)
+func (_ Unimplemented) RevealAuditPersonal(w http.ResponseWriter, r *http.Request) {
 	w.WriteHeader(http.StatusNotImplemented)
 }
 
@@ -26977,7 +27867,7 @@ func (_ Unimplemented) StartScan(w http.ResponseWriter, r *http.Request, envId E
 
 // ListLatestScans Newest successful scan per image of an environment (for the images page)
 // (GET /environments/{envId}/scans/latest)
-func (_ Unimplemented) ListLatestScans(w http.ResponseWriter, r *http.Request, envId EnvId) {
+func (_ Unimplemented) ListLatestScans(w http.ResponseWriter, r *http.Request, envId EnvId, params ListLatestScansParams) {
 	w.WriteHeader(http.StatusNotImplemented)
 }
 
@@ -28217,6 +29107,18 @@ func (_ Unimplemented) GetModuleRun(w http.ResponseWriter, r *http.Request, runI
 	w.WriteHeader(http.StatusNotImplemented)
 }
 
+// GetModuleRunAssessment What the result of a host or Kubernetes check means in plain words (needs `scan:read`)
+// (GET /scan-modules/runs/{runId}/assessment)
+func (_ Unimplemented) GetModuleRunAssessment(w http.ResponseWriter, r *http.Request, runId ModuleRunId, params GetModuleRunAssessmentParams) {
+	w.WriteHeader(http.StatusNotImplemented)
+}
+
+// StartModuleRunAssessment Let the AI assess the result of a host or Kubernetes check (needs `scan:read` and `assistant:use`), audited
+// (POST /scan-modules/runs/{runId}/assessment)
+func (_ Unimplemented) StartModuleRunAssessment(w http.ResponseWriter, r *http.Request, runId ModuleRunId) {
+	w.WriteHeader(http.StatusNotImplemented)
+}
+
 // ExportModuleRun Export a run (needs `scan:read`), audited
 // (GET /scan-modules/runs/{runId}/export)
 func (_ Unimplemented) ExportModuleRun(w http.ResponseWriter, r *http.Request, runId ModuleRunId, params ExportModuleRunParams) {
@@ -28310,6 +29212,18 @@ func (_ Unimplemented) DeleteScan(w http.ResponseWriter, r *http.Request, scanId
 // GetScan A scan run with its findings (filtered and paged)
 // (GET /scans/{scanId})
 func (_ Unimplemented) GetScan(w http.ResponseWriter, r *http.Request, scanId ScanId, params GetScanParams) {
+	w.WriteHeader(http.StatusNotImplemented)
+}
+
+// GetScanAssessment What a scan result means in plain words (needs `scan:read`)
+// (GET /scans/{scanId}/assessment)
+func (_ Unimplemented) GetScanAssessment(w http.ResponseWriter, r *http.Request, scanId ScanId, params GetScanAssessmentParams) {
+	w.WriteHeader(http.StatusNotImplemented)
+}
+
+// StartScanAssessment Let the AI assess a scan result (needs `scan:read` and `assistant:use`), audited
+// (POST /scans/{scanId}/assessment)
+func (_ Unimplemented) StartScanAssessment(w http.ResponseWriter, r *http.Request, scanId ScanId) {
 	w.WriteHeader(http.StatusNotImplemented)
 }
 
@@ -28424,6 +29338,18 @@ func (_ Unimplemented) GetScanSettings(w http.ResponseWriter, r *http.Request) {
 // SetScanSettings Set the server default of the scanner and the tenant override (needs `settings:manage`), audited
 // (PUT /settings/scanning)
 func (_ Unimplemented) SetScanSettings(w http.ResponseWriter, r *http.Request) {
+	w.WriteHeader(http.StatusNotImplemented)
+}
+
+// GetAssessmentSettings Whether the AI assesses scan results of the active tenant by itself when they are opened
+// (GET /settings/scanning/assessment)
+func (_ Unimplemented) GetAssessmentSettings(w http.ResponseWriter, r *http.Request) {
+	w.WriteHeader(http.StatusNotImplemented)
+}
+
+// SetAssessmentSettings Turn the automatic AI assessment of scan results on or off (needs `assistant:manage`), audited
+// (PUT /settings/scanning/assessment)
+func (_ Unimplemented) SetAssessmentSettings(w http.ResponseWriter, r *http.Request) {
 	w.WriteHeader(http.StatusNotImplemented)
 }
 
@@ -30031,6 +30957,34 @@ func (siw *ServerInterfaceWrapper) ListAssistantActivity(w http.ResponseWriter, 
 	handler.ServeHTTP(w, r)
 }
 
+// GetAssistantAutonomy operation middleware
+func (siw *ServerInterfaceWrapper) GetAssistantAutonomy(w http.ResponseWriter, r *http.Request) {
+
+	handler := http.Handler(http.HandlerFunc(func(w http.ResponseWriter, r *http.Request) {
+		siw.Handler.GetAssistantAutonomy(w, r)
+	}))
+
+	for _, middleware := range siw.HandlerMiddlewares {
+		handler = middleware(handler)
+	}
+
+	handler.ServeHTTP(w, r)
+}
+
+// UpdateAssistantAutonomy operation middleware
+func (siw *ServerInterfaceWrapper) UpdateAssistantAutonomy(w http.ResponseWriter, r *http.Request) {
+
+	handler := http.Handler(http.HandlerFunc(func(w http.ResponseWriter, r *http.Request) {
+		siw.Handler.UpdateAssistantAutonomy(w, r)
+	}))
+
+	for _, middleware := range siw.HandlerMiddlewares {
+		handler = middleware(handler)
+	}
+
+	handler.ServeHTTP(w, r)
+}
+
 // ListConversations operation middleware
 func (siw *ServerInterfaceWrapper) ListConversations(w http.ResponseWriter, r *http.Request) {
 
@@ -30514,6 +31468,19 @@ func (siw *ServerInterfaceWrapper) ListAuditEvents(w http.ResponseWriter, r *htt
 		return
 	}
 
+	// ------------- Optional query parameter "actorId" -------------
+
+	err = runtime.BindQueryParameterWithOptions("form", true, false, "actorId", r.URL.Query(), &params.ActorId, runtime.BindQueryParameterOptions{Type: "string", Format: ""})
+	if err != nil {
+		var requiredError *runtime.RequiredParameterError
+		if errors.As(err, &requiredError) {
+			siw.ErrorHandlerFunc(w, r, &RequiredParamError{ParamName: "actorId"})
+		} else {
+			siw.ErrorHandlerFunc(w, r, &InvalidParamFormatError{ParamName: "actorId", Err: err})
+		}
+		return
+	}
+
 	// ------------- Optional query parameter "tenantId" -------------
 
 	err = runtime.BindQueryParameterWithOptions("form", true, false, "tenantId", r.URL.Query(), &params.TenantId, runtime.BindQueryParameterOptions{Type: "string", Format: ""})
@@ -30586,8 +31553,96 @@ func (siw *ServerInterfaceWrapper) ExportAuditEvents(w http.ResponseWriter, r *h
 		return
 	}
 
+	// ------------- Optional query parameter "reveal" -------------
+
+	err = runtime.BindQueryParameterWithOptions("form", true, false, "reveal", r.URL.Query(), &params.Reveal, runtime.BindQueryParameterOptions{Type: "boolean", Format: ""})
+	if err != nil {
+		var requiredError *runtime.RequiredParameterError
+		if errors.As(err, &requiredError) {
+			siw.ErrorHandlerFunc(w, r, &RequiredParamError{ParamName: "reveal"})
+		} else {
+			siw.ErrorHandlerFunc(w, r, &InvalidParamFormatError{ParamName: "reveal", Err: err})
+		}
+		return
+	}
+
 	handler := http.Handler(http.HandlerFunc(func(w http.ResponseWriter, r *http.Request) {
 		siw.Handler.ExportAuditEvents(w, r, params)
+	}))
+
+	for _, middleware := range siw.HandlerMiddlewares {
+		handler = middleware(handler)
+	}
+
+	handler.ServeHTTP(w, r)
+}
+
+// GetAuditPersonal operation middleware
+func (siw *ServerInterfaceWrapper) GetAuditPersonal(w http.ResponseWriter, r *http.Request) {
+
+	var err error
+	_ = err
+
+	// Parameter object where we will unmarshal all parameters from the context
+	var params GetAuditPersonalParams
+
+	// ------------- Optional query parameter "scope" -------------
+
+	err = runtime.BindQueryParameterWithOptions("form", true, false, "scope", r.URL.Query(), &params.Scope, runtime.BindQueryParameterOptions{Type: "string", Format: ""})
+	if err != nil {
+		var requiredError *runtime.RequiredParameterError
+		if errors.As(err, &requiredError) {
+			siw.ErrorHandlerFunc(w, r, &RequiredParamError{ParamName: "scope"})
+		} else {
+			siw.ErrorHandlerFunc(w, r, &InvalidParamFormatError{ParamName: "scope", Err: err})
+		}
+		return
+	}
+
+	handler := http.Handler(http.HandlerFunc(func(w http.ResponseWriter, r *http.Request) {
+		siw.Handler.GetAuditPersonal(w, r, params)
+	}))
+
+	for _, middleware := range siw.HandlerMiddlewares {
+		handler = middleware(handler)
+	}
+
+	handler.ServeHTTP(w, r)
+}
+
+// EraseAuditPersonal operation middleware
+func (siw *ServerInterfaceWrapper) EraseAuditPersonal(w http.ResponseWriter, r *http.Request) {
+
+	handler := http.Handler(http.HandlerFunc(func(w http.ResponseWriter, r *http.Request) {
+		siw.Handler.EraseAuditPersonal(w, r)
+	}))
+
+	for _, middleware := range siw.HandlerMiddlewares {
+		handler = middleware(handler)
+	}
+
+	handler.ServeHTTP(w, r)
+}
+
+// UpdateAuditRetention operation middleware
+func (siw *ServerInterfaceWrapper) UpdateAuditRetention(w http.ResponseWriter, r *http.Request) {
+
+	handler := http.Handler(http.HandlerFunc(func(w http.ResponseWriter, r *http.Request) {
+		siw.Handler.UpdateAuditRetention(w, r)
+	}))
+
+	for _, middleware := range siw.HandlerMiddlewares {
+		handler = middleware(handler)
+	}
+
+	handler.ServeHTTP(w, r)
+}
+
+// RevealAuditPersonal operation middleware
+func (siw *ServerInterfaceWrapper) RevealAuditPersonal(w http.ResponseWriter, r *http.Request) {
+
+	handler := http.Handler(http.HandlerFunc(func(w http.ResponseWriter, r *http.Request) {
+		siw.Handler.RevealAuditPersonal(w, r)
 	}))
 
 	for _, middleware := range siw.HandlerMiddlewares {
@@ -35610,8 +36665,24 @@ func (siw *ServerInterfaceWrapper) ListLatestScans(w http.ResponseWriter, r *htt
 		return
 	}
 
+	// Parameter object where we will unmarshal all parameters from the context
+	var params ListLatestScansParams
+
+	// ------------- Optional query parameter "lang" -------------
+
+	err = runtime.BindQueryParameterWithOptions("form", true, false, "lang", r.URL.Query(), &params.Lang, runtime.BindQueryParameterOptions{Type: "string", Format: ""})
+	if err != nil {
+		var requiredError *runtime.RequiredParameterError
+		if errors.As(err, &requiredError) {
+			siw.ErrorHandlerFunc(w, r, &RequiredParamError{ParamName: "lang"})
+		} else {
+			siw.ErrorHandlerFunc(w, r, &InvalidParamFormatError{ParamName: "lang", Err: err})
+		}
+		return
+	}
+
 	handler := http.Handler(http.HandlerFunc(func(w http.ResponseWriter, r *http.Request) {
-		siw.Handler.ListLatestScans(w, r, envId)
+		siw.Handler.ListLatestScans(w, r, envId, params)
 	}))
 
 	for _, middleware := range siw.HandlerMiddlewares {
@@ -41176,6 +42247,74 @@ func (siw *ServerInterfaceWrapper) GetModuleRun(w http.ResponseWriter, r *http.R
 	handler.ServeHTTP(w, r)
 }
 
+// GetModuleRunAssessment operation middleware
+func (siw *ServerInterfaceWrapper) GetModuleRunAssessment(w http.ResponseWriter, r *http.Request) {
+
+	var err error
+	_ = err
+
+	// ------------- Path parameter "runId" -------------
+	var runId ModuleRunId
+
+	err = runtime.BindStyledParameterWithOptions("simple", "runId", chi.URLParam(r, "runId"), &runId, runtime.BindStyledParameterOptions{ParamLocation: runtime.ParamLocationPath, Explode: false, Required: true, Type: "string", Format: "", ValueIsUnescaped: r.URL.RawPath == ""})
+	if err != nil {
+		siw.ErrorHandlerFunc(w, r, &InvalidParamFormatError{ParamName: "runId", Err: err})
+		return
+	}
+
+	// Parameter object where we will unmarshal all parameters from the context
+	var params GetModuleRunAssessmentParams
+
+	// ------------- Optional query parameter "lang" -------------
+
+	err = runtime.BindQueryParameterWithOptions("form", true, false, "lang", r.URL.Query(), &params.Lang, runtime.BindQueryParameterOptions{Type: "string", Format: ""})
+	if err != nil {
+		var requiredError *runtime.RequiredParameterError
+		if errors.As(err, &requiredError) {
+			siw.ErrorHandlerFunc(w, r, &RequiredParamError{ParamName: "lang"})
+		} else {
+			siw.ErrorHandlerFunc(w, r, &InvalidParamFormatError{ParamName: "lang", Err: err})
+		}
+		return
+	}
+
+	handler := http.Handler(http.HandlerFunc(func(w http.ResponseWriter, r *http.Request) {
+		siw.Handler.GetModuleRunAssessment(w, r, runId, params)
+	}))
+
+	for _, middleware := range siw.HandlerMiddlewares {
+		handler = middleware(handler)
+	}
+
+	handler.ServeHTTP(w, r)
+}
+
+// StartModuleRunAssessment operation middleware
+func (siw *ServerInterfaceWrapper) StartModuleRunAssessment(w http.ResponseWriter, r *http.Request) {
+
+	var err error
+	_ = err
+
+	// ------------- Path parameter "runId" -------------
+	var runId ModuleRunId
+
+	err = runtime.BindStyledParameterWithOptions("simple", "runId", chi.URLParam(r, "runId"), &runId, runtime.BindStyledParameterOptions{ParamLocation: runtime.ParamLocationPath, Explode: false, Required: true, Type: "string", Format: "", ValueIsUnescaped: r.URL.RawPath == ""})
+	if err != nil {
+		siw.ErrorHandlerFunc(w, r, &InvalidParamFormatError{ParamName: "runId", Err: err})
+		return
+	}
+
+	handler := http.Handler(http.HandlerFunc(func(w http.ResponseWriter, r *http.Request) {
+		siw.Handler.StartModuleRunAssessment(w, r, runId)
+	}))
+
+	for _, middleware := range siw.HandlerMiddlewares {
+		handler = middleware(handler)
+	}
+
+	handler.ServeHTTP(w, r)
+}
+
 // ExportModuleRun operation middleware
 func (siw *ServerInterfaceWrapper) ExportModuleRun(w http.ResponseWriter, r *http.Request) {
 
@@ -41802,6 +42941,19 @@ func (siw *ServerInterfaceWrapper) ListScans(w http.ResponseWriter, r *http.Requ
 		return
 	}
 
+	// ------------- Optional query parameter "lang" -------------
+
+	err = runtime.BindQueryParameterWithOptions("form", true, false, "lang", r.URL.Query(), &params.Lang, runtime.BindQueryParameterOptions{Type: "string", Format: ""})
+	if err != nil {
+		var requiredError *runtime.RequiredParameterError
+		if errors.As(err, &requiredError) {
+			siw.ErrorHandlerFunc(w, r, &RequiredParamError{ParamName: "lang"})
+		} else {
+			siw.ErrorHandlerFunc(w, r, &InvalidParamFormatError{ParamName: "lang", Err: err})
+		}
+		return
+	}
+
 	handler := http.Handler(http.HandlerFunc(func(w http.ResponseWriter, r *http.Request) {
 		siw.Handler.ListScans(w, r, params)
 	}))
@@ -41924,6 +43076,74 @@ func (siw *ServerInterfaceWrapper) GetScan(w http.ResponseWriter, r *http.Reques
 
 	handler := http.Handler(http.HandlerFunc(func(w http.ResponseWriter, r *http.Request) {
 		siw.Handler.GetScan(w, r, scanId, params)
+	}))
+
+	for _, middleware := range siw.HandlerMiddlewares {
+		handler = middleware(handler)
+	}
+
+	handler.ServeHTTP(w, r)
+}
+
+// GetScanAssessment operation middleware
+func (siw *ServerInterfaceWrapper) GetScanAssessment(w http.ResponseWriter, r *http.Request) {
+
+	var err error
+	_ = err
+
+	// ------------- Path parameter "scanId" -------------
+	var scanId ScanId
+
+	err = runtime.BindStyledParameterWithOptions("simple", "scanId", chi.URLParam(r, "scanId"), &scanId, runtime.BindStyledParameterOptions{ParamLocation: runtime.ParamLocationPath, Explode: false, Required: true, Type: "string", Format: "", ValueIsUnescaped: r.URL.RawPath == ""})
+	if err != nil {
+		siw.ErrorHandlerFunc(w, r, &InvalidParamFormatError{ParamName: "scanId", Err: err})
+		return
+	}
+
+	// Parameter object where we will unmarshal all parameters from the context
+	var params GetScanAssessmentParams
+
+	// ------------- Optional query parameter "lang" -------------
+
+	err = runtime.BindQueryParameterWithOptions("form", true, false, "lang", r.URL.Query(), &params.Lang, runtime.BindQueryParameterOptions{Type: "string", Format: ""})
+	if err != nil {
+		var requiredError *runtime.RequiredParameterError
+		if errors.As(err, &requiredError) {
+			siw.ErrorHandlerFunc(w, r, &RequiredParamError{ParamName: "lang"})
+		} else {
+			siw.ErrorHandlerFunc(w, r, &InvalidParamFormatError{ParamName: "lang", Err: err})
+		}
+		return
+	}
+
+	handler := http.Handler(http.HandlerFunc(func(w http.ResponseWriter, r *http.Request) {
+		siw.Handler.GetScanAssessment(w, r, scanId, params)
+	}))
+
+	for _, middleware := range siw.HandlerMiddlewares {
+		handler = middleware(handler)
+	}
+
+	handler.ServeHTTP(w, r)
+}
+
+// StartScanAssessment operation middleware
+func (siw *ServerInterfaceWrapper) StartScanAssessment(w http.ResponseWriter, r *http.Request) {
+
+	var err error
+	_ = err
+
+	// ------------- Path parameter "scanId" -------------
+	var scanId ScanId
+
+	err = runtime.BindStyledParameterWithOptions("simple", "scanId", chi.URLParam(r, "scanId"), &scanId, runtime.BindStyledParameterOptions{ParamLocation: runtime.ParamLocationPath, Explode: false, Required: true, Type: "string", Format: "", ValueIsUnescaped: r.URL.RawPath == ""})
+	if err != nil {
+		siw.ErrorHandlerFunc(w, r, &InvalidParamFormatError{ParamName: "scanId", Err: err})
+		return
+	}
+
+	handler := http.Handler(http.HandlerFunc(func(w http.ResponseWriter, r *http.Request) {
+		siw.Handler.StartScanAssessment(w, r, scanId)
 	}))
 
 	for _, middleware := range siw.HandlerMiddlewares {
@@ -42482,6 +43702,34 @@ func (siw *ServerInterfaceWrapper) SetScanSettings(w http.ResponseWriter, r *htt
 
 	handler := http.Handler(http.HandlerFunc(func(w http.ResponseWriter, r *http.Request) {
 		siw.Handler.SetScanSettings(w, r)
+	}))
+
+	for _, middleware := range siw.HandlerMiddlewares {
+		handler = middleware(handler)
+	}
+
+	handler.ServeHTTP(w, r)
+}
+
+// GetAssessmentSettings operation middleware
+func (siw *ServerInterfaceWrapper) GetAssessmentSettings(w http.ResponseWriter, r *http.Request) {
+
+	handler := http.Handler(http.HandlerFunc(func(w http.ResponseWriter, r *http.Request) {
+		siw.Handler.GetAssessmentSettings(w, r)
+	}))
+
+	for _, middleware := range siw.HandlerMiddlewares {
+		handler = middleware(handler)
+	}
+
+	handler.ServeHTTP(w, r)
+}
+
+// SetAssessmentSettings operation middleware
+func (siw *ServerInterfaceWrapper) SetAssessmentSettings(w http.ResponseWriter, r *http.Request) {
+
+	handler := http.Handler(http.HandlerFunc(func(w http.ResponseWriter, r *http.Request) {
+		siw.Handler.SetAssessmentSettings(w, r)
 	}))
 
 	for _, middleware := range siw.HandlerMiddlewares {
@@ -46108,6 +47356,18 @@ func HandlerWithOptions(si ServerInterface, options ChiServerOptions) http.Handl
 		r.Get(options.BaseURL+"/audit/verify", wrapper.VerifyAuditLog)
 	})
 	r.Group(func(r chi.Router) {
+		r.Post(options.BaseURL+"/audit/reveal", wrapper.RevealAuditPersonal)
+	})
+	r.Group(func(r chi.Router) {
+		r.Get(options.BaseURL+"/audit/personal", wrapper.GetAuditPersonal)
+	})
+	r.Group(func(r chi.Router) {
+		r.Post(options.BaseURL+"/audit/personal/erase", wrapper.EraseAuditPersonal)
+	})
+	r.Group(func(r chi.Router) {
+		r.Put(options.BaseURL+"/audit/personal/retention", wrapper.UpdateAuditRetention)
+	})
+	r.Group(func(r chi.Router) {
 		r.Get(options.BaseURL+"/permissions", wrapper.ListPermissions)
 	})
 	r.Group(func(r chi.Router) {
@@ -46246,6 +47506,12 @@ func HandlerWithOptions(si ServerInterface, options ChiServerOptions) http.Handl
 		r.Get(options.BaseURL+"/scans/{scanId}", wrapper.GetScan)
 	})
 	r.Group(func(r chi.Router) {
+		r.Get(options.BaseURL+"/scans/{scanId}/assessment", wrapper.GetScanAssessment)
+	})
+	r.Group(func(r chi.Router) {
+		r.Post(options.BaseURL+"/scans/{scanId}/assessment", wrapper.StartScanAssessment)
+	})
+	r.Group(func(r chi.Router) {
 		r.Get(options.BaseURL+"/scans/{scanId}/export", wrapper.ExportScan)
 	})
 	r.Group(func(r chi.Router) {
@@ -46253,6 +47519,12 @@ func HandlerWithOptions(si ServerInterface, options ChiServerOptions) http.Handl
 	})
 	r.Group(func(r chi.Router) {
 		r.Put(options.BaseURL+"/settings/scanning", wrapper.SetScanSettings)
+	})
+	r.Group(func(r chi.Router) {
+		r.Get(options.BaseURL+"/settings/scanning/assessment", wrapper.GetAssessmentSettings)
+	})
+	r.Group(func(r chi.Router) {
+		r.Put(options.BaseURL+"/settings/scanning/assessment", wrapper.SetAssessmentSettings)
 	})
 	r.Group(func(r chi.Router) {
 		r.Get(options.BaseURL+"/settings/scanning/tenant", wrapper.GetTenantScanSettings)
@@ -46514,6 +47786,12 @@ func HandlerWithOptions(si ServerInterface, options ChiServerOptions) http.Handl
 	})
 	r.Group(func(r chi.Router) {
 		r.Put(options.BaseURL+"/assistant/rules", wrapper.UpdateAssistantRules)
+	})
+	r.Group(func(r chi.Router) {
+		r.Get(options.BaseURL+"/assistant/autonomy", wrapper.GetAssistantAutonomy)
+	})
+	r.Group(func(r chi.Router) {
+		r.Put(options.BaseURL+"/assistant/autonomy", wrapper.UpdateAssistantAutonomy)
 	})
 	r.Group(func(r chi.Router) {
 		r.Get(options.BaseURL+"/assistant/usage", wrapper.GetAssistantUsage)
@@ -47548,6 +48826,12 @@ func HandlerWithOptions(si ServerInterface, options ChiServerOptions) http.Handl
 		r.Get(options.BaseURL+"/scan-modules/runs/{runId}", wrapper.GetModuleRun)
 	})
 	r.Group(func(r chi.Router) {
+		r.Get(options.BaseURL+"/scan-modules/runs/{runId}/assessment", wrapper.GetModuleRunAssessment)
+	})
+	r.Group(func(r chi.Router) {
+		r.Post(options.BaseURL+"/scan-modules/runs/{runId}/assessment", wrapper.StartModuleRunAssessment)
+	})
+	r.Group(func(r chi.Router) {
 		r.Get(options.BaseURL+"/scan-modules/runs/{runId}/export", wrapper.ExportModuleRun)
 	})
 	r.Group(func(r chi.Router) {
@@ -48301,6 +49585,49 @@ func (response ListAssistantActivity200JSONResponse) VisitListAssistantActivityR
 	return err
 }
 
+type GetAssistantAutonomyRequestObject struct {
+}
+
+type GetAssistantAutonomyResponseObject interface {
+	VisitGetAssistantAutonomyResponse(w http.ResponseWriter) error
+}
+
+type GetAssistantAutonomy200JSONResponse AssistantAutonomy
+
+func (response GetAssistantAutonomy200JSONResponse) VisitGetAssistantAutonomyResponse(w http.ResponseWriter) error {
+
+	var buf bytes.Buffer
+	if err := runtime.JSONMarshalWrite(&buf, response); err != nil {
+		return err
+	}
+	w.Header().Set("Content-Type", "application/json")
+	w.WriteHeader(200)
+	_, err := buf.WriteTo(w)
+	return err
+}
+
+type UpdateAssistantAutonomyRequestObject struct {
+	Body *UpdateAssistantAutonomyJSONRequestBody
+}
+
+type UpdateAssistantAutonomyResponseObject interface {
+	VisitUpdateAssistantAutonomyResponse(w http.ResponseWriter) error
+}
+
+type UpdateAssistantAutonomy200JSONResponse AssistantAutonomy
+
+func (response UpdateAssistantAutonomy200JSONResponse) VisitUpdateAssistantAutonomyResponse(w http.ResponseWriter) error {
+
+	var buf bytes.Buffer
+	if err := runtime.JSONMarshalWrite(&buf, response); err != nil {
+		return err
+	}
+	w.Header().Set("Content-Type", "application/json")
+	w.WriteHeader(200)
+	_, err := buf.WriteTo(w)
+	return err
+}
+
 type ListConversationsRequestObject struct {
 }
 
@@ -48893,6 +50220,94 @@ func (response ExportAuditEvents200TextcsvResponse) VisitExportAuditEventsRespon
 		defer closer.Close()
 	}
 	_, err := io.Copy(w, response.Body)
+	return err
+}
+
+type GetAuditPersonalRequestObject struct {
+	Params GetAuditPersonalParams
+}
+
+type GetAuditPersonalResponseObject interface {
+	VisitGetAuditPersonalResponse(w http.ResponseWriter) error
+}
+
+type GetAuditPersonal200JSONResponse AuditPersonalOverview
+
+func (response GetAuditPersonal200JSONResponse) VisitGetAuditPersonalResponse(w http.ResponseWriter) error {
+
+	var buf bytes.Buffer
+	if err := runtime.JSONMarshalWrite(&buf, response); err != nil {
+		return err
+	}
+	w.Header().Set("Content-Type", "application/json")
+	w.WriteHeader(200)
+	_, err := buf.WriteTo(w)
+	return err
+}
+
+type EraseAuditPersonalRequestObject struct {
+	Body *EraseAuditPersonalJSONRequestBody
+}
+
+type EraseAuditPersonalResponseObject interface {
+	VisitEraseAuditPersonalResponse(w http.ResponseWriter) error
+}
+
+type EraseAuditPersonal200JSONResponse AuditEraseResult
+
+func (response EraseAuditPersonal200JSONResponse) VisitEraseAuditPersonalResponse(w http.ResponseWriter) error {
+
+	var buf bytes.Buffer
+	if err := runtime.JSONMarshalWrite(&buf, response); err != nil {
+		return err
+	}
+	w.Header().Set("Content-Type", "application/json")
+	w.WriteHeader(200)
+	_, err := buf.WriteTo(w)
+	return err
+}
+
+type UpdateAuditRetentionRequestObject struct {
+	Body *UpdateAuditRetentionJSONRequestBody
+}
+
+type UpdateAuditRetentionResponseObject interface {
+	VisitUpdateAuditRetentionResponse(w http.ResponseWriter) error
+}
+
+type UpdateAuditRetention200JSONResponse AuditRetention
+
+func (response UpdateAuditRetention200JSONResponse) VisitUpdateAuditRetentionResponse(w http.ResponseWriter) error {
+
+	var buf bytes.Buffer
+	if err := runtime.JSONMarshalWrite(&buf, response); err != nil {
+		return err
+	}
+	w.Header().Set("Content-Type", "application/json")
+	w.WriteHeader(200)
+	_, err := buf.WriteTo(w)
+	return err
+}
+
+type RevealAuditPersonalRequestObject struct {
+	Body *RevealAuditPersonalJSONRequestBody
+}
+
+type RevealAuditPersonalResponseObject interface {
+	VisitRevealAuditPersonalResponse(w http.ResponseWriter) error
+}
+
+type RevealAuditPersonal200JSONResponse AuditRevealResult
+
+func (response RevealAuditPersonal200JSONResponse) VisitRevealAuditPersonalResponse(w http.ResponseWriter) error {
+
+	var buf bytes.Buffer
+	if err := runtime.JSONMarshalWrite(&buf, response); err != nil {
+		return err
+	}
+	w.Header().Set("Content-Type", "application/json")
+	w.WriteHeader(200)
+	_, err := buf.WriteTo(w)
 	return err
 }
 
@@ -52877,7 +54292,8 @@ func (response StartScan202JSONResponse) VisitStartScanResponse(w http.ResponseW
 }
 
 type ListLatestScansRequestObject struct {
-	EnvId EnvId `json:"envId"`
+	EnvId  EnvId `json:"envId"`
+	Params ListLatestScansParams
 }
 
 type ListLatestScansResponseObject interface {
@@ -57360,6 +58776,52 @@ func (response GetModuleRun200JSONResponse) VisitGetModuleRunResponse(w http.Res
 	return err
 }
 
+type GetModuleRunAssessmentRequestObject struct {
+	RunId  ModuleRunId `json:"runId"`
+	Params GetModuleRunAssessmentParams
+}
+
+type GetModuleRunAssessmentResponseObject interface {
+	VisitGetModuleRunAssessmentResponse(w http.ResponseWriter) error
+}
+
+type GetModuleRunAssessment200JSONResponse ScanAssessment
+
+func (response GetModuleRunAssessment200JSONResponse) VisitGetModuleRunAssessmentResponse(w http.ResponseWriter) error {
+
+	var buf bytes.Buffer
+	if err := runtime.JSONMarshalWrite(&buf, response); err != nil {
+		return err
+	}
+	w.Header().Set("Content-Type", "application/json")
+	w.WriteHeader(200)
+	_, err := buf.WriteTo(w)
+	return err
+}
+
+type StartModuleRunAssessmentRequestObject struct {
+	RunId ModuleRunId `json:"runId"`
+	Body  *StartModuleRunAssessmentJSONRequestBody
+}
+
+type StartModuleRunAssessmentResponseObject interface {
+	VisitStartModuleRunAssessmentResponse(w http.ResponseWriter) error
+}
+
+type StartModuleRunAssessment202JSONResponse ScanAssessment
+
+func (response StartModuleRunAssessment202JSONResponse) VisitStartModuleRunAssessmentResponse(w http.ResponseWriter) error {
+
+	var buf bytes.Buffer
+	if err := runtime.JSONMarshalWrite(&buf, response); err != nil {
+		return err
+	}
+	w.Header().Set("Content-Type", "application/json")
+	w.WriteHeader(202)
+	_, err := buf.WriteTo(w)
+	return err
+}
+
 type ExportModuleRunRequestObject struct {
 	RunId  ModuleRunId `json:"runId"`
 	Params ExportModuleRunParams
@@ -57723,6 +59185,52 @@ func (response GetScan200JSONResponse) VisitGetScanResponse(w http.ResponseWrite
 	}
 	w.Header().Set("Content-Type", "application/json")
 	w.WriteHeader(200)
+	_, err := buf.WriteTo(w)
+	return err
+}
+
+type GetScanAssessmentRequestObject struct {
+	ScanId ScanId `json:"scanId"`
+	Params GetScanAssessmentParams
+}
+
+type GetScanAssessmentResponseObject interface {
+	VisitGetScanAssessmentResponse(w http.ResponseWriter) error
+}
+
+type GetScanAssessment200JSONResponse ScanAssessment
+
+func (response GetScanAssessment200JSONResponse) VisitGetScanAssessmentResponse(w http.ResponseWriter) error {
+
+	var buf bytes.Buffer
+	if err := runtime.JSONMarshalWrite(&buf, response); err != nil {
+		return err
+	}
+	w.Header().Set("Content-Type", "application/json")
+	w.WriteHeader(200)
+	_, err := buf.WriteTo(w)
+	return err
+}
+
+type StartScanAssessmentRequestObject struct {
+	ScanId ScanId `json:"scanId"`
+	Body   *StartScanAssessmentJSONRequestBody
+}
+
+type StartScanAssessmentResponseObject interface {
+	VisitStartScanAssessmentResponse(w http.ResponseWriter) error
+}
+
+type StartScanAssessment202JSONResponse ScanAssessment
+
+func (response StartScanAssessment202JSONResponse) VisitStartScanAssessmentResponse(w http.ResponseWriter) error {
+
+	var buf bytes.Buffer
+	if err := runtime.JSONMarshalWrite(&buf, response); err != nil {
+		return err
+	}
+	w.Header().Set("Content-Type", "application/json")
+	w.WriteHeader(202)
 	_, err := buf.WriteTo(w)
 	return err
 }
@@ -58223,6 +59731,49 @@ type SetScanSettingsResponseObject interface {
 type SetScanSettings200JSONResponse ScanSettings
 
 func (response SetScanSettings200JSONResponse) VisitSetScanSettingsResponse(w http.ResponseWriter) error {
+
+	var buf bytes.Buffer
+	if err := runtime.JSONMarshalWrite(&buf, response); err != nil {
+		return err
+	}
+	w.Header().Set("Content-Type", "application/json")
+	w.WriteHeader(200)
+	_, err := buf.WriteTo(w)
+	return err
+}
+
+type GetAssessmentSettingsRequestObject struct {
+}
+
+type GetAssessmentSettingsResponseObject interface {
+	VisitGetAssessmentSettingsResponse(w http.ResponseWriter) error
+}
+
+type GetAssessmentSettings200JSONResponse AssessmentSettings
+
+func (response GetAssessmentSettings200JSONResponse) VisitGetAssessmentSettingsResponse(w http.ResponseWriter) error {
+
+	var buf bytes.Buffer
+	if err := runtime.JSONMarshalWrite(&buf, response); err != nil {
+		return err
+	}
+	w.Header().Set("Content-Type", "application/json")
+	w.WriteHeader(200)
+	_, err := buf.WriteTo(w)
+	return err
+}
+
+type SetAssessmentSettingsRequestObject struct {
+	Body *SetAssessmentSettingsJSONRequestBody
+}
+
+type SetAssessmentSettingsResponseObject interface {
+	VisitSetAssessmentSettingsResponse(w http.ResponseWriter) error
+}
+
+type SetAssessmentSettings200JSONResponse AssessmentSettings
+
+func (response SetAssessmentSettings200JSONResponse) VisitSetAssessmentSettingsResponse(w http.ResponseWriter) error {
 
 	var buf bytes.Buffer
 	if err := runtime.JSONMarshalWrite(&buf, response); err != nil {
@@ -61169,6 +62720,12 @@ type StrictServerInterface interface {
 	// ListAssistantActivity Recent audit events of the assistant acting for the caller (needs `assistant:use`)
 	// (GET /assistant/activity)
 	ListAssistantActivity(ctx context.Context, request ListAssistantActivityRequestObject) (ListAssistantActivityResponseObject, error)
+	// GetAssistantAutonomy How independently the built-in assistant works for the caller
+	// (GET /assistant/autonomy)
+	GetAssistantAutonomy(ctx context.Context, request GetAssistantAutonomyRequestObject) (GetAssistantAutonomyResponseObject, error)
+	// UpdateAssistantAutonomy Choose the caller's own level, or note that the hint about the new default was read
+	// (PUT /assistant/autonomy)
+	UpdateAssistantAutonomy(ctx context.Context, request UpdateAssistantAutonomyRequestObject) (UpdateAssistantAutonomyResponseObject, error)
 	// ListConversations The caller's chat conversations (needs `assistant:use`)
 	// (GET /assistant/conversations)
 	ListConversations(ctx context.Context, request ListConversationsRequestObject) (ListConversationsResponseObject, error)
@@ -61250,6 +62807,18 @@ type StrictServerInterface interface {
 	// ExportAuditEvents Audit events of the active tenant as CSV (needs `audit:read`; cloud tenants need a plan with audit export)
 	// (GET /audit/export)
 	ExportAuditEvents(ctx context.Context, request ExportAuditEventsRequestObject) (ExportAuditEventsResponseObject, error)
+	// GetAuditPersonal Deleted users with personal data in the audit log, and the time limit (needs `audit:reveal`)
+	// (GET /audit/personal)
+	GetAuditPersonal(ctx context.Context, request GetAuditPersonalRequestObject) (GetAuditPersonalResponseObject, error)
+	// EraseAuditPersonal Delete the personal data of a deleted user from the audit log for good (needs `audit:reveal` and `user:manage`)
+	// (POST /audit/personal/erase)
+	EraseAuditPersonal(ctx context.Context, request EraseAuditPersonalRequestObject) (EraseAuditPersonalResponseObject, error)
+	// UpdateAuditRetention Delete personal data in the audit log after a number of days, for the whole server (platform administrators)
+	// (PUT /audit/personal/retention)
+	UpdateAuditRetention(ctx context.Context, request UpdateAuditRetentionRequestObject) (UpdateAuditRetentionResponseObject, error)
+	// RevealAuditPersonal Show the personal data of single audit events in full (needs `audit:reveal`)
+	// (POST /audit/reveal)
+	RevealAuditPersonal(ctx context.Context, request RevealAuditPersonalRequestObject) (RevealAuditPersonalResponseObject, error)
 	// VerifyAuditLog Check the hash chain of the audit log
 	// (GET /audit/verify)
 	VerifyAuditLog(ctx context.Context, request VerifyAuditLogRequestObject) (VerifyAuditLogResponseObject, error)
@@ -62426,6 +63995,12 @@ type StrictServerInterface interface {
 	// GetModuleRun A run of a scanner module with its findings (needs `scan:read`)
 	// (GET /scan-modules/runs/{runId})
 	GetModuleRun(ctx context.Context, request GetModuleRunRequestObject) (GetModuleRunResponseObject, error)
+	// GetModuleRunAssessment What the result of a host or Kubernetes check means in plain words (needs `scan:read`)
+	// (GET /scan-modules/runs/{runId}/assessment)
+	GetModuleRunAssessment(ctx context.Context, request GetModuleRunAssessmentRequestObject) (GetModuleRunAssessmentResponseObject, error)
+	// StartModuleRunAssessment Let the AI assess the result of a host or Kubernetes check (needs `scan:read` and `assistant:use`), audited
+	// (POST /scan-modules/runs/{runId}/assessment)
+	StartModuleRunAssessment(ctx context.Context, request StartModuleRunAssessmentRequestObject) (StartModuleRunAssessmentResponseObject, error)
 	// ExportModuleRun Export a run (needs `scan:read`), audited
 	// (GET /scan-modules/runs/{runId}/export)
 	ExportModuleRun(ctx context.Context, request ExportModuleRunRequestObject) (ExportModuleRunResponseObject, error)
@@ -62474,6 +64049,12 @@ type StrictServerInterface interface {
 	// GetScan A scan run with its findings (filtered and paged)
 	// (GET /scans/{scanId})
 	GetScan(ctx context.Context, request GetScanRequestObject) (GetScanResponseObject, error)
+	// GetScanAssessment What a scan result means in plain words (needs `scan:read`)
+	// (GET /scans/{scanId}/assessment)
+	GetScanAssessment(ctx context.Context, request GetScanAssessmentRequestObject) (GetScanAssessmentResponseObject, error)
+	// StartScanAssessment Let the AI assess a scan result (needs `scan:read` and `assistant:use`), audited
+	// (POST /scans/{scanId}/assessment)
+	StartScanAssessment(ctx context.Context, request StartScanAssessmentRequestObject) (StartScanAssessmentResponseObject, error)
 	// ExportScan Export a scan run with its findings (needs `scan:read`), audited
 	// (GET /scans/{scanId}/export)
 	ExportScan(ctx context.Context, request ExportScanRequestObject) (ExportScanResponseObject, error)
@@ -62531,6 +64112,12 @@ type StrictServerInterface interface {
 	// SetScanSettings Set the server default of the scanner and the tenant override (needs `settings:manage`), audited
 	// (PUT /settings/scanning)
 	SetScanSettings(ctx context.Context, request SetScanSettingsRequestObject) (SetScanSettingsResponseObject, error)
+	// GetAssessmentSettings Whether the AI assesses scan results of the active tenant by itself when they are opened
+	// (GET /settings/scanning/assessment)
+	GetAssessmentSettings(ctx context.Context, request GetAssessmentSettingsRequestObject) (GetAssessmentSettingsResponseObject, error)
+	// SetAssessmentSettings Turn the automatic AI assessment of scan results on or off (needs `assistant:manage`), audited
+	// (PUT /settings/scanning/assessment)
+	SetAssessmentSettings(ctx context.Context, request SetAssessmentSettingsRequestObject) (SetAssessmentSettingsResponseObject, error)
 	// GetTenantScanSettings Scanner of the active tenant and the effective scanner for new scans
 	// (GET /settings/scanning/tenant)
 	GetTenantScanSettings(ctx context.Context, request GetTenantScanSettingsRequestObject) (GetTenantScanSettingsResponseObject, error)
@@ -63813,6 +65400,61 @@ func (sh *strictHandler) ListAssistantActivity(w http.ResponseWriter, r *http.Re
 	}
 }
 
+// GetAssistantAutonomy operation middleware
+func (sh *strictHandler) GetAssistantAutonomy(w http.ResponseWriter, r *http.Request) {
+	var request GetAssistantAutonomyRequestObject
+
+	handler := func(ctx context.Context, w http.ResponseWriter, r *http.Request, request any) (any, error) {
+		return sh.ssi.GetAssistantAutonomy(ctx, request.(GetAssistantAutonomyRequestObject))
+	}
+	for _, middleware := range sh.middlewares {
+		handler = middleware(handler, "GetAssistantAutonomy")
+	}
+
+	response, err := handler(r.Context(), w, r, request)
+
+	if err != nil {
+		sh.options.ResponseErrorHandlerFunc(w, r, err)
+	} else if validResponse, ok := response.(GetAssistantAutonomyResponseObject); ok {
+		if err := validResponse.VisitGetAssistantAutonomyResponse(w); err != nil {
+			sh.options.ResponseErrorHandlerFunc(w, r, err)
+		}
+	} else if response != nil {
+		sh.options.ResponseErrorHandlerFunc(w, r, fmt.Errorf("unexpected response type: %T", response))
+	}
+}
+
+// UpdateAssistantAutonomy operation middleware
+func (sh *strictHandler) UpdateAssistantAutonomy(w http.ResponseWriter, r *http.Request) {
+	var request UpdateAssistantAutonomyRequestObject
+
+	var body UpdateAssistantAutonomyJSONRequestBody
+	if err := runtime.BindJSONBody(r, &body); err != nil {
+		sh.options.RequestErrorHandlerFunc(w, r, fmt.Errorf("can't decode JSON body: %w", err))
+		return
+	}
+	request.Body = &body
+
+	handler := func(ctx context.Context, w http.ResponseWriter, r *http.Request, request any) (any, error) {
+		return sh.ssi.UpdateAssistantAutonomy(ctx, request.(UpdateAssistantAutonomyRequestObject))
+	}
+	for _, middleware := range sh.middlewares {
+		handler = middleware(handler, "UpdateAssistantAutonomy")
+	}
+
+	response, err := handler(r.Context(), w, r, request)
+
+	if err != nil {
+		sh.options.ResponseErrorHandlerFunc(w, r, err)
+	} else if validResponse, ok := response.(UpdateAssistantAutonomyResponseObject); ok {
+		if err := validResponse.VisitUpdateAssistantAutonomyResponse(w); err != nil {
+			sh.options.ResponseErrorHandlerFunc(w, r, err)
+		}
+	} else if response != nil {
+		sh.options.ResponseErrorHandlerFunc(w, r, fmt.Errorf("unexpected response type: %T", response))
+	}
+}
+
 // ListConversations operation middleware
 func (sh *strictHandler) ListConversations(w http.ResponseWriter, r *http.Request) {
 	var request ListConversationsRequestObject
@@ -64560,6 +66202,125 @@ func (sh *strictHandler) ExportAuditEvents(w http.ResponseWriter, r *http.Reques
 		sh.options.ResponseErrorHandlerFunc(w, r, err)
 	} else if validResponse, ok := response.(ExportAuditEventsResponseObject); ok {
 		if err := validResponse.VisitExportAuditEventsResponse(w); err != nil {
+			sh.options.ResponseErrorHandlerFunc(w, r, err)
+		}
+	} else if response != nil {
+		sh.options.ResponseErrorHandlerFunc(w, r, fmt.Errorf("unexpected response type: %T", response))
+	}
+}
+
+// GetAuditPersonal operation middleware
+func (sh *strictHandler) GetAuditPersonal(w http.ResponseWriter, r *http.Request, params GetAuditPersonalParams) {
+	var request GetAuditPersonalRequestObject
+
+	request.Params = params
+
+	handler := func(ctx context.Context, w http.ResponseWriter, r *http.Request, request any) (any, error) {
+		return sh.ssi.GetAuditPersonal(ctx, request.(GetAuditPersonalRequestObject))
+	}
+	for _, middleware := range sh.middlewares {
+		handler = middleware(handler, "GetAuditPersonal")
+	}
+
+	response, err := handler(r.Context(), w, r, request)
+
+	if err != nil {
+		sh.options.ResponseErrorHandlerFunc(w, r, err)
+	} else if validResponse, ok := response.(GetAuditPersonalResponseObject); ok {
+		if err := validResponse.VisitGetAuditPersonalResponse(w); err != nil {
+			sh.options.ResponseErrorHandlerFunc(w, r, err)
+		}
+	} else if response != nil {
+		sh.options.ResponseErrorHandlerFunc(w, r, fmt.Errorf("unexpected response type: %T", response))
+	}
+}
+
+// EraseAuditPersonal operation middleware
+func (sh *strictHandler) EraseAuditPersonal(w http.ResponseWriter, r *http.Request) {
+	var request EraseAuditPersonalRequestObject
+
+	var body EraseAuditPersonalJSONRequestBody
+	if err := runtime.BindJSONBody(r, &body); err != nil {
+		sh.options.RequestErrorHandlerFunc(w, r, fmt.Errorf("can't decode JSON body: %w", err))
+		return
+	}
+	request.Body = &body
+
+	handler := func(ctx context.Context, w http.ResponseWriter, r *http.Request, request any) (any, error) {
+		return sh.ssi.EraseAuditPersonal(ctx, request.(EraseAuditPersonalRequestObject))
+	}
+	for _, middleware := range sh.middlewares {
+		handler = middleware(handler, "EraseAuditPersonal")
+	}
+
+	response, err := handler(r.Context(), w, r, request)
+
+	if err != nil {
+		sh.options.ResponseErrorHandlerFunc(w, r, err)
+	} else if validResponse, ok := response.(EraseAuditPersonalResponseObject); ok {
+		if err := validResponse.VisitEraseAuditPersonalResponse(w); err != nil {
+			sh.options.ResponseErrorHandlerFunc(w, r, err)
+		}
+	} else if response != nil {
+		sh.options.ResponseErrorHandlerFunc(w, r, fmt.Errorf("unexpected response type: %T", response))
+	}
+}
+
+// UpdateAuditRetention operation middleware
+func (sh *strictHandler) UpdateAuditRetention(w http.ResponseWriter, r *http.Request) {
+	var request UpdateAuditRetentionRequestObject
+
+	var body UpdateAuditRetentionJSONRequestBody
+	if err := runtime.BindJSONBody(r, &body); err != nil {
+		sh.options.RequestErrorHandlerFunc(w, r, fmt.Errorf("can't decode JSON body: %w", err))
+		return
+	}
+	request.Body = &body
+
+	handler := func(ctx context.Context, w http.ResponseWriter, r *http.Request, request any) (any, error) {
+		return sh.ssi.UpdateAuditRetention(ctx, request.(UpdateAuditRetentionRequestObject))
+	}
+	for _, middleware := range sh.middlewares {
+		handler = middleware(handler, "UpdateAuditRetention")
+	}
+
+	response, err := handler(r.Context(), w, r, request)
+
+	if err != nil {
+		sh.options.ResponseErrorHandlerFunc(w, r, err)
+	} else if validResponse, ok := response.(UpdateAuditRetentionResponseObject); ok {
+		if err := validResponse.VisitUpdateAuditRetentionResponse(w); err != nil {
+			sh.options.ResponseErrorHandlerFunc(w, r, err)
+		}
+	} else if response != nil {
+		sh.options.ResponseErrorHandlerFunc(w, r, fmt.Errorf("unexpected response type: %T", response))
+	}
+}
+
+// RevealAuditPersonal operation middleware
+func (sh *strictHandler) RevealAuditPersonal(w http.ResponseWriter, r *http.Request) {
+	var request RevealAuditPersonalRequestObject
+
+	var body RevealAuditPersonalJSONRequestBody
+	if err := runtime.BindJSONBody(r, &body); err != nil {
+		sh.options.RequestErrorHandlerFunc(w, r, fmt.Errorf("can't decode JSON body: %w", err))
+		return
+	}
+	request.Body = &body
+
+	handler := func(ctx context.Context, w http.ResponseWriter, r *http.Request, request any) (any, error) {
+		return sh.ssi.RevealAuditPersonal(ctx, request.(RevealAuditPersonalRequestObject))
+	}
+	for _, middleware := range sh.middlewares {
+		handler = middleware(handler, "RevealAuditPersonal")
+	}
+
+	response, err := handler(r.Context(), w, r, request)
+
+	if err != nil {
+		sh.options.ResponseErrorHandlerFunc(w, r, err)
+	} else if validResponse, ok := response.(RevealAuditPersonalResponseObject); ok {
+		if err := validResponse.VisitRevealAuditPersonalResponse(w); err != nil {
 			sh.options.ResponseErrorHandlerFunc(w, r, err)
 		}
 	} else if response != nil {
@@ -69820,10 +71581,11 @@ func (sh *strictHandler) StartScan(w http.ResponseWriter, r *http.Request, envId
 }
 
 // ListLatestScans operation middleware
-func (sh *strictHandler) ListLatestScans(w http.ResponseWriter, r *http.Request, envId EnvId) {
+func (sh *strictHandler) ListLatestScans(w http.ResponseWriter, r *http.Request, envId EnvId, params ListLatestScansParams) {
 	var request ListLatestScansRequestObject
 
 	request.EnvId = envId
+	request.Params = params
 
 	handler := func(ctx context.Context, w http.ResponseWriter, r *http.Request, request any) (any, error) {
 		return sh.ssi.ListLatestScans(ctx, request.(ListLatestScansRequestObject))
@@ -75646,6 +77408,66 @@ func (sh *strictHandler) GetModuleRun(w http.ResponseWriter, r *http.Request, ru
 	}
 }
 
+// GetModuleRunAssessment operation middleware
+func (sh *strictHandler) GetModuleRunAssessment(w http.ResponseWriter, r *http.Request, runId ModuleRunId, params GetModuleRunAssessmentParams) {
+	var request GetModuleRunAssessmentRequestObject
+
+	request.RunId = runId
+	request.Params = params
+
+	handler := func(ctx context.Context, w http.ResponseWriter, r *http.Request, request any) (any, error) {
+		return sh.ssi.GetModuleRunAssessment(ctx, request.(GetModuleRunAssessmentRequestObject))
+	}
+	for _, middleware := range sh.middlewares {
+		handler = middleware(handler, "GetModuleRunAssessment")
+	}
+
+	response, err := handler(r.Context(), w, r, request)
+
+	if err != nil {
+		sh.options.ResponseErrorHandlerFunc(w, r, err)
+	} else if validResponse, ok := response.(GetModuleRunAssessmentResponseObject); ok {
+		if err := validResponse.VisitGetModuleRunAssessmentResponse(w); err != nil {
+			sh.options.ResponseErrorHandlerFunc(w, r, err)
+		}
+	} else if response != nil {
+		sh.options.ResponseErrorHandlerFunc(w, r, fmt.Errorf("unexpected response type: %T", response))
+	}
+}
+
+// StartModuleRunAssessment operation middleware
+func (sh *strictHandler) StartModuleRunAssessment(w http.ResponseWriter, r *http.Request, runId ModuleRunId) {
+	var request StartModuleRunAssessmentRequestObject
+
+	request.RunId = runId
+
+	var body StartModuleRunAssessmentJSONRequestBody
+	if err := runtime.BindJSONBody(r, &body); err != nil {
+		sh.options.RequestErrorHandlerFunc(w, r, fmt.Errorf("can't decode JSON body: %w", err))
+		return
+	}
+	request.Body = &body
+
+	handler := func(ctx context.Context, w http.ResponseWriter, r *http.Request, request any) (any, error) {
+		return sh.ssi.StartModuleRunAssessment(ctx, request.(StartModuleRunAssessmentRequestObject))
+	}
+	for _, middleware := range sh.middlewares {
+		handler = middleware(handler, "StartModuleRunAssessment")
+	}
+
+	response, err := handler(r.Context(), w, r, request)
+
+	if err != nil {
+		sh.options.ResponseErrorHandlerFunc(w, r, err)
+	} else if validResponse, ok := response.(StartModuleRunAssessmentResponseObject); ok {
+		if err := validResponse.VisitStartModuleRunAssessmentResponse(w); err != nil {
+			sh.options.ResponseErrorHandlerFunc(w, r, err)
+		}
+	} else if response != nil {
+		sh.options.ResponseErrorHandlerFunc(w, r, fmt.Errorf("unexpected response type: %T", response))
+	}
+}
+
 // ExportModuleRun operation middleware
 func (sh *strictHandler) ExportModuleRun(w http.ResponseWriter, r *http.Request, runId ModuleRunId, params ExportModuleRunParams) {
 	var request ExportModuleRunRequestObject
@@ -76095,6 +77917,66 @@ func (sh *strictHandler) GetScan(w http.ResponseWriter, r *http.Request, scanId 
 		sh.options.ResponseErrorHandlerFunc(w, r, err)
 	} else if validResponse, ok := response.(GetScanResponseObject); ok {
 		if err := validResponse.VisitGetScanResponse(w); err != nil {
+			sh.options.ResponseErrorHandlerFunc(w, r, err)
+		}
+	} else if response != nil {
+		sh.options.ResponseErrorHandlerFunc(w, r, fmt.Errorf("unexpected response type: %T", response))
+	}
+}
+
+// GetScanAssessment operation middleware
+func (sh *strictHandler) GetScanAssessment(w http.ResponseWriter, r *http.Request, scanId ScanId, params GetScanAssessmentParams) {
+	var request GetScanAssessmentRequestObject
+
+	request.ScanId = scanId
+	request.Params = params
+
+	handler := func(ctx context.Context, w http.ResponseWriter, r *http.Request, request any) (any, error) {
+		return sh.ssi.GetScanAssessment(ctx, request.(GetScanAssessmentRequestObject))
+	}
+	for _, middleware := range sh.middlewares {
+		handler = middleware(handler, "GetScanAssessment")
+	}
+
+	response, err := handler(r.Context(), w, r, request)
+
+	if err != nil {
+		sh.options.ResponseErrorHandlerFunc(w, r, err)
+	} else if validResponse, ok := response.(GetScanAssessmentResponseObject); ok {
+		if err := validResponse.VisitGetScanAssessmentResponse(w); err != nil {
+			sh.options.ResponseErrorHandlerFunc(w, r, err)
+		}
+	} else if response != nil {
+		sh.options.ResponseErrorHandlerFunc(w, r, fmt.Errorf("unexpected response type: %T", response))
+	}
+}
+
+// StartScanAssessment operation middleware
+func (sh *strictHandler) StartScanAssessment(w http.ResponseWriter, r *http.Request, scanId ScanId) {
+	var request StartScanAssessmentRequestObject
+
+	request.ScanId = scanId
+
+	var body StartScanAssessmentJSONRequestBody
+	if err := runtime.BindJSONBody(r, &body); err != nil {
+		sh.options.RequestErrorHandlerFunc(w, r, fmt.Errorf("can't decode JSON body: %w", err))
+		return
+	}
+	request.Body = &body
+
+	handler := func(ctx context.Context, w http.ResponseWriter, r *http.Request, request any) (any, error) {
+		return sh.ssi.StartScanAssessment(ctx, request.(StartScanAssessmentRequestObject))
+	}
+	for _, middleware := range sh.middlewares {
+		handler = middleware(handler, "StartScanAssessment")
+	}
+
+	response, err := handler(r.Context(), w, r, request)
+
+	if err != nil {
+		sh.options.ResponseErrorHandlerFunc(w, r, err)
+	} else if validResponse, ok := response.(StartScanAssessmentResponseObject); ok {
+		if err := validResponse.VisitStartScanAssessmentResponse(w); err != nil {
 			sh.options.ResponseErrorHandlerFunc(w, r, err)
 		}
 	} else if response != nil {
@@ -76630,6 +78512,61 @@ func (sh *strictHandler) SetScanSettings(w http.ResponseWriter, r *http.Request)
 		sh.options.ResponseErrorHandlerFunc(w, r, err)
 	} else if validResponse, ok := response.(SetScanSettingsResponseObject); ok {
 		if err := validResponse.VisitSetScanSettingsResponse(w); err != nil {
+			sh.options.ResponseErrorHandlerFunc(w, r, err)
+		}
+	} else if response != nil {
+		sh.options.ResponseErrorHandlerFunc(w, r, fmt.Errorf("unexpected response type: %T", response))
+	}
+}
+
+// GetAssessmentSettings operation middleware
+func (sh *strictHandler) GetAssessmentSettings(w http.ResponseWriter, r *http.Request) {
+	var request GetAssessmentSettingsRequestObject
+
+	handler := func(ctx context.Context, w http.ResponseWriter, r *http.Request, request any) (any, error) {
+		return sh.ssi.GetAssessmentSettings(ctx, request.(GetAssessmentSettingsRequestObject))
+	}
+	for _, middleware := range sh.middlewares {
+		handler = middleware(handler, "GetAssessmentSettings")
+	}
+
+	response, err := handler(r.Context(), w, r, request)
+
+	if err != nil {
+		sh.options.ResponseErrorHandlerFunc(w, r, err)
+	} else if validResponse, ok := response.(GetAssessmentSettingsResponseObject); ok {
+		if err := validResponse.VisitGetAssessmentSettingsResponse(w); err != nil {
+			sh.options.ResponseErrorHandlerFunc(w, r, err)
+		}
+	} else if response != nil {
+		sh.options.ResponseErrorHandlerFunc(w, r, fmt.Errorf("unexpected response type: %T", response))
+	}
+}
+
+// SetAssessmentSettings operation middleware
+func (sh *strictHandler) SetAssessmentSettings(w http.ResponseWriter, r *http.Request) {
+	var request SetAssessmentSettingsRequestObject
+
+	var body SetAssessmentSettingsJSONRequestBody
+	if err := runtime.BindJSONBody(r, &body); err != nil {
+		sh.options.RequestErrorHandlerFunc(w, r, fmt.Errorf("can't decode JSON body: %w", err))
+		return
+	}
+	request.Body = &body
+
+	handler := func(ctx context.Context, w http.ResponseWriter, r *http.Request, request any) (any, error) {
+		return sh.ssi.SetAssessmentSettings(ctx, request.(SetAssessmentSettingsRequestObject))
+	}
+	for _, middleware := range sh.middlewares {
+		handler = middleware(handler, "SetAssessmentSettings")
+	}
+
+	response, err := handler(r.Context(), w, r, request)
+
+	if err != nil {
+		sh.options.ResponseErrorHandlerFunc(w, r, err)
+	} else if validResponse, ok := response.(SetAssessmentSettingsResponseObject); ok {
+		if err := validResponse.VisitSetAssessmentSettingsResponse(w); err != nil {
 			sh.options.ResponseErrorHandlerFunc(w, r, err)
 		}
 	} else if response != nil {

@@ -6,7 +6,7 @@ related: [mcp/einrichten, assistent/freigaben, assistent/einstellungen]
 open_in: /settings/tenant/assistant?sub=tools
 open_in_label: KI-Assistent › Werkzeuge
 keywords: [werkzeuge, tools, mcp tools, handbook.search, handbook.read, propose_plan, human_step, du, backup_target_create, registry, zeitplan, benachrichtigung, freigabe]
-updated: 0.2.0
+updated: 0.12.0
 ---
 
 Über MCP, den Chat und die API stehen dieselben Werkzeuge bereit. Fast alles, was du in CON10ER bedienst, kann auch ein Assistent – mit denselben Freigaben, Limits und Einträgen im Audit-Log. Ein Werkzeug erscheint nur, wenn das Konto das nötige Recht hat. Die vollständige Liste mit Beschreibungen zeigt **Einstellungen › Mandant › KI-Assistent › Werkzeuge**.
@@ -26,7 +26,7 @@ Lesende Werkzeuge gibt es für alle Bereiche, zum Beispiel:
 
 ## Ändern (nach Freigabe) {#aendern}
 
-Ändernde Werkzeuge führen nichts aus. Sie antworten mit der ID einer Freigabe-Anfrage; den Stand liefert `get_approval`. Jeder Schritt hat ein Risiko: niedrig, mittel, hoch oder kritisch.
+Ändernde Werkzeuge führen über MCP und die API nichts aus. Sie antworten mit der ID einer Freigabe-Anfrage; den Stand liefert `get_approval`. Jeder Schritt hat ein Risiko: niedrig, mittel, hoch oder kritisch.
 
 - **Container und Stacks:** starten, stoppen, entfernen; Stacks anlegen, Compose ändern, deployen, Secrets setzen, mit Git verbinden.
 - **Backups:** Ziele (auch SFTP) und Richtlinien anlegen und ändern, Repository initialisieren, sichern, prüfen, wiederherstellen.

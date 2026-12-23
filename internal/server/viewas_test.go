@@ -174,12 +174,12 @@ func TestViewAsUserReadOnly(t *testing.T) {
 		if ev == nil {
 			t.Fatalf("tenant log misses %s: %+v", a, tenantLog)
 		}
-		if ev.ActorName != "admin" {
+		if ev.ActorName != "ad***" {
 			t.Fatalf("%s attributed to %q", a, ev.ActorName)
 		}
 	}
 	page := hasAction(tenantLog, "viewas.page")
-	if va, _ := (*page.Details)["viewAs"].(map[string]any); va["for"] != "Lena Fischer" || va["mode"] != "read" {
+	if va, _ := (*page.Details)["viewAs"].(map[string]any); va["for"] != "Le***" || va["mode"] != "read" {
 		t.Fatalf("page event: %+v", page.Details)
 	}
 	serverLog := append(auditActions(t, f.admin, "&action=viewas.start&scope=server"), auditActions(t, f.admin, "&action=viewas.blocked&scope=server")...)
@@ -187,7 +187,7 @@ func TestViewAsUserReadOnly(t *testing.T) {
 		t.Fatalf("server log: %+v", serverLog)
 	}
 	if ev := hasAction(serverLog, "viewas.start"); ev.TenantId == nil || *ev.TenantId != f.a.Id ||
-		(*ev.Details)["reason"] != "Ticket #2318: Lena sieht die Backups nicht" {
+		(*ev.Details)["reason"] != "Ti***" {
 		t.Fatalf("start event: %+v", ev)
 	}
 
@@ -275,7 +275,7 @@ func TestViewAsWriteMode(t *testing.T) {
 		t.Fatalf("platform action in view: %d", code)
 	}
 	ev := hasAction(auditActions(t, f.adminA, "&action=user.create"), "user.create")
-	if ev == nil || ev.ActorName != "admin" {
+	if ev == nil || ev.ActorName != "ad***" {
 		t.Fatalf("user.create: %+v", ev)
 	}
 	if va, _ := (*ev.Details)["viewAs"].(map[string]any); va["kind"] != "tenant" || va["mode"] != "write" {

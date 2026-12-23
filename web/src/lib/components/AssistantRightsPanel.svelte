@@ -3,19 +3,20 @@
 	import { Save } from '@lucide/svelte';
 	import Notice from './Notice.svelte';
 	import Spinner from './Spinner.svelte';
+	import { api, call, errorMessage, type Environment } from '#lib/api/client.ts';
 	import {
-		api,
-		call,
-		errorMessage,
-		type AssistantAccess,
-		type Environment
-	} from '#lib/api/client.ts';
+		autonomyLevels,
+		autonomyName,
+		autonomyText,
+		type AutonomyLevel
+	} from '#lib/assistantautonomy.svelte.ts';
 	import { session } from '#lib/session.svelte.ts';
 	import { toasts } from '#lib/toast.svelte.ts';
 	import { m } from '#lib/i18n.ts';
 
 	const canManage = $derived(session.can('assistant:manage'));
-	let access = $state<AssistantAccess>('propose');
+	/** The highest level people may choose; read also limits connected programs. */
+	let max = $state<AutonomyLevel>('auto');
 	let limit = $state(false);
 	let chosen = $state<string[]>([]);
 	let hosts = $state<Environment[]>([]);
@@ -29,7 +30,7 @@
 				call(api.GET('/assistant/settings')),
 				call(api.GET('/environments'))
 			]);
-			access = s.access;
+			max = s.access === 'read' ? 'read' : s.maxAutonomy;
 			chosen = [...s.environmentIds];
 			limit = s.environmentIds.length > 0;
 			hosts = pickable(envs);
@@ -53,10 +54,14 @@
 		try {
 			const s = await call(
 				api.PUT('/assistant/settings', {
-					body: { access, environmentIds: limit ? chosen : [] }
+					body: {
+						access: max === 'read' ? 'read' : 'propose',
+						maxAutonomy: max === 'read' ? undefined : max,
+						environmentIds: limit ? chosen : []
+					}
 				})
 			);
-			access = s.access;
+			max = s.access === 'read' ? 'read' : s.maxAutonomy;
 			chosen = [...s.environmentIds];
 			toasts.success(m.ai_settings_saved());
 		} catch (err) {
@@ -65,11 +70,6 @@
 			busy = false;
 		}
 	}
-
-	const options: { id: AssistantAccess; title: () => string; text: () => string }[] = [
-		{ id: 'read', title: m.asst_rights_read, text: m.asst_rights_read_text },
-		{ id: 'propose', title: m.asst_rights_propose, text: m.asst_rights_propose_text }
-	];
 </script>
 
 <form
@@ -89,29 +89,28 @@
 	{:else}
 		<fieldset class="flex flex-col gap-2">
 			<legend class="sr-only">{m.asst_rights_title()}</legend>
-			{#each options as o (o.id)}
+			{#each autonomyLevels as l (l)}
 				<label
-					class="flex cursor-pointer items-start gap-3 rounded-lg border px-3 py-2.5 {access ===
-					o.id
+					class="flex cursor-pointer items-start gap-3 rounded-lg border px-3 py-2.5 {max === l
 						? 'border-brand-blue bg-select'
 						: 'border-line hover:border-line-strong'}"
 				>
 					<input
 						type="radio"
-						name="asst-access"
-						value={o.id}
-						bind:group={access}
+						name="asst-max-autonomy"
+						value={l}
+						bind:group={max}
 						class="mt-0.5 size-4 accent-brand-blue"
 					/>
 					<span>
 						<span class="block text-[13px] font-semibold">
-							{o.title()}{#if o.id === 'propose'}<span
+							{autonomyName(l)}{#if l === 'auto'}<span
 									class="ml-1.5 text-xs font-normal text-ink-muted"
 								>
 									{m.asst_rights_default()}
 								</span>{/if}
 						</span>
-						<span class="block text-xs text-ink-muted">{o.text()}</span>
+						<span class="block text-xs text-ink-muted">{autonomyText(l)}</span>
 					</span>
 				</label>
 			{/each}

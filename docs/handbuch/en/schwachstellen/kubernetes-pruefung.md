@@ -7,7 +7,7 @@ related: [schwachstellen/scanner-module, kubernetes/manifeste, kubernetes/worklo
 open_in: /scans?tab=kubernetes
 open_in_label: Vulnerabilities › Kubernetes
 keywords: [kubernetes check, k8s, rbac, cluster-admin, networkpolicy, default-deny, privileged, hostpath, runasnonroot, allowprivilegeescalation, capabilities, requests, limits, latest, digest, secretkeyref, scan_k8s, cnsk]
-updated: 0.10.0
+updated: 0.12.0
 questions: How securely is my Kubernetes cluster set up? | What does the Kubernetes check check? | Does CON10ER change anything in the cluster? | How do I apply the suggested NetworkPolicy?
 ---
 
@@ -35,6 +35,8 @@ Under [Vulnerabilities › Kubernetes](app:/scans?tab=kubernetes) you choose the
 - **Why it matters** – what an attacker could do with it,
 - **How to fix it** – as a **manifest** (e.g. a NetworkPolicy `default-deny` for “No NetworkPolicy”) or as a **change of the object** (YAML fragment, e.g. `securityContext`),
 - **Exception** – takes a finding out for an object (or the rule in the cluster) with a reason and an expiry date, see [exceptions](hb:schwachstellen/ausnahmen).
+
+Above the findings you see the **assessment**: critical open items mean “Act now”, high ones “Fix soon”, otherwise “Nothing to do”. Exceptions do not count. With an AI connection, the AI explains the result; it only gets the rule, the general title, the severity and the count, no names of clusters, namespaces or objects. More under [Assessment](hb:schwachstellen/scans#einordnung).
 
 ## Applying a fix {#anwenden}
 

@@ -36,7 +36,7 @@ flowchart LR
 | Private Schlüssel der internen CA | wer ihn hat, kann sich als Server oder Agent ausgeben | `<DATA_DIR>/pki/ca.key` |
 | Gespeicherte Geheimnisse | Stack-Secrets, TOTP-Seeds, Git-Tokens/Deploy-Keys, Backup-Passwörter und S3-Schlüssel, Benachrichtigungs-URLs, OIDC-Client-Secrets, LDAP-Bind-Passwörter | Datenbank, AES-256-GCM |
 | Zugangsdaten der Benutzer | Passwörter, Sitzungen, API-Tokens, Wiederherstellungscodes, Passkeys | Datenbank (nur Hashes bzw. öffentliche Schlüssel) |
-| Audit-Log | Nachweis, wer was getan hat | Tabelle `audit_events` mit Hash-Kette |
+| Audit-Log | Nachweis, wer was getan hat | Tabelle `audit_events` mit Hash-Kette, persönliche Daten getrennt in `audit_personal` |
 | Integrations-Token für GateControl | legt in GateControl Routen und Gateways dieser Installation an, ändert und löscht sie | Setting `gatecontrol.connection`, AES-256-GCM |
 | `gateway.env` der Gateways | Gateway-Token (`gc_gw_…`), im Modus tunnel WireGuard-Schlüssel: wer sie hat, gibt sich als Gateway des Hosts aus | `gateway_hosts.env_secret` (AES-256-GCM) und Volume `con10er-gateway-config` des Hosts |
 | Terminal-Aufzeichnungen | enthalten Ein- und Ausgaben, ggf. Geheimnisse | `<DATA_DIR>/recordings` |
@@ -149,7 +149,7 @@ Grundlage ist Konzept 4.12; umgesetzt in `internal/server/assistant*.go`, `inter
 
 | STRIDE | Bedrohung | Gegenmaßnahme im Code |
 |---|---|---|
-| E | Prompt-Injection über gelesene Inhalte (Logs, Dateien, Commits) steuert Aktionen | Ändernde Werkzeuge legen nur eine Freigabe-Anfrage an; Menschen entscheiden (`internal/server/approvals.go`). Niemand gibt eigene Anfragen frei, Dienstkonten und API-Tokens entscheiden nie, „Kritisch“ braucht zwei verschiedene Personen. Zusammenfassung und Diff jedes Schritts erzeugt der Server, nicht das Modell |
+| E | Prompt-Injection über gelesene Inhalte (Logs, Dateien, Commits) steuert Aktionen | Ändernde Werkzeuge legen eine Freigabe-Anfrage an; Menschen entscheiden (`internal/server/approvals.go`). Ausnahme nur im eingebauten Chat in der Stufe „Selbständig“: Die kurze Positivliste `autonomousTools` (`internal/server/assistant_autonomy.go`) mit Bedingungen je Aufruf, vom Server geprüft. Nichts darauf hält an, ersetzt, löscht, kostet oder erreicht eine Adresse, die auf dem Host nicht schon in Gebrauch ist; der Test `TestAutonomyClassification` verlangt für jedes ändernde Werkzeug eine Einordnung. Restrisiko: Eingeschleuster Text kann einen gestoppten Container starten, ein vorhandenes Image unter seiner bisherigen Adresse neu laden, eine Sicherung (höchstens einmal je Stunde und Richtlinie) oder einen kostenlosen Scan auslösen, begrenzt durch das Tageslimit. Niemand gibt eigene Anfragen frei, Dienstkonten und API-Tokens entscheiden nie, „Kritisch“ braucht zwei verschiedene Personen. Zusammenfassung und Diff jedes Schritts erzeugt der Server, nicht das Modell |
 | E | Assistent-Token ändert per REST an der Freigabe vorbei | Tokens von Assistent-Konten dürfen über `/api/` nur lesen sowie Pläne anlegen oder zurückziehen (`assistantRESTAllowed` in `internal/server/auth_handlers.go`); Änderungen gehen nur als Plan mit Freigabe |
 | E | Assistent hat mehr Rechte als der Benutzer | MCP nimmt nur Tokens von Dienstkonten an (`internal/server/mcp.go`); im Chat gilt die Schnittmenge aus Benutzerrechten und Rolle `assistant`; bei der Ausführung werden die Rechte des Anfragenden erneut geprüft und jeder Schritt läuft durch den normalen Handler. Es gibt keine Werkzeuge für Shell, Exec, Dateischreiben oder Secret-Werte (`internal/server/assistant_tools.go`) |
 | I | Geheimnisse gehen an den Modellanbieter | Werkzeugausgaben werden um bekannte Secret-Werte bereinigt und begrenzt (`internal/assistant/redact.go`); Umgebungsvariablen von Containern werden geleert; der Anbieter-Schlüssel ist verschlüsselt gespeichert und wird nie ausgegeben |
@@ -226,7 +226,8 @@ Release ist sie per Tag gepinnt, noch nicht per Digest.
 | STRIDE | Bedrohung | Gegenmaßnahme im Code |
 |---|---|---|
 | I | Datenbank-Diebstahl (Sicherung, Volume) | Passwörter, Tokens, Sitzungen, Wiederherstellungscodes nur als Hash; Geheimnisse AES-256-GCM mit Schlüssel außerhalb der DB möglich (`internal/secrets/secrets.go`); Datenverzeichnis mit Modus `0700`, Schlüsseldateien `0600` |
-| T | Manipulation des Audit-Logs in der DB | Hash-Kette deckt Änderungen und Löschungen in der Mitte auf (`internal/store/audit.go`); wer die DB vollständig kontrolliert, kann die Kette neu berechnen (Restrisiko) |
+| I | Namen, E-Mail- und IP-Adressen im Audit-Log | Vom Server verdeckt; vollständig nur mit `audit:reveal`, jedes Aufdecken wird vorher protokolliert; nie für Assistent, Fernsupport und übernommene Ansichten; Filter bestätigt ohne das Recht keine Namen (`internal/server/audit_personal.go`) |
+| T | Manipulation des Audit-Logs in der DB | Hash-Kette deckt Änderungen und Löschungen in der Mitte auf; persönliche Daten sind über ihren Abdruck geschützt, ihr Löschen ist erlaubt und wird gezählt (`internal/store/audit.go`); wer die DB vollständig kontrolliert, kann die Kette neu berechnen (Restrisiko) |
 | T | Falsches Schema nach Downgrade | Start mit neuerem Schema wird verweigert (`ErrSchemaTooNew`, `internal/store/store.go`, Test `TestMigrateRefusesNewerSchema`); Migrationen je Schritt in einer Transaktion, PostgreSQL mit Advisory-Sperre |
 | I | DSN mit Passwort im Log | Der DSN wird nicht geloggt; Konfigurationsfehler nennen nur den Variablennamen (`internal/config/config.go`) |
 
