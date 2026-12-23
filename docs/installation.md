@@ -22,7 +22,7 @@ Socket ist deshalb so schützenswert wie ein Root-Zugang (siehe [Threat-Model](t
 | `ghcr.io/callmetechie/con10er` | Server mit eingebetteter Weboberfläche und `docker-compose` (distroless, läuft als `nonroot`) |
 | `ghcr.io/callmetechie/con10er-agent` | Agent für weitere Docker-Hosts (distroless, läuft als root, weil der Docker-Socket meist `root:docker 0660` ist) |
 
-Tags: `0.11.0` (genau diese Version), `0.11` (neueste Patch-Version), `latest` (neueste Version); ab 1.0 kommt `1`
+Tags: `0.12.0` (genau diese Version), `0.12` (neueste Patch-Version), `latest` (neueste Version); ab 1.0 kommt `1`
 (neueste 1.x) hinzu. Für Produktion eine feste Version verwenden; vor 1.0 können Minor-Versionen inkompatibel sein. Alle Images sind signiert; die Prüfung beschreibt
 [Release-Verifizierung](release-verifizierung.md).
 
@@ -140,7 +140,7 @@ empfohlene Konfiguration (Nicht-Root-Benutzer, schreibgeschütztes Root-Dateisys
 mkdir -p /opt/con10er && cd /opt/con10er
 curl -fsSLO https://raw.githubusercontent.com/CallMeTechie/con10er/v0.1.0/deploy/docker-compose.yml
 cat > .env <<EOF
-CON10ER_VERSION=0.11.0
+CON10ER_VERSION=0.12.0
 DOCKER_GID=$(stat -c %g /var/run/docker.sock)
 CON10ER_PUBLIC_URL=https://con10er.example.com
 CON10ER_BIND=127.0.0.1
@@ -239,7 +239,7 @@ docker run -d --name con10er-agent --restart unless-stopped \
   -e CON10ER_ENROLL_TOKEN=<token> \
   -e CON10ER_CA_FINGERPRINT=<fingerabdruck> \
   -e CON10ER_AGENT_DENY_PRIVILEGED=true \
-  ghcr.io/callmetechie/con10er-agent:0.11.0
+  ghcr.io/callmetechie/con10er-agent:0.12.0
 ```
 
 Der Agent erzeugt seinen Schlüssel selbst, lässt sich ein Client-Zertifikat (90 Tage, automatische Erneuerung)

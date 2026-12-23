@@ -6,6 +6,8 @@ Alle nennenswerten Änderungen an CON10ER stehen in dieser Datei. Das Format fol
 
 ## [Unreleased]
 
+## [0.12.0] – 2026-12-23
+
 Der KI-Assistent fragt weniger nach, Scans sagen, ob etwas zu tun ist, persönliche Daten im Audit-Log sind verdeckt und löschbar, und der App-Katalog hat zwei neue Apps.
 
 ### Vor dem Update prüfen
@@ -35,7 +37,7 @@ Der KI-Assistent fragt weniger nach, Scans sagen, ob etwas zu tun ist, persönli
 
 ### Geändert
 
-- **App-Katalog:** jetzt 42 Apps, 28 davon auch in der CON10ER Cloud. DispliX bleibt nach der Installation hinter der Anmeldung von CON10ER, bis du das Standardpasswort geändert hast.
+- **App-Katalog:** jetzt 42 Apps, 28 davon auch in der CON10ER Cloud. DispliX bleibt nach der Installation hinter der Anmeldung von CON10ER, bis du die erste Einrichtung bestätigst.
 - **Audit-Log teilweise verdeckt:** Namen, E-Mail- und IP-Adressen erscheinen überall als `ma***`, `m***@e***.de` oder `203.0.***.***`, der Browser nur mit Name und System. Der Server verdeckt sie; der KI-Assistent bekommt sie nie vollständig. System- und Dienstkonten bleiben lesbar.
 - **Der Filter „Akteur“** findet ohne `audit:reveal` nur System- und Dienstkonten und den eigenen Namen.
 - **Komplettsicherung mit Audit-Log** braucht zusätzlich `audit:reveal`, weil die verschlüsselte Datei alle Namen enthält. Bestehende Zeitpläne laufen weiter.
@@ -731,7 +733,8 @@ Konfiguration, API und Datenbankschema noch inkompatibel ändern; Hinweise dazu 
 
 - Siehe [Threat-Model](docs/threat-model.md) für Vertrauensgrenzen, Gegenmaßnahmen und bekannte Grenzen.
 
-[Unreleased]: https://github.com/CallMeTechie/CON10ER/compare/v0.11.0...HEAD
+[Unreleased]: https://github.com/CallMeTechie/CON10ER/compare/v0.12.0...HEAD
+[0.12.0]: https://github.com/CallMeTechie/CON10ER/compare/v0.11.0...v0.12.0
 [0.11.0]: https://github.com/CallMeTechie/CON10ER/compare/v0.10.2...v0.11.0
 [0.10.2]: https://github.com/CallMeTechie/CON10ER/compare/v0.10.1...v0.10.2
 [0.10.1]: https://github.com/CallMeTechie/CON10ER/compare/v0.10.0...v0.10.1
