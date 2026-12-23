@@ -257,7 +257,8 @@ func TestFullBackupImportStaysInTenant(t *testing.T) {
 	if len(rows) != 1 || rows[0].Str("draft_updated_by") != "anna" {
 		t.Errorf("stack: %+v", rows)
 	}
-	rows, _ = e.db.SelectRows(ctx, nil, "audit_events", "action = ? AND actor_name = ?", "stack.deploy", "tobias")
+	rows, _ = e.db.AuditBackupRows(ctx, f.a.Id)
+	rows = slices.DeleteFunc(rows, func(r store.Row) bool { return r.Str("action") != "stack.deploy" || r.Str("actor_name") != "tobias" })
 	if len(rows) != 1 || rows[0].Str("tenant_id") != f.a.Id || rows[0].Str("actor_id") != "" || !strings.Contains(rows[0].Str("details"), auditImportedKey) {
 		t.Errorf("imported audit event: %+v", rows)
 	}

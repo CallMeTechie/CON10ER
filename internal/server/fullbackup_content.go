@@ -286,9 +286,10 @@ func fbPruneChildren(c *fbCategory) {
 	}
 }
 
-// fbAuditCategory reads the audit log of a tenant (optional content).
+// fbAuditCategory reads the audit log of a tenant (optional content), with
+// the personal data that still exists: the file is encrypted.
 func (h *handlers) fbAuditCategory(ctx context.Context, tenantID string) (*fbCategory, error) {
-	rows, err := h.opts.Store.SelectRows(ctx, nil, "audit_events", "tenant_id = ?", tenantID)
+	rows, err := h.opts.Store.AuditBackupRows(ctx, tenantID)
 	if err != nil {
 		return nil, err
 	}

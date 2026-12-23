@@ -155,7 +155,8 @@
 		isPlatformAdmin() ? '/settings/server/audit' : '/settings/tenant/audit'
 	);
 	function auditLink(g: RemoteSupportGrant): string {
-		return g.vendorName
+		// Without audit:reveal the log cannot be searched for a person's name.
+		return g.vendorName && session.can('audit:reveal')
 			? `${auditBase}?actor=${encodeURIComponent(m.rs06_actor({ name: g.vendorName }))}`
 			: `${auditBase}?action=support.remote`;
 	}

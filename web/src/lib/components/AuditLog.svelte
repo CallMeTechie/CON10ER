@@ -1,5 +1,16 @@
 <script lang="ts">
-	import { ChevronDown, ChevronRight, Download, ShieldCheck, Webhook } from '@lucide/svelte';
+	import {
+		ChevronDown,
+		ChevronRight,
+		Download,
+		Eye,
+		EyeOff,
+		ListFilter,
+		ShieldCheck,
+		Webhook
+	} from '@lucide/svelte';
+	import AuditPersonal from '#lib/components/AuditPersonal.svelte';
+	import ConfirmDialog from '#lib/components/ConfirmDialog.svelte';
 	import Notice from '#lib/components/Notice.svelte';
 	import PageHeader from '#lib/components/PageHeader.svelte';
 	import Spinner from '#lib/components/Spinner.svelte';
@@ -20,6 +31,7 @@
 	import { downloadBlob } from '#lib/download.ts';
 	import { meCloud, workspace } from '#lib/cloud.svelte.ts';
 	import { formatDateTime, formatNumber, m } from '#lib/i18n.ts';
+	import { session } from '#lib/session.svelte.ts';
 	import { toasts } from '#lib/toast.svelte.ts';
 	import { isPlatformAdmin, meTenant } from '#lib/tenants.ts';
 
@@ -44,13 +56,20 @@
 
 	useBreadcrumbs(() => [{ label: title }]);
 
-	let tab = $state(page.url.searchParams.get('tab') === 'sessions' ? 'sessions' : 'events');
+	// Names, addresses and browsers arrive partly hidden; whoever holds audit:reveal
+	// can fetch them in full. Not in a borrowed view.
+	const canReveal = $derived(session.can('audit:reveal') && !session.me?.view);
+
+	const wantedTab = page.url.searchParams.get('tab');
+	let tab = $state(wantedTab === 'sessions' || wantedTab === 'personal' ? wantedTab : 'events');
 	const tabItems = $derived([
 		{ id: 'events', label: m.audit_tab_events() },
-		{ id: 'sessions', label: m.audit_tab_sessions() }
+		{ id: 'sessions', label: m.audit_tab_sessions() },
+		...(canReveal ? [{ id: 'personal', label: m.audit_tab_personal() }] : [])
 	]);
 
 	function onTab(id: string) {
+		hideAll();
 		const url = new URL(page.url.href);
 		if (id === 'events') url.searchParams.delete('tab');
 		else url.searchParams.set('tab', id);
@@ -69,7 +88,7 @@
 	// ?actor= preselects a person, e.g. "Hersteller-Support (Marc Backes)" from Fernsupport.
 	const initialActor = page.url.searchParams.get('actor') ?? '';
 	let actorFilter = $state(initialActor);
-	let applied = $state({ action: initialAction, actor: initialActor });
+	let applied = $state({ action: initialAction, actor: initialActor, actorId: '' });
 	let expanded = $state<Set<number>>(new Set());
 	let verifying = $state(false);
 	let verification = $state<AuditVerification | undefined>();
@@ -84,6 +103,7 @@
 						before,
 						action: applied.action || undefined,
 						actor: applied.actor || undefined,
+						actorId: applied.actorId || undefined,
 						tenantId: tenantFilter,
 						scope: scope === 'server' ? 'server' : undefined
 					}
@@ -96,6 +116,7 @@
 		items = undefined;
 		failure = '';
 		expanded = new Set();
+		hideAll();
 		try {
 			const page = await fetchPage();
 			items = page.items;
@@ -127,13 +148,78 @@
 
 	function applyFilters(e: SubmitEvent) {
 		e.preventDefault();
-		applied = { action: actionFilter.trim(), actor: actorFilter.trim() };
+		applied = { action: actionFilter.trim(), actor: actorFilter.trim(), actorId: '' };
 	}
 
 	function resetFilters() {
 		actionFilter = '';
 		actorFilter = '';
-		applied = { action: '', actor: '' };
+		applied = { action: '', actor: '', actorId: '' };
+	}
+
+	/** Only the entries of the account behind an entry; works with hidden names, too. */
+	function onlyActor(e: AuditEvent) {
+		actorFilter = '';
+		applied = { action: applied.action, actor: '', actorId: e.actorId ?? '' };
+	}
+
+	// Revealed entries live only here: leaving the page, another tab or a new list hides them.
+	let revealed = $state<Record<number, AuditEvent>>({});
+	let revealing = $state<number | 'all' | undefined>();
+	const shownItems = $derived(items?.map((e) => revealed[e.seq] ?? e));
+	const hidden = (e: AuditEvent) =>
+		e.personal.actor === 'masked' || e.personal.resource === 'masked';
+	const revealable = $derived((items ?? []).filter(hidden));
+	const allRevealed = $derived(
+		revealable.length > 0 && revealable.every((e) => revealed[e.seq] !== undefined)
+	);
+
+	function hideAll() {
+		revealed = {};
+	}
+
+	async function fetchRevealed(seqs: number[]) {
+		const of = items;
+		const found: Record<number, AuditEvent> = {};
+		// The server shows at most 500 entries per call.
+		for (let i = 0; i < seqs.length; i += 500) {
+			const res = await call(
+				api.POST('/audit/reveal', { body: { seqs: seqs.slice(i, i + 500), scope } })
+			);
+			for (const e of res.items) found[e.seq] = e;
+		}
+		if (of === items) revealed = { ...revealed, ...found };
+	}
+
+	async function toggleReveal(e: AuditEvent) {
+		if (revealed[e.seq]) {
+			const { [e.seq]: _, ...rest } = revealed;
+			revealed = rest;
+			return;
+		}
+		revealing = e.seq;
+		try {
+			await fetchRevealed([e.seq]);
+		} catch (err) {
+			toasts.error(m.audit_reveal_failed(), errorMessage(err));
+		} finally {
+			revealing = undefined;
+		}
+	}
+
+	async function toggleAll() {
+		if (allRevealed) {
+			hideAll();
+			return;
+		}
+		revealing = 'all';
+		try {
+			await fetchRevealed(revealable.filter((e) => !revealed[e.seq]).map((e) => e.seq));
+		} catch (err) {
+			toasts.error(m.audit_reveal_failed(), errorMessage(err));
+		} finally {
+			revealing = undefined;
+		}
 	}
 
 	function toggle(seq: number) {
@@ -165,17 +251,35 @@
 	const exportInPlan = $derived(!meCloud() || !!workspace.value?.features.auditExport);
 	const canExport = $derived(scope === 'tenant' && !!meTenant()?.activeId);
 
+	let exportOpen = $state(false);
+	let exportFull = $state(false);
+
+	function startExport() {
+		if (!canReveal) {
+			void exportCsv();
+			return;
+		}
+		exportFull = false;
+		exportOpen = true;
+	}
+
 	async function exportCsv() {
 		exporting = true;
 		try {
 			const blob = await call(
 				api.GET('/audit/export', {
-					params: { query: { action: applied.action || undefined } },
+					params: {
+						query: {
+							action: applied.action || undefined,
+							reveal: (canReveal && exportFull) || undefined
+						}
+					},
 					parseAs: 'blob'
 				})
 			);
 			const day = new Date().toISOString().slice(0, 10);
 			downloadBlob(`con10er-audit-${day}.csv`, blob as unknown as Blob);
+			exportOpen = false;
 		} catch (err) {
 			toasts.error(m.cloud_audit_export_failed(), errorMessage(err));
 		} finally {
@@ -190,10 +294,25 @@
 	};
 
 	function actor(e: AuditEvent): string {
+		if (e.personal.actor === 'deleted' && !e.actorName) return m.audit_deleted();
 		if (e.actorType === 'system') return e.actorName || m.audit_actor_system();
 		if (e.actorType === 'anonymous') return e.actorName || m.audit_actor_anonymous();
 		if (e.actorType === 'webhook') return m.git_audit_actor_webhook();
 		return e.actorName;
+	}
+
+	/** The actor as one line for narrow screens, where the actor column is out of view. */
+	function actorLine(e: AuditEvent): string {
+		const va = viewAs(e);
+		if (va?.kind === 'vendor' && va.operator) return va.operator;
+		if (
+			(va || e.action.startsWith('viewas.')) &&
+			va?.kind !== 'vendor' &&
+			scope === 'tenant' &&
+			!isPlatformAdmin()
+		)
+			return m.vb06_audit_operator_support({ name: actor(e) });
+		return actor(e);
 	}
 
 	// "Ansicht übernehmen" (0.6.0): the operator acted "für" the viewed person or tenant.
@@ -222,7 +341,7 @@
 				return m.vb06_audit_start({
 					target:
 						str('kind') === 'user'
-							? (e.resourceName ?? '')
+							? (e.resourceName ?? m.audit_deleted())
 							: `${str('kind') === 'provider' ? m.vb06_role_provider() : m.vb06_role_tenant()} · ${e.resourceName ?? ''}`,
 					mode: str('mode') === 'write' ? m.vb06_mode_write() : m.vb06_mode_read(),
 					minutes: String(d['minutes'] ?? ''),
@@ -245,7 +364,10 @@
 	function resource(e: AuditEvent): string {
 		const v = viewAsText(e);
 		if (v) return v;
-		const name = e.resourceName || e.resourceId;
+		const name =
+			e.resourceName ||
+			(e.personal.resource === 'deleted' ? m.audit_deleted() : '') ||
+			e.resourceId;
 		return name ? `${e.resourceType}: ${name}` : e.resourceType;
 	}
 
@@ -263,6 +385,7 @@
 	}
 </script>
 
+<svelte:window onpagehide={hideAll} />
 <svelte:head><title>{title} · CON10ER</title></svelte:head>
 
 <div class="flex flex-col gap-5">
@@ -274,7 +397,7 @@
 					class="btn btn-secondary"
 					disabled={exporting || !exportInPlan}
 					title={exportInPlan ? undefined : m.cloud_audit_export_plan()}
-					onclick={exportCsv}
+					onclick={startExport}
 				>
 					<Download class="size-4" aria-hidden="true" />
 					{exporting ? m.cloud_audit_exporting() : m.cloud_audit_export()}
@@ -302,6 +425,17 @@
 		<div id={ids.panel} role="tabpanel" aria-labelledby={ids.tab} tabindex="-1">
 			<TerminalSessions />
 		</div>
+	{:else if tab === 'personal' && canReveal}
+		{@const ids = tabIds('audit', 'personal')}
+		<div
+			id={ids.panel}
+			role="tabpanel"
+			aria-labelledby={ids.tab}
+			tabindex="-1"
+			class="flex flex-col gap-5"
+		>
+			<AuditPersonal {scope} />
+		</div>
 	{:else}
 		{@const ids = tabIds('audit', 'events')}
 		<div
@@ -315,6 +449,10 @@
 				{#if verification.ok}
 					<Notice kind="success" title={m.audit_verify_ok()}>
 						{m.audit_verify_checked({ count: formatNumber(verification.checked) })}
+						{#if verification.erased}
+							{m.audit_verify_erased({ count: formatNumber(verification.erased) })}
+						{/if}
+						{#if verification.converting}{m.audit_converting()}{/if}
 					</Notice>
 				{:else}
 					<Notice kind="error" title={m.audit_verify_broken()}>
@@ -322,6 +460,7 @@
 							{m.audit_verify_broken_at({ seq: verification.brokenAtSeq })}
 						{/if}
 						{verification.message ?? ''}
+						{#if verification.brokenBefore}{m.audit_verify_before()}{/if}
 						{m.audit_verify_checked({ count: formatNumber(verification.checked) })}
 					</Notice>
 				{/if}
@@ -340,15 +479,41 @@
 				</label>
 				<label class="flex flex-col gap-1.5 text-sm">
 					<span class="font-medium">{m.audit_filter_actor()}</span>
-					<input class="input w-56" bind:value={actorFilter} />
+					<input
+						class="input w-56"
+						aria-describedby={canReveal ? undefined : 'audit-actor-hint'}
+						bind:value={actorFilter}
+					/>
 				</label>
 				<button type="submit" class="btn btn-primary">{m.common_apply_filter()}</button>
-				{#if applied.action || applied.actor}
+				{#if applied.action || applied.actor || applied.actorId}
 					<button type="button" class="btn btn-ghost" onclick={resetFilters}>
 						{m.common_reset_filter()}
 					</button>
 				{/if}
+				{#if canReveal && revealable.length}
+					<button
+						type="button"
+						class="btn btn-secondary sm:ml-auto"
+						aria-pressed={allRevealed}
+						disabled={revealing !== undefined}
+						data-testid="audit-reveal-all"
+						onclick={toggleAll}
+					>
+						{#if allRevealed}<EyeOff class="size-4" aria-hidden="true" />{:else}<Eye
+								class="size-4"
+								aria-hidden="true"
+							/>{/if}
+						{allRevealed ? m.audit_hide_all() : m.audit_reveal_all()}
+					</button>
+				{/if}
 			</form>
+			{#if applied.actorId}
+				<p class="text-sm text-ink-muted">{m.audit_only_actor_active()}</p>
+			{/if}
+			<p id="audit-actor-hint" class="-mt-2 text-xs text-ink-muted">
+				{canReveal ? m.audit_hidden_hint_reveal() : m.audit_hidden_hint()}
+			</p>
 
 			{#if failure}
 				<Notice kind="error" title={m.audit_load_failed()}>{failure}</Notice>
@@ -362,7 +527,7 @@
 						<caption class="sr-only">{m.audit_table_caption()}</caption>
 						<thead>
 							<tr>
-								<th scope="col" class="w-10">
+								<th scope="col" class={canReveal ? 'w-20' : 'w-10'}>
 									<span class="sr-only">{m.audit_col_details()}</span>
 								</th>
 								<th scope="col">{m.audit_col_seq()}</th>
@@ -377,13 +542,13 @@
 							</tr>
 						</thead>
 						<tbody>
-							{#each items as e (e.seq)}
+							{#each shownItems ?? [] as e (e.seq)}
 								{@const open = expanded.has(e.seq)}
 								<tr>
-									<td>
+									<td class="whitespace-nowrap">
 										<button
 											type="button"
-											class="btn-ghost grid size-7 place-items-center rounded-md"
+											class="btn-ghost inline-grid size-7 place-items-center rounded-md"
 											aria-expanded={open}
 											aria-controls="audit-{e.seq}"
 											aria-label={m.audit_toggle_details({ seq: e.seq })}
@@ -395,10 +560,31 @@
 												<ChevronRight class="size-4" aria-hidden="true" />
 											{/if}
 										</button>
+										{#if canReveal && (revealed[e.seq] || hidden(e))}
+											<button
+												type="button"
+												class="btn-ghost inline-grid size-7 place-items-center rounded-md"
+												aria-pressed={!!revealed[e.seq]}
+												aria-label={m.audit_reveal_entry({ seq: e.seq })}
+												title={revealed[e.seq] ? m.audit_hide() : m.audit_reveal()}
+												disabled={revealing !== undefined}
+												data-testid="audit-reveal"
+												onclick={() => toggleReveal(e)}
+											>
+												{#if revealed[e.seq]}
+													<EyeOff class="size-4" aria-hidden="true" />
+												{:else}
+													<Eye class="size-4" aria-hidden="true" />
+												{/if}
+											</button>
+										{/if}
 									</td>
 									<td class="font-mono text-[13px] text-ink-muted tabular-nums">{e.seq}</td>
 									<td class="whitespace-nowrap">
 										<time datetime={e.at}>{formatDateTime(e.at)}</time>
+										<span class="block max-w-44 truncate text-xs text-ink-muted sm:hidden">
+											{actorLine(e)}
+										</span>
 									</td>
 									{#if scope === 'server'}
 										<td class="whitespace-nowrap text-[13px]">
@@ -412,13 +598,11 @@
 												aria-hidden="true"
 											/>
 										{/if}
-										{#if viewAs(e)?.kind === 'vendor' && viewAs(e)?.operator}
-											<!-- Fernsupport: the support person by name (0.8.0). -->
-											{viewAs(e)?.operator}
-										{:else if (viewAs(e) || e.action.startsWith('viewas.')) && viewAs(e)?.kind !== 'vendor' && scope === 'tenant' && !isPlatformAdmin()}
-											{m.vb06_audit_operator_support({ name: actor(e) })}
+										<!-- Fernsupport: the support person by name (0.8.0). -->
+										{#if e.personal.actor === 'deleted' && !viewAs(e)}
+											<span class="text-ink-muted italic">{actor(e)}</span>
 										{:else}
-											{actor(e)}
+											{actorLine(e)}
 										{/if}
 										{#if viewAs(e)}
 											{@const va = viewAs(e)}
@@ -482,6 +666,15 @@
 												class="overflow-x-auto rounded-md bg-term p-3 font-mono text-xs leading-relaxed text-term-ink">{details(
 													e
 												)}</pre>
+											{#if e.actorId && !applied.actorId}
+												<button
+													type="button"
+													class="btn btn-secondary btn-sm mt-2"
+													onclick={() => onlyActor(e)}
+												>
+													<ListFilter class="size-4" aria-hidden="true" />{m.audit_only_actor()}
+												</button>
+											{/if}
 										</td>
 									</tr>
 								{/if}
@@ -511,3 +704,23 @@
 		</div>
 	{/if}
 </div>
+
+<ConfirmDialog
+	bind:open={exportOpen}
+	title={m.cloud_audit_export()}
+	confirmLabel={exporting ? m.cloud_audit_exporting() : m.cloud_audit_export()}
+	busy={exporting}
+	onconfirm={exportCsv}
+>
+	<fieldset class="flex flex-col gap-3 text-sm">
+		<legend class="sr-only">{m.audit_tab_personal()}</legend>
+		<label class="flex items-start gap-2.5">
+			<input type="radio" class="mt-0.5 size-4" bind:group={exportFull} value={false} />
+			{m.audit_export_masked()}
+		</label>
+		<label class="flex items-start gap-2.5">
+			<input type="radio" class="mt-0.5 size-4" bind:group={exportFull} value={true} />
+			{m.audit_export_full()}
+		</label>
+	</fieldset>
+</ConfirmDialog>

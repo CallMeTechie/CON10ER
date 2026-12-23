@@ -732,7 +732,7 @@ func TestChatWithFakeProvider(t *testing.T) {
 		t.Fatalf("activity: %d %d", code, len(act))
 	}
 	for _, ev := range act {
-		if ev.ActorName != "assistant:op" {
+		if ev.ActorName != "assistant:o***" || deref(ev.ActorId) != userID(t, admin, "op") {
 			t.Fatalf("foreign activity: %+v", ev)
 		}
 	}

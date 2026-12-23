@@ -132,6 +132,10 @@ also genau die der API.
 | Operation | Methode und Pfad | Werkzeug | Stufe | Risiko | Hinweis |
 |---|---|---|---|---|---|
 | `exportAuditEvents` | `GET /audit/export` | – | ausgeschlossen | – | Datei für Menschen; der Assistent liest das Audit-Log seitenweise (list_audit_events) |
+| `eraseAuditPersonal` | `POST /audit/personal/erase` | – | ausgeschlossen | – | Persönliche Daten im Audit-Log löscht nur ein Mensch, endgültig |
+| `updateAuditRetention` | `PUT /audit/personal/retention` | – | ausgeschlossen | – | Die Frist für persönliche Daten im Audit-Log legt nur ein Mensch beim Betreiber fest |
+| `getAuditPersonal` | `GET /audit/personal` | – | ausgeschlossen | – | Persönliche Daten im Audit-Log verwaltet nur ein Mensch |
+| `revealAuditPersonal` | `POST /audit/reveal` | – | ausgeschlossen | – | Namen und Adressen im Audit-Log deckt nur ein Mensch auf; der Assistent sieht sie nie in voller Länge |
 | `verifyAuditLog` | `GET /audit/verify` | `verify_audit_log` | lesen (automatisch) | – | Audit-Log prüfen |
 | `listAuditEvents` | `GET /audit` | `list_audit_events` | lesen (automatisch) | – | Audit-Log |
 | `getTerminalRecording` | `GET /terminal-sessions/{sessionId}/recording` | – | ausgeschlossen | – | Terminal-Aufzeichnungen können eingetippte Secrets enthalten |
@@ -863,4 +867,4 @@ also genau die der API.
 
 ## Summe
 
-620 Operationen: 348 mit Werkzeug, 272 ausgeschlossen. 374 Werkzeuge.
+624 Operationen: 348 mit Werkzeug, 276 ausgeschlossen. 374 Werkzeuge.

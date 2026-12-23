@@ -1070,11 +1070,12 @@ func (h *handlers) deleteCloud(ctx context.Context, c store.CloudTenant, why str
 	}
 	h.kickRoutes("")
 	h.kickCloudCleanups()
+	h.kickAuditCare()
 	// This entry stays for good: it names the customer by ID only.
 	details := map[string]any{"externalRef": c.ExternalRef, "from": c.State, "by": why, "hosts": len(envs),
 		"users": usage.Users, "fullBackups": backups.files, "fullBackupsRemote": backups.remote}
 	if len(backups.failed) > 0 {
-		details["fullBackupsRemoteFailed"] = backups.failed
+		details["fullBackupsRemoteLeft"] = backups.failed
 	}
 	h.audit(store.WithTenant(ctx, store.DefaultTenantID), auditEntry{Action: "cloud.tenant.delete", ResourceType: "tenant",
 		ResourceID: c.TenantID, ResourceName: store.DeletedCloudName(c.TenantID), TenantID: store.DefaultTenantID, Outcome: outcomeSuccess, Details: details})
@@ -1129,7 +1130,8 @@ func (h *handlers) cloudDropBackups(ctx context.Context, tenantID string) (dropp
 		}
 		if err := h.fb.forget(rctx, f); err != nil {
 			h.log.WarnContext(ctx, "removing a full backup of a deleted tenant from its target failed", "file", f.ID, "error", err)
-			out.failed = append(out.failed, repos[f.RepositoryID]+": "+f.Name)
+			// Not the file name: it contains the short name of the customer.
+			out.failed = append(out.failed, repos[f.RepositoryID]+": snapshot "+f.SnapshotID)
 			continue
 		}
 		out.remote++

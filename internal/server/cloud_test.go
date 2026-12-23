@@ -1000,7 +1000,7 @@ func TestCloudLifecycle(t *testing.T) {
 	}
 	l := e.audits(t, "cloud.tenant.delete")
 	if len(l) != 1 || l[0].TenantID != store.DefaultTenantID || !strings.Contains(l[0].Details, `"by":"lifecycle"`) ||
-		!strings.Contains(l[0].Details, "f-lost.c10backup") || strings.Contains(l[0].Details, "f-both") {
+		!strings.Contains(l[0].Details, "snapshot snap2") || strings.Contains(l[0].Details, "snap1") || strings.Contains(l[0].Details, "f-lost") {
 		t.Errorf("audit at the operator: %+v", l)
 	}
 	// Again: nothing more happens, the shop gets the tombstone, the names are free.

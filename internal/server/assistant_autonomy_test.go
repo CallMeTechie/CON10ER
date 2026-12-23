@@ -328,8 +328,8 @@ func TestAutonomousActions(t *testing.T) {
 		if !a.admin.waitAudit(func(e api.AuditEvent) bool {
 			d := deref(e.Details)
 			_, approved := d["approvedBy"]
-			who := string(e.ActorType) == "assistant" && e.ActorName == "assistant:op" || action == "approval.execute"
-			return e.Action == action && who && d["autonomous"] == true && d["onBehalfOf"] == "op" && !approved
+			who := string(e.ActorType) == "assistant" && e.ActorName == "assistant:o***" || action == "approval.execute"
+			return e.Action == action && who && d["autonomous"] == true && d["onBehalfOf"] == "o***" && !approved
 		}) {
 			t.Fatalf("audit entry %s missing", action)
 		}
@@ -383,7 +383,7 @@ func TestAutonomyLevels(t *testing.T) {
 	a.asks("level ask", tool, args)
 	if !a.admin.waitAudit(func(e api.AuditEvent) bool {
 		d := deref(e.Details)
-		return e.Action == "assistant.autonomy.update" && e.ActorName == "op" && d["previous"] == "auto" && d["level"] == "ask"
+		return e.Action == "assistant.autonomy.update" && e.ActorName == "o***" && d["previous"] == "auto" && d["level"] == "ask"
 	}) {
 		t.Fatal("change of the level not audited")
 	}

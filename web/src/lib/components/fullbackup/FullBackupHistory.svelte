@@ -43,7 +43,7 @@
 	function what(e: AuditEvent): string {
 		const size = typeof detail(e, 'size') === 'number' ? bytes(detail(e, 'size') as number) : '';
 		const sum = shortSum(detail(e, 'sha256') as string | undefined);
-		const name = e.resourceName ?? '';
+		const name = e.resourceName ?? (e.personal.resource === 'deleted' ? m.audit_deleted() : '');
 		const failed = e.outcome !== 'success';
 		const parts = (s: string) => [s, size, sum].filter(Boolean).join(' · ');
 		switch (e.action) {
@@ -150,7 +150,7 @@
 											user={{ id: e.actorId ?? e.actorName, username: e.actorName }}
 											size="sm"
 										/>
-										{e.actorName}
+										{e.actorName || m.audit_deleted()}
 									</span>
 								{/if}
 							</td>

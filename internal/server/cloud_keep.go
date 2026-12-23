@@ -231,8 +231,12 @@ func (h *handlers) cleanupLocked(ctx context.Context, c store.CloudCleanup) erro
 	if err := h.opts.Store.DeleteCloudCleanup(ctx, c.ID); err != nil {
 		return err
 	}
+	label := c.Label
+	if t, err := h.opts.Store.GetCloudTenant(ctx, c.TenantID); err != nil || t.State == store.CloudDeleted {
+		label = store.DeletedCloudName(c.TenantID) // the label may contain the customer's name
+	}
 	h.audit(withActor(store.WithTenant(ctx, store.DefaultTenantID), actor{Type: "system", Name: "cloud"}), auditEntry{Action: "cloud.cleanup",
-		ResourceType: "tenant", ResourceID: c.TenantID, ResourceName: c.Label, TenantID: store.DefaultTenantID, EnvironmentID: c.HostEnvID,
+		ResourceType: "tenant", ResourceID: c.TenantID, ResourceName: label, TenantID: store.DefaultTenantID, EnvironmentID: c.HostEnvID,
 		Outcome: outcomeSuccess, Details: map[string]any{"kind": c.Kind, "attempts": c.Attempts + 1}})
 	return nil
 }

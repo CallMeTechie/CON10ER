@@ -884,6 +884,10 @@ var excludedOperations = map[string]string{ //nolint:gosec // reasons, not crede
 	"connectCloudShop":        "Den Shop verbindet nur ein Mensch mit frischer Bestätigung, nie ein Assistent",
 	"rotateCloudShopToken":    "Das Token des Shops erneuert nur ein Mensch mit frischer Bestätigung, nie ein Assistent",
 	"disconnectCloudShop":     "Den Shop trennt nur ein Mensch mit frischer Bestätigung, nie ein Assistent",
+	"revealAuditPersonal":     "Namen und Adressen im Audit-Log deckt nur ein Mensch auf; der Assistent sieht sie nie in voller Länge",
+	"getAuditPersonal":        "Persönliche Daten im Audit-Log verwaltet nur ein Mensch",
+	"eraseAuditPersonal":      "Persönliche Daten im Audit-Log löscht nur ein Mensch, endgültig",
+	"updateAuditRetention":    "Die Frist für persönliche Daten im Audit-Log legt nur ein Mensch beim Betreiber fest",
 	"exportAuditEvents":       "Datei für Menschen; der Assistent liest das Audit-Log seitenweise (list_audit_events)",
 	// Komplettsicherung (0.7.0): passphrases, recovery codes and Einspielen stay with people.
 	"setupFullBackupKey":          "Passphrase und Wiederherstellungscode legt nur ein Mensch fest",
