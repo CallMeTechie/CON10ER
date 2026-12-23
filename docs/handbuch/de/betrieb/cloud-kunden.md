@@ -110,7 +110,9 @@ Wird der Kunde wieder aktiv, starten genau die Container, die CON10ER angehalten
 
 ## Löschung {#loeschung}
 
-Ein gekündigter Kunde wird zum Löschdatum automatisch gelöscht. Seine Administratoren bekommen 7 Tage und 1 Tag vorher eine E-Mail mit dem Hinweis, dass sie das Abo bis dahin im Kundenbereich des Shops **wieder aktivieren** können. CON10ER prüft einmal pro Stunde.
+Ein gekündigter Kunde wird zum Löschdatum automatisch gelöscht. Seine Administratoren und der Vertragspartner, den der Shop nennt, bekommen 7 Tage und 1 Tag vorher eine E-Mail mit dem Hinweis, dass sie das Abo bis dahin im Kundenbereich des Shops **wieder aktivieren** können. Haben beide dieselbe Adresse, kommt nur eine E-Mail. Der Shop schreibt dazu nichts mehr. CON10ER prüft einmal pro Stunde.
+
+**Ohne Ankündigung wird nichts gelöscht:** CON10ER löscht erst, wenn der E-Mail-Server die Ankündigung für jede dieser Adressen angenommen hat und das darin genannte Datum erreicht ist. Klappt der Versand nicht, versucht CON10ER es jede Stunde wieder. Ist es für die Ankündigung zu spät geworden (weniger als 1 Tag), verschiebt sich die Löschung auf 7 Tage nach der E-Mail. Wartet eine Löschung, bekommst du einen Hinweis im Eingang. Prüfe dann den E-Mail-Versand und die Adressen.
 
 Auf den Cloud-Hosts entfernt CON10ER alle Container, Volumes und Netze des Kunden und danach seine täglichen Sicherungen. Ist ein Host oder das Backup-Ziel gerade nicht erreichbar, holt CON10ER das nach, sobald es geht. Bis dahin steht die Löschung in der Übersicht der Cloud-Hosts.
 

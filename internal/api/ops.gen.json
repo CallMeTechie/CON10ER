@@ -18102,6 +18102,14 @@
   ],
   "body": {
    "properties": {
+    "contactEmail": {
+     "description": "Address of the contract partner, mailed before the deletion besides the administrators (an administrator\nwith the same address gets one mail only). Empty removes it; so does a subscription that runs again.\n",
+     "type": "string"
+    },
+    "contactLang": {
+     "description": "Language of the mails to contactEmail, de or en",
+     "type": "string"
+    },
     "deleteAt": {
      "format": "date-time",
      "type": "string"

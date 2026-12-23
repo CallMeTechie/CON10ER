@@ -20881,6 +20881,11 @@ components:
           type: string
           format: date-time
           nullable: true
+        contactEmail:
+          type: string
+          description: |
+            Contract partner the shop has named. CON10ER mails this address 7 days and 1 day before the deletion,
+            besides the administrators; the shop then sends no mail of its own about it.
         usage:
           $ref: "#/components/schemas/CloudUsage"
         admin:
@@ -20941,6 +20946,14 @@ components:
           description: |
             New reference of the shop, e.g. when a new subscription takes over a read-only tenant.
             Unique over all cloud tenants, also deleted ones.
+        contactEmail:
+          type: string
+          description: |
+            Address of the contract partner, mailed before the deletion besides the administrators (an administrator
+            with the same address gets one mail only). Empty removes it; so does a subscription that runs again.
+        contactLang:
+          type: string
+          description: Language of the mails to contactEmail, de or en
         reason:
           type: string
           description: Why the operator changed something (audit log; e.g. overriding the limits)

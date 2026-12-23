@@ -134,7 +134,7 @@ Der Arbeitsbereich ist dann **30 Tage nur lesbar**. Du kannst dich anmelden, all
 
 Willst du bleiben, klicke in dieser Zeit im Kundenbereich des Shops auf **Wieder aktivieren**. Läuft dein Abo wieder, starten die Stacks, die CON10ER angehalten hat, nach kurzer Zeit von selbst. Was du vorher selbst gestoppt hattest, bleibt gestoppt.
 
-Alle Administratoren bekommen 7 Tage und 1 Tag vor der Löschung eine E-Mail. Am Löschtag entfernt CON10ER den Arbeitsbereich mit allen Daten: deine **Stacks in der CON10ER Cloud mit ihren Volumes und täglichen Sicherungen** und deine Komplettsicherungen, **auch die auf deinen Backup-Zielen**. Lade die Datei deshalb vorher herunter und bewahre sie an einem anderen Ort auf. Im Nur-lesen-Zustand kannst du unter **Backups** auch prüfen, ob sie lesbar ist. Die Snapshots deiner Backup-Richtlinien auf deinen eigenen Zielen bleiben, ebenso die Container auf deinen eigenen Hosts.
+Alle Administratoren und der Vertragspartner bekommen 7 Tage und 1 Tag vor der Löschung eine E-Mail. Am Löschtag entfernt CON10ER den Arbeitsbereich mit allen Daten: deine **Stacks in der CON10ER Cloud mit ihren Volumes und täglichen Sicherungen** und deine Komplettsicherungen, **auch die auf deinen Backup-Zielen**. Lade die Datei deshalb vorher herunter und bewahre sie an einem anderen Ort auf. Im Nur-lesen-Zustand kannst du unter **Backups** auch prüfen, ob sie lesbar ist. Die Snapshots deiner Backup-Richtlinien auf deinen eigenen Zielen bleiben, ebenso die Container auf deinen eigenen Hosts.
 
 ## Zu einer eigenen Installation wechseln {#wechsel}
 

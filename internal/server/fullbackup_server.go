@@ -137,6 +137,7 @@ func (h *handlers) fbSealSetting(key, value string) string {
 var fbServerTables = []struct{ name, where string }{
 	{"tenants", ""},
 	{"cloud_tenants", ""},
+	{"cloud_delete_mails", ""},
 	{"environments", ""},
 	{"environment_labels", ""},
 	{"cloud_hosts", ""},

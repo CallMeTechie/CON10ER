@@ -110,7 +110,9 @@ When the customer is active again, exactly the containers that CON10ER stopped s
 
 ## Deletion {#loeschung}
 
-A cancelled customer is deleted automatically on the deletion date. Its administrators get an e-mail 7 days and 1 day before, saying that they can **reactivate** the subscription in the customer area of the shop until then. CON10ER checks once an hour.
+A cancelled customer is deleted automatically on the deletion date. Its administrators and the contract partner named by the shop get an e-mail 7 days and 1 day before, saying that they can **reactivate** the subscription in the customer area of the shop until then. If both have the same address, only one e-mail is sent. The shop no longer writes about this itself. CON10ER checks once an hour.
+
+**Nothing is deleted without notice:** CON10ER deletes only when the mail server has accepted the notice for each of these addresses and the date named in it has come. If sending fails, CON10ER tries again every hour. If it has become too late for the notice (less than 1 day), the deletion moves to 7 days after the e-mail. When a deletion is waiting you get a notice in the inbox. Then check the outgoing e-mail and the addresses.
 
 On the cloud hosts CON10ER removes all containers, volumes and networks of the customer and then its daily backups. If a host or the backup target cannot be reached right now, CON10ER catches up as soon as it can. Until then the removal is listed in the overview of the cloud hosts.
 
