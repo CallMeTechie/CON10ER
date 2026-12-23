@@ -2213,6 +2213,41 @@ export interface paths {
 		patch?: never;
 		trace?: never;
 	};
+	'/scans/{scanId}/assessment': {
+		parameters: {
+			query?: never;
+			header?: never;
+			path: {
+				scanId: components['parameters']['ScanId'];
+			};
+			cookie?: never;
+		};
+		/**
+		 * What a scan result means in plain words (needs `scan:read`)
+		 * @description The fixed rules of the server answer at once, without a language model. If a finished
+		 *     assessment by the configured AI provider is stored for the language and still fits, it comes
+		 *     with it. This request never asks the AI and costs nothing; `autoStart` tells the interface
+		 *     to start it with `POST`.
+		 */
+		get: operations['getScanAssessment'];
+		put?: never;
+		/**
+		 * Let the AI assess a scan result (needs `scan:read` and `assistant:use`), audited
+		 * @description Runs in the background; poll `GET` until `aiState` is not `running`. However many windows
+		 *     ask at once, the AI is asked once per scan and language. `refresh` asks again for a finished
+		 *     or failed one, at most once a minute. The request counts towards the usage and the limits of
+		 *     the AI provider of the tenant the host belongs to. Only counts, a summary of the most
+		 *     important findings, the image name and the state of the container are sent. Not with an API
+		 *     token and not in a borrowed view. 409 `assistant_not_configured`, `assistant_paused` or
+		 *     `assessment_unavailable`.
+		 */
+		post: operations['startScanAssessment'];
+		delete?: never;
+		options?: never;
+		head?: never;
+		patch?: never;
+		trace?: never;
+	};
 	'/scans/{scanId}/export': {
 		parameters: {
 			query?: never;
@@ -2252,6 +2287,24 @@ export interface paths {
 		get: operations['getScanSettings'];
 		/** Set the server default of the scanner and the tenant override (needs `settings:manage`), audited */
 		put: operations['setScanSettings'];
+		post?: never;
+		delete?: never;
+		options?: never;
+		head?: never;
+		patch?: never;
+		trace?: never;
+	};
+	'/settings/scanning/assessment': {
+		parameters: {
+			query?: never;
+			header?: never;
+			path?: never;
+			cookie?: never;
+		};
+		/** Whether the AI assesses scan results of the active tenant by itself when they are opened */
+		get: operations['getAssessmentSettings'];
+		/** Turn the automatic AI assessment of scan results on or off (needs `assistant:manage`), audited */
+		put: operations['setAssessmentSettings'];
 		post?: never;
 		delete?: never;
 		options?: never;
@@ -8779,6 +8832,42 @@ export interface paths {
 		patch?: never;
 		trace?: never;
 	};
+	'/scan-modules/runs/{runId}/assessment': {
+		parameters: {
+			query?: never;
+			header?: never;
+			path: {
+				runId: components['parameters']['ModuleRunId'];
+			};
+			cookie?: never;
+		};
+		/**
+		 * What the result of a host or Kubernetes check means in plain words (needs `scan:read`)
+		 * @description The fixed rules of the server answer at once, without a language model. If a finished
+		 *     assessment by the configured AI provider is stored for the language and still fits, it comes
+		 *     with it. This request never asks the AI and costs nothing; `autoStart` tells the interface
+		 *     to start it with `POST`.
+		 *     400 for the other modules.
+		 */
+		get: operations['getModuleRunAssessment'];
+		put?: never;
+		/**
+		 * Let the AI assess the result of a host or Kubernetes check (needs `scan:read` and `assistant:use`), audited
+		 * @description Runs in the background; poll `GET` until `aiState` is not `running`. However many windows
+		 *     ask at once, the AI is asked once per scan and language. `refresh` asks again for a finished
+		 *     or failed one, at most once a minute. The request counts towards the usage and the limits of
+		 *     the AI provider of the tenant the host belongs to. Only counts, a summary of the most
+		 *     important findings, the image name and the state of the container are sent. Not with an API
+		 *     token and not in a borrowed view. 409 `assistant_not_configured`, `assistant_paused` or
+		 *     `assessment_unavailable`.
+		 */
+		post: operations['startModuleRunAssessment'];
+		delete?: never;
+		options?: never;
+		head?: never;
+		patch?: never;
+		trace?: never;
+	};
 	'/scan-modules/runs/{runId}/export': {
 		parameters: {
 			query?: never;
@@ -10733,6 +10822,7 @@ export interface components {
 			summary: components['schemas']['ScanSummary'];
 			error?: string;
 			createdBy?: string;
+			assessment?: components['schemas']['AssessmentBrief'];
 		};
 		Vulnerability: {
 			/** @example CVE-2024-1234 */
@@ -10747,6 +10837,124 @@ export interface components {
 			url?: string;
 			/** @description Where the package sits in the image (file paths, comma-separated), e.g. the binary a Go module is compiled into */
 			location?: string;
+		};
+		/**
+		 * @description none = nothing to do, soon = act in the next days, now = act now
+		 * @enum {string}
+		 */
+		AssessmentVerdict: 'none' | 'soon' | 'now';
+		/**
+		 * @description The verdict in more detail; update, check and fix are all `soon`, old means a newer scan counts
+		 * @enum {string}
+		 */
+		AssessmentHeadline: 'none' | 'update' | 'check' | 'fix' | 'now' | 'old';
+		/** @description Short result for lists (rules, or the stored AI assessment if it still fits); finished scans only */
+		AssessmentBrief: {
+			verdict: components['schemas']['AssessmentVerdict'];
+			headline: components['schemas']['AssessmentHeadline'];
+			/** @enum {string} */
+			source: 'rule' | 'ai';
+		};
+		/** @description What the rules looked at */
+		AssessmentFacts: {
+			/**
+			 * @description Whether containers use the image (images only)
+			 * @enum {string}
+			 */
+			usage?: 'running' | 'stopped' | 'unused' | 'unknown';
+			/**
+			 * @description Whether a container of the image can be reached from outside (domain, published port or host network)
+			 * @enum {string}
+			 */
+			exposure?: 'public' | 'internal' | 'unknown';
+			/**
+			 * @description Whether a newer image is known under the same tag
+			 * @enum {string}
+			 */
+			update?: 'available' | 'none' | 'unknown';
+			/** @description The container runs another state of the image than the one scanned */
+			otherImage?: boolean;
+			scanAgeDays: number;
+			/** @description Age of the scanner's database when the scan ran; absent if unknown */
+			databaseAgeDays?: number;
+			/**
+			 * @description Findings that active exceptions take out of this assessment (the counts of the scan still
+			 *     contain them); absent if there are none
+			 */
+			excepted?: number;
+			/**
+			 * Format: date-time
+			 * @description When the first of these exceptions ends
+			 */
+			exceptedUntil?: string;
+		};
+		/**
+		 * @description What a scan result means. The AI may be more careful than the rules of the server, never
+		 *     milder. All texts are plain text.
+		 */
+		ScanAssessment: {
+			verdict: components['schemas']['AssessmentVerdict'];
+			headline: components['schemas']['AssessmentHeadline'];
+			/** @enum {string} */
+			source: 'rule' | 'ai';
+			why: string[];
+			/** @description What to do, at most three steps */
+			steps: string[];
+			/** @description What the AI says it cannot know */
+			uncertainty?: string;
+			/**
+			 * Format: date-time
+			 * @description When the AI answered (source `ai` only)
+			 */
+			createdAt?: string;
+			/** @description A later scan of the same image on the same host */
+			newerScanId?: string;
+			/** @description ID of the rule that decides the floor, e.g. `critical_fixable` */
+			rule: string;
+			/**
+			 * @description ready = shown here, outdated = stored but no longer fitting, so the rules are shown,
+			 *     missing = not asked yet, unavailable = see `aiReason`
+			 * @enum {string}
+			 */
+			aiState: 'ready' | 'outdated' | 'running' | 'missing' | 'failed' | 'unavailable';
+			/** @enum {string} */
+			aiReason?: 'not_configured' | 'disabled' | 'paused' | 'host_excluded';
+			/** @description The interface should start the AI assessment now */
+			autoStart: boolean;
+			/** @description The caller may ask the AI (again) */
+			canStart: boolean;
+			/** @description The caller may set up the AI provider */
+			canConfigure: boolean;
+			facts: components['schemas']['AssessmentFacts'];
+		};
+		/** @description What a scan result means, in exports and for the assistant */
+		AssessmentExport: {
+			verdict: components['schemas']['AssessmentVerdict'];
+			headline: components['schemas']['AssessmentHeadline'];
+			/** @enum {string} */
+			source: 'rule' | 'ai';
+			why: string[];
+			steps: string[];
+			uncertainty?: string;
+			/**
+			 * Format: date-time
+			 * @description When the AI answered (source `ai` only)
+			 */
+			createdAt?: string;
+			newerScanId?: string;
+			facts: components['schemas']['AssessmentFacts'];
+		};
+		StartAssessmentRequest: {
+			/** @enum {string} */
+			lang: 'de' | 'en';
+			refresh?: boolean;
+		};
+		AssessmentSettings: {
+			auto: boolean;
+			canEdit: boolean;
+		};
+		AssessmentSettingsUpdate: {
+			auto: boolean;
 		};
 		ScanSettings: {
 			defaultScanner: components['schemas']['ScannerName'];
@@ -10803,6 +11011,7 @@ export interface components {
 			};
 			scan: components['schemas']['ScanRun'];
 			environmentName?: string;
+			assessment?: components['schemas']['AssessmentExport'];
 			filter: components['schemas']['ScanExportFilter'];
 			findings: components['schemas']['Vulnerability'][];
 			/** @description What to do, per package, version and location (most severe first) */
@@ -18909,6 +19118,8 @@ export interface components {
 		};
 	};
 	parameters: {
+		/** @description Language of the assessment */
+		AssessmentLang: 'de' | 'en';
 		ScanModuleKey: components['schemas']['ScanModuleKey'];
 		ExternalDomainName: string;
 		ModuleRunId: string;
@@ -22494,7 +22705,10 @@ export interface operations {
 	};
 	listLatestScans: {
 		parameters: {
-			query?: never;
+			query?: {
+				/** @description Language of the assessment */
+				lang?: components['parameters']['AssessmentLang'];
+			};
 			header?: never;
 			path: {
 				envId: components['parameters']['EnvId'];
@@ -22522,6 +22736,8 @@ export interface operations {
 				status?: 'running' | 'succeeded' | 'failed';
 				limit?: components['parameters']['Limit'];
 				offset?: components['parameters']['Offset'];
+				/** @description Language of the assessment */
+				lang?: components['parameters']['AssessmentLang'];
 			};
 			header?: never;
 			path?: never;
@@ -22588,6 +22804,57 @@ export interface operations {
 					[name: string]: unknown;
 				};
 				content?: never;
+			};
+		};
+	};
+	getScanAssessment: {
+		parameters: {
+			query?: {
+				/** @description Language of the assessment */
+				lang?: components['parameters']['AssessmentLang'];
+			};
+			header?: never;
+			path: {
+				scanId: components['parameters']['ScanId'];
+			};
+			cookie?: never;
+		};
+		requestBody?: never;
+		responses: {
+			/** @description Assessment */
+			200: {
+				headers: {
+					[name: string]: unknown;
+				};
+				content: {
+					'application/json': components['schemas']['ScanAssessment'];
+				};
+			};
+		};
+	};
+	startScanAssessment: {
+		parameters: {
+			query?: never;
+			header?: never;
+			path: {
+				scanId: components['parameters']['ScanId'];
+			};
+			cookie?: never;
+		};
+		requestBody: {
+			content: {
+				'application/json': components['schemas']['StartAssessmentRequest'];
+			};
+		};
+		responses: {
+			/** @description Started, or already running or stored */
+			202: {
+				headers: {
+					[name: string]: unknown;
+				};
+				content: {
+					'application/json': components['schemas']['ScanAssessment'];
+				};
 			};
 		};
 	};
@@ -22669,6 +22936,50 @@ export interface operations {
 				};
 				content: {
 					'application/json': components['schemas']['ScanSettings'];
+				};
+			};
+		};
+	};
+	getAssessmentSettings: {
+		parameters: {
+			query?: never;
+			header?: never;
+			path?: never;
+			cookie?: never;
+		};
+		requestBody?: never;
+		responses: {
+			/** @description Settings */
+			200: {
+				headers: {
+					[name: string]: unknown;
+				};
+				content: {
+					'application/json': components['schemas']['AssessmentSettings'];
+				};
+			};
+		};
+	};
+	setAssessmentSettings: {
+		parameters: {
+			query?: never;
+			header?: never;
+			path?: never;
+			cookie?: never;
+		};
+		requestBody: {
+			content: {
+				'application/json': components['schemas']['AssessmentSettingsUpdate'];
+			};
+		};
+		responses: {
+			/** @description Settings */
+			200: {
+				headers: {
+					[name: string]: unknown;
+				};
+				content: {
+					'application/json': components['schemas']['AssessmentSettings'];
 				};
 			};
 		};
@@ -32804,6 +33115,57 @@ export interface operations {
 					[name: string]: unknown;
 				};
 				content?: never;
+			};
+		};
+	};
+	getModuleRunAssessment: {
+		parameters: {
+			query?: {
+				/** @description Language of the assessment */
+				lang?: components['parameters']['AssessmentLang'];
+			};
+			header?: never;
+			path: {
+				runId: components['parameters']['ModuleRunId'];
+			};
+			cookie?: never;
+		};
+		requestBody?: never;
+		responses: {
+			/** @description Assessment */
+			200: {
+				headers: {
+					[name: string]: unknown;
+				};
+				content: {
+					'application/json': components['schemas']['ScanAssessment'];
+				};
+			};
+		};
+	};
+	startModuleRunAssessment: {
+		parameters: {
+			query?: never;
+			header?: never;
+			path: {
+				runId: components['parameters']['ModuleRunId'];
+			};
+			cookie?: never;
+		};
+		requestBody: {
+			content: {
+				'application/json': components['schemas']['StartAssessmentRequest'];
+			};
+		};
+		responses: {
+			/** @description Started, or already running or stored */
+			202: {
+				headers: {
+					[name: string]: unknown;
+				};
+				content: {
+					'application/json': components['schemas']['ScanAssessment'];
+				};
 			};
 		};
 	};

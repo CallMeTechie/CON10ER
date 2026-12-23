@@ -7,7 +7,7 @@ related: [schwachstellen/scanner-module, kubernetes/manifeste, kubernetes/worklo
 open_in: /scans?tab=kubernetes
 open_in_label: Schwachstellen › Kubernetes
 keywords: [kubernetes-prüfung, k8s, rbac, cluster-admin, networkpolicy, default-deny, privileged, hostpath, runasnonroot, allowprivilegeescalation, capabilities, requests, limits, latest, digest, secretkeyref, scan_k8s, cnsk]
-updated: 0.10.0
+updated: 0.12.0
 questions: Wie sicher ist mein Kubernetes-Cluster eingestellt? | Was prüft die Kubernetes-Prüfung? | Ändert CON10ER etwas im Cluster? | Wie wende ich die vorgeschlagene NetworkPolicy an?
 ---
 
@@ -35,6 +35,8 @@ Unter [Schwachstellen › Kubernetes](app:/scans?tab=kubernetes) wählst du den 
 - **Warum das zählt** – was ein Angreifer damit anfangen kann,
 - **So behebst du es** – als **Manifest** (z. B. eine NetworkPolicy `default-deny` für „Keine NetworkPolicy“) oder als **Änderung am Objekt** (YAML-Ausschnitt, z. B. `securityContext`),
 - **Ausnahme** – nimmt einen Befund für ein Objekt (oder die Regel im Cluster) mit Begründung und Ablaufdatum heraus, siehe [Ausnahmen](hb:schwachstellen/ausnahmen).
+
+Über den Befunden steht die **Einordnung**: Kritische offene Punkte bedeuten „Jetzt handeln“, hohe „Bald beheben“, sonst „Nichts zu tun“. Ausnahmen zählen nicht mit. Mit KI-Zugang erklärt die KI das Ergebnis; sie bekommt nur Regel, allgemeinen Titel, Schweregrad und Anzahl, keine Namen von Clustern, Namespaces oder Objekten. Mehr unter [Einordnung](hb:schwachstellen/scans#einordnung).
 
 ## Korrektur anwenden {#anwenden}
 

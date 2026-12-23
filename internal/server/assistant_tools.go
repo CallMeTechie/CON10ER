@@ -363,13 +363,13 @@ func assistantTools() []toolDef {
 				return h.ListImages(ctx, api.ListImagesRequestObject{EnvId: a.EnvironmentID})
 			}),
 		readOnly(toolDef{name: "list_scans", title: "Letzte Scans", perm: auth.PermScanRead,
-			description: "Das jeweils letzte Scan-Ergebnis je Image einer Umgebung (Anzahl Befunde nach Schwere).", schema: envSchema},
+			description: "Das jeweils letzte Scan-Ergebnis je Image einer Umgebung (Anzahl Befunde nach Schwere, kurze Einordnung).", schema: envSchema},
 			envRead("environmentId"),
 			func(ctx context.Context, h *handlers, a *envArgs) (any, error) {
 				return h.ListLatestScans(ctx, api.ListLatestScansRequestObject{EnvId: a.EnvironmentID})
 			}),
 		readOnly(toolDef{name: "get_scan", title: "Scan-Befunde", perm: auth.PermScanRead,
-			description: "Befunde eines Scans, optional ab einer Schwere und nur behebbare.",
+			description: "Befunde eines Scans, optional ab einer Schwere und nur behebbare, mit Einordnung (assessment: ist etwas zu tun, warum, Empfehlung).",
 			schema: objSchema(map[string]any{"scanId": strProp("ID des Scans"),
 				"severity": map[string]any{"type": "string", "enum": []string{"critical", "high", "medium", "low"}, "description": "Mindestschwere"},
 				"fixable":  boolProp("Nur Befunde mit Fix"), "limit": intProp("Höchstens so viele Befunde (Standard 50)", 1, 200)}, "scanId")},
@@ -397,7 +397,7 @@ func assistantTools() []toolDef {
 				if a.Severity != "" {
 					p.Severity = ptr(api.VulnerabilitySeverity(a.Severity))
 				}
-				return h.GetScan(ctx, api.GetScanRequestObject{ScanId: a.ScanID, Params: p})
+				return h.scanForTool(ctx, api.GetScanRequestObject{ScanId: a.ScanID, Params: p})
 			}),
 		readOnly(toolDef{name: "export_scan_report", title: "Scan-Bericht für Entwickler", perm: auth.PermScanRead,
 			description: "Bericht eines Scans als Markdown: Eckdaten, Zusammenfassung, was pro Paket zu tun ist (mit Befehlen) und alle Befunde. " +

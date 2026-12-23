@@ -7198,6 +7198,15 @@
   ]
  },
  {
+  "id": "getAssessmentSettings",
+  "method": "GET",
+  "path": "/settings/scanning/assessment",
+  "summary": "Whether the AI assesses scan results of the active tenant by itself when they are opened",
+  "tags": [
+   "scans"
+  ]
+ },
+ {
   "id": "getAssistantAutonomy",
   "method": "GET",
   "path": "/assistant/autonomy",
@@ -8411,6 +8420,38 @@
   ]
  },
  {
+  "id": "getModuleRunAssessment",
+  "method": "GET",
+  "path": "/scan-modules/runs/{runId}/assessment",
+  "summary": "What the result of a host or Kubernetes check means in plain words (needs `scan:read`)",
+  "tags": [
+   "scans"
+  ],
+  "params": [
+   {
+    "name": "runId",
+    "in": "path",
+    "required": true,
+    "schema": {
+     "type": "string"
+    }
+   },
+   {
+    "name": "lang",
+    "in": "query",
+    "schema": {
+     "default": "de",
+     "enum": [
+      "de",
+      "en"
+     ],
+     "type": "string"
+    },
+    "description": "Language of the assessment"
+   }
+  ]
+ },
+ {
   "id": "getMonitoringOverview",
   "method": "GET",
   "path": "/monitoring/overview",
@@ -8633,6 +8674,38 @@
      "minimum": 0,
      "type": "integer"
     }
+   }
+  ]
+ },
+ {
+  "id": "getScanAssessment",
+  "method": "GET",
+  "path": "/scans/{scanId}/assessment",
+  "summary": "What a scan result means in plain words (needs `scan:read`)",
+  "tags": [
+   "scans"
+  ],
+  "params": [
+   {
+    "name": "scanId",
+    "in": "path",
+    "required": true,
+    "schema": {
+     "type": "string"
+    }
+   },
+   {
+    "name": "lang",
+    "in": "query",
+    "schema": {
+     "default": "de",
+     "enum": [
+      "de",
+      "en"
+     ],
+     "type": "string"
+    },
+    "description": "Language of the assessment"
    }
   ]
  },
@@ -10836,6 +10909,19 @@
     "schema": {
      "type": "string"
     }
+   },
+   {
+    "name": "lang",
+    "in": "query",
+    "schema": {
+     "default": "de",
+     "enum": [
+      "de",
+      "en"
+     ],
+     "type": "string"
+    },
+    "description": "Language of the assessment"
    }
   ]
  },
@@ -11403,6 +11489,19 @@
      "minimum": 0,
      "type": "integer"
     }
+   },
+   {
+    "name": "lang",
+    "in": "query",
+    "schema": {
+     "default": "de",
+     "enum": [
+      "de",
+      "en"
+     ],
+     "type": "string"
+    },
+    "description": "Language of the assessment"
    }
   ]
  },
@@ -14969,6 +15068,27 @@
   "bodyRequired": true
  },
  {
+  "id": "setAssessmentSettings",
+  "method": "PUT",
+  "path": "/settings/scanning/assessment",
+  "summary": "Turn the automatic AI assessment of scan results on or off (needs `assistant:manage`), audited",
+  "tags": [
+   "scans"
+  ],
+  "body": {
+   "properties": {
+    "auto": {
+     "type": "boolean"
+    }
+   },
+   "required": [
+    "auto"
+   ],
+   "type": "object"
+  },
+  "bodyRequired": true
+ },
+ {
   "id": "setAssistantEnabled",
   "method": "PUT",
   "path": "/assistant/enabled",
@@ -15824,6 +15944,44 @@
   "bodyRequired": true
  },
  {
+  "id": "startModuleRunAssessment",
+  "method": "POST",
+  "path": "/scan-modules/runs/{runId}/assessment",
+  "summary": "Let the AI assess the result of a host or Kubernetes check (needs `scan:read` and `assistant:use`), audited",
+  "tags": [
+   "scans"
+  ],
+  "params": [
+   {
+    "name": "runId",
+    "in": "path",
+    "required": true,
+    "schema": {
+     "type": "string"
+    }
+   }
+  ],
+  "body": {
+   "properties": {
+    "lang": {
+     "enum": [
+      "de",
+      "en"
+     ],
+     "type": "string"
+    },
+    "refresh": {
+     "type": "boolean"
+    }
+   },
+   "required": [
+    "lang"
+   ],
+   "type": "object"
+  },
+  "bodyRequired": true
+ },
+ {
   "id": "startModuleScan",
   "method": "POST",
   "path": "/scan-modules/{module}/scans",
@@ -15908,6 +16066,44 @@
    },
    "required": [
     "image"
+   ],
+   "type": "object"
+  },
+  "bodyRequired": true
+ },
+ {
+  "id": "startScanAssessment",
+  "method": "POST",
+  "path": "/scans/{scanId}/assessment",
+  "summary": "Let the AI assess a scan result (needs `scan:read` and `assistant:use`), audited",
+  "tags": [
+   "scans"
+  ],
+  "params": [
+   {
+    "name": "scanId",
+    "in": "path",
+    "required": true,
+    "schema": {
+     "type": "string"
+    }
+   }
+  ],
+  "body": {
+   "properties": {
+    "lang": {
+     "enum": [
+      "de",
+      "en"
+     ],
+     "type": "string"
+    },
+    "refresh": {
+     "type": "boolean"
+    }
+   },
+   "required": [
+    "lang"
    ],
    "type": "object"
   },

@@ -467,6 +467,8 @@ type handlers struct {
 
 	lic *license.Manager // edition and licence (M34)
 
+	assess assessHosts // containers of hosts, for scan assessments
+
 	taken     addrLimiter  // see takenGuard
 	takenLast sync.Map     // tenant → name counted last, see askRouteOwner
 	prof      profileState // rate limits of profile e-mails (0.4.2)

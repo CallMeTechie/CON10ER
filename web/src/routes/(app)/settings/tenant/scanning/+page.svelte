@@ -7,6 +7,7 @@
 	import PageHeader from '#lib/components/PageHeader.svelte';
 	import Spinner from '#lib/components/Spinner.svelte';
 	import ModuleIcon from '#lib/components/scanmods/ModuleIcon.svelte';
+	import AssessmentSetting from '#lib/components/scanmods/AssessmentSetting.svelte';
 	import TenantScannerChoice from '#lib/components/scanmods/TenantScannerChoice.svelte';
 	import {
 		api,
@@ -289,6 +290,7 @@
 
 	{#if tab === 'scanner'}
 		<TenantScannerChoice />
+		<AssessmentSetting />
 	{:else if tab === 'schedule'}
 		<section class="card overflow-hidden">
 			<div class="flex flex-wrap items-center gap-3 px-4 py-3">

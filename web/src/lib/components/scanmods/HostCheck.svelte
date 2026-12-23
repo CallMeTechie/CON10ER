@@ -10,6 +10,7 @@
 		Flag,
 		X
 	} from '@lucide/svelte';
+	import AssessmentCard from '#lib/components/AssessmentCard.svelte';
 	import Notice from '#lib/components/Notice.svelte';
 	import Spinner from '#lib/components/Spinner.svelte';
 	import {
@@ -53,6 +54,7 @@
 	let expanded = $state<Record<string, boolean>>({});
 	let selected = $state('');
 	let excOpen = $state(false);
+	let excRev = $state(0);
 
 	$effect(() => {
 		if (!envId && docker[0]) envId = docker[0].id;
@@ -276,6 +278,13 @@
 			</section>
 		</div>
 
+		<AssessmentCard
+			kind="module"
+			rev={excRev}
+			id={run.id}
+			question={m.assess_question_host({ host: envName(run.environmentId), id: run.id })}
+		/>
+
 		<div class="flex min-h-0 items-stretch gap-4">
 			<section class="card min-w-0 flex-1 overflow-hidden">
 				<table class="w-full text-[13px]">
@@ -454,4 +463,11 @@
 	{/if}
 </div>
 
-<ModuleExceptionDialog bind:open={excOpen} finding={current} onsaved={() => void refresh()} />
+<ModuleExceptionDialog
+	bind:open={excOpen}
+	finding={current}
+	onsaved={() => {
+		excRev++;
+		void refresh();
+	}}
+/>

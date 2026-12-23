@@ -7,7 +7,7 @@ related: [schwachstellen/scanner-module, hosts/agent, betrieb/haertung]
 open_in: /scans?tab=host
 open_in_label: Schwachstellen › Host
 keywords: [host-check, cis, cis docker benchmark, daemon.json, no-new-privileges, live-restore, icc, userns-remap, audit-regeln, härtung host]
-updated: 0.9.0
+updated: 0.12.0
 questions: Wie sicher ist mein Docker-Host eingestellt? | Was prüft der Host-Check? | Ändert CON10ER meine daemon.json?
 ---
 
@@ -25,6 +25,8 @@ Agenten mit `CON10ER_AGENT_DENY_PRIVILEGED=true` lassen den Prüf-Container nich
 Jede Prüfung ist **bestanden**, **Warnung** (manuell prüfen), **fehlgeschlagen**, **Hinweis** oder **nicht zutreffend** (z. B. Swarm ohne Swarm). Das Ergebnis in Prozent ist der Anteil der bestandenen an bestandenen, gewarnten und fehlgeschlagenen Prüfungen. Die Prüfungen sind nach den sieben Bereichen des Benchmarks gruppiert; der Vergleich zur letzten Prüfung steht daneben.
 
 Lege unter [Einstellungen › Mandant › Scanner](app:/settings/tenant/scanning?tab=schedule) einen **wöchentlichen** Zeitplan an; jeder Lauf zählt wie ein Check von Hand.
+
+Über den Befunden steht die **Einordnung**: Kritische offene Punkte bedeuten „Jetzt handeln“, hohe „Bald beheben“, sonst „Nichts zu tun“. Ausnahmen zählen nicht mit. Mit KI-Zugang erklärt die KI das Ergebnis; sie bekommt nur Regel, allgemeinen Titel, Schweregrad und Anzahl, keine Namen von Hosts oder Containern. Mehr unter [Einordnung](hb:schwachstellen/scans#einordnung).
 
 ## Korrekturen {#korrektur}
 
