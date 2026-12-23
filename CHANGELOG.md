@@ -6,6 +6,15 @@ Alle nennenswerten Änderungen an CON10ER stehen in dieser Datei. Das Format fol
 
 ## [Unreleased]
 
+### Hinzugefügt
+
+- **Verlauf neben dem Chat:** Die Seite KI-Assistent zeigt deine letzten Unterhaltungen mit Datum als Liste; auf dem Handy stehen sie im Verlaufsmenü.
+
+### Behoben
+
+- **KI-Assistent, Verlauf:** Ein Klick auf eine frühere Unterhaltung öffnet sie wieder. Vorher änderte sich nur die Adresse, der Chat blieb leer. Zurück, Vor, Neuladen und Links mit `?c=` funktionieren ebenso; der Link zu einer gelöschten Unterhaltung sagt, dass es sie nicht mehr gibt.
+- **Keine leeren Unterhaltungen mehr:** Eine Unterhaltung entsteht erst mit der ersten Nachricht. Bereits vorhandene leere erscheinen nicht mehr im Verlauf.
+
 ## [0.11.0] – 2026-12-22
 
 CON10ER Cloud (Standard aus), Wildcard-Zertifikate per API beim DNS-Anbieter und Schutz für neue Apps mit öffentlicher Adresse.

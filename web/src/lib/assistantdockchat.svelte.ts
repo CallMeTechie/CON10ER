@@ -11,7 +11,7 @@ import {
 	type ConversationDetail,
 	type DecideOptions
 } from '#lib/approvals.svelte.ts';
-import { buildTurns } from '#lib/assistantchat.ts';
+import { buildTurns, mergeMessages } from '#lib/assistantchat.ts';
 import { assistantChanges, assistantDock, type ContextItem } from '#lib/assistantdock.svelte.ts';
 import { toasts } from '#lib/toast.svelte.ts';
 import { m } from '#lib/i18n.ts';
@@ -26,17 +26,25 @@ class DockChat {
 	current = $state<ConversationDetail | undefined>();
 	sending = $state(false);
 	pendingText = $state('');
+	/** The conversation the pending message belongs to. */
+	#pendingFor = $state('');
 	loading = $state(false);
 	plans = $state<Record<string, ApprovalRequest>>({});
 	acting = $state('');
 	/** The plan that just finished (toast "Geändert durch den Assistenten"). */
 	done = $state<DoneNotice | undefined>();
 	#loadedFor = '';
+	#loadSeq = 0;
 	/** Step statuses seen per plan, to notice steps that just finished. */
 	#seen = new Map<string, string[]>();
 
 	get turns() {
 		return this.current ? buildTurns(this.current.messages) : [];
+	}
+
+	/** The message being answered, when it belongs to the shown conversation. */
+	get pendingHere(): string {
+		return this.#pendingFor === (this.current?.id ?? '') ? this.pendingText : '';
 	}
 
 	get planIds(): string[] {
@@ -59,6 +67,7 @@ class DockChat {
 	}
 
 	async load(id: string, force = false) {
+		const seq = ++this.#loadSeq;
 		if (!id) {
 			this.current = undefined;
 			this.#loadedFor = '';
@@ -67,20 +76,23 @@ class DockChat {
 		if (!force && id === this.#loadedFor && this.current) return;
 		this.loading = true;
 		try {
-			this.current = await call(
+			const c = await call(
 				api.GET('/assistant/conversations/{conversationId}', {
 					params: { path: { conversationId: id } }
 				})
 			);
+			if (seq !== this.#loadSeq) return; // another one was opened meanwhile
+			this.current = c;
 			this.#loadedFor = id;
 			await this.refreshPlans(true);
 		} catch {
+			if (seq !== this.#loadSeq) return;
 			// The conversation is gone (deleted, other tenant): start a new one.
 			this.current = undefined;
 			this.#loadedFor = '';
 			assistantDock.setConversation('');
 		} finally {
-			this.loading = false;
+			if (seq === this.#loadSeq) this.loading = false;
 		}
 	}
 
@@ -105,8 +117,10 @@ class DockChat {
 		if (!msg || this.sending) return false;
 		this.sending = true;
 		this.pendingText = msg;
+		this.#pendingFor = this.current?.id ?? '';
 		try {
 			const id = await this.#ensure();
+			this.#pendingFor = id;
 			const added = await call(
 				api.POST('/assistant/conversations/{conversationId}/messages', {
 					params: { path: { conversationId: id } },
@@ -117,7 +131,8 @@ class DockChat {
 				// The first message names the conversation (as the server does).
 				if (!this.current.messages.length || !this.current.title)
 					this.current.title = msg.split(/\s+/).join(' ').slice(0, 80);
-				this.current.messages = [...this.current.messages, ...added];
+				this.current.messages = mergeMessages(this.current.messages, added);
+				this.current.busy = false;
 			}
 			if (added.some((mm) => mm.blocks.some((b) => b.approvalId))) void approvalSummary.refresh();
 			await this.refreshPlans(true);
@@ -134,6 +149,8 @@ class DockChat {
 
 	/** Loads the plans that are new or still open; reports finished steps. */
 	async refreshPlans(all = false) {
+		// Reloaded while an answer was being written: it appears when it is done.
+		if (!all && this.current?.busy && !this.sending) return this.load(this.current.id, true);
 		const known = this.planIds;
 		const rest = known.flatMap((id) => {
 			const c = this.plans[id]?.continuationId;

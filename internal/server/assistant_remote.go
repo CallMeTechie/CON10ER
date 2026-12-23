@@ -300,7 +300,9 @@ func (vc *vendorChats) list() []api.Conversation {
 	defer vc.mu.Unlock()
 	out := make([]api.Conversation, 0, len(vc.convs))
 	for _, c := range vc.convs {
-		out = append(out, toAPIConversation(c.c))
+		if len(c.msgs) > 0 {
+			out = append(out, toAPIConversation(c.c))
+		}
 	}
 	slices.SortFunc(out, func(a, b api.Conversation) int { return b.UpdatedAt.Compare(a.UpdatedAt) })
 	return out

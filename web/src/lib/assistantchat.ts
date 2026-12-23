@@ -49,6 +49,12 @@ export type Turn =
 	| { kind: 'user'; key: string; text: string }
 	| { kind: 'assistant'; key: string; segments: Segment[] };
 
+/** Adds messages of a finished turn; those already loaded meanwhile stay once. */
+export function mergeMessages(have: ChatMessage[], added: ChatMessage[]): ChatMessage[] {
+	const known = new Set(have.map((x) => x.seq));
+	return [...have, ...added.filter((x) => !known.has(x.seq))];
+}
+
 /** Groups the messages into turns; tool results are folded into their calls. */
 export function buildTurns(messages: ChatMessage[]): Turn[] {
 	const turns: Turn[] = [];

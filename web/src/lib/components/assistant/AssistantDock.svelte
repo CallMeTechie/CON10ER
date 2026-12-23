@@ -80,7 +80,7 @@
 		...conversations.slice(0, 12).map((c) => ({
 			label: c.title,
 			icon: c.id === dockChat.current?.id ? Check : MessageSquare,
-			hint: formatRelative(c.updatedAt),
+			sub: formatRelative(c.updatedAt),
 			onselect: () => assistantDock.setConversation(c.id)
 		})),
 		...(vendor

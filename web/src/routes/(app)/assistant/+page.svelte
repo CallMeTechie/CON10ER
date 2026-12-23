@@ -11,7 +11,7 @@
 		Sparkles,
 		Trash2
 	} from '@lucide/svelte';
-	import { tick } from 'svelte';
+	import { tick, untrack } from 'svelte';
 	import ActionMeter from '#lib/components/ActionMeter.svelte';
 	import AssistantDomainSide from '#lib/components/domains/AssistantDomainSide.svelte';
 	import AssistantPlanCard from '#lib/components/AssistantPlanCard.svelte';
@@ -24,7 +24,14 @@
 	import Notice from '#lib/components/Notice.svelte';
 	import Spinner from '#lib/components/Spinner.svelte';
 	import StatusChip from '#lib/components/StatusChip.svelte';
-	import { api, call, errorMessage, type AuditEvent, type Environment } from '#lib/api/client.ts';
+	import {
+		ApiFailure,
+		api,
+		call,
+		errorMessage,
+		type AuditEvent,
+		type Environment
+	} from '#lib/api/client.ts';
 	import {
 		approvalHref,
 		approvalSummary,
@@ -43,6 +50,7 @@
 		activityText,
 		activityTime,
 		buildTurns,
+		mergeMessages,
 		showActivity,
 		type ToolCall
 	} from '#lib/assistantchat.ts';
@@ -70,6 +78,9 @@
 	let text = $state('');
 	let sending = $state(false);
 	let pendingText = $state('');
+	/** The conversation the pending message belongs to. */
+	let pendingFor = $state('');
+	let allHistory = $state(false);
 	let deleteOpen = $state(false);
 	let stopOpen = $state(false);
 	let switching = $state(false);
@@ -90,7 +101,13 @@
 	/** Tresor entries the assistant used in this conversation (names and counts, never values). */
 	let vaultUsed = $state<ConversationVaultEntry[]>([]);
 
+	/**
+	 * The address is the only source of the shown conversation (?c=, none = a new one):
+	 * menu, list, back/forward and links all change it, everything else follows.
+	 */
 	const selected = $derived(page.url.searchParams.get('c') ?? '');
+	/** Set once the page took over the conversation of the dock (see below). */
+	let entered = $state(false);
 	const canStop = $derived(session.can('settings:manage'));
 
 	useBreadcrumbs(() => [{ label: m.ai_chat_title() }]);
@@ -145,25 +162,36 @@
 		}
 	}
 
-	async function loadConversation(id: string) {
-		vaultUsed = [];
+	let loadSeq = 0;
+	async function loadConversation(id: string, force = false) {
+		// Just created by sendText (or shown already): nothing to load.
+		if (!force && id && current?.id === id) return;
+		const seq = ++loadSeq;
 		if (!id) {
+			vaultUsed = [];
 			current = undefined;
 			return;
 		}
 		void loadVault(id);
 		try {
-			current = await call(
+			const c = await call(
 				api.GET('/assistant/conversations/{conversationId}', {
 					params: { path: { conversationId: id } }
 				})
 			);
+			if (seq !== loadSeq) return; // another one was opened meanwhile
+			const other = current?.id !== id;
+			current = c;
 			await tick();
 			await loadPlans();
-			await scrollDown();
+			if (other) await scrollDown();
 		} catch (err) {
-			current = undefined;
-			toasts.error(m.ai_chat_load_failed(), errorMessage(err));
+			if (seq !== loadSeq) return;
+			if (err instanceof ApiFailure && err.status === 404) {
+				current = undefined;
+				toasts.error(m.asst_conversation_gone(), m.asst_conversation_gone_text());
+				void select('', true);
+			} else toasts.error(m.ai_chat_load_failed(), errorMessage(err));
 		}
 	}
 
@@ -201,16 +229,21 @@
 		}
 	});
 	$effect(() => {
-		void loadConversation(selected);
+		const id = selected;
+		untrack(() => void loadConversation(id));
 	});
-	// One conversation per person across pages (0.8.0): the full view and the dock
-	// continue the same one.
+	// One conversation per person across pages (0.8.0): opening the page continues the
+	// one of the dock, afterwards the dock follows what is shown here.
+	let entering = false;
 	$effect(() => {
-		if (current?.id) assistantDock.setConversation(current.id);
+		if (entering || !assistantDock.user) return;
+		entering = true;
+		const id = assistantDock.conversationId;
+		const go = !selected && id && !page.url.searchParams.get('prompt');
+		void (go ? select(id, true) : Promise.resolve()).then(() => (entered = true));
 	});
 	$effect(() => {
-		if (!selected && assistantDock.conversationId && !page.url.searchParams.get('prompt'))
-			select(assistantDock.conversationId);
+		if (entered) assistantDock.setConversation(selected);
 	});
 
 	// Other pages hand over a prepared question via ?prompt=; it is only put into the
@@ -221,7 +254,7 @@
 		text = prompt.slice(0, 4000);
 		const url = new URL(page.url.href);
 		url.searchParams.delete('prompt');
-		void goto(url, { replaceState: true, shallow: true }).then(() => input?.focus());
+		void goto(url, { replace: true, reset: false }).then(() => input?.focus());
 	});
 
 	// Keep plans, open approvals and the activity fresh; tick the countdowns.
@@ -229,6 +262,8 @@
 		const clock = setInterval(() => (now = Date.now()), 1000);
 		const poll = setInterval(() => {
 			if (document.visibilityState !== 'visible' || sending) return;
+			// Reloaded while an answer was being written: it appears when it is done.
+			if (current?.busy) void loadConversation(current.id, true).then(loadList);
 			void loadPlans();
 			void loadSide();
 			if (current && planIds.some((id) => isVaultPlan(plans[id]))) void loadVault(current.id);
@@ -244,26 +279,28 @@
 		if (pane) pane.scrollTop = pane.scrollHeight;
 	}
 
-	function select(id: string) {
+	/** Shows a conversation ('' = a new one) through the address. A real navigation:
+	 * a shallow one changes the address bar but not page.url. */
+	function select(id: string, replace = false): Promise<void> {
 		const url = new URL(page.url.href);
 		if (id) url.searchParams.set('c', id);
 		else url.searchParams.delete('c');
-		void goto(url, { shallow: true });
+		if (url.href === page.url.href) return Promise.resolve();
+		return goto(url, { replace, reset: false });
 	}
 
 	async function create(): Promise<string | undefined> {
 		try {
 			const c = await call(api.POST('/assistant/conversations', { body: {} }));
-			conversations = [c, ...(conversations ?? [])];
 			return c.id;
 		} catch (err) {
 			toasts.error(m.ai_chat_create_failed(), errorMessage(err));
 		}
 	}
 
+	/** An empty page; the conversation is created with its first message. */
 	async function newConversation() {
-		const id = await create();
-		if (id) select(id);
+		await select('');
 		await tick();
 		input?.focus();
 	}
@@ -275,10 +312,11 @@
 			id = (await create()) ?? '';
 			if (!id) return;
 			current = { id, title: '', createdAt: '', updatedAt: '', busy: false, messages: [] };
-			select(id);
+			void select(id);
 		}
 		sending = true;
 		pendingText = msg;
+		pendingFor = id;
 		text = '';
 		await scrollDown();
 		try {
@@ -288,7 +326,12 @@
 					body: { text: msg }
 				})
 			);
-			if (current && current.id === id) current.messages = [...current.messages, ...added];
+			if (current && current.id === id) {
+				// The first message names the conversation (as the server does).
+				if (!current.messages.length) current.title = msg.split(/\s+/).join(' ').slice(0, 80);
+				current.messages = mergeMessages(current.messages, added);
+				current.busy = false;
+			}
 			if (added.some((mm) => mm.blocks.some((b) => b.approvalId))) void approvalSummary.refresh();
 			await tick();
 			await loadPlans();
@@ -298,7 +341,7 @@
 		} catch (err) {
 			text = msg;
 			toasts.error(m.ai_chat_send_failed(), errorMessage(err));
-			await loadConversation(id);
+			if ((current?.id ?? '') === id) await loadConversation(id, true);
 		} finally {
 			sending = false;
 			pendingText = '';
@@ -321,7 +364,7 @@
 			);
 			deleteOpen = false;
 			conversations = conversations?.filter((c) => c.id !== current?.id);
-			select('');
+			void select('', true);
 		} catch (err) {
 			toasts.error(m.ai_chat_delete_failed(), errorMessage(err));
 		}
@@ -415,6 +458,8 @@
 
 	const ready = $derived(!!status?.enabled && !!status?.chatConfigured);
 	const turns = $derived(current ? buildTurns(current.messages) : []);
+	/** The message being answered, when it belongs to the shown conversation. */
+	const pendingHere = $derived(pendingFor === (current?.id ?? selected) ? pendingText : '');
 	const planIds = $derived(
 		turns.flatMap((t) =>
 			t.kind === 'assistant'
@@ -445,7 +490,8 @@
 		if (status && !status.enabled) return { tone: 'error' as const, label: m.asst_state_stopped() };
 		if (status && !status.chatConfigured)
 			return { tone: 'neutral' as const, label: m.asst_state_not_configured() };
-		if (sending || current?.busy) return { tone: 'info' as const, label: m.asst_state_working() };
+		if (pendingHere || current?.busy)
+			return { tone: 'info' as const, label: m.asst_state_working() };
 		if (waiting) return { tone: 'warn' as const, label: m.asst_state_waiting() };
 		return { tone: 'ok' as const, label: m.asst_state_ready() };
 	});
@@ -480,8 +526,8 @@
 		...(conversations ?? []).slice(0, 15).map((c) => ({
 			label: c.title,
 			icon: c.id === current?.id ? Check : MessageSquare,
-			hint: formatRelative(c.updatedAt),
-			onselect: () => select(c.id)
+			sub: formatRelative(c.updatedAt),
+			onselect: () => void select(c.id)
 		})),
 		...(current
 			? [
@@ -490,7 +536,7 @@
 						label: m.ai_chat_delete(),
 						icon: Trash2,
 						danger: true,
-						disabled: sending,
+						disabled: sending && pendingFor === current.id,
 						onselect: () => (deleteOpen = true)
 					}
 				]
@@ -555,7 +601,7 @@
 				<Sparkles class="size-[18px] text-white" />
 			</span>
 			<div class="min-w-0 flex-1">
-				<h2 class="truncate text-[15px] font-semibold">
+				<h2 class="truncate text-[15px] font-semibold" data-testid="chat-title">
 					{current?.title || m.asst_conversation_new()}
 				</h2>
 				<p class="truncate text-xs text-ink-muted">
@@ -614,7 +660,7 @@
 
 			{#if !conversations}
 				<div class="m-auto"><Spinner label={m.common_loading()} /></div>
-			{:else if turns.length === 0 && !pendingText}
+			{:else if turns.length === 0 && !pendingHere}
 				<div
 					class="m-auto flex max-w-md flex-col items-center gap-2 text-center text-sm text-ink-muted"
 				>
@@ -749,11 +795,11 @@
 						</div>
 					{/if}
 				{/each}
-				{#if pendingText}
+				{#if pendingHere}
 					<div
 						class="max-w-[72%] self-end rounded-[14px_14px_4px_14px] bg-brand-blue px-4 py-3 text-sm leading-[1.55] break-words whitespace-pre-wrap text-white opacity-70"
 					>
-						{pendingText}
+						{pendingHere}
 					</div>
 					<div><Spinner label={m.ai_chat_thinking()} /></div>
 				{/if}
@@ -809,6 +855,53 @@
 	<!-- A handbook answer shows its sources and the handbook card; other
 	     conversations show plans, approvals, the session frame and the log. -->
 	<aside class="flex flex-col gap-4" aria-label={m.asst_side()}>
+		<!-- On narrow screens the menu in the header is the history. -->
+		{#if conversations?.length}
+			<nav
+				class="card hidden flex-col gap-2 p-[18px] @main-xl:flex"
+				aria-labelledby="asst-history"
+				data-testid="chat-history"
+			>
+				<div class="flex items-baseline justify-between gap-2">
+					<h2 id="asst-history" class="font-display text-base font-bold">{m.dock_history()}</h2>
+					{#if conversations.length > 5}
+						<button
+							type="button"
+							class="text-xs font-semibold text-brand-blue hover:underline"
+							aria-expanded={allHistory}
+							onclick={() => (allHistory = !allHistory)}
+						>
+							{allHistory
+								? m.asst_history_less()
+								: m.asst_history_all({ count: conversations.length })}
+						</button>
+					{/if}
+				</div>
+				<ul class="-mx-2 flex max-h-80 flex-col overflow-y-auto">
+					{#each allHistory ? conversations : conversations.slice(0, 5) as c (c.id)}
+						<li>
+							<a
+								href="/assistant?c={encodeURIComponent(c.id)}"
+								class="flex items-baseline justify-between gap-3 rounded-md px-2 py-1.5 text-[13px] hover:bg-line-soft {c.id ===
+								selected
+									? 'bg-line-soft font-semibold'
+									: ''}"
+								aria-current={c.id === selected ? 'page' : undefined}
+							>
+								<span class="min-w-0 truncate">{c.title}</span>
+								<time
+									class="flex-none text-xs font-normal text-ink-muted"
+									datetime={c.updatedAt}
+									title={formatDateTime(c.updatedAt)}
+								>
+									{formatRelative(c.updatedAt)}
+								</time>
+							</a>
+						</li>
+					{/each}
+				</ul>
+			</nav>
+		{/if}
 		{#if vaultUsed.length}
 			<AssistantVaultSide entries={vaultUsed} base={vaultBase} />
 		{:else if domainPlan}

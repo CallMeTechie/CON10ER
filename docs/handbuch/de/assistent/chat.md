@@ -30,6 +30,8 @@ Modell-Anbieter in privaten Netzen, etwa ein eigener Proxy im LAN, erlaubst du m
 
 Den Chat gibt es auch als Seitenleiste neben jeder Seite – mit derselben Unterhaltung, dem Kontext der Seite und Plänen, die du live mitverfolgst: [Der Assistent auf jeder Seite](hb:assistent/seitenleiste).
 
+Frühere Unterhaltungen stehen mit Datum unter **Verlauf** neben dem Chat, auf dem Handy im Menü oben rechts. Ein Klick öffnet sie wieder; der Link in der Adresszeile führt später an dieselbe Stelle.
+
 Über dem Antworttext siehst du, welche Werkzeuge der Assistent gelesen hat. Ein Klick zeigt die Ausgabe.
 
 ## Deine Rechte {#rechte}

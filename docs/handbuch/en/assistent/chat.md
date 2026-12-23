@@ -30,6 +30,8 @@ You allow model providers in private networks, such as your own proxy in the LAN
 
 The chat is also a side panel next to every page – with the same conversation, the context of the page and plans you follow live: [The assistant on every page](hb:assistent/seitenleiste).
 
+Earlier conversations are listed with their date under **History** next to the chat, on a phone in the menu at the top right. A click opens them again; the link in the address bar leads back to the same place later.
+
 Above the answer you see which tools the assistant read. A click shows the output.
 
 ## Your permissions {#rechte}

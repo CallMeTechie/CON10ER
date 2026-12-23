@@ -120,7 +120,7 @@
 
 	let lastCount = 0;
 	$effect(() => {
-		const n = turns.length + (dockChat.pendingText ? 1 : 0);
+		const n = turns.length + (dockChat.pendingHere ? 1 : 0);
 		if (n !== lastCount) {
 			lastCount = n;
 			void tick().then(() => {
@@ -357,7 +357,7 @@
 	{/if}
 	{#if dockChat.loading && !dockChat.current}
 		<div class="m-auto"><Spinner label={m.common_loading()} /></div>
-	{:else if turns.length === 0 && !dockChat.pendingText}
+	{:else if turns.length === 0 && !dockChat.pendingHere}
 		<div
 			class="m-auto flex max-w-xs flex-col items-center gap-2 text-center text-[13px] text-ink-muted"
 		>
@@ -490,11 +490,11 @@
 				</div>
 			{/if}
 		{/each}
-		{#if dockChat.pendingText}
+		{#if dockChat.pendingHere}
 			<div
 				class="max-w-[82%] self-end rounded-[14px_14px_4px_14px] bg-brand-blue px-3.5 py-2.5 text-[13.5px] break-words whitespace-pre-wrap text-white opacity-70"
 			>
-				{dockChat.pendingText}
+				{dockChat.pendingHere}
 			</div>
 			<div><Spinner label={m.ai_chat_thinking()} /></div>
 		{/if}
