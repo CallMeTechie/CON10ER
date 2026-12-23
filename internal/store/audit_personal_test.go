@@ -58,6 +58,8 @@ func TestAuditSplit(t *testing.T) {
 			plain: `assistant:assistent||{}`, masked: `assistant:assistent||{}`},
 		{name: "assistant of a person", e: AuditEvent{ActorType: "assistant", ActorName: "assistant:anna", Action: "stack.deploy", Details: `{"approvedBy":["bert"],"approvalId":"x"}`},
 			plain: `||{"approvalId":"x"}`, masked: `assistant:an***||{"approvalId":"x","approvedBy":["be***"]}`},
+		{name: "plan carried out for a person", e: AuditEvent{ActorType: "assistant", ActorName: "assistant:anna", Action: "stack.deploy", Details: `{"autonomous":true,"onBehalfOf":"anna"}`},
+			plain: `||{"autonomous":true}`, masked: `assistant:an***||{"autonomous":true,"onBehalfOf":"an***"}`},
 		{name: "job of a person", e: AuditEvent{ActorType: "system", ActorName: "job:anna", Action: "stack.deploy"},
 			plain: `||{}`, masked: `job:an***||{}`},
 		{name: "failed sign-in", e: AuditEvent{ActorType: "anonymous", Action: "auth.login", ResourceName: "Anna@Example.com", Details: `{"reason":"password"}`},
@@ -171,6 +173,7 @@ func TestEraseAuditUser(t *testing.T) {
 		by := mustAppend(t, db, AuditEvent{ActorType: "user", ActorID: bertID, ActorName: "bertram", Action: "user.create", ResourceType: "user", ResourceID: annaID, ResourceName: "annamaria"})
 		failed := mustAppend(t, db, AuditEvent{ActorType: "anonymous", SourceIP: "198.51.100.77", Action: "auth.login", ResourceName: "Annamaria", Outcome: "failure"})
 		other := mustAppend(t, db, AuditEvent{ActorType: "anonymous", SourceIP: "198.51.100.78", Action: "auth.login", ResourceName: "annamaria2", Outcome: "failure"})
+		plan := mustAppend(t, db, AuditEvent{ActorType: "system", ActorName: "approvals", Action: "approval.execute", Details: `{"autonomous":true,"onBehalfOf":"annamaria"}`})
 		for i := range 300 { // enough for page splits
 			mustAppend(t, db, AuditEvent{ID: fmt.Sprint("fill", i), ActorType: "user", ActorID: annaID, ActorName: "annamaria", Action: "container.stop", UserAgent: strings.Repeat("ua", i%90)})
 		}
@@ -207,13 +210,16 @@ func TestEraseAuditUser(t *testing.T) {
 		if e := got[by.Seq]; e.ActorName != "bertram" || e.ResourceName != "" || e.Data() != (AuditDataStates{AuditDataShown, AuditDataDeleted}) {
 			t.Errorf("event about the user: %+v", e)
 		}
+		if e := got[plan.Seq]; e.ActorName != "approvals" || e.Details != `{"autonomous":true}` {
+			t.Errorf("plan for the user: %+v", e)
+		}
 		if e := got[failed.Seq]; e.ResourceName != "" || e.SourceIP != "" {
 			t.Errorf("failed sign-in: %+v", e)
 		}
 		if e := got[other.Seq]; e.ResourceName != "annamaria2" || e.SourceIP == "" {
 			t.Errorf("someone else: %+v", e)
 		}
-		wantVerify(t, db, "after erasing", true, func(v AuditVerification) bool { return v.Erased == 303 && v.Checked == 304 })
+		wantVerify(t, db, "after erasing", true, func(v AuditVerification) bool { return v.Erased == 304 && v.Checked == 305 })
 
 		if err := db.ScrubDeleted(ctx); err != nil {
 			t.Fatal(err)

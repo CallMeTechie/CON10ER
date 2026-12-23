@@ -12145,9 +12145,13 @@ type CloudStackNoticeKind string
 
 // CloudTenant defines model for CloudTenant.
 type CloudTenant struct {
-	Admin     CloudAdmin `json:"admin"`
-	CreatedAt time.Time  `json:"createdAt"`
-	DeleteAt  *time.Time `json:"deleteAt"`
+	Admin CloudAdmin `json:"admin"`
+
+	// ContactEmail Contract partner the shop has named. CON10ER mails this address 7 days and 1 day before the deletion,
+	// besides the administrators; the shop then sends no mail of its own about it.
+	ContactEmail *string    `json:"contactEmail,omitempty"`
+	CreatedAt    time.Time  `json:"createdAt"`
+	DeleteAt     *time.Time `json:"deleteAt"`
 
 	// ExternalRef Subscription ID of the shop, unique
 	ExternalRef string        `json:"externalRef"`
@@ -12204,7 +12208,13 @@ type CloudTenantState string
 
 // CloudTenantUpdate defines model for CloudTenantUpdate.
 type CloudTenantUpdate struct {
-	DeleteAt *time.Time `json:"deleteAt"`
+	// ContactEmail Address of the contract partner, mailed before the deletion besides the administrators (an administrator
+	// with the same address gets one mail only). Empty removes it; so does a subscription that runs again.
+	ContactEmail *string `json:"contactEmail,omitempty"`
+
+	// ContactLang Language of the mails to contactEmail, de or en
+	ContactLang *string    `json:"contactLang,omitempty"`
+	DeleteAt    *time.Time `json:"deleteAt"`
 
 	// ExternalRef New reference of the shop, e.g. when a new subscription takes over a read-only tenant.
 	// Unique over all cloud tenants, also deleted ones.

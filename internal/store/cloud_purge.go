@@ -171,6 +171,7 @@ var purgeCascades = map[string]string{ //nolint:gosec // G101: names of tables, 
 	"approval_decisions":   "approval_requests",
 	"assistant_messages":   "assistant_conversations",
 	"backup_snapshots":     "backup_repositories",
+	"cloud_delete_mails":   "tenants",
 	"cloud_holds":          "cloud_slots",
 	"cloud_images":         "cloud_slots",
 	"cloud_usage":          "cloud_slots",
@@ -281,7 +282,7 @@ func (d *DB) PurgeTenant(ctx context.Context, tenantID string, at time.Time) err
 		}
 		// The tombstone keeps dates and technical IDs, not the person.
 		gone := DeletedCloudName(tenantID)
-		_, err = tx.ExecContext(ctx, d.q(`UPDATE cloud_tenants SET state = ?, state_since = ?, name = ?, slug = ?, admin_email = '', updated_at = ?
+		_, err = tx.ExecContext(ctx, d.q(`UPDATE cloud_tenants SET state = ?, state_since = ?, name = ?, slug = ?, admin_email = '', contact_email = '', contact_lang = '', updated_at = ?
 			WHERE tenant_id = ?`), CloudDeleted, micros(at), gone, gone, micros(at), tenantID)
 		return err
 	})

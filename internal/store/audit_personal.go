@@ -115,7 +115,7 @@ type auditRule struct {
 
 // auditPersonalKeys are details that are personal in every action.
 var auditPersonalKeys = []string{
-	"approvedBy", "requestedBy", "operator", "email", "pendingEmail", "ip", "remote", "username", "vendorName", "contactEmail",
+	"approvedBy", "onBehalfOf", "requestedBy", "operator", "email", "pendingEmail", "ip", "remote", "username", "vendorName", "contactEmail",
 	"externalId", "tokenName",
 }
 
@@ -142,7 +142,8 @@ func namesAddress(s string) bool {
 var auditPersonal = map[string]auditRule{
 	"approval.approve": {keys: []string{"comment"}}, "approval.approved": {keys: []string{"comment"}},
 	"approval.cancel": {keys: []string{"comment"}}, "approval.reject": {keys: []string{"comment"}},
-	"approval.expire": {keys: []string{"comment"}},
+	"approval.expire":           {keys: []string{"comment"}},
+	"assistant.autonomy.update": {name: true},
 	// The title of a chat is taken from what the person wrote.
 	"assistant.chat":           {name: true},
 	"assistant.share.limit":    {name: true},
