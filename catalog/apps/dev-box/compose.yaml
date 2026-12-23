@@ -1,0 +1,28 @@
+# Dev-Box: Debian fürs Terminal, vorbereitet für Claude Code, mit dem GateControl-Agenten. Quelle des Images:
+# images/dev-box im Repository von CON10ER. Es gibt keinen Port nach außen; NET_ADMIN nur mit GateControl.
+services:
+  dev-box:
+    image: ghcr.io/callmetechie/con10er-dev-box:0.12.0
+    restart: unless-stopped
+    hostname: ${DEVBOX_NAME}
+    volumes:
+      - ${DEVBOX_HOME}:/home/dev
+      - ${DEVBOX_STATE}:/var/lib/dev-box
+    environment:
+      LANG: ${DEVBOX_LANG}
+      TZ: ${TZ}
+# @if GATECONTROL_URL
+      GATECONTROL_URL: ${GATECONTROL_URL}
+# @if GATECONTROL_CODE
+      GATECONTROL_CODE: ${GATECONTROL_CODE}
+# @endif
+# @if GATECONTROL_NO_CONFIRM
+      GATECONTROL_NO_CONFIRM: "true"
+# @endif
+    cap_add:
+      - NET_ADMIN
+# @endif
+
+volumes:
+  home:
+  state:

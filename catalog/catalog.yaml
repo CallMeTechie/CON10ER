@@ -1,5 +1,5 @@
 name: Offizieller Katalog
-version: "2026.12.3"
+version: "2026.12.4"
 description:
   de: Vorlagen des CON10ER-Projekts. Die Apps nutzen die offiziellen Images ihrer Hersteller; wo ein Hersteller keins anbietet, das Image, das seine Dokumentation empfiehlt.
   en: Templates of the CON10ER project. The apps use the official images of their makers; where a maker offers none, the image its documentation recommends.
@@ -11,4 +11,4 @@ order: [nextcloud, gitea, vaultwarden, paperless-ngx, immich, uptime-kuma, postg
   navidrome, audiobookshelf,
   adguard-home, pihole, wg-easy, authentik,
   node-red, zigbee2mqtt,
-  ghost, mariadb, displix]
+  ghost, mariadb, displix, dev-box]

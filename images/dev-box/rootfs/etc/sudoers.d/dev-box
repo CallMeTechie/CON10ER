@@ -1,0 +1,3 @@
+# The container belongs to dev: tools can be installed without a password.
+dev ALL=(ALL:ALL) NOPASSWD: ALL
+Defaults!/usr/local/sbin/dev-box-init env_keep += "LANG TZ GATECONTROL_URL GATECONTROL_CODE GATECONTROL_NO_CONFIRM HTTPS_PROXY HTTP_PROXY NO_PROXY"

@@ -23,6 +23,7 @@
 		type AppInstallResult,
 		type AppParameter
 	} from '#lib/apps.ts';
+	import { secretField } from '#lib/autofill.ts';
 	import { useBreadcrumbs } from '#lib/breadcrumbs.svelte.ts';
 	import { canInEnvironment } from '#lib/git.ts';
 	import { shellData } from '#lib/shell.svelte.ts';
@@ -104,11 +105,14 @@
 
 	const group = (g: string) =>
 		(app?.parameters ?? []).filter(
-			(p) => p.group === g && p.type !== 'password' && p.type !== 'volume'
+			(p) => p.group === g && (p.type !== 'password' || p.optional) && p.type !== 'volume'
 		);
 	const valueParams = $derived(group('values'));
 	const resourceParams = $derived(group('resources'));
-	const secretParams = $derived((app?.parameters ?? []).filter((p) => p.type === 'password'));
+	// Optional ones are entered (e.g. a one-time code) and sit with the other values.
+	const secretParams = $derived(
+		(app?.parameters ?? []).filter((p) => p.type === 'password' && !p.optional)
+	);
 	const host = $derived(hosts.find((h) => h.id === hostId));
 
 	function input(forInstall = false): AppInstallInput {
@@ -397,6 +401,15 @@
 												<option value={o.value}>{appText(o.label) || o.value}</option>
 											{/each}
 										</select>
+									{:else if p.type === 'password'}
+										<input
+											{...secretField(`app-${p.name.toLowerCase().replaceAll('_', '-')}`)}
+											id="{id}-{p.name}"
+											class="input"
+											value={values[p.name] ?? ''}
+											oninput={(e) => setValue(p.name, e.currentTarget.value)}
+											aria-invalid={err ? 'true' : undefined}
+										/>
 									{:else}
 										<input
 											id="{id}-{p.name}"

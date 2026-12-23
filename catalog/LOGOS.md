@@ -10,6 +10,7 @@ nicht zum signierten Katalog.
 |---|---|---|---|
 | adguard-home | https://github.com/AdguardTeam/AdGuardHome/blob/master/client_v2/public/assets/favicon.svg (88eee12451) | GPL-3.0 (Repository) | |
 | audiobookshelf | https://github.com/advplyr/audiobookshelf/blob/master/client/static/icon.svg (1436f0cacc) | GPL-3.0 (Repository) | |
+| dev-box | selbst gezeichnet für CON10ER | eigenes Werk des Herausgebers | neutrales Bildzeichen, keine fremde Marke |
 | displix | https://github.com/CallMeTechie/displix (privat), `branding/displix-app-icon.svg` (9ff8d23) | Marke von CallMeTechie, eigenes Produkt des Herausgebers | `role` und `aria-label` entfernt |
 | docker-registry | https://github.com/distribution/distribution/blob/main/distribution-logo.svg (2926406f89) | Apache-2.0 (Repository, CNCF) | Logo von CNCF Distribution |
 | dozzle | https://github.com/amir20/dozzle/blob/master/assets/logo.svg (e250f8eb97) | MIT (Repository) | |

@@ -14,7 +14,7 @@ import (
 // CON10ER Cloud, everything else does.
 var ownHostsOnly = map[string]Text{
 	"adguard-home": cloudNeedsPort, "mosquitto": cloudNeedsPort, "pihole": cloudNeedsPort, "wg-easy": cloudNeedsPort,
-	"dozzle": cloudNeedsHost, "home-assistant": cloudNeedsHost, "woodpecker": cloudNeedsHost, "zigbee2mqtt": cloudNeedsHost,
+	"dev-box": cloudNeedsHost, "dozzle": cloudNeedsHost, "home-assistant": cloudNeedsHost, "woodpecker": cloudNeedsHost, "zigbee2mqtt": cloudNeedsHost,
 	"jellyfin": cloudNeedsFolder, "navidrome": cloudNeedsFolder,
 	"mariadb": cloudNoAddress, "postgresql": cloudNoAddress, "redis": cloudNoAddress,
 }
@@ -78,6 +78,9 @@ func TestOfficialCatalogCloud(t *testing.T) {
 		values := map[string]string{}
 		if a.ID == "zigbee2mqtt" {
 			values["ZIGBEE_DEVICE"] = "/dev/ttyUSB0"
+		}
+		if a.ID == "dev-box" { // NET_ADMIN
+			values["GATECONTROL_URL"] = "https://gate.example.net"
 		}
 		for i, p := range a.Parameters {
 			switch {

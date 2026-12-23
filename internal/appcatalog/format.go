@@ -150,6 +150,9 @@ type Parameter struct {
 	Max         *int     `yaml:"max"`
 	Options     []Option `yaml:"options"`
 	Generate    Generate `yaml:"generate"`
+	// Optional passwords come from elsewhere (e.g. a code of another
+	// product): the form asks for them, empty ones are not generated.
+	Optional bool `yaml:"optional"`
 	// ShowOnce: the generated value is shown once after the installation
 	// (e.g. the first admin password).
 	ShowOnce bool `yaml:"showOnce"`
@@ -497,6 +500,9 @@ func (p *Parameter) check() error {
 			return fmt.Errorf("pattern: %w", err)
 		}
 		p.pattern = re
+	}
+	if p.Optional && (p.Type != TypePassword || p.ShowOnce || p.Generate != (Generate{})) {
+		return errors.New("optional is only for passwords that are entered, not generated")
 	}
 	switch p.Type {
 	case TypeString:

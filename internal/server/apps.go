@@ -482,7 +482,9 @@ func (h *handlers) GetApp(ctx context.Context, req api.GetAppRequestObject) (api
 		if p.Type == appcatalog.TypeHostPort {
 			ap.Protocol = ptr(api.AppParameterProtocol(p.Protocol))
 		}
-		if p.Type == appcatalog.TypePassword {
+		if p.Optional {
+			ap.Optional = ptr(true)
+		} else if p.Type == appcatalog.TypePassword {
 			ap.Length = ptr(p.Generate.Length)
 		}
 		if customer {

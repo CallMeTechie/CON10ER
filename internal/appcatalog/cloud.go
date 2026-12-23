@@ -52,7 +52,7 @@ func (t *Template) checkCloud() {
 	for i := range t.Parameters {
 		p := &t.Parameters[i]
 		// Values the user has to enter and what CON10ER fills in are there.
-		active[p.Name] = p.Type != TypeHostPort && (p.Default != "" || p.Required || p.From != "" || p.Secret()) && p.Default != "false" && p.Default != "0"
+		active[p.Name] = p.Type != TypeHostPort && (p.Default != "" || p.Required || p.From != "" || p.Secret() && !p.Optional) && p.Default != "false" && p.Default != "0"
 		switch p.Type {
 		case TypeVolume:
 			if !IsHostPath(p.Default) {

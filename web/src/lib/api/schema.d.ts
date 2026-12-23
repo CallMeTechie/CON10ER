@@ -15490,6 +15490,11 @@ export interface components {
 			length?: number;
 			/** @description The generated password is shown once after the installation */
 			showOnce: boolean;
+			/**
+			 * @description Only for passwords: the value comes from the user (e.g. a one-time code of another product) and is not
+			 *     generated when empty
+			 */
+			optional?: boolean;
 			service?: string;
 			/** @description Container port of a host port parameter */
 			port?: number;

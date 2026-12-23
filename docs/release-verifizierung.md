@@ -3,8 +3,9 @@
 Jedes Release (Git-Tag `v*`) wird ausschließlich vom Workflow `.github/workflows/release.yml` gebaut und
 veröffentlicht. Dabei entstehen:
 
-- Multi-Arch-Images (`linux/amd64`, `linux/arm64`): `ghcr.io/callmetechie/con10er` und
-  `ghcr.io/callmetechie/con10er-agent`
+- Multi-Arch-Images (`linux/amd64`, `linux/arm64`): `ghcr.io/callmetechie/con10er`,
+  `ghcr.io/callmetechie/con10er-agent`, `ghcr.io/callmetechie/con10er-relay` und `ghcr.io/callmetechie/con10er-dev-box`
+  (App „Dev-Box“ des Katalogs)
 - eine **keylose cosign-Signatur** je Image (Sigstore-Bundle; Identität ist der Release-Workflow über GitHub OIDC, es gibt
   keinen langlebigen Signaturschlüssel)
 - eine **SBOM** (SPDX, erzeugt mit syft) als signierte cosign-Attestation je Image

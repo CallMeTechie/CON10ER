@@ -64,7 +64,7 @@ Fehler (ein Komma in einer ungequoteten Flow-Map würde einen Text sonst abschne
 | Typ | Regeln |
 |---|---|
 | `string` | max. 512 Zeichen, keine Steuerzeichen, keine einfachen Anführungszeichen, optional `pattern` |
-| `password` | `generate: {length: 12–256, charset: alnum \| hex \| base64url}`; wird als Stack-Secret gespeichert, nie in `.env`; `showOnce: true` gibt den Wert einmal in der Antwort der Installation zurück |
+| `password` | `generate: {length: 12–256, charset: alnum \| hex \| base64url}`; wird als Stack-Secret gespeichert, nie in `.env`; `showOnce: true` gibt den Wert einmal in der Antwort der Installation zurück. `optional: true` (ab 0.12.0, statt `generate`): Der Wert kommt vom Benutzer, z. B. ein Einmal-Code eines anderen Produkts; das Formular fragt danach, leer bleibt leer (`@if NAME` ist dann aus) |
 | `number` | ganze Zahl, `min`, `max` |
 | `bool` | `true`/`false` |
 | `select` | `options: [{value, label}]` |
@@ -231,3 +231,22 @@ werden erzeugt). `POST /stacks/{id}/app/update` übernimmt es als Entwurf und de
   lassen sich aber nicht ändern, neu lesen oder für neue Installationen nutzen.
 - Kataloge aus Git gehören einem Mandanten (`app_catalog_sources.tenant_id`); Zugangsdaten nur aus demselben
   Mandanten. Installationen folgen dem Mandanten ihres Stacks.
+
+## Eigenes Image: Dev-Box
+
+Die Vorlage `dev-box` nutzt als einzige ein Image aus diesem Repository (`images/dev-box`). `release.yml` baut es mit
+jedem Release als `ghcr.io/callmetechie/con10er-dev-box:<version>`; die Vorlage nennt eine feste Version.
+
+- **Neue Version:** `image:` in compose.yaml, `appVersion` und `minCon10er` auf die Version des nächsten Releases setzen
+  (`TestDevBox` verlangt, dass sie gleich sind) und `version` erhöhen, dann signieren. Bis zu diesem Release gibt es das
+  Image noch nicht. Server mit älterer Version bieten die Vorlage wegen `minCon10er` nicht an. Heißt das Release am Ende
+  anders, hält der Schritt „Image of the Dev-Box template“ es an.
+- **Beim ersten Release** legt GitHub das Paket `con10er-dev-box` privat an. Stell es in den Paket-Einstellungen einmal
+  auf öffentlich, sonst kann niemand die App installieren (der Release-Workflow warnt davor).
+- **Ohne Änderung** bleibt die Vorlage bei der alten Version; deren Image gibt es weiter. Damit Debian-Updates ankommen,
+  hebt man sie bei jedem Release an, das ohnehin signiert wird.
+- **GateControl-Agent:** Version und Prüfsummen (amd64, arm64) stehen oben im Dockerfile, die Werte in `SHA256SUMS` des
+  Agent-Releases.
+- **Claude Code** gehört nicht ins Image: Der Container lädt es beim ersten Start mit dem unveränderten Installer von
+  Anthropic. Name und Logo der App bleiben neutral; im Text darf stehen, dass sie dafür vorbereitet ist.
+- **Testen:** `docker build -f images/dev-box/Dockerfile -t dev-box .` und `scripts/test-dev-box.sh dev-box`.

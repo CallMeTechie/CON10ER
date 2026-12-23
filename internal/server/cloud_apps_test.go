@@ -41,10 +41,10 @@ func TestCloudApps(t *testing.T) {
 		t.Errorf("start: %d apps %s", len(start), asJSON(start))
 	}
 	all := list(team)
-	if j := all["jellyfin"]; len(all) != 41 || j == nil || j.Supported || j.Reason == nil || !all["paperless-ngx"].Supported {
+	if j := all["jellyfin"]; len(all) != 42 || j == nil || j.Supported || j.Reason == nil || !all["paperless-ngx"].Supported {
 		t.Errorf("team: %d apps %s", len(all), asJSON(all["jellyfin"]))
 	}
-	if op := list(s.admin); len(op) != 41 || op["jellyfin"] != nil {
+	if op := list(s.admin); len(op) != 42 || op["jellyfin"] != nil {
 		t.Errorf("operator: %d apps", len(op))
 	}
 
