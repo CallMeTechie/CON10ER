@@ -6,6 +6,15 @@ Alle nennenswerten Änderungen an CON10ER stehen in dieser Datei. Das Format fol
 
 ## [Unreleased]
 
+## [0.11.0] – 2026-12-22
+
+CON10ER Cloud (Standard aus), Wildcard-Zertifikate per API beim DNS-Anbieter und Schutz für neue Apps mit öffentlicher Adresse.
+
+### Vor dem Update prüfen
+
+- **Adresse der Oberfläche:** Ist die öffentliche Adresse bekannt, erreichst du CON10ER über CON10ER Edge nur noch unter seinen eigenen Namen, unter IP-Adressen und im Heimnetz. Nutzt du einen weiteren öffentlichen Namen, trag ihn nach dem Update unter Domains › Eingang › Ändern ein. Port 8080 und die IP-Adresse funktionieren wie bisher.
+- **Git-Webhooks über reines HTTP** an einen nicht eingetragenen Namen bekommen 404 statt einer Weiterleitung. Stell sie auf HTTPS um.
+
 ### Hinzugefügt
 
 - **CON10ER Cloud** (`CON10ER_CLOUD=on`, Standard aus): Ein Shop legt für jedes Abo über die Cloud-Schnittstelle einen Mandanten mit Administrator an und verschickt die Einladung. Pläne Start (3 Stacks, 3 Benutzer), Team (10/10, eigene Server, SSO, Vier-Augen-Freigaben, Alarme) und Business (30/unbegrenzt, Export des Audit-Logs, bevorzugter Support). Limits greifen auf jedem Weg: beim Anlegen, im App-Katalog, bei Git-Stacks, beim Übernehmen, beim Einspielen einer Komplettsicherung und über Assistent und MCP, für Benutzer auch beim Einladen und bei der ersten Anmeldung über SSO; Vorhandenes läuft immer weiter.
@@ -671,7 +680,8 @@ Konfiguration, API und Datenbankschema noch inkompatibel ändern; Hinweise dazu 
 
 - Siehe [Threat-Model](docs/threat-model.md) für Vertrauensgrenzen, Gegenmaßnahmen und bekannte Grenzen.
 
-[Unreleased]: https://github.com/CallMeTechie/CON10ER/compare/v0.10.2...HEAD
+[Unreleased]: https://github.com/CallMeTechie/CON10ER/compare/v0.11.0...HEAD
+[0.11.0]: https://github.com/CallMeTechie/CON10ER/compare/v0.10.2...v0.11.0
 [0.10.2]: https://github.com/CallMeTechie/CON10ER/compare/v0.10.1...v0.10.2
 [0.10.1]: https://github.com/CallMeTechie/CON10ER/compare/v0.10.0...v0.10.1
 [0.10.0]: https://github.com/CallMeTechie/CON10ER/compare/v0.9.0...v0.10.0
