@@ -118,8 +118,9 @@ jobs:
           build-args: |
             VERSION=${{ steps.version.outputs.version }}
             COMMIT=${{ github.sha }}
+          # The cache only saves time: an error while saving it must not stop a release (v0.12.0, first run).
           cache-from: type=gha,scope=release-${{ matrix.image }}
-          cache-to: type=gha,mode=max,scope=release-${{ matrix.image }}
+          cache-to: type=gha,mode=max,scope=release-${{ matrix.image }},ignore-error=true
 
       - name: Sign image (keyless)
         env:
