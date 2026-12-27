@@ -1,7 +1,7 @@
 openapi: 3.0.3
 info:
   title: CON10ER API
-  version: 0.12.0
+  version: 0.13.0
   description: |
     API of the CON10ER server. Everything the web interface can do is available here.
 
@@ -6428,6 +6428,49 @@ paths:
       responses:
         "204":
           description: Deleted
+  /dns/access/zones:
+    post:
+      operationId: listDNSAccessZones
+      tags: [dns]
+      summary: List the zones an API access of a DNS provider can see (needs `dns:manage`)
+      description: |
+        Reads the list of zones at the provider with an access that is entered now (`provider` and `token`)
+        or already stored with a zone (`zoneId`). Changes nothing, stores nothing. Only OVHcloud so far.
+      requestBody:
+        required: true
+        content:
+          application/json:
+            schema:
+              $ref: "#/components/schemas/DnsAccessInput"
+      responses:
+        "200":
+          description: Zones by name
+          content:
+            application/json:
+              schema:
+                $ref: "#/components/schemas/DnsAccessZoneList"
+  /dns/access/zones/take-over:
+    post:
+      operationId: takeOverDNSZones
+      tags: [dns]
+      summary: Set up several zones at a DNS provider with one API access (needs `dns:manage`)
+      description: |
+        Creates the chosen zones with mode `provider` and stores the access with each of them, encrypted.
+        A zone at the provider that exists already only gets the new access (and its provider); zones with
+        CON10ER as DNS server are never touched. Sets no DNS record at the provider.
+      requestBody:
+        required: true
+        content:
+          application/json:
+            schema:
+              $ref: "#/components/schemas/DnsTakeOverInput"
+      responses:
+        "200":
+          description: What happened to every zone
+          content:
+            application/json:
+              schema:
+                $ref: "#/components/schemas/DnsTakeOverResult"
   /dns/zones/{zoneId}/token-check:
     parameters:
       - $ref: "#/components/parameters/DnsZoneId"
@@ -19881,7 +19924,7 @@ components:
     DnsZone:
       type: object
       required: [id, name, mode, state, hasToken, tokenOk, wildcardNames, dyndns, ttl, serial, nameservers, secondaryIps,
-        transferTsig, notify, tsigKeyName, lastChecks, createdBy, createdAt, updatedAt]
+        transferTsig, notify, tsigKeyName, lastChecks, assistantNames, createdBy, createdAt, updatedAt]
       properties:
         id:
           type: string
@@ -19919,6 +19962,9 @@ components:
         dyndns:
           type: boolean
           description: Update the wildcard records via the API when the public address changes
+        assistantNames:
+          type: boolean
+          description: The built-in assistant may create new names in this zone on its own
         dyndnsState:
           $ref: "#/components/schemas/DnsDynState"
         ttl:
@@ -20013,7 +20059,7 @@ components:
         token:
           type: string
           maxLength: 4096
-          description: API token of the provider (INWX user:password; OVH region:applicationKey:applicationSecret:consumerKey with region eu, ca or us); stored encrypted, never returned
+          description: API token of the provider (INWX user:password; OVH region:clientId:clientSecret of a service account or region:applicationKey:applicationSecret:consumerKey, with region eu, ca or us); stored encrypted, never returned
         wildcardNames:
           type: array
           maxItems: 20
@@ -20025,6 +20071,12 @@ components:
           type: string
         dyndns:
           type: boolean
+        assistantNames:
+          type: boolean
+          description: |
+            The built-in assistant may create new names in this zone on its own. Only a signed-in person in
+            their own session may send this field (else 403); needs a zone CON10ER can write to: mode
+            authoritative, or a provider with a stored access.
         secondaryName:
           type: string
         secondaryIps:
@@ -20064,6 +20116,12 @@ components:
           type: string
         dyndns:
           type: boolean
+        assistantNames:
+          type: boolean
+          description: |
+            The built-in assistant may create new names in this zone on its own. Only a signed-in person in
+            their own session may send this field (else 403); needs a zone CON10ER can write to: mode
+            authoritative, or a provider with a stored access.
         secondaryName:
           type: string
         secondaryIps:
@@ -20075,6 +20133,93 @@ components:
           type: boolean
         notify:
           type: boolean
+    DnsAccessInput:
+      type: object
+      description: "Either `zoneId` (the access stored with this zone) or `provider` and `token`"
+      properties:
+        zoneId:
+          type: string
+          maxLength: 64
+        provider:
+          $ref: "#/components/schemas/DnsProvider"
+        token:
+          type: string
+          maxLength: 4096
+          description: API access in the form of `DnsZoneInput.token`; never returned
+    DnsAccessZone:
+      type: object
+      required: [name, state]
+      properties:
+        name:
+          type: string
+        state:
+          type: string
+          enum: [new, connected, authoritative]
+          description: new = not in CON10ER yet; connected = already set up at the provider, gets the new access; authoritative = CON10ER is its DNS server, never touched
+        zoneId:
+          type: string
+        provider:
+          $ref: "#/components/schemas/DnsProvider"
+        hasToken:
+          type: boolean
+    DnsAccessZoneList:
+      type: object
+      required: [provider, zones]
+      properties:
+        provider:
+          $ref: "#/components/schemas/DnsProvider"
+        zones:
+          type: array
+          items:
+            $ref: "#/components/schemas/DnsAccessZone"
+    DnsTakeOverInput:
+      type: object
+      required: [zones]
+      properties:
+        zoneId:
+          type: string
+          maxLength: 64
+          description: Use the access stored with this zone
+        provider:
+          $ref: "#/components/schemas/DnsProvider"
+        token:
+          type: string
+          maxLength: 4096
+          description: API access in the form of `DnsZoneInput.token`; stored encrypted, never returned
+        zones:
+          type: array
+          minItems: 1
+          maxItems: 200
+          items:
+            type: string
+            maxLength: 253
+        assistantNames:
+          type: boolean
+          description: |
+            true switches `assistantNames` on for the zones taken over, false or omitted leaves existing zones as
+            they are. Only a signed-in person in their own session may send this field (else 403).
+    DnsTakeOverZone:
+      type: object
+      required: [name, result]
+      properties:
+        name:
+          type: string
+        result:
+          type: string
+          enum: [created, updated, skipped]
+        message:
+          type: string
+          description: Why the zone was skipped
+        zone:
+          $ref: "#/components/schemas/DnsZone"
+    DnsTakeOverResult:
+      type: object
+      required: [zones]
+      properties:
+        zones:
+          type: array
+          items:
+            $ref: "#/components/schemas/DnsTakeOverZone"
     DnsTokenCheck:
       type: object
       required: [ok, message, checkedAt]

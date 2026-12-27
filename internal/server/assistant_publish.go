@@ -44,7 +44,7 @@ const (
 
 // publishWhen is the condition for running without approval, for people
 // and the model.
-const publishWhen = "die DNS-Zone dem Assistenten neue Adressen erlaubt, der Mensch die Domain selbst im Chat geschrieben hat, sie neu ist und " +
+const publishWhen = "die DNS-Zone dem Assistenten neue Adressen erlaubt, der Mensch App und Domain selbst im Chat genannt hat, sie neu ist und " +
 	"alle Werte Vorgaben der Vorlage sind oder vom Menschen stammen"
 
 // publishWait bounds the test of a new app and how often it looks: images
@@ -889,6 +889,9 @@ func (h *handlers) publishMayRunAlone(ctx context.Context, r store.ApprovalReque
 	if err != nil || !p.preview.Valid || p.cat.id != officialSource || !p.cat.signed || p.domain != in.Domain {
 		return false
 	}
+	if !appTyped(p.tpl.ID, p.tpl.Name, typed) {
+		return false
+	}
 	if def, err := h.publishDefaultHost(ctx); (err != nil || def.ID != p.env.ID) && !typed[strings.ToLower(p.env.Name)] {
 		return false
 	}
@@ -916,6 +919,16 @@ func (h *handlers) publishMayRunAlone(ctx context.Context, r store.ApprovalReque
 		}
 	}
 	return true
+}
+
+// appTyped reports whether the person named the app: by its id, or with all
+// words of its name.
+func appTyped(id, name string, typed map[string]bool) bool {
+	if typed[strings.ToLower(id)] {
+		return true
+	}
+	words := strings.Fields(strings.ToLower(name))
+	return len(words) > 0 && !slices.ContainsFunc(words, func(w string) bool { return !typed[w] })
 }
 
 // valueFromPerson reports whether a value needs no approval: the default, a

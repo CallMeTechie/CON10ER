@@ -31,7 +31,7 @@ Manche Apps lassen ihren ersten Besucher das Administratorkonto anlegen. Solche 
 Sonst zeigt der Assistent einen Plan, den du mit einem Klick freigibst. Ohne Rückfrage läuft er nur, wenn alles davon zutrifft:
 
 - An der DNS-Zone ist **Assistent darf hier selbständig Adressen anlegen** eingeschaltet. Das kann nur ein Mensch, nicht der Assistent.
-- Du hast die Domain selbst in den Chat geschrieben, und dein Assistent arbeitet in der Stufe **Selbständig**.
+- Du hast App und Domain selbst in den Chat geschrieben, und dein Assistent arbeitet in der Stufe **Selbständig**.
 - Die Adresse ist neu: Kein Eintrag wird ersetzt, keine andere Route nutzt sie.
 - Die App stammt aus dem offiziellen, signierten Katalog und kommt als neuer Stack.
 - Alle Werte sind Vorgaben der Vorlage oder stehen in deinen Nachrichten.

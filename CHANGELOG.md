@@ -6,9 +6,20 @@ Alle nennenswerten Änderungen an CON10ER stehen in dieser Datei. Das Format fol
 
 ## [Unreleased]
 
+## [0.13.0] – 2026-12-27
+
+CON10ER verwaltet DNS-Einträge bei OVH mit einem Dienstkonto, und der KI-Assistent richtet eine App unter einer Domain vollständig ein.
+
+### Vor dem Update prüfen
+
+- **Sicherung anlegen.** Das Update ändert die Datenbank (Migration 00086). Eine ältere Version startet danach nicht mehr mit ihr.
+
 ### Hinzugefügt
 
-- **Der Assistent richtet eine App unter einer Domain vollständig ein:** Ein Satz wie „Ich möchte Nextcloud unter cloud.example.de erreichen“ genügt. Er legt die Subdomain beim DNS-Anbieter mit CON10ER als Ziel an, wählt Stack-Namen und freie Ports, installiert die App, holt das Zertifikat, wartet, bis die Adresse antwortet, und nennt sie dir. Ohne Freigabe läuft das nur, wenn du es an der DNS-Zone erlaubt hast, die Domain selbst in den Chat schreibst und nichts Vorhandenes verändert wird; sonst ist es ein Plan mit einer einzigen Freigabe. Neues Werkzeug `app_publish`, auch über MCP (dort immer mit Freigabe). Anleitung im Handbuch unter KI-Assistent.
+- **Der Assistent richtet eine App unter einer Domain vollständig ein:** Ein Satz wie „Ich möchte Nextcloud unter cloud.example.de erreichen“ genügt. Er legt die Subdomain beim DNS-Anbieter mit CON10ER als Ziel an, wählt Stack-Namen und freie Ports, installiert die App, holt das Zertifikat, wartet, bis die Adresse antwortet, und nennt sie dir. Ohne Freigabe läuft das nur, wenn du es an der DNS-Zone erlaubt hast, App und Domain selbst in den Chat schreibst und nichts Vorhandenes verändert wird; sonst ist es ein Plan mit einer einzigen Freigabe. Neues Werkzeug `app_publish`, auch über MCP (dort immer mit Freigabe). Anleitung im Handbuch unter KI-Assistent.
+- **OVH-Dienstkonto:** CON10ER verwaltet DNS-Einträge bei OVH jetzt auch mit einem Dienstkonto (Client-ID und Client-Secret). Unter Domains › DNS & Zertifikate gibst du den Zugang mit **OVH-Dienstkonto verbinden** einmal ein, siehst alle Zonen und übernimmst die gewünschten auf einmal. Neue Domains findet **Zonen neu abrufen** ohne erneute Eingabe. CON10ER zeigt die nötigen Aktionen der Richtlinie zum Kopieren und nennt genau, welches Recht fehlt. Die drei Schlüssel funktionieren weiter.
+- **Selbständige Adressen je Zone:** Ein Schalter an jeder DNS-Zone erlaubt dem KI-Assistenten, dort neue Adressen ohne Rückfrage anzulegen. Standard ist aus. Umlegen kann ihn nur ein Mensch in seiner eigenen Anmeldung.
+- **API:** `POST /dns/access/zones`, `POST /dns/access/zones/take-over`, Feld `assistantNames` an DNS-Zonen.
 
 ### Behoben
 
@@ -741,7 +752,8 @@ Konfiguration, API und Datenbankschema noch inkompatibel ändern; Hinweise dazu 
 
 - Siehe [Threat-Model](docs/threat-model.md) für Vertrauensgrenzen, Gegenmaßnahmen und bekannte Grenzen.
 
-[Unreleased]: https://github.com/CallMeTechie/CON10ER/compare/v0.12.0...HEAD
+[Unreleased]: https://github.com/CallMeTechie/CON10ER/compare/v0.13.0...HEAD
+[0.13.0]: https://github.com/CallMeTechie/CON10ER/compare/v0.12.0...v0.13.0
 [0.12.0]: https://github.com/CallMeTechie/CON10ER/compare/v0.11.0...v0.12.0
 [0.11.0]: https://github.com/CallMeTechie/CON10ER/compare/v0.10.2...v0.11.0
 [0.10.2]: https://github.com/CallMeTechie/CON10ER/compare/v0.10.1...v0.10.2

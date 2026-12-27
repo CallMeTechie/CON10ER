@@ -48,7 +48,7 @@ func (p *publishEnv) addZone() {
 	p.t.Helper()
 	var z api.DnsZone
 	if code := p.admin.do("POST", "/dns/zones", api.DnsZoneInput{Name: "example.net", Mode: api.DnsZoneModeProvider, Provider: ptr(api.DnsProviderOvh),
-		Token: ptr(p.ovh.Token())}, &z); code != 201 {
+		Token: ptr(p.ovh.AccountToken())}, &z); code != 201 {
 		p.t.Fatalf("zone: %d", code)
 	}
 	p.zone = z.Id
@@ -295,9 +295,23 @@ func TestPublishVerify(t *testing.T) {
 	}
 }
 
+func TestAppTyped(t *testing.T) {
+	typed := map[string]bool{"uptime": true, "kuma": true, "gitea": true, "cloud.example.de": true}
+	for _, c := range []struct {
+		id, name string
+		want     bool
+	}{{"uptime-kuma", "Uptime Kuma", true}, {"gitea", "Gitea", true}, {"nextcloud", "Nextcloud", false}, {"uptime-x", "Uptime Xray", false}, {"x", "", false}} {
+		if appTyped(c.id, c.name, typed) != c.want {
+			t.Errorf("%s: not %v", c.name, c.want)
+		}
+	}
+}
+
 // Only a plan the assistant left running reports its end to the chat.
 func TestLeftRunning(t *testing.T) {
-	msg := func(role, content string) []store.ChatMessage { return []store.ChatMessage{{Role: role, Content: content}} }
+	msg := func(role, content string) []store.ChatMessage {
+		return []store.ChatMessage{{Role: role, Content: content}}
+	}
 	still := `[{"type":"tool_result","content":"{\"approvalId\":\"p1\",\"message\":\"Ohne Nachfrage gestartet und ` + stillRunning + `\"}"}]`
 	if !leftRunning(msg("user", still), "p1") || leftRunning(msg("user", still), "p2") || leftRunning(msg("assistant", still), "p1") ||
 		leftRunning(msg("user", strings.ReplaceAll(still, stillRunning, "fertig")), "p1") {

@@ -273,6 +273,8 @@ also genau die der API.
 
 | Operation | Methode und Pfad | Werkzeug | Stufe | Risiko | Hinweis |
 |---|---|---|---|---|---|
+| `takeOverDNSZones` | `POST /dns/access/zones/take-over` | – | ausgeschlossen | – | Mit einem Zugang mehrere Zonen übernehmen macht nur ein Mensch in der Oberfläche |
+| `listDNSAccessZones` | `POST /dns/access/zones` | – | ausgeschlossen | – | Den Zugang zum DNS-Anbieter gibt nur ein Mensch ein; vorhandene Zonen zeigt dns_zone_list |
 | `lookupDNS` | `POST /dns/lookups` | `dns_check` | lesen (automatisch) | – | DNS live prüfen |
 | `getDNSServer` | `GET /dns/server` | `dns_server_status` | lesen (automatisch) | – | Status des DNS-Servers |
 | `checkDNSZone` | `POST /dns/zones/{zoneId}/checks` | `dns_zone_check` | lesen (automatisch) | – | DNS-Zone prüfen |
@@ -869,4 +871,4 @@ also genau die der API.
 
 ## Summe
 
-624 Operationen: 348 mit Werkzeug, 276 ausgeschlossen. 377 Werkzeuge.
+626 Operationen: 348 mit Werkzeug, 278 ausgeschlossen. 377 Werkzeuge.

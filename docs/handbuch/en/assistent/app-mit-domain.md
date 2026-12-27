@@ -31,7 +31,7 @@ Some apps let their first visitor create the administrator account. Such apps st
 Otherwise the assistant shows a plan that you approve with one click. It runs without asking only if all of this is true:
 
 - **The assistant may add addresses here on its own** is switched on for the DNS zone. Only a person can do that, not the assistant.
-- You typed the domain into the chat yourself, and your assistant works at the level **Independent**.
+- You typed the app and the domain into the chat yourself, and your assistant works at the level **Independent**.
 - The address is new: no record is replaced and no other route uses it.
 - The app is from the official, signed catalog and becomes a new stack.
 - All values are defaults of the template or appear in your messages.
