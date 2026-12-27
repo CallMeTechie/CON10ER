@@ -16,6 +16,8 @@ export type DnsCheckCell = S['DnsCheckCell'];
 export type DnsRecord = S['DnsRecord'];
 export type DnsRecordList = S['DnsRecordList'];
 export type DnsServerStatus = S['DnsServerStatus'];
+export type DnsAccessZone = S['DnsAccessZone'];
+export type DnsTakeOverZone = S['DnsTakeOverZone'];
 export type DnsProvider = S['DnsProvider'];
 export type DnsCheckKind = S['DnsCheckRequest']['kind'];
 

@@ -1,6 +1,7 @@
 package server
 
 import (
+	"bytes"
 	"context"
 	"encoding/json"
 	"errors"
@@ -50,7 +51,7 @@ func (h *handlers) toAPIDnsZone(z store.DNSZone) api.DnsZone {
 		TokenOk: z.TokenOK, TokenInfo: nonEmpty(z.TokenInfo), TokenCheckedAt: z.TokenCheckedAt, WildcardNames: z.WildcardNames,
 		TargetIpv4: nonEmpty(z.TargetIPv4), TargetIpv6: nonEmpty(z.TargetIPv6), Dyndns: z.DynDNS, Ttl: z.TTL,
 		Serial: z.Serial, Nameservers: []string{}, SecondaryName: nonEmpty(z.SecondaryName), SecondaryIps: z.SecondaryIPs,
-		TransferTsig: z.TransferTSIG, Notify: z.Notify, LastChecks: map[string]api.DnsZoneCheck{}, CreatedBy: z.CreatedBy,
+		TransferTsig: z.TransferTSIG, Notify: z.Notify, LastChecks: map[string]api.DnsZoneCheck{}, AssistantNames: z.AssistantNames, CreatedBy: z.CreatedBy,
 		CreatedAt: z.CreatedAt, UpdatedAt: z.UpdatedAt}
 	if out.WildcardNames == nil {
 		out.WildcardNames = []string{}
@@ -194,6 +195,30 @@ type zoneInput struct {
 	wildcards, secondaryIPs       *[]string
 	v4, v6, secondaryName         *string
 	dyndns, transferTSIG, notifyB *bool
+	assistantNames                *bool // only from dnsZonePerson
+}
+
+// dnsZonePerson refuses everyone but a signed-in person in their own
+// session: what the assistant may do alone in a zone is never decided by the
+// assistant, a token, a service account or a borrowed view.
+func dnsZonePerson(ctx context.Context) error {
+	p, err := require(ctx, auth.PermDNSManage)
+	if err != nil {
+		return err
+	}
+	if p.Token != nil {
+		return errSessionRequired
+	}
+	if a, ok := assistantFrom(ctx); (ok && a.Assistant) || p.View != nil || p.User.Kind == store.UserKindService {
+		return errStatus(http.StatusForbidden, "person_required",
+			"Ob der KI-Assistent in einer Zone selbständig Adressen anlegt, entscheidet nur ein Mensch in seiner eigenen Sitzung")
+	}
+	return nil
+}
+
+// zoneWritable reports whether CON10ER can set records in a zone.
+func zoneWritable(z store.DNSZone) bool {
+	return z.Mode == store.DNSModeAuthoritative || dnsprovider.HasAPI(z.Provider) && len(z.Token) > 0
 }
 
 func (h *handlers) applyZoneInput(z *store.DNSZone, in zoneInput) error {
@@ -269,6 +294,13 @@ func (h *handlers) applyZoneInput(z *store.DNSZone, in zoneInput) error {
 	if in.notifyB != nil {
 		z.Notify = *in.notifyB
 	}
+	if in.assistantNames != nil {
+		z.AssistantNames = *in.assistantNames
+		if z.AssistantNames && !zoneWritable(*z) {
+			return badRequest("assistantNames: hinterlege zuerst den API-Zugang des Anbieters")
+		}
+	}
+	z.AssistantNames = z.AssistantNames && zoneWritable(*z)
 	if z.Mode == store.DNSModeProvider && z.DynDNS && !dnsprovider.HasAPI(z.Provider) {
 		return badRequest("dyndns: braucht einen Anbieter mit API und ein Token")
 	}
@@ -292,7 +324,7 @@ func zoneDetails(z store.DNSZone) map[string]any {
 	return map[string]any{"mode": z.Mode, "state": z.State, "provider": z.Provider, "wildcardNames": z.WildcardNames,
 		"targetIpv4": z.TargetIPv4, "targetIpv6": z.TargetIPv6, "dyndns": z.DynDNS,
 		"secondaryName": z.SecondaryName, "secondaryIps": z.SecondaryIPs, "transferTsig": z.TransferTSIG, "notify": z.Notify,
-		"hasToken": len(z.Token) > 0}
+		"hasToken": len(z.Token) > 0, "assistantNames": z.AssistantNames}
 }
 
 func (h *handlers) CreateDNSZone(ctx context.Context, req api.CreateDNSZoneRequestObject) (api.CreateDNSZoneResponseObject, error) {
@@ -300,6 +332,11 @@ func (h *handlers) CreateDNSZone(ctx context.Context, req api.CreateDNSZoneReque
 		return nil, err
 	}
 	b := req.Body
+	if b.AssistantNames != nil {
+		if err := dnsZonePerson(ctx); err != nil {
+			return nil, err
+		}
+	}
 	name := strings.TrimSuffix(strings.ToLower(strings.TrimSpace(b.Name)), ".")
 	if err := dnsserver.ValidZoneName(name); err != nil {
 		return nil, badRequest("name: " + err.Error())
@@ -312,7 +349,8 @@ func (h *handlers) CreateDNSZone(ctx context.Context, req api.CreateDNSZoneReque
 		TransferTSIG: true, Notify: true, CreatedBy: actorName(ctx), CreatedAt: now, UpdatedAt: now}
 	mode := string(b.Mode)
 	if err := h.applyZoneInput(&z, zoneInput{mode: &mode, provider: strPtr(b.Provider), token: b.Token, wildcards: b.WildcardNames,
-		secondaryIPs: b.SecondaryIps, v4: b.TargetIpv4, v6: b.TargetIpv6, secondaryName: b.SecondaryName, dyndns: b.Dyndns, transferTSIG: b.TransferTsig, notifyB: b.Notify}); err != nil {
+		secondaryIPs: b.SecondaryIps, v4: b.TargetIpv4, v6: b.TargetIpv6, secondaryName: b.SecondaryName, dyndns: b.Dyndns, transferTSIG: b.TransferTsig, notifyB: b.Notify,
+		assistantNames: b.AssistantNames}); err != nil {
 		return nil, err
 	}
 	if b.SecondaryIps != nil {
@@ -349,11 +387,17 @@ func (h *handlers) UpdateDNSZone(ctx context.Context, req api.UpdateDNSZoneReque
 	}
 	old := z
 	b := req.Body
+	if b.AssistantNames != nil {
+		if err := dnsZonePerson(ctx); err != nil {
+			return nil, err
+		}
+	}
 	if deref(b.ClearToken) {
 		z.Token, z.TokenOK, z.TokenInfo, z.TokenCheckedAt = nil, false, "", nil
 	}
 	if err := h.applyZoneInput(&z, zoneInput{mode: strPtr(b.Mode), provider: strPtr(b.Provider), token: b.Token, wildcards: b.WildcardNames,
-		secondaryIPs: b.SecondaryIps, v4: b.TargetIpv4, v6: b.TargetIpv6, secondaryName: b.SecondaryName, dyndns: b.Dyndns, transferTSIG: b.TransferTsig, notifyB: b.Notify}); err != nil {
+		secondaryIPs: b.SecondaryIps, v4: b.TargetIpv4, v6: b.TargetIpv6, secondaryName: b.SecondaryName, dyndns: b.Dyndns, transferTSIG: b.TransferTsig, notifyB: b.Notify,
+		assistantNames: b.AssistantNames}); err != nil {
 		return nil, err
 	}
 	if b.SecondaryIps != nil {
@@ -411,6 +455,14 @@ func (h *handlers) CheckDNSZoneToken(ctx context.Context, req api.CheckDNSZoneTo
 		verr = errors.New(he.Message)
 	}
 	now := time.Now().UTC()
+	// The check took a while: keep what was changed meanwhile.
+	checked := z.Token
+	if z, err = h.loadDNSZone(ctx, auth.PermDNSManage, z.ID); err != nil {
+		return nil, err
+	}
+	if !bytes.Equal(checked, z.Token) {
+		return nil, errStatus(http.StatusConflict, "conflict", "Der Zugang wurde gerade geändert, prüfe ihn noch einmal")
+	}
 	z.TokenOK, z.TokenCheckedAt, z.TokenInfo = verr == nil, &now, info
 	if verr != nil {
 		z.TokenInfo = truncate(verr.Error(), 300)

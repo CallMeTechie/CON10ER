@@ -29,7 +29,7 @@ Wildcard-Zertifikate gehören zur Edition **Pro** und gelten nur für **CON10ER 
 
 1. Wähle die Domain, z. B. `example.de`, und den Weg **Beim Anbieter per API**.
 2. Prüfe die **Zone beim Anbieter**. Für `shop.example.de` ist das meist `example.de`. Den Anbieter erkennt CON10ER an den Nameservern.
-3. Trag den API-Zugang ein und klicke auf **Zugang prüfen und speichern**. Wo du ihn bekommst, steht unter [API-Token](hb:dns/wildcard#token); für OVH gibt es einen fertigen Link, siehe [OVH](hb:dns/wildcard#ovh). Hast du die Zone schon mit Zugang eingerichtet, nimmt CON10ER diesen.
+3. Trag den API-Zugang ein und klicke auf **Zugang prüfen und speichern**. Wo du ihn bekommst, steht unter [API-Token](hb:dns/wildcard#token); für OVH nimmst du am besten ein Dienstkonto, siehe [OVH](hb:dns/wildcard#ovh). Hast du die Zone schon mit Zugang eingerichtet, nimmt CON10ER diesen.
 4. Die **Live-Prüfung** setzt einen Testeintrag, wartet, bis alle Nameserver der Zone ihn zeigen, und löscht ihn wieder. Fehlt etwas, siehst du genau was: Zugang, Zone im Konto oder ein Recht. „Ausstehend“ heißt nur, dass der Anbieter noch einen Moment braucht.
 5. Klicke auf **Zertifikat jetzt holen** oder **Später automatisch**.
 
@@ -108,7 +108,7 @@ Den API-Zugang beim Anbieter hinterlegst du selbst; der Assistent sieht ihn nie.
 |---|---|
 | „Zugang gültig“ mit Fehler | Schlüssel falsch, abgelaufen oder gelöscht. Neuen Zugang anlegen und über **Zugang ändern** eintragen. |
 | „Zone … im Konto“ mit Fehler | Der Zugang gehört zu einem anderen Konto, oder die Zone heißt beim Anbieter anders. |
-| „Rechte für die Zone“ mit Fehler | Dem Zugang fehlt das genannte Recht. Bei OVH neue Schlüssel über den Link in CON10ER erstellen. |
+| „Rechte für die Zone“ mit Fehler | Dem Zugang fehlt das genannte Recht. Beim OVH-Dienstkonto die genannte Aktion in der Richtlinie erlauben, bei den drei Schlüsseln neue über den Link in CON10ER erstellen. |
 | „Kein CNAME im Weg“ mit Fehler | Unter `_acme-challenge` steht noch ein CNAME einer früheren Delegation. Lösch ihn beim Anbieter. |
 | „der CNAME … ist noch nicht sichtbar“ | Eintrag fehlt oder alte Antworten sind noch im Cache (TTL). Eintrag prüfen, ein paar Minuten warten. |
 | „der CNAME … zeigt auf … statt auf …“ | Tippfehler im Ziel oder ein alter Eintrag. Ziel mit **Kopieren** neu übernehmen. |

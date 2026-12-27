@@ -19,11 +19,15 @@ import (
 	"time"
 )
 
-// ---- OVHcloud (API 1.0, signed requests) ----
+// ---- OVHcloud (API 1.0) ----
 //
-// OVH has no simple tokens: an application key and secret identify the
-// program, a consumer key carries the rights a customer granted. The three
-// and the region are stored as one value, region:key:secret:consumer.
+// OVH has no simple tokens but two kinds of access, both stored as one value:
+//
+//   - a service account (OAuth2 client credentials, ovh_account.go) as
+//     region:client_id:client_secret. Its rights come from an IAM policy;
+//   - three keys as region:key:secret:consumer: an application key and
+//     secret identify the program, a consumer key carries the rights a
+//     customer granted. Every request is signed with them.
 
 // ovhEndpoints are the API endpoints per region.
 var ovhEndpoints = map[string]string{
@@ -55,6 +59,9 @@ func ovhRights(zone string) []ovhRight {
 
 type ovh struct {
 	base
+	// account is set for a service account, else the three keys are used.
+	account *ovhAccount
+
 	appKey, appSecret, consumerKey string
 
 	mu     sync.Mutex
@@ -72,15 +79,19 @@ type ovhRecord struct {
 
 func newOVH(b base, token, baseURL string) (Provider, error) {
 	f := strings.Split(token, ":")
-	if len(f) != 4 {
-		return nil, errors.New("OVH: Region, Application Key, Application Secret und Consumer Key als region:key:secret:consumer angeben")
+	if len(f) != 3 && len(f) != 4 {
+		return nil, errors.New("OVH: ein Dienstkonto als region:client_id:client_secret oder drei Schlüssel als region:key:secret:consumer angeben")
 	}
 	for i := range f {
 		f[i] = strings.TrimSpace(f[i])
 	}
-	endpoint, ok := ovhEndpoints[strings.ToLower(f[0])]
+	region := strings.ToLower(f[0])
+	endpoint, ok := ovhEndpoints[region]
 	if !ok {
 		return nil, errors.New("OVH: Region muss eu, ca oder us sein")
+	}
+	if len(f) == 3 {
+		return newOVHAccount(b, region, f[1], f[2], or(baseURL, endpoint), baseURL != "")
 	}
 	for i, name := range []string{"Application Key", "Application Secret", "Consumer Key"} {
 		if !ovhKeyRE.MatchString(f[i+1]) {
@@ -113,8 +124,11 @@ func (o *ovh) now(ctx context.Context) (int64, error) {
 	return time.Now().Add(o.delta).Unix(), nil
 }
 
-// call sends a signed request.
+// call sends a request with the access of the zone.
 func (o *ovh) call(ctx context.Context, method, path string, in, out any) error {
+	if o.account != nil {
+		return o.account.call(ctx, o.client, o.zone, method, o.url+path, in, out)
+	}
 	ts, err := o.now(ctx)
 	if err != nil {
 		return err
@@ -124,6 +138,23 @@ func (o *ovh) call(ctx context.Context, method, path string, in, out any) error 
 
 // send sends a request, signed when ts is set.
 func (o *ovh) send(ctx context.Context, method, path string, in, out any, ts int64) error {
+	sign := func(req *http.Request, body string) {
+		if ts == 0 {
+			return
+		}
+		req.Header.Set("X-Ovh-Application", o.appKey)
+		req.Header.Set("X-Ovh-Consumer", o.consumerKey)
+		req.Header.Set("X-Ovh-Timestamp", strconv.FormatInt(ts, 10))
+		req.Header.Set("X-Ovh-Signature", ovhSign(o.appSecret, o.consumerKey, method, req.URL.String(), body, ts))
+	}
+	return ovhRequest(ctx, o.client, method, o.url+path, in, out, sign, o.refusal)
+}
+
+// ovhRequest sends a JSON request; sign adds the access, refused turns an
+// error answer into an error.
+func ovhRequest(ctx context.Context, client *http.Client, method, fullURL string, in, out any,
+	sign func(req *http.Request, body string), refused func(status int, body []byte) error,
+) error {
 	var raw []byte
 	var err error
 	if in != nil {
@@ -131,7 +162,7 @@ func (o *ovh) send(ctx context.Context, method, path string, in, out any, ts int
 			return err
 		}
 	}
-	req, err := http.NewRequestWithContext(ctx, method, o.url+path, bytes.NewReader(raw))
+	req, err := http.NewRequestWithContext(ctx, method, fullURL, bytes.NewReader(raw))
 	if err != nil {
 		return err
 	}
@@ -139,13 +170,8 @@ func (o *ovh) send(ctx context.Context, method, path string, in, out any, ts int
 	if in != nil {
 		req.Header.Set("Content-Type", "application/json;charset=utf-8")
 	}
-	if ts != 0 {
-		req.Header.Set("X-Ovh-Application", o.appKey)
-		req.Header.Set("X-Ovh-Consumer", o.consumerKey)
-		req.Header.Set("X-Ovh-Timestamp", strconv.FormatInt(ts, 10))
-		req.Header.Set("X-Ovh-Signature", ovhSign(o.appSecret, o.consumerKey, method, req.URL.String(), string(raw), ts))
-	}
-	resp, err := o.client.Do(req)
+	sign(req, string(raw))
+	resp, err := client.Do(req)
 	if err != nil {
 		return fmt.Errorf("keine Verbindung zum Anbieter: %w", err)
 	}
@@ -155,7 +181,7 @@ func (o *ovh) send(ctx context.Context, method, path string, in, out any, ts int
 		return err
 	}
 	if resp.StatusCode >= 300 {
-		return o.refusal(resp.StatusCode, body)
+		return refused(resp.StatusCode, body)
 	}
 	if out != nil {
 		if err := json.Unmarshal(body, out); err != nil {
@@ -181,6 +207,9 @@ func (o *ovh) refusal(status int, body []byte) error {
 		return &AccessError{Reason: ReasonAccess, Message: "OVH: " + m + " (" + msg + ")"}
 	}
 	switch {
+	case o.zone == "" && (v.ErrorCode == "NOT_GRANTED_CALL" || strings.Contains(low, "not been granted")):
+		return &AccessError{Reason: ReasonRight, Message: "OVH: diese Schlüssel dürfen die Liste der Zonen nicht lesen (" + msg +
+			"). Nimm ein Dienstkonto oder richte die Zone einzeln ein."}
 	case v.ErrorCode == "NOT_GRANTED_CALL" || status == http.StatusForbidden && strings.Contains(low, "not been granted"):
 		return &AccessError{Reason: ReasonRight, Message: "OVH: dem Consumer Key fehlt ein Recht für die Zone " + o.zone +
 			" (" + msg + "). Erstelle die Schlüssel über den Link neu, dort sind die Rechte schon ausgefüllt."}
@@ -226,6 +255,9 @@ func (c ovhCredential) allows(r ovhRight) bool {
 // Verify reads one kind of record of the zone. What the key may do beyond
 // that is taken from its own description, as far as the API gives it.
 func (o *ovh) Verify(ctx context.Context) (string, error) {
+	if o.account != nil {
+		return o.verifyAccount(ctx)
+	}
 	var ids []int64
 	err := o.call(ctx, http.MethodGet, o.recordPath()+"?fieldType=TXT&subDomain=_acme-challenge", nil, &ids)
 	if IsNotFound(err) {
@@ -255,6 +287,19 @@ func (o *ovh) Verify(ctx context.Context) (string, error) {
 		info += ", gültig bis " + t.Format("02.01.2006")
 	}
 	return info, nil
+}
+
+// Zones lists the zones of the account the access can see.
+func (o *ovh) Zones(ctx context.Context) ([]string, error) {
+	var list []string
+	if err := o.call(ctx, http.MethodGet, "/domain/zone", nil, &list); err != nil {
+		return nil, err
+	}
+	for i, z := range list {
+		list[i] = strings.TrimSuffix(strings.ToLower(strings.TrimSpace(z)), ".")
+	}
+	slices.Sort(list)
+	return slices.Compact(list), nil
 }
 
 func (o *ovh) sub(name string) string { return desecSub(name) }

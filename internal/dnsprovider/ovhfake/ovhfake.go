@@ -1,6 +1,7 @@
 // Package ovhfake is a stand-in for the OVHcloud API for tests. It follows
 // the published description of the API strictly (signature, clock, rights
-// per path, record schema, refresh) and refuses everything else. What it
+// per path, service accounts with IAM actions, record schema, refresh) and
+// refuses everything else. What it
 // serves as DNS are only the published records, as at OVH.
 package ovhfake
 
@@ -11,6 +12,7 @@ import (
 	"io"
 	"net/http"
 	"net/http/httptest"
+	"net/url"
 	"slices"
 	"strconv"
 	"strings"
@@ -48,6 +50,18 @@ type API struct {
 	// FailRefresh makes the next refreshes fail.
 	FailRefresh int
 
+	// ClientID and ClientSecret are a service account; Actions is what its
+	// policy allows on every zone.
+	ClientID, ClientSecret string
+	Actions                []string
+	// ExpiresIn is the life of an access token in seconds.
+	ExpiresIn int
+	// HideIAM refuses the question what the account may do.
+	HideIAM bool
+
+	bearer string
+	logins int
+
 	mu        sync.Mutex
 	next      int64
 	pending   []Record
@@ -63,10 +77,16 @@ func ZoneRules(zone string) []Rule {
 	return []Rule{{"GET", p + "/record"}, {"GET", p + "/record/*"}, {"POST", p + "/record"}, {"DELETE", p + "/record/*"}, {"POST", p + "/refresh"}}
 }
 
+// ZoneActions are the IAM actions CON10ER needs.
+func ZoneActions() []string {
+	return []string{"dnsZone:apiovh:get", "dnsZone:apiovh:record/get", "dnsZone:apiovh:record/create", "dnsZone:apiovh:record/delete", "dnsZone:apiovh:refresh"}
+}
+
 // New starts a fake for one zone with the rights CON10ER asks for.
 func New(zone string) *API {
 	a := &API{AppKey: "appkey0123456789", AppSecret: "appsecret0123456789abcdef01234567", ConsumerKey: "consumer0123456789abcdef012345678",
-		Rules: ZoneRules(zone), Zones: []string{zone}, Status: "validated", Skew: 90 * time.Second, next: 1000}
+		Rules: ZoneRules(zone), Zones: []string{zone}, Status: "validated", Skew: 90 * time.Second, next: 1000,
+		ClientID: "EU.0123456789abcdef", ClientSecret: "clientsecret0123456789abcdef0123", Actions: ZoneActions(), ExpiresIn: 3599}
 	a.srv = httptest.NewServer(http.HandlerFunc(a.serve))
 	return a
 }
@@ -80,6 +100,23 @@ func (a *API) URL() string { return a.srv.URL + "/1.0" }
 // Token is the access as CON10ER stores it.
 func (a *API) Token() string {
 	return "eu:" + a.AppKey + ":" + a.AppSecret + ":" + a.ConsumerKey
+}
+
+// AccountToken is the access of the service account as CON10ER stores it.
+func (a *API) AccountToken() string { return "eu:" + a.ClientID + ":" + a.ClientSecret }
+
+// Logins counts the access tokens handed out.
+func (a *API) Logins() int {
+	a.mu.Lock()
+	defer a.mu.Unlock()
+	return a.logins
+}
+
+// Revoke makes the access token invalid before it expires.
+func (a *API) Revoke() {
+	a.mu.Lock()
+	defer a.mu.Unlock()
+	a.bearer = ""
 }
 
 // Seed adds a published record of somebody else and returns its id.
@@ -155,6 +192,14 @@ func (a *API) serve(w http.ResponseWriter, r *http.Request) {
 	a.mu.Lock()
 	defer a.mu.Unlock()
 	raw, _ := io.ReadAll(r.Body)
+	switch {
+	case r.URL.Path == "/auth/oauth2/token":
+		a.login(w, r, string(raw))
+		return
+	case strings.HasPrefix(r.URL.Path, "/v2/"):
+		a.iam(w, r, raw)
+		return
+	}
 	path, ok := strings.CutPrefix(r.URL.Path, "/1.0")
 	if !ok {
 		refuse(w, 404, "Client::NotFound", "", "Got an invalid (or empty) URL")
@@ -163,6 +208,10 @@ func (a *API) serve(w http.ResponseWriter, r *http.Request) {
 	now := time.Now().Add(a.Skew).Unix()
 	if r.Method == http.MethodGet && path == "/auth/time" {
 		answer(w, 200, now)
+		return
+	}
+	if r.Header.Get("Authorization") != "" {
+		a.serveAccount(w, r, path, raw)
 		return
 	}
 	h := r.Header
@@ -209,7 +258,99 @@ func (a *API) serve(w http.ResponseWriter, r *http.Request) {
 	a.zone(w, r, path, raw)
 }
 
+// login is the token endpoint (OAuth2 client credentials).
+func (a *API) login(w http.ResponseWriter, r *http.Request, raw string) {
+	f, err := url.ParseQuery(raw)
+	switch {
+	case r.Method != http.MethodPost || err != nil || r.Header.Get("Content-Type") != "application/x-www-form-urlencoded":
+		answer(w, 400, map[string]string{"error": "invalid_request"})
+	case f.Get("grant_type") != "client_credentials":
+		answer(w, 400, map[string]string{"error": "unsupported_grant_type"})
+	case f.Get("client_id") != a.ClientID || f.Get("client_secret") != a.ClientSecret:
+		answer(w, 400, map[string]string{"error": "invalid_client"})
+	case f.Get("scope") != "all":
+		answer(w, 400, map[string]string{"error": "invalid_scope"})
+	default:
+		a.logins++
+		a.bearer = "access-token-" + strconv.Itoa(a.logins)
+		answer(w, 200, map[string]any{"access_token": a.bearer, "token_type": "Bearer", "expires_in": a.ExpiresIn, "scope": "all"})
+	}
+}
+
+func (a *API) loggedIn(w http.ResponseWriter, r *http.Request) bool {
+	if a.bearer == "" || r.Header.Get("Authorization") != "Bearer "+a.bearer {
+		refuse(w, 401, "Client::Unauthorized", "", "You must login first")
+		return false
+	}
+	return true
+}
+
+func (a *API) serveAccount(w http.ResponseWriter, r *http.Request, path string, raw []byte) {
+	if !a.loggedIn(w, r) {
+		return
+	}
+	action := "dnsZone:apiovh:get"
+	switch rec := strings.Contains(path, "/record"); {
+	case strings.HasSuffix(path, "/refresh"):
+		action = "dnsZone:apiovh:refresh"
+	case rec && r.Method == http.MethodGet:
+		action = "dnsZone:apiovh:record/get"
+	case rec && r.Method == http.MethodPost:
+		action = "dnsZone:apiovh:record/create"
+	case rec && r.Method == http.MethodDelete:
+		action = "dnsZone:apiovh:record/delete"
+	}
+	if !slices.Contains(a.Actions, action) {
+		refuse(w, 403, "Client::Forbidden", "", "User not granted for this request")
+		return
+	}
+	a.log = append(a.log, r.Method+" "+path)
+	a.zone(w, r, path, raw)
+}
+
+const urnPrefix = "urn:v1:eu:resource:dnsZone:"
+
+// iam answers which actions the account may do on a zone.
+func (a *API) iam(w http.ResponseWriter, r *http.Request, raw []byte) {
+	if !a.loggedIn(w, r) {
+		return
+	}
+	urn, ok := strings.CutPrefix(r.URL.Path, "/v2/iam/resource/")
+	urn, ok2 := strings.CutSuffix(urn, "/authorization/check")
+	zone, ok3 := strings.CutPrefix(urn, urnPrefix)
+	var in struct {
+		Actions []string `json:"actions"`
+	}
+	switch {
+	case a.HideIAM:
+		refuse(w, 403, "Client::Forbidden", "", "User not granted for this request")
+	case r.Method != http.MethodPost || !ok || !ok2 || !ok3 || !slices.Contains(a.Zones, zone):
+		refuse(w, 404, "Client::NotFound", "", "Got an invalid (or empty) URL")
+	case json.Unmarshal(raw, &in) != nil || len(in.Actions) == 0:
+		refuse(w, 400, "Client::BadRequest", "", "Missing parameter")
+	default:
+		yes, no := []string{}, []string{}
+		for _, x := range in.Actions {
+			if slices.Contains(a.Actions, x) {
+				yes = append(yes, x)
+			} else {
+				no = append(no, x)
+			}
+		}
+		answer(w, 200, map[string]any{"authorizedActions": yes, "unauthorizedActions": no})
+	}
+}
+
 func (a *API) zone(w http.ResponseWriter, r *http.Request, path string, raw []byte) {
+	if path == "/domain/zone" && r.Method == http.MethodGet {
+		answer(w, 200, a.Zones)
+		return
+	}
+	if z, ok := strings.CutPrefix(path, "/domain/zone/"); ok && r.Method == http.MethodGet && slices.Contains(a.Zones, z) {
+		answer(w, 200, map[string]any{"name": z, "nameServers": []string{"dns1.ovh.example", "ns1.ovh.example"},
+			"iam": map[string]string{"id": "00000000-0000-0000-0000-000000000000", "urn": urnPrefix + z}})
+		return
+	}
 	parts := strings.Split(strings.TrimPrefix(path, "/domain/zone/"), "/")
 	if !strings.HasPrefix(path, "/domain/zone/") || len(parts) < 2 {
 		refuse(w, 404, "Client::NotFound", "", "Got an invalid (or empty) URL")

@@ -91,8 +91,8 @@ func init() {
 
 		"dns_zones": {perm: fbPerm(auth.PermDNSManage), check: (*fbGuard).checkZone,
 			cols: "k:id,tenant_id c:name,mode,provider,token,wildcard_names,target_ipv4,target_ipv6,dyndns,ttl,serial,secondary_name,secondary_ips," +
-				"transfer_tsig,notify,tsig_secret s:state,token_ok,token_info,token_checked_at,dyndns_state,content_hash,last_transfer,last_check " +
-				"f:created_by,created_at,updated_by,updated_at"},
+				"transfer_tsig,notify,tsig_secret s:state,token_ok,token_info,token_checked_at,dyndns_state,content_hash,last_transfer,last_check," +
+				"assistant_names f:created_by,created_at,updated_by,updated_at"},
 		// Records CON10ER sets itself (ACME) are not imported, see fbInsertChildren.
 		"dns_records": {check: (*fbGuard).checkRecord,
 			cols: "k:id,zone_id c:name,type,value,ttl,source,note f:expires_at,created_by,created_at"},
@@ -859,6 +859,9 @@ func (g *fbGuard) checkZone(ctx context.Context, c *fbCheck) error {
 	if err := checkSecondaries(z.TenantID, z.SecondaryIPs); err != nil {
 		return err
 	}
+	// What the assistant may do alone is decided here by a person, never by a
+	// file, and not for a zone that now has another access.
+	c.fix("assistant_names", false)
 	c.fix("wildcard_names", fbList(z.WildcardNames))
 	c.fix("target_ipv4", z.TargetIPv4)
 	c.fix("target_ipv6", z.TargetIPv6)

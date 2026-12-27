@@ -221,10 +221,16 @@ func (h *handlers) dnsProvider(z store.DNSZone) (dnsprovider.Provider, error) {
 	if err != nil {
 		return nil, err
 	}
+	return h.dnsProviderWith(z.Provider, token, z.Name)
+}
+
+// dnsProviderWith opens the API of a provider with an access that is not
+// (yet) stored; zone may be empty to list zones.
+func (h *handlers) dnsProviderWith(kind, token, zone string) (dnsprovider.Provider, error) {
 	if f := h.opts.DNS.Provider; f != nil {
-		return f(z.Provider, token, z.Name)
+		return f(kind, token, zone)
 	}
-	p, err := dnsprovider.New(z.Provider, token, z.Name, dnsprovider.Options{})
+	p, err := dnsprovider.New(kind, token, zone, dnsprovider.Options{})
 	if err != nil {
 		return nil, badRequest(err.Error())
 	}

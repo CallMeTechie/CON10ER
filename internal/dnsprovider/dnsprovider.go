@@ -58,6 +58,12 @@ type Provider interface {
 	Remove(ctx context.Context, name, typ, value string) error
 }
 
+// ZoneLister is a provider that can list the zones its access sees. The
+// zone it was created for does not matter and may be empty.
+type ZoneLister interface {
+	Zones(ctx context.Context) ([]string, error)
+}
+
 // Reason says what is wrong with an access, for a precise message.
 type Reason string
 

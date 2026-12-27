@@ -5004,6 +5004,49 @@ export interface paths {
 		patch: operations['updateDNSZone'];
 		trace?: never;
 	};
+	'/dns/access/zones': {
+		parameters: {
+			query?: never;
+			header?: never;
+			path?: never;
+			cookie?: never;
+		};
+		get?: never;
+		put?: never;
+		/**
+		 * List the zones an API access of a DNS provider can see (needs `dns:manage`)
+		 * @description Reads the list of zones at the provider with an access that is entered now (`provider` and `token`)
+		 *     or already stored with a zone (`zoneId`). Changes nothing, stores nothing. Only OVHcloud so far.
+		 */
+		post: operations['listDNSAccessZones'];
+		delete?: never;
+		options?: never;
+		head?: never;
+		patch?: never;
+		trace?: never;
+	};
+	'/dns/access/zones/take-over': {
+		parameters: {
+			query?: never;
+			header?: never;
+			path?: never;
+			cookie?: never;
+		};
+		get?: never;
+		put?: never;
+		/**
+		 * Set up several zones at a DNS provider with one API access (needs `dns:manage`)
+		 * @description Creates the chosen zones with mode `provider` and stores the access with each of them, encrypted.
+		 *     A zone at the provider that exists already only gets the new access (and its provider); zones with
+		 *     CON10ER as DNS server are never touched. Sets no DNS record at the provider.
+		 */
+		post: operations['takeOverDNSZones'];
+		delete?: never;
+		options?: never;
+		head?: never;
+		patch?: never;
+		trace?: never;
+	};
 	'/dns/zones/{zoneId}/token-check': {
 		parameters: {
 			query?: never;
@@ -14157,6 +14200,8 @@ export interface components {
 			targetIpv6?: string;
 			/** @description Update the wildcard records via the API when the public address changes */
 			dyndns: boolean;
+			/** @description The built-in assistant may create new names in this zone on its own */
+			assistantNames: boolean;
 			dyndnsState?: components['schemas']['DnsDynState'];
 			ttl: number;
 			/** Format: int64 */
@@ -14208,12 +14253,18 @@ export interface components {
 			name: string;
 			mode: components['schemas']['DnsZoneMode'];
 			provider?: components['schemas']['DnsProvider'];
-			/** @description API token of the provider (INWX user:password; OVH region:applicationKey:applicationSecret:consumerKey with region eu, ca or us); stored encrypted, never returned */
+			/** @description API token of the provider (INWX user:password; OVH region:clientId:clientSecret of a service account or region:applicationKey:applicationSecret:consumerKey, with region eu, ca or us); stored encrypted, never returned */
 			token?: string;
 			wildcardNames?: string[];
 			targetIpv4?: string;
 			targetIpv6?: string;
 			dyndns?: boolean;
+			/**
+			 * @description The built-in assistant may create new names in this zone on its own. Only a signed-in person in
+			 *     their own session may send this field (else 403); needs a zone CON10ER can write to: mode
+			 *     authoritative, or a provider with a stored access.
+			 */
+			assistantNames?: boolean;
 			secondaryName?: string;
 			secondaryIps?: string[];
 			transferTsig?: boolean;
@@ -14232,10 +14283,62 @@ export interface components {
 			targetIpv4?: string;
 			targetIpv6?: string;
 			dyndns?: boolean;
+			/**
+			 * @description The built-in assistant may create new names in this zone on its own. Only a signed-in person in
+			 *     their own session may send this field (else 403); needs a zone CON10ER can write to: mode
+			 *     authoritative, or a provider with a stored access.
+			 */
+			assistantNames?: boolean;
 			secondaryName?: string;
 			secondaryIps?: string[];
 			transferTsig?: boolean;
 			notify?: boolean;
+		};
+		/** @description Either `zoneId` (the access stored with this zone) or `provider` and `token` */
+		DnsAccessInput: {
+			zoneId?: string;
+			provider?: components['schemas']['DnsProvider'];
+			/** @description API access in the form of `DnsZoneInput.token`; never returned */
+			token?: string;
+		};
+		DnsAccessZone: {
+			name: string;
+			/**
+			 * @description new = not in CON10ER yet; connected = already set up at the provider, gets the new access; authoritative = CON10ER is its DNS server, never touched
+			 * @enum {string}
+			 */
+			state: 'new' | 'connected' | 'authoritative';
+			zoneId?: string;
+			provider?: components['schemas']['DnsProvider'];
+			hasToken?: boolean;
+		};
+		DnsAccessZoneList: {
+			provider: components['schemas']['DnsProvider'];
+			zones: components['schemas']['DnsAccessZone'][];
+		};
+		DnsTakeOverInput: {
+			/** @description Use the access stored with this zone */
+			zoneId?: string;
+			provider?: components['schemas']['DnsProvider'];
+			/** @description API access in the form of `DnsZoneInput.token`; stored encrypted, never returned */
+			token?: string;
+			zones: string[];
+			/**
+			 * @description true switches `assistantNames` on for the zones taken over, false or omitted leaves existing zones as
+			 *     they are. Only a signed-in person in their own session may send this field (else 403).
+			 */
+			assistantNames?: boolean;
+		};
+		DnsTakeOverZone: {
+			name: string;
+			/** @enum {string} */
+			result: 'created' | 'updated' | 'skipped';
+			/** @description Why the zone was skipped */
+			message?: string;
+			zone?: components['schemas']['DnsZone'];
+		};
+		DnsTakeOverResult: {
+			zones: components['schemas']['DnsTakeOverZone'][];
 		};
 		DnsTokenCheck: {
 			ok: boolean;
@@ -27604,6 +27707,54 @@ export interface operations {
 				};
 				content: {
 					'application/json': components['schemas']['DnsZone'];
+				};
+			};
+		};
+	};
+	listDNSAccessZones: {
+		parameters: {
+			query?: never;
+			header?: never;
+			path?: never;
+			cookie?: never;
+		};
+		requestBody: {
+			content: {
+				'application/json': components['schemas']['DnsAccessInput'];
+			};
+		};
+		responses: {
+			/** @description Zones by name */
+			200: {
+				headers: {
+					[name: string]: unknown;
+				};
+				content: {
+					'application/json': components['schemas']['DnsAccessZoneList'];
+				};
+			};
+		};
+	};
+	takeOverDNSZones: {
+		parameters: {
+			query?: never;
+			header?: never;
+			path?: never;
+			cookie?: never;
+		};
+		requestBody: {
+			content: {
+				'application/json': components['schemas']['DnsTakeOverInput'];
+			};
+		};
+		responses: {
+			/** @description What happened to every zone */
+			200: {
+				headers: {
+					[name: string]: unknown;
+				};
+				content: {
+					'application/json': components['schemas']['DnsTakeOverResult'];
 				};
 			};
 		};

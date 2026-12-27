@@ -403,7 +403,7 @@ func (h *handlers) planApp(ctx context.Context, sourceID, appID string, b api.Ap
 		if dom.RouteLogin == nil {
 			dom.RouteLogin = ptr(false)
 		}
-		if dom.Domain != "" {
+		if dom.Domain != "" && ctx.Value(ctxNoDNSLookup) == nil {
 			var tg domains.Targets
 			tg.IPv4, tg.IPv6, _ = h.gcTargets(ctx)
 			st := h.dnsStatus(ctx, dom.Domain, tg, false)

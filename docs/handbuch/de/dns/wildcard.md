@@ -5,8 +5,8 @@ order: 30
 related: [dns/weg-waehlen, dns/dyndns, dns/probleme]
 open_in: /domains/dns/new?way=wildcard
 open_in_label: DNS einrichten: Wildcard
-keywords: [wildcard, stern, api token, cloudflare, hetzner, inwx, ionos, ovh, ovhcloud, desec, strato, a-record, aaaa, gatecontrol]
-updated: 0.11.0
+keywords: [wildcard, stern, api token, cloudflare, hetzner, inwx, ionos, ovh, ovhcloud, dienstkonto, service account, client-id, iam, richtlinie, desec, strato, a-record, aaaa, gatecontrol]
+updated: 0.13.0
 ---
 
 Beim Wildcard-Weg bleibt deine Domain bei deinem DNS-Anbieter. Du setzt einmal `*.example.de` auf die IP von GateControl, und jedes Projekt unter `example.de` ist ohne weitere DNS-Arbeit erreichbar.
@@ -42,13 +42,53 @@ Im IONOS-Entwicklerportal einen **API-Schlüssel** erzeugen. Er besteht aus Prä
 
 ### OVH {#ovh}
 
-OVH arbeitet mit drei Schlüsseln statt mit einem Token. CON10ER gibt dir einen Link, bei dem alles schon ausgefüllt ist:
+Für OVH gibt es zwei Arten von Zugang. Das **Dienstkonto** ist der einfachere Weg: Es gilt für alle Zonen, die du ihm gibst, und läuft nicht ab. Die **drei Schlüssel** gelten für genau eine Zone.
 
-1. Wähle die **Region** deines OVH-Kontos (Europa, Kanada oder USA) und klicke auf **Schlüssel bei OVH erstellen**. Melde dich bei OVH an. Die Rechte sind schon eingetragen und gelten nur für die DNS-Einträge dieser einen Zone.
+**Dienstkonto anlegen (empfohlen)**
+
+1. Lege im OVHcloud-Kundencenter ein **Dienstkonto** (Service Account) an, z. B. `CON10ER`. Du bekommst eine **Client-ID** wie `EU.0123456789abcdef` und ein **Client-Secret**. OVH zeigt das Secret nur einmal.
+2. Erstelle dort eine **Richtlinie** (IAM). Identität: das Dienstkonto. Produkttyp: DNS-Zone. Ressourcen: alle deine DNS-Zonen oder nur bestimmte. Erlaube genau diese Aktionen (in CON10ER mit **Kopieren**):
+
+```text
+dnsZone:apiovh:get
+dnsZone:apiovh:record/get
+dnsZone:apiovh:record/create
+dnsZone:apiovh:record/delete
+dnsZone:apiovh:refresh
+```
+
+3. Öffne in CON10ER **Domains › DNS & Zertifikate** und klicke auf **OVH-Dienstkonto verbinden**. [In CON10ER öffnen: OVH-Dienstkonto verbinden](app:/domains/dns/ovh)
+4. Wähle die **Region** deines OVH-Kontos, trag Client-ID und Client-Secret ein und klicke auf **Zonen anzeigen**.
+5. Hake die Zonen an, die CON10ER verwalten soll, und klicke auf **Zonen übernehmen**.
+
+Beim Übernehmen legt CON10ER keinen DNS-Eintrag an. Eine Zone, die schon eingerichtet ist, bekommt nur den neuen Zugang. Zonen, für die CON10ER selbst der DNS-Server ist, bleiben unverändert. Du kannst das Dienstkonto auch bei einer einzelnen Zone eintragen: Anbieter **OVH**, Art **Dienstkonto**.
+
+**Weitere Domains**
+
+Kommt bei OVH eine Domain dazu, prüfe zuerst die Richtlinie: Enthält sie nur bestimmte Zonen, füge die neue als Ressource hinzu. Klicke dann bei einer OVH-Zone auf **Zonen neu abrufen**, hake die neue Zone an und übernimm sie. Den Zugang gibst du nicht noch einmal ein.
+
+**Wenn die Prüfung einen Fehler meldet**
+
+| Meldung | Lösung |
+|---|---|
+| Client-ID oder Client-Secret ist falsch, oder andere Region | Werte neu kopieren, Region prüfen. Ist das Secret weg, lege ein neues Dienstkonto an. |
+| Es fehlt das Recht `dnsZone:apiovh:…` | Die genannte Aktion in der Richtlinie erlauben. |
+| Die Zone gibt es in diesem OVH-Konto nicht, oder sie fehlt bei den Ressourcen | Die Zone in der Richtlinie als Ressource hinzufügen. |
+| Ob CON10ER Einträge anlegen darf, zeigt erst der erste Eintrag | Kein Fehler: OVH hat die Frage nach den Schreibrechten nicht beantwortet. |
+
+**KI-Assistent**
+
+Bei jeder Zone, in die CON10ER schreiben kann, gibt es den Schalter **Assistent darf hier selbständig Adressen anlegen**. Er ist aus, bis du ihn einschaltest, auch nach dem Import einer Komplettsicherung. Nur ein Mensch in seiner eigenen Anmeldung kann ihn umlegen, nicht der Assistent und kein API-Token. Ohne Zugang zum Anbieter geht er von selbst aus.
+
+**Drei Schlüssel**
+
+Wähle bei der Zone **Drei Schlüssel**. CON10ER gibt dir einen Link, bei dem alles schon ausgefüllt ist:
+
+1. Wähle die **Region** und klicke auf **Schlüssel bei OVH erstellen**. Melde dich bei OVH an. Die Rechte sind schon eingetragen und gelten nur für die DNS-Einträge dieser einen Zone.
 2. Gib der Anwendung einen Namen, z. B. `CON10ER`, wähle bei der Gültigkeit **unbegrenzt** und erstelle die Schlüssel.
 3. Kopiere **Application Key**, **Application Secret** und **Consumer Key** in CON10ER und klicke auf **Prüfen**. OVH zeigt sie nur einmal an.
 
-Der Zugang darf Einträge der Zone lesen, anlegen und löschen und die Zone neu laden (`/domain/zone/<zone>/record` und `/refresh`), sonst nichts. Hast du eine begrenzte Gültigkeit gewählt, zeigt CON10ER das Ablaufdatum an; danach brauchst du neue Schlüssel. Nicht mehr gebrauchte Schlüssel löschst du in deinem OVH-Konto.
+Der Zugang darf Einträge der Zone lesen, anlegen und löschen und die Zone neu laden (`/domain/zone/<zone>/record` und `/refresh`), sonst nichts. Hast du eine begrenzte Gültigkeit gewählt, zeigt CON10ER das Ablaufdatum an; danach brauchst du neue Schlüssel. Nicht mehr gebrauchte Zugänge löschst du in deinem OVH-Konto.
 
 ### deSEC {#desec}
 

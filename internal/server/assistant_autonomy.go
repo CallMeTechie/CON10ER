@@ -27,6 +27,9 @@ import (
 //     autonomousTools and its condition holds; everything else is a plan
 //     that waits for approval.
 //
+// One plan has rules of its own: a new app under a new address the person
+// named (publishMayRunAlone).
+//
 // There is no level that runs everything. The server decides per step; the
 // language model has no say and no tool to change its level. MCP, API
 // tokens, service accounts and remote support always need approval.
@@ -338,8 +341,9 @@ func (h *handlers) mayRunAlone(ctx context.Context, r store.ApprovalRequest, ste
 		return false
 	}
 	// The list first, it is cheap; then who, when and the conditions.
+	publish := isPublishPlan(steps)
 	for _, s := range steps {
-		if _, ok := autonomousTools[s.Tool]; !ok || s.Category != catChange {
+		if _, ok := autonomousTools[s.Tool]; !publish && (!ok || s.Category != catChange) {
 			return false
 		}
 	}
@@ -360,6 +364,9 @@ func (h *handlers) mayRunAlone(ctx context.Context, r store.ApprovalRequest, ste
 	}
 	if rs, err := sc.resolve(nil, true); err != nil || rs.needsSecond {
 		return false
+	}
+	if publish {
+		return h.publishMayRunAlone(ctx, r, steps)
 	}
 	seen := map[string]bool{}
 	for _, s := range steps {
@@ -410,6 +417,10 @@ func (h *handlers) runAlone(ctx context.Context, r store.ApprovalRequest) (store
 	return h.opts.Store.GetApproval(context.WithoutCancel(ctx), r.ID)
 }
 
+// stillRunning marks the answer for a plan that goes on in the background:
+// its end is reported to the chat later (planResultMessage).
+const stillRunning = "noch nicht fertig"
+
 // autonomousOut is what the model sees of a plan that ran without asking.
 func autonomousOut(ap api.ApprovalRequest) map[string]any {
 	steps := make([]map[string]any, 0, len(ap.Steps))
@@ -425,12 +436,21 @@ func autonomousOut(ap api.ApprovalRequest) map[string]any {
 	}
 	msg := "Ohne Nachfrage ausgeführt: Alle Schritte stehen auf der Liste der unkritischen Aktionen. Eine Freigabe ist nicht nötig. " +
 		"Ein gestarteter Job läuft im Hintergrund weiter; seinen Stand liefert get_job."
+	publish := slices.ContainsFunc(ap.Steps, func(s api.PlanStep) bool { return s.Tool == toolAppPublishVerify })
+	if publish {
+		msg = "Ohne Nachfrage ausgeführt: Die App ist eingerichtet und antwortet unter ihrer Adresse. Nenn dem Menschen die Adresse und, was unter " +
+			"forTheUser steht."
+	}
 	switch ap.Status {
 	case api.ApprovalStatusFailed:
 		msg = "Ohne Nachfrage gestartet, aber fehlgeschlagen: " + deref(ap.Error)
 	case api.ApprovalStatusExecuted:
 	default:
-		msg = "Ohne Nachfrage gestartet und noch nicht fertig. Den Stand liefert get_approval."
+		msg = "Ohne Nachfrage gestartet und " + stillRunning + ". Den Stand liefert get_approval."
+		if publish {
+			msg = "Ohne Nachfrage gestartet und " + stillRunning + " (Images laden und das Zertifikat brauchen oft ein paar Minuten). Sag dem Menschen, " +
+				"dass du dich meldest, sobald die App läuft: CON10ER gibt dir dann Bescheid. Frag den Stand jetzt nicht laufend ab."
+		}
 	}
 	return map[string]any{"approvalId": ap.Id, "status": ap.Status, "autonomous": true, "steps": steps, "message": msg}
 }

@@ -45,6 +45,7 @@
 	>
 		{#snippet actions()}
 			{#if session.can('dns:manage') && !meCloud()}
+				<a href="/domains/dns/ovh" class="btn btn-secondary">{m.dns_ovh_connect()}</a>
 				<a href="/domains/dns/new" class="btn btn-primary">
 					<Plus class="size-4" aria-hidden="true" />{m.dns_setup_guided()}
 				</a>

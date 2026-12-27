@@ -1763,6 +1763,27 @@ func (e CreateRoleBindingRequestScope) Valid() bool {
 	}
 }
 
+// Defines values for DnsAccessZoneState.
+const (
+	DnsAccessZoneStateAuthoritative DnsAccessZoneState = "authoritative"
+	DnsAccessZoneStateConnected     DnsAccessZoneState = "connected"
+	DnsAccessZoneStateNew           DnsAccessZoneState = "new"
+)
+
+// Valid indicates whether the value is a known member of the DnsAccessZoneState enum.
+func (e DnsAccessZoneState) Valid() bool {
+	switch e {
+	case DnsAccessZoneStateAuthoritative:
+		return true
+	case DnsAccessZoneStateConnected:
+		return true
+	case DnsAccessZoneStateNew:
+		return true
+	default:
+		return false
+	}
+}
+
 // Defines values for DnsCheckCellState.
 const (
 	DnsCheckCellStateDifferent DnsCheckCellState = "different"
@@ -1976,6 +1997,27 @@ func (e DnsRecordInputType) Valid() bool {
 	case DnsRecordInputTypeNS:
 		return true
 	case DnsRecordInputTypeTXT:
+		return true
+	default:
+		return false
+	}
+}
+
+// Defines values for DnsTakeOverZoneResult.
+const (
+	DnsTakeOverZoneResultCreated DnsTakeOverZoneResult = "created"
+	DnsTakeOverZoneResultSkipped DnsTakeOverZoneResult = "skipped"
+	DnsTakeOverZoneResultUpdated DnsTakeOverZoneResult = "updated"
+)
+
+// Valid indicates whether the value is a known member of the DnsTakeOverZoneResult enum.
+func (e DnsTakeOverZoneResult) Valid() bool {
+	switch e {
+	case DnsTakeOverZoneResultCreated:
+		return true
+	case DnsTakeOverZoneResultSkipped:
+		return true
+	case DnsTakeOverZoneResultUpdated:
 		return true
 	default:
 		return false
@@ -13206,6 +13248,35 @@ type DisableTotpRequest struct {
 	Password *string `json:"password,omitempty"`
 }
 
+// DnsAccessInput Either `zoneId` (the access stored with this zone) or `provider` and `token`
+type DnsAccessInput struct {
+	Provider *DnsProvider `json:"provider,omitempty"`
+
+	// Token API access in the form of `DnsZoneInput.token`; never returned
+	Token  *string `json:"token,omitempty"`
+	ZoneId *string `json:"zoneId,omitempty"`
+}
+
+// DnsAccessZone defines model for DnsAccessZone.
+type DnsAccessZone struct {
+	HasToken *bool        `json:"hasToken,omitempty"`
+	Name     string       `json:"name"`
+	Provider *DnsProvider `json:"provider,omitempty"`
+
+	// State new = not in CON10ER yet; connected = already set up at the provider, gets the new access; authoritative = CON10ER is its DNS server, never touched
+	State  DnsAccessZoneState `json:"state"`
+	ZoneId *string            `json:"zoneId,omitempty"`
+}
+
+// DnsAccessZoneState new = not in CON10ER yet; connected = already set up at the provider, gets the new access; authoritative = CON10ER is its DNS server, never touched
+type DnsAccessZoneState string
+
+// DnsAccessZoneList defines model for DnsAccessZoneList.
+type DnsAccessZoneList struct {
+	Provider DnsProvider     `json:"provider"`
+	Zones    []DnsAccessZone `json:"zones"`
+}
+
 // DnsApplyResult defines model for DnsApplyResult.
 type DnsApplyResult struct {
 	Records []DnsRecord `json:"records"`
@@ -13391,6 +13462,38 @@ type DnsServerStatus struct {
 	Zones int `json:"zones"`
 }
 
+// DnsTakeOverInput defines model for DnsTakeOverInput.
+type DnsTakeOverInput struct {
+	// AssistantNames true switches `assistantNames` on for the zones taken over, false or omitted leaves existing zones as
+	// they are. Only a signed-in person in their own session may send this field (else 403).
+	AssistantNames *bool        `json:"assistantNames,omitempty"`
+	Provider       *DnsProvider `json:"provider,omitempty"`
+
+	// Token API access in the form of `DnsZoneInput.token`; stored encrypted, never returned
+	Token *string `json:"token,omitempty"`
+
+	// ZoneId Use the access stored with this zone
+	ZoneId *string  `json:"zoneId,omitempty"`
+	Zones  []string `json:"zones"`
+}
+
+// DnsTakeOverResult defines model for DnsTakeOverResult.
+type DnsTakeOverResult struct {
+	Zones []DnsTakeOverZone `json:"zones"`
+}
+
+// DnsTakeOverZone defines model for DnsTakeOverZone.
+type DnsTakeOverZone struct {
+	// Message Why the zone was skipped
+	Message *string               `json:"message,omitempty"`
+	Name    string                `json:"name"`
+	Result  DnsTakeOverZoneResult `json:"result"`
+	Zone    *DnsZone              `json:"zone,omitempty"`
+}
+
+// DnsTakeOverZoneResult defines model for DnsTakeOverZone.Result.
+type DnsTakeOverZoneResult string
+
 // DnsTokenCheck defines model for DnsTokenCheck.
 type DnsTokenCheck struct {
 	CheckedAt time.Time `json:"checkedAt"`
@@ -13430,8 +13533,10 @@ type DnsTsigKeyRequestPurpose string
 
 // DnsZone defines model for DnsZone.
 type DnsZone struct {
-	CreatedAt time.Time `json:"createdAt"`
-	CreatedBy string    `json:"createdBy"`
+	// AssistantNames The built-in assistant may create new names in this zone on its own
+	AssistantNames bool      `json:"assistantNames"`
+	CreatedAt      time.Time `json:"createdAt"`
+	CreatedBy      string    `json:"createdBy"`
 
 	// DelegationVia Authoritative: a zone with provider API token in which CON10ER can enter the delegation itself
 	DelegationVia *string `json:"delegationVia,omitempty"`
@@ -13511,7 +13616,11 @@ type DnsZoneCheckKind string
 
 // DnsZoneInput defines model for DnsZoneInput.
 type DnsZoneInput struct {
-	Dyndns *bool `json:"dyndns,omitempty"`
+	// AssistantNames The built-in assistant may create new names in this zone on its own. Only a signed-in person in
+	// their own session may send this field (else 403); needs a zone CON10ER can write to: mode
+	// authoritative, or a provider with a stored access.
+	AssistantNames *bool `json:"assistantNames,omitempty"`
+	Dyndns         *bool `json:"dyndns,omitempty"`
 
 	// Mode provider = wildcard record at the own DNS provider; authoritative = CON10ER is the DNS server of a delegated zone
 	Mode          DnsZoneMode  `json:"mode"`
@@ -13523,7 +13632,7 @@ type DnsZoneInput struct {
 	TargetIpv4    *string      `json:"targetIpv4,omitempty"`
 	TargetIpv6    *string      `json:"targetIpv6,omitempty"`
 
-	// Token API token of the provider (INWX user:password; OVH region:applicationKey:applicationSecret:consumerKey with region eu, ca or us); stored encrypted, never returned
+	// Token API token of the provider (INWX user:password; OVH region:clientId:clientSecret of a service account or region:applicationKey:applicationSecret:consumerKey, with region eu, ca or us); stored encrypted, never returned
 	Token         *string   `json:"token,omitempty"`
 	TransferTsig  *bool     `json:"transferTsig,omitempty"`
 	WildcardNames *[]string `json:"wildcardNames,omitempty"`
@@ -13534,6 +13643,11 @@ type DnsZoneMode string
 
 // DnsZonePatch defines model for DnsZonePatch.
 type DnsZonePatch struct {
+	// AssistantNames The built-in assistant may create new names in this zone on its own. Only a signed-in person in
+	// their own session may send this field (else 403); needs a zone CON10ER can write to: mode
+	// authoritative, or a provider with a stored access.
+	AssistantNames *bool `json:"assistantNames,omitempty"`
+
 	// ClearToken Remove the stored token
 	ClearToken *bool `json:"clearToken,omitempty"`
 	Dyndns     *bool `json:"dyndns,omitempty"`
@@ -23989,6 +24103,12 @@ type UpdateCloudSsoProviderJSONRequestBody = IdentityProviderRequest
 // ReplaceCloudSsoMappingsJSONRequestBody defines body for ReplaceCloudSsoMappings for application/json ContentType.
 type ReplaceCloudSsoMappingsJSONRequestBody = ReplaceGroupMappingsRequest
 
+// ListDNSAccessZonesJSONRequestBody defines body for ListDNSAccessZones for application/json ContentType.
+type ListDNSAccessZonesJSONRequestBody = DnsAccessInput
+
+// TakeOverDNSZonesJSONRequestBody defines body for TakeOverDNSZones for application/json ContentType.
+type TakeOverDNSZonesJSONRequestBody = DnsTakeOverInput
+
 // LookupDNSJSONRequestBody defines body for LookupDNS for application/json ContentType.
 type LookupDNSJSONRequestBody = DnsLookupRequest
 
@@ -25014,6 +25134,12 @@ type ServerInterface interface {
 	// ListStackGitUpdates Stacks whose Git repository has a commit that is not deployed (needs `stack:read` per environment)
 	// (GET /dashboard/stack-updates)
 	ListStackGitUpdates(w http.ResponseWriter, r *http.Request)
+	// ListDNSAccessZones List the zones an API access of a DNS provider can see (needs `dns:manage`)
+	// (POST /dns/access/zones)
+	ListDNSAccessZones(w http.ResponseWriter, r *http.Request)
+	// TakeOverDNSZones Set up several zones at a DNS provider with one API access (needs `dns:manage`)
+	// (POST /dns/access/zones/take-over)
+	TakeOverDNSZones(w http.ResponseWriter, r *http.Request)
 	// LookupDNS Ask public resolvers (and optionally the parent zone's name servers) for a record (needs `dns:read`)
 	// (POST /dns/lookups)
 	LookupDNS(w http.ResponseWriter, r *http.Request)
@@ -27398,6 +27524,18 @@ func (_ Unimplemented) GetHostLoadHistory(w http.ResponseWriter, r *http.Request
 // ListStackGitUpdates Stacks whose Git repository has a commit that is not deployed (needs `stack:read` per environment)
 // (GET /dashboard/stack-updates)
 func (_ Unimplemented) ListStackGitUpdates(w http.ResponseWriter, r *http.Request) {
+	w.WriteHeader(http.StatusNotImplemented)
+}
+
+// ListDNSAccessZones List the zones an API access of a DNS provider can see (needs `dns:manage`)
+// (POST /dns/access/zones)
+func (_ Unimplemented) ListDNSAccessZones(w http.ResponseWriter, r *http.Request) {
+	w.WriteHeader(http.StatusNotImplemented)
+}
+
+// TakeOverDNSZones Set up several zones at a DNS provider with one API access (needs `dns:manage`)
+// (POST /dns/access/zones/take-over)
+func (_ Unimplemented) TakeOverDNSZones(w http.ResponseWriter, r *http.Request) {
 	w.WriteHeader(http.StatusNotImplemented)
 }
 
@@ -34117,6 +34255,34 @@ func (siw *ServerInterfaceWrapper) ListStackGitUpdates(w http.ResponseWriter, r 
 
 	handler := http.Handler(http.HandlerFunc(func(w http.ResponseWriter, r *http.Request) {
 		siw.Handler.ListStackGitUpdates(w, r)
+	}))
+
+	for _, middleware := range siw.HandlerMiddlewares {
+		handler = middleware(handler)
+	}
+
+	handler.ServeHTTP(w, r)
+}
+
+// ListDNSAccessZones operation middleware
+func (siw *ServerInterfaceWrapper) ListDNSAccessZones(w http.ResponseWriter, r *http.Request) {
+
+	handler := http.Handler(http.HandlerFunc(func(w http.ResponseWriter, r *http.Request) {
+		siw.Handler.ListDNSAccessZones(w, r)
+	}))
+
+	for _, middleware := range siw.HandlerMiddlewares {
+		handler = middleware(handler)
+	}
+
+	handler.ServeHTTP(w, r)
+}
+
+// TakeOverDNSZones operation middleware
+func (siw *ServerInterfaceWrapper) TakeOverDNSZones(w http.ResponseWriter, r *http.Request) {
+
+	handler := http.Handler(http.HandlerFunc(func(w http.ResponseWriter, r *http.Request) {
+		siw.Handler.TakeOverDNSZones(w, r)
 	}))
 
 	for _, middleware := range siw.HandlerMiddlewares {
@@ -48083,6 +48249,12 @@ func HandlerWithOptions(si ServerInterface, options ChiServerOptions) http.Handl
 		r.Patch(options.BaseURL+"/dns/zones/{zoneId}", wrapper.UpdateDNSZone)
 	})
 	r.Group(func(r chi.Router) {
+		r.Post(options.BaseURL+"/dns/access/zones", wrapper.ListDNSAccessZones)
+	})
+	r.Group(func(r chi.Router) {
+		r.Post(options.BaseURL+"/dns/access/zones/take-over", wrapper.TakeOverDNSZones)
+	})
+	r.Group(func(r chi.Router) {
 		r.Post(options.BaseURL+"/dns/zones/{zoneId}/token-check", wrapper.CheckDNSZoneToken)
 	})
 	r.Group(func(r chi.Router) {
@@ -52587,6 +52759,50 @@ type ListStackGitUpdatesResponseObject interface {
 type ListStackGitUpdates200JSONResponse []StackGitUpdate
 
 func (response ListStackGitUpdates200JSONResponse) VisitListStackGitUpdatesResponse(w http.ResponseWriter) error {
+
+	var buf bytes.Buffer
+	if err := runtime.JSONMarshalWrite(&buf, response); err != nil {
+		return err
+	}
+	w.Header().Set("Content-Type", "application/json")
+	w.WriteHeader(200)
+	_, err := buf.WriteTo(w)
+	return err
+}
+
+type ListDNSAccessZonesRequestObject struct {
+	Body *ListDNSAccessZonesJSONRequestBody
+}
+
+type ListDNSAccessZonesResponseObject interface {
+	VisitListDNSAccessZonesResponse(w http.ResponseWriter) error
+}
+
+type ListDNSAccessZones200JSONResponse DnsAccessZoneList
+
+func (response ListDNSAccessZones200JSONResponse) VisitListDNSAccessZonesResponse(w http.ResponseWriter) error {
+
+	var buf bytes.Buffer
+	if err := runtime.JSONMarshalWrite(&buf, response); err != nil {
+		return err
+	}
+	w.Header().Set("Content-Type", "application/json")
+	w.WriteHeader(200)
+	_, err := buf.WriteTo(w)
+	return err
+}
+
+type TakeOverDNSZonesRequestObject struct {
+	Body *TakeOverDNSZonesJSONRequestBody
+}
+
+type TakeOverDNSZonesResponseObject interface {
+	VisitTakeOverDNSZonesResponse(w http.ResponseWriter) error
+}
+
+type TakeOverDNSZones200JSONResponse DnsTakeOverResult
+
+func (response TakeOverDNSZones200JSONResponse) VisitTakeOverDNSZonesResponse(w http.ResponseWriter) error {
 
 	var buf bytes.Buffer
 	if err := runtime.JSONMarshalWrite(&buf, response); err != nil {
@@ -63144,6 +63360,12 @@ type StrictServerInterface interface {
 	// ListStackGitUpdates Stacks whose Git repository has a commit that is not deployed (needs `stack:read` per environment)
 	// (GET /dashboard/stack-updates)
 	ListStackGitUpdates(ctx context.Context, request ListStackGitUpdatesRequestObject) (ListStackGitUpdatesResponseObject, error)
+	// ListDNSAccessZones List the zones an API access of a DNS provider can see (needs `dns:manage`)
+	// (POST /dns/access/zones)
+	ListDNSAccessZones(ctx context.Context, request ListDNSAccessZonesRequestObject) (ListDNSAccessZonesResponseObject, error)
+	// TakeOverDNSZones Set up several zones at a DNS provider with one API access (needs `dns:manage`)
+	// (POST /dns/access/zones/take-over)
+	TakeOverDNSZones(ctx context.Context, request TakeOverDNSZonesRequestObject) (TakeOverDNSZonesResponseObject, error)
 	// LookupDNS Ask public resolvers (and optionally the parent zone's name servers) for a record (needs `dns:read`)
 	// (POST /dns/lookups)
 	LookupDNS(ctx context.Context, request LookupDNSRequestObject) (LookupDNSResponseObject, error)
@@ -69332,6 +69554,68 @@ func (sh *strictHandler) ListStackGitUpdates(w http.ResponseWriter, r *http.Requ
 		sh.options.ResponseErrorHandlerFunc(w, r, err)
 	} else if validResponse, ok := response.(ListStackGitUpdatesResponseObject); ok {
 		if err := validResponse.VisitListStackGitUpdatesResponse(w); err != nil {
+			sh.options.ResponseErrorHandlerFunc(w, r, err)
+		}
+	} else if response != nil {
+		sh.options.ResponseErrorHandlerFunc(w, r, fmt.Errorf("unexpected response type: %T", response))
+	}
+}
+
+// ListDNSAccessZones operation middleware
+func (sh *strictHandler) ListDNSAccessZones(w http.ResponseWriter, r *http.Request) {
+	var request ListDNSAccessZonesRequestObject
+
+	var body ListDNSAccessZonesJSONRequestBody
+	if err := runtime.BindJSONBody(r, &body); err != nil {
+		sh.options.RequestErrorHandlerFunc(w, r, fmt.Errorf("can't decode JSON body: %w", err))
+		return
+	}
+	request.Body = &body
+
+	handler := func(ctx context.Context, w http.ResponseWriter, r *http.Request, request any) (any, error) {
+		return sh.ssi.ListDNSAccessZones(ctx, request.(ListDNSAccessZonesRequestObject))
+	}
+	for _, middleware := range sh.middlewares {
+		handler = middleware(handler, "ListDNSAccessZones")
+	}
+
+	response, err := handler(r.Context(), w, r, request)
+
+	if err != nil {
+		sh.options.ResponseErrorHandlerFunc(w, r, err)
+	} else if validResponse, ok := response.(ListDNSAccessZonesResponseObject); ok {
+		if err := validResponse.VisitListDNSAccessZonesResponse(w); err != nil {
+			sh.options.ResponseErrorHandlerFunc(w, r, err)
+		}
+	} else if response != nil {
+		sh.options.ResponseErrorHandlerFunc(w, r, fmt.Errorf("unexpected response type: %T", response))
+	}
+}
+
+// TakeOverDNSZones operation middleware
+func (sh *strictHandler) TakeOverDNSZones(w http.ResponseWriter, r *http.Request) {
+	var request TakeOverDNSZonesRequestObject
+
+	var body TakeOverDNSZonesJSONRequestBody
+	if err := runtime.BindJSONBody(r, &body); err != nil {
+		sh.options.RequestErrorHandlerFunc(w, r, fmt.Errorf("can't decode JSON body: %w", err))
+		return
+	}
+	request.Body = &body
+
+	handler := func(ctx context.Context, w http.ResponseWriter, r *http.Request, request any) (any, error) {
+		return sh.ssi.TakeOverDNSZones(ctx, request.(TakeOverDNSZonesRequestObject))
+	}
+	for _, middleware := range sh.middlewares {
+		handler = middleware(handler, "TakeOverDNSZones")
+	}
+
+	response, err := handler(r.Context(), w, r, request)
+
+	if err != nil {
+		sh.options.ResponseErrorHandlerFunc(w, r, err)
+	} else if validResponse, ok := response.(TakeOverDNSZonesResponseObject); ok {
+		if err := validResponse.VisitTakeOverDNSZonesResponse(w); err != nil {
 			sh.options.ResponseErrorHandlerFunc(w, r, err)
 		}
 	} else if response != nil {

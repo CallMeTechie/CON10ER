@@ -139,6 +139,9 @@ func (s *toolSession) changeNote(t toolDef) string {
 		if t.name == toolProposePlan {
 			return " Besteht der Plan nur aus unkritischen Schritten, führt CON10ER ihn sofort aus; sonst wartet er auf Freigabe."
 		}
+		if t.name == toolAppPublish {
+			return " Läuft sofort, ohne Freigabe, wenn " + publishWhen + "; sonst entsteht eine Freigabe-Anfrage."
+		}
 		if a, ok := autonomousTools[t.name]; ok {
 			if a.when == "" {
 				return " Läuft sofort, ohne Freigabe."

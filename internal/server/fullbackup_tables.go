@@ -110,7 +110,7 @@ var fbVolatile = map[string]bool{
 	"sync_status": true, "sync_code": true, "sync_message": true, "synced_at": true, "gc_route_id": true, "gc_ui_url": true,
 	"last_delivery_at": true, "expiry_notified_at": true, "last_test_at": true, "last_test_ok": true, "last_test_message": true,
 	"status": false, "status_since": true, "last_checked_at": true, "last_latency_ms": true, "tls_expires_at": true,
-	"token_ok": true, "token_info": true, "token_checked_at": true, "last_transfer": true, "last_check": true, "serial": true,
+	"assistant_names": true, "token_ok": true, "token_info": true, "token_checked_at": true, "last_transfer": true, "last_check": true, "serial": true,
 	"content_hash": true, "dyndns_state": true, "state": true, "host_key_seen": true, "host_key_changed_at": true,
 	"initialized_at": true, "restic_id": true, "deployed_at": true, "applied_at": true, "applied_by": true, "fetched_at": true,
 	"commit_id": true, "totp_last_step": true, "value_hash": true, "seal_aad": true, "draft_version": true,

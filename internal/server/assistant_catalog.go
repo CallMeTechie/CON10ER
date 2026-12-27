@@ -37,6 +37,9 @@ func withSecretsFn(f func(map[string]any) []string) specOpt {
 func withCheck(f func(context.Context, *handlers, map[string]any) error) specOpt {
 	return func(s *apiToolSpec) { s.check = f }
 }
+func withResult(f func(context.Context, *handlers, map[string]any, any) (any, error)) specOpt {
+	return func(s *apiToolSpec) { s.result = f }
+}
 
 // readTool is a tool that only reads and runs directly.
 func readTool(name, op, perm, title string, opts ...specOpt) toolDef {
@@ -246,9 +249,9 @@ func apiToolCatalog() []toolDef {
 				"CON10ER selbst (Edge, DNS, Oberfläche) oder ein Programm außerhalb von Docker; mit Hinweisen (Port 53, unter 1024, UDP) und dem nächsten freien Port.")),
 		changeTool("app_install", "installApp", auth.PermStackWrite, "App installieren",
 			"App {appId} als Stack {stackName} auf {environmentId} installieren (Domain {domain}, Backup-Ziel {backupRepositoryId})",
-			withRisk(medium), withDesc("Installiert eine App als normalen Stack mit Revision. Vorher app_install_preview aufrufen und die Vorschau zeigen; "+
+			withRisk(medium), withDesc("Installiert eine App als normalen Stack mit Revision. Soll sie unter einer Domain laufen, nimm app_publish: Das legt auch den DNS-Eintrag an und prüft die Adresse. Vorher app_install_preview aufrufen und die Vorschau zeigen; "+
 				"leere Passwörter erzeugt CON10ER. Deploy über den normalen Weg, eine Vier-Augen-Regel für Deploys gilt."),
-			withSecretsFn(appInstallSecrets)),
+			withSecretsFn(appInstallSecrets), withResult(installResult)),
 		readTool("app_update_check", "listAppUpdates", auth.PermStackRead, "Neue Vorlagen-Versionen",
 			withDesc("Installierte Apps des Mandanten, für die es eine neue Version der Vorlage gibt.")),
 		readTool("app_stack_get", "getStackApp", auth.PermStackRead, "Vorlage eines Stacks",
@@ -1195,6 +1198,7 @@ var handWrittenOps = map[string][]string{
 	toolVaultCreate:        {"createVaultEntry"},
 	toolVaultSetValue:      {"updateVaultEntry"},
 	toolDomainsApply:       {"applyStackDomains"},
+	toolAppPublish:         {"installApp"},
 	toolDomainsDNS:         {"setStackDomainDNSRecords"},
 	toolHandbookSearch:     {"searchHandbook"},
 	toolHandbookRead:       {"getHandbookArticle"},

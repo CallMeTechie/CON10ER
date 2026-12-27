@@ -806,6 +806,7 @@ func assistantTools() []toolDef {
 	out = append(out, dnsTools()...)
 	// Domains per project (M26); see assistant_domains.go.
 	out = append(out, domainsTools()...)
+	out = append(out, appPublishTool())
 	for i := range out {
 		if out[i].ops == nil {
 			out[i].ops = handWrittenOps[out[i].name]
@@ -824,6 +825,7 @@ var internalTools []toolDef
 // avoid an initialisation cycle.
 func init() {
 	internalTools = append(append([]toolDef{assistantBackupTool()}, fourEyesTools()...), githubStepTools()...)
+	internalTools = append(internalTools, publishSteps()...)
 }
 
 // planStepArgs is one step of propose_plan.
@@ -942,6 +944,8 @@ func (h *handlers) ListAssistantTools(ctx context.Context, _ api.ListAssistantTo
 			Category: api.ToolCategory(t.category), Permission: t.perm, InputSchema: t.schema, Available: toolAvailable(p, t)}
 		if a, ok := autonomousTools[t.name]; ok {
 			at.AutonomousWhen = ptr(a.when)
+		} else if t.name == toolAppPublish {
+			at.AutonomousWhen = ptr(publishWhen)
 		}
 		out = append(out, at)
 	}

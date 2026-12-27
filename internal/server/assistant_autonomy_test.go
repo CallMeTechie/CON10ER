@@ -26,7 +26,7 @@ import (
 var alwaysAsk = map[string][]string{
 	"stört oder ersetzt laufende Dienste": {
 		"container_stop", "container_restart", "container_kill", "container_pause", "container_unpause", "stack_deploy", "stack_redeploy",
-		"stack_action", "stack_git_sync", "stack_git_apply", "app_install", "app_update_apply", "four_eyes_deploy", "four_eyes_stack_action",
+		"stack_action", "stack_git_sync", "stack_git_apply", "app_install", "app_publish", "app_publish_dns", "app_publish_verify", "app_update_apply", "four_eyes_deploy", "four_eyes_stack_action",
 		"server_update_apply", "agents_update", "job_cancel", "swarm_service_scale", "swarm_service_update_image", "swarm_service_rollback",
 		"swarm_service_restart", "swarm_node_availability", "swarm_stack_deploy", "k8s_restart_workload", "k8s_scale_workload",
 		"k8s_apply_manifest", "backup_restore", "four_eyes_restore",
@@ -149,6 +149,8 @@ func TestChatPromptPerLevel(t *testing.T) {
 type autonomyHost struct {
 	mu    sync.Mutex
 	calls []string
+	// project is a stack with one running container.
+	project string
 }
 
 func (f *autonomyHost) changes() []string {
@@ -215,6 +217,13 @@ func (f *autonomyHost) ServeHTTP(w http.ResponseWriter, r *http.Request) {
 		return
 	}
 	switch p {
+	case "/containers/json":
+		list := []map[string]any{}
+		if f.project != "" {
+			list = append(list, map[string]any{"Id": "c1", "Names": []string{"/" + f.project + "-app-1"}, "State": "running", "Status": "Up 1 minute",
+				"Labels": map[string]string{"com.docker.compose.project": f.project, "com.docker.compose.service": "app"}})
+		}
+		_ = enc.Encode(list)
 	case "/_ping":
 		_, _ = w.Write([]byte("OK"))
 	case "/version":

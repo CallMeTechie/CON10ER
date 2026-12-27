@@ -47,6 +47,9 @@ type DNSZone struct {
 	SecondaryIPs  []string
 	TransferTSIG  bool
 	Notify        bool
+	// AssistantNames lets the built-in assistant create new names in the zone
+	// on its own. Only a person in their own session may change it.
+	AssistantNames bool
 	// TSIGSecret is the encrypted TSIG secret for transfers.
 	TSIGSecret   []byte
 	LastTransfer string // JSON
@@ -59,7 +62,8 @@ type DNSZone struct {
 
 const dnsZoneColumns = `id, name, mode, state, provider, token, token_ok, token_info, token_checked_at, wildcard_names,
 	target_ipv4, target_ipv6, dyndns, dyndns_state, ttl, serial, content_hash, secondary_name, secondary_ips,
-	transfer_tsig, notify, tsig_secret, last_transfer, last_check, created_by, created_at, updated_by, updated_at`
+	transfer_tsig, notify, tsig_secret, last_transfer, last_check, created_by, created_at, updated_by, updated_at,
+	assistant_names`
 
 func scanDNSZone(row interface{ Scan(...any) error }) (DNSZone, error) {
 	var (
@@ -71,7 +75,7 @@ func scanDNSZone(row interface{ Scan(...any) error }) (DNSZone, error) {
 	err := row.Scan(&z.ID, &z.Name, &z.Mode, &z.State, &z.Provider, &z.Token, &z.TokenOK, &z.TokenInfo, &checked, &wildcards,
 		&z.TargetIPv4, &z.TargetIPv6, &z.DynDNS, &z.DynDNSState, &z.TTL, &serial0, &z.ContentHash, &z.SecondaryName,
 		&secondaries, &z.TransferTSIG, &z.Notify, &z.TSIGSecret, &z.LastTransfer, &z.LastCheck, &z.CreatedBy,
-		&created, &z.UpdatedBy, &updated, &z.TenantID)
+		&created, &z.UpdatedBy, &updated, &z.AssistantNames, &z.TenantID)
 	if errors.Is(err, sql.ErrNoRows) {
 		return z, ErrNotFound
 	}
@@ -122,11 +126,11 @@ func nullBytes(b []byte) any {
 func (d *DB) CreateDNSZone(ctx context.Context, z DNSZone) error {
 	err := d.writeName(ctx, z.Name, func(tx *sql.Tx) error {
 		_, err := tx.ExecContext(ctx, d.q(`INSERT INTO dns_zones (`+dnsZoneColumns+`)
-		VALUES (?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?)`),
+		VALUES (?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?)`),
 			z.ID, z.Name, z.Mode, z.State, z.Provider, nullBytes(z.Token), z.TokenOK, z.TokenInfo, nullMicros(z.TokenCheckedAt),
 			jsonList(z.WildcardNames), z.TargetIPv4, z.TargetIPv6, z.DynDNS, z.DynDNSState, z.TTL, z.Serial, z.ContentHash,
 			z.SecondaryName, jsonList(z.SecondaryIPs), z.TransferTSIG, z.Notify, nullBytes(z.TSIGSecret),
-			z.LastTransfer, z.LastCheck, z.CreatedBy, micros(z.CreatedAt), z.UpdatedBy, micros(z.UpdatedAt))
+			z.LastTransfer, z.LastCheck, z.CreatedBy, micros(z.CreatedAt), z.UpdatedBy, micros(z.UpdatedAt), z.AssistantNames)
 		if err == nil {
 			_, err = tx.ExecContext(ctx, d.q(`UPDATE dns_zones SET tenant_id = ? WHERE id = ?`), tenantOf(ctx), z.ID)
 		}
@@ -144,11 +148,11 @@ func (d *DB) UpdateDNSZone(ctx context.Context, z DNSZone) error {
 	res, err := d.ExecContext(ctx, d.q(`UPDATE dns_zones SET mode = ?, state = ?, provider = ?, token = ?, token_ok = ?,
 		token_info = ?, token_checked_at = ?, wildcard_names = ?, target_ipv4 = ?, target_ipv6 = ?, dyndns = ?,
 		ttl = ?, secondary_name = ?, secondary_ips = ?, transfer_tsig = ?, notify = ?, tsig_secret = ?,
-		updated_by = ?, updated_at = ? WHERE id = ?`),
+		assistant_names = ?, updated_by = ?, updated_at = ? WHERE id = ?`),
 		z.Mode, z.State, z.Provider, nullBytes(z.Token), z.TokenOK, z.TokenInfo, nullMicros(z.TokenCheckedAt),
 		jsonList(z.WildcardNames), z.TargetIPv4, z.TargetIPv6, z.DynDNS, z.TTL, z.SecondaryName,
 		jsonList(z.SecondaryIPs), z.TransferTSIG, z.Notify, nullBytes(z.TSIGSecret),
-		z.UpdatedBy, micros(z.UpdatedAt), z.ID)
+		z.AssistantNames, z.UpdatedBy, micros(z.UpdatedAt), z.ID)
 	if err != nil {
 		return err
 	}
