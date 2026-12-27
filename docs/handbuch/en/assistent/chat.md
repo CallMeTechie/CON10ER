@@ -56,6 +56,8 @@ There is no level that allows everything without asking. CON10ER decides what is
 | Start a container | it is stopped |
 | Check after a deploy whether the stack is healthy | nothing is rolled back |
 
+There is one fixed procedure on top: it sets up a **new app under a new address** on its own if you allowed that for the DNS zone. [Let the assistant set up an app under a domain](hb:assistent/app-mit-domain#ohne-freigabe) lists the conditions.
+
 If a plan contains just one other step, the whole plan waits for your approval. Maintenance windows, the daily limit, the four-eyes principle and the kill switch also take precedence. If you lack the permission to approve such plans, nothing runs without asking either.
 
 What ran without asking shows up in the chat as a card **Done without asking** and in the audit log as done independently by the assistant, on your behalf. Only you change the level; the assistant cannot. Your tenant sets how far you may go, see [What may the assistant do at most?](hb:assistent/einstellungen#rechte).

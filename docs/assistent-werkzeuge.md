@@ -80,7 +80,7 @@ also genau die der API.
 | `listAppCatalogSources` | `GET /app-catalogs` | `app_catalog_source_list` | lesen (automatisch) | – | App-Kataloge |
 | `createAppCatalogSource` | `POST /app-catalogs` | `app_catalog_source_create` | Freigabe | mittel | App-Katalog aus Git hinzufügen |
 | `listAppUpdates` | `GET /app-updates` | `app_update_check` | lesen (automatisch) | – | Neue Vorlagen-Versionen |
-| `installApp` | `POST /apps/{appId}/install` | `app_install` | Freigabe | mittel | App installieren |
+| `installApp` | `POST /apps/{appId}/install` | `app_install`, `app_publish` | Freigabe | mittel | App installieren; App unter einer Domain bereitstellen |
 | `getAppLogo` | `GET /apps/{appId}/logo` | – | ausgeschlossen | – | Logo einer App-Vorlage: Bilddatei für die Oberfläche |
 | `previewAppInstall` | `POST /apps/{appId}/preview` | `app_install_preview` | lesen (automatisch) | – | Installation vorab prüfen |
 | `getApp` | `GET /apps/{appId}` | `app_get` | lesen (automatisch) | – | App-Vorlage |
@@ -843,6 +843,8 @@ also genau die der API.
 
 ## Werkzeuge ohne eigene Operation
 
+- `app_publish_dns` – Subdomain beim DNS-Anbieter anlegen
+- `app_publish_verify` – Adresse der App prüfen
 - `assistant_backup` – Backup vor Änderungen
 - `domains_certificates` – Zertifikate einer Domain
 - `domains_compose` – Host-Ports aus compose.yaml entfernen
@@ -867,4 +869,4 @@ also genau die der API.
 
 ## Summe
 
-624 Operationen: 348 mit Werkzeug, 276 ausgeschlossen. 374 Werkzeuge.
+624 Operationen: 348 mit Werkzeug, 276 ausgeschlossen. 377 Werkzeuge.

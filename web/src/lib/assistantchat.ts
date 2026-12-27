@@ -58,10 +58,13 @@ export function mergeMessages(have: ChatMessage[], added: ChatMessage[]): ChatMe
 
 type Approval = components['schemas']['ApprovalRequest'];
 
-/** Whether a plan a person decided on ended since the last look. */
+/**
+ * Whether a plan ended since the last look. One that ran without asking counts too when it went
+ * on after the answer; the server ignores those the assistant already knows the end of.
+ */
 export function endedNow(before: Approval | undefined, now: Approval): boolean {
 	const over = (a: Approval) => a.status === 'executed' || a.status === 'failed';
-	return !!before && !now.autonomous && over(now) && !over(before);
+	return !!before && over(now) && !over(before);
 }
 
 /**

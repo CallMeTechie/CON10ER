@@ -5,6 +5,7 @@ import (
 	"encoding/json"
 	"errors"
 	"net/http"
+	"slices"
 	"strings"
 	"time"
 	"unicode/utf8"
@@ -182,7 +183,8 @@ var chatLevelPrompts = map[string]string{
 - Stufe „Selbständig“: Unkritisches führt CON10ER sofort aus, z. B. einen Scan starten, eine Sicherung nach einer Richtlinie
   anlegen, ein vorhandenes Image neu laden oder einen gestoppten Container starten. Ruf das Werkzeug einfach auf und nutze
   das Ergebnis. Alles, was stört, ersetzt oder löscht, wird ein Plan mit Freigabe. Trenne beides: Unkritisches einzeln
-  aufrufen, Störendes in einen Plan (propose_plan). Die Stufe änderst du nie; das kann nur der Mensch (Zahnrad oben im Chat).`,
+  aufrufen, Störendes in einen Plan (propose_plan). Auch eine neue App unter einer Adresse, die der Mensch genannt hat, richtet
+  app_publish ohne Freigabe ein, wenn die DNS-Zone das erlaubt. Die Stufe änderst du nie; das kann nur der Mensch (Zahnrad oben im Chat).`,
 }
 
 // chatSystemPrompt is the system prompt of the built-in chat at a level.
@@ -344,7 +346,7 @@ func (h *handlers) planResultMessage(ctx context.Context, p *principal, c store.
 	if err != nil && !isStoreNotFound(err) {
 		return "", "", err
 	}
-	if err != nil || r.ConversationID != c.ID || r.RequestedByID != p.User.ID || r.Autonomous {
+	if err != nil || r.ConversationID != c.ID || r.RequestedByID != p.User.ID || r.Autonomous && !leftRunning(history, id) {
 		return "", "", errNotFound
 	}
 	for _, m := range history {
@@ -367,6 +369,16 @@ func (h *handlers) planResultMessage(ctx context.Context, p *principal, c store.
 	}
 	b, _ := json.Marshal([]api.AssistantContextItem{{Kind: contextPlanResult, Label: title, Id: &r.ID}})
 	return text, string(b), nil
+}
+
+// leftRunning reports whether the assistant heard that a plan without
+// approval was still running when its answer ended. A plan that ended
+// within the answer needs no further message.
+func leftRunning(history []store.ChatMessage, approvalID string) bool {
+	return slices.ContainsFunc(history, func(m store.ChatMessage) bool {
+		return m.Role == "user" && strings.Contains(m.Content, "tool_result") && strings.Contains(m.Content, approvalID) &&
+			strings.Contains(m.Content, stillRunning)
+	})
 }
 
 // chatRounds runs the model rounds of one turn: model call, tool calls,

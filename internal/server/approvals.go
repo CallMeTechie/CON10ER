@@ -178,6 +178,8 @@ func (h *handlers) proposePlan(ctx context.Context, p *principal, in planInput) 
 			parts, err = h.expandDomainsApply(ctx, s.args)
 		case toolGithubPR:
 			parts, err = h.expandGithubPR(ctx, s.args)
+		case toolAppPublish:
+			parts, err = h.expandAppPublish(ctx, s.args, len(expanded))
 		default:
 			expanded = append(expanded, s)
 			continue

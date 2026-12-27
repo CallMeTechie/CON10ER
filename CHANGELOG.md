@@ -6,6 +6,14 @@ Alle nennenswerten Änderungen an CON10ER stehen in dieser Datei. Das Format fol
 
 ## [Unreleased]
 
+### Hinzugefügt
+
+- **Der Assistent richtet eine App unter einer Domain vollständig ein:** Ein Satz wie „Ich möchte Nextcloud unter cloud.example.de erreichen“ genügt. Er legt die Subdomain beim DNS-Anbieter mit CON10ER als Ziel an, wählt Stack-Namen und freie Ports, installiert die App, holt das Zertifikat, wartet, bis die Adresse antwortet, und nennt sie dir. Ohne Freigabe läuft das nur, wenn du es an der DNS-Zone erlaubt hast, die Domain selbst in den Chat schreibst und nichts Vorhandenes verändert wird; sonst ist es ein Plan mit einer einzigen Freigabe. Neues Werkzeug `app_publish`, auch über MCP (dort immer mit Freigabe). Anleitung im Handbuch unter KI-Assistent.
+
+### Behoben
+
+- **Erzeugte Passwörter nach einer Installation durch den Assistenten** standen im Ergebnis des Plans und damit im Chat. Jetzt nennt er nur noch ihre Namen; den Wert zeigt die Seite des Stacks.
+
 ## [0.12.0] – 2026-12-23
 
 Der KI-Assistent fragt weniger nach, Scans sagen, ob etwas zu tun ist, persönliche Daten im Audit-Log sind verdeckt und löschbar, und der App-Katalog hat zwei neue Apps.

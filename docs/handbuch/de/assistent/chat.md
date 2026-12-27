@@ -56,6 +56,8 @@ Eine Stufe, die alles ohne Nachfrage erlaubt, gibt es nicht. Ob etwas unkritisch
 | Container starten | er gestoppt ist |
 | Nach einem Deploy prüfen, ob der Stack gesund ist | dabei nicht zurückgerollt wird |
 
+Dazu kommt ein fester Ablauf: Eine **neue App unter einer neuen Adresse** richtet er allein ein, wenn du es für die DNS-Zone erlaubt hast. Die Bedingungen stehen unter [Eine App unter einer Domain einrichten lassen](hb:assistent/app-mit-domain#ohne-freigabe).
+
 Enthält ein Plan auch nur einen anderen Schritt, wartet der ganze Plan auf deine Freigabe. Auch Wartungsfenster, das Tageslimit, das Vier-Augen-Prinzip und der Not-Aus gehen vor. Fehlt dir das Recht, solche Pläne freizugeben, läuft ebenfalls nichts ohne Nachfrage.
 
 Was ohne Nachfrage lief, steht im Chat als Karte **Ohne Nachfrage ausgeführt** und im Audit-Log als selbständig durch den Assistenten, in deinem Auftrag. Die Stufe änderst nur du; der Assistent kann es nicht. Wie weit du gehen darfst, legt dein Mandant fest, siehe [Was darf der Assistent höchstens?](hb:assistent/einstellungen#rechte).

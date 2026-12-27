@@ -71,6 +71,9 @@ type pendingDraft struct {
 
 const ctxPlanState ctxKey = 101
 
+// ctxNoDNSLookup keeps planApp from asking public resolvers for the domain.
+const ctxNoDNSLookup ctxKey = 102
+
 func withPlanState(ctx context.Context) (context.Context, *planState) {
 	ps := &planState{drafts: map[string]pendingDraft{}, deployed: map[string]int64{}, secretRefs: map[int]string{},
 		hostKeys: map[string]bool{}, stepRefs: map[int]string{}}

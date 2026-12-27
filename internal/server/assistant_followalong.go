@@ -86,6 +86,8 @@ func (h *handlers) stackOf(ctx context.Context, cache stackNames, id string) (st
 func (h *handlers) stepTarget(ctx context.Context, cache stackNames, s planStep) *api.PlanStepTarget {
 	a := decodeStepArgs(s)
 	switch {
+	case s.Tool == toolAppPublishVerify:
+		return &api.PlanStepTarget{Kind: api.PlanStepTargetKindDomain, Id: a.Domain, Href: ptr("/domains"), Name: nonEmpty(a.Domain)}
 	case strings.HasPrefix(s.Tool, "domains_") && a.StackID != "":
 		t := &api.PlanStepTarget{Kind: api.PlanStepTargetKindDomain, Id: a.Domain, Href: ptr("/domains"), Name: nonEmpty(a.Domain)}
 		if st, ok := h.stackOf(ctx, cache, a.StackID); ok {
