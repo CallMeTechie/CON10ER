@@ -6,6 +6,16 @@ Alle nennenswerten Änderungen an CON10ER stehen in dieser Datei. Das Format fol
 
 ## [Unreleased]
 
+### Vor dem Update prüfen
+
+- **Sicherung anlegen.** Das Update ändert die Datenbank (Migration 00086). Eine ältere Version startet danach nicht mehr mit ihr.
+
+### Hinzugefügt
+
+- **OVH-Dienstkonto:** CON10ER verwaltet DNS-Einträge bei OVH jetzt auch mit einem Dienstkonto (Client-ID und Client-Secret). Unter Domains › DNS & Zertifikate gibst du den Zugang mit **OVH-Dienstkonto verbinden** einmal ein, siehst alle Zonen und übernimmst die gewünschten auf einmal. Neue Domains findet **Zonen neu abrufen** ohne erneute Eingabe. CON10ER zeigt die nötigen Aktionen der Richtlinie zum Kopieren und nennt genau, welches Recht fehlt. Die drei Schlüssel funktionieren weiter.
+- **Selbständige Adressen je Zone:** Ein Schalter an jeder DNS-Zone erlaubt dem KI-Assistenten, dort neue Adressen ohne Rückfrage anzulegen. Standard ist aus. Umlegen kann ihn nur ein Mensch in seiner eigenen Anmeldung.
+- **API:** `POST /dns/access/zones`, `POST /dns/access/zones/take-over`, Feld `assistantNames` an DNS-Zonen.
+
 ## [0.12.0] – 2026-12-23
 
 Der KI-Assistent fragt weniger nach, Scans sagen, ob etwas zu tun ist, persönliche Daten im Audit-Log sind verdeckt und löschbar, und der App-Katalog hat zwei neue Apps.

@@ -327,6 +327,11 @@
 					{:else}
 						{m.dns_token_missing()}
 					{/if}
+					{#if canManage && zone.provider === 'ovh' && zone.hasToken}
+						· <a class="font-semibold text-brand-blue" href="/domains/dns/ovh?zone={zone.id}">
+							{m.dns_ovh_connect_again()}
+						</a>
+					{/if}
 				</p>
 			</div>
 		{/if}
@@ -685,6 +690,22 @@
 					<b class="text-warning-ink">{m.dns_redundancy_title()}</b>
 					<p class="mt-1 text-[#1f2937]">{m.dns_redundancy_text()}</p>
 				</div>
+			</div>
+		</div>
+	{/if}
+
+	{#if auth || (hasApi(zone.provider) && zone.hasToken)}
+		<!-- Decided by people in their own session only; the server refuses everyone else. -->
+		<div class="flex items-start gap-3">
+			<Toggle
+				checked={zone.assistantNames}
+				label={m.dns_assistant_toggle()}
+				disabled={!canManage || busy || !!session.view}
+				onchange={(v) => patch({ assistantNames: v })}
+			/>
+			<div class="text-[13px]">
+				<b>{m.dns_assistant_toggle()}</b>
+				<p class="text-ink-muted">{m.dns_assistant_hint({ zone: zone.name })}</p>
 			</div>
 		</div>
 	{/if}

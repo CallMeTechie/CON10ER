@@ -1,7 +1,7 @@
 /**
- * Access to the OVHcloud API. OVH has no simple tokens: an application key and secret and a
- * consumer key, per region. CON10ER keeps them as one value, region:key:secret:consumer
- * (internal/dnsprovider/ovh.go).
+ * Access to the OVHcloud API, two kinds, per region. CON10ER keeps each as one value
+ * (internal/dnsprovider/ovh.go): a service account as region:client_id:client_secret, or an
+ * application key and secret and a consumer key as region:key:secret:consumer.
  */
 export type OvhRegion = 'eu' | 'ca' | 'us';
 export const OVH_REGIONS: OvhRegion[] = ['eu', 'ca', 'us'];
@@ -18,6 +18,21 @@ export function ovhRights(zone: string): { method: string; path: string }[] {
 	];
 }
 
+/** The actions the policy (IAM) of a service account has to allow (ovhActions in ovh_account.go). */
+export const OVH_ACTIONS = [
+	'dnsZone:apiovh:get',
+	'dnsZone:apiovh:record/get',
+	'dnsZone:apiovh:record/create',
+	'dnsZone:apiovh:record/delete',
+	'dnsZone:apiovh:refresh'
+];
+
+/** The region a client id names (EU.0123…), undefined when it names none. */
+export function ovhRegionOf(clientId: string): OvhRegion | undefined {
+	const id = clientId.trim().toLowerCase();
+	return OVH_REGIONS.find((r) => id.startsWith(r + '.'));
+}
+
 /** A domain name that may go into the link: nothing that could add rights. */
 const ZONE = /^(?=.{1,253}$)([a-z0-9_]([a-z0-9_-]*[a-z0-9_])?\.)+[a-z0-9-]*[a-z0-9]$/;
 
@@ -32,5 +47,11 @@ export function ovhTokenUrl(region: OvhRegion, zone: string): string {
 /** One value of the four parts, '' while one is missing. */
 export function ovhToken(region: OvhRegion, key: string, secret: string, consumer: string): string {
 	const parts = [key, secret, consumer].map((s) => s.trim());
+	return parts.every(Boolean) ? [region, ...parts].join(':') : '';
+}
+
+/** One value of a service account, '' while a part is missing. */
+export function ovhAccount(region: OvhRegion, clientId: string, clientSecret: string): string {
+	const parts = [clientId, clientSecret].map((s) => s.trim());
 	return parts.every(Boolean) ? [region, ...parts].join(':') : '';
 }

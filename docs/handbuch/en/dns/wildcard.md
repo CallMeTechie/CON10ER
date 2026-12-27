@@ -5,8 +5,8 @@ order: 30
 related: [dns/weg-waehlen, dns/dyndns, dns/probleme]
 open_in: /domains/dns/new?way=wildcard
 open_in_label: Set up DNS: wildcard
-keywords: [wildcard, asterisk, api token, cloudflare, hetzner, inwx, ionos, ovh, ovhcloud, desec, strato, a record, aaaa, gatecontrol]
-updated: 0.11.0
+keywords: [wildcard, asterisk, api token, cloudflare, hetzner, inwx, ionos, ovh, ovhcloud, service account, client id, iam, policy, desec, strato, a record, aaaa, gatecontrol]
+updated: 0.13.0
 ---
 
 With the wildcard way your domain stays at your DNS provider. You point `*.example.de` to GateControl's IP once, and every project under `example.de` is reachable without further DNS work.
@@ -42,13 +42,53 @@ Create an **API key** in the IONOS developer portal. It consists of a prefix and
 
 ### OVH {#ovh}
 
-OVH uses three keys instead of a token. CON10ER gives you a link with everything filled in:
+There are two kinds of access for OVH. The **service account** is the easier way: it covers all zones you give it and does not expire. The **three keys** cover exactly one zone.
 
-1. Choose the **region** of your OVH account (Europe, Canada or USA) and click **Create keys at OVH**. Sign in at OVH. The rights are already filled in and only cover the DNS records of this one zone.
+**Create a service account (recommended)**
+
+1. Create a **service account** in the OVHcloud Control Panel, e.g. `CON10ER`. You get a **client ID** like `EU.0123456789abcdef` and a **client secret**. OVH shows the secret only once.
+2. Create a **policy** (IAM) there. Identity: the service account. Product type: DNS zone. Resources: all your DNS zones or only certain ones. Allow exactly these actions (use **Copy** in CON10ER):
+
+```text
+dnsZone:apiovh:get
+dnsZone:apiovh:record/get
+dnsZone:apiovh:record/create
+dnsZone:apiovh:record/delete
+dnsZone:apiovh:refresh
+```
+
+3. In CON10ER open **Domains › DNS & certificates** and click **Connect OVH service account**. [Open in CON10ER: connect OVH service account](app:/domains/dns/ovh)
+4. Choose the **region** of your OVH account, enter the client ID and client secret and click **Show zones**.
+5. Tick the zones CON10ER should manage and click **Take over zones**.
+
+Taking over creates no DNS record. A zone that is already set up only gets the new access. Zones for which CON10ER itself is the DNS server stay as they are. You can also enter the service account for a single zone: provider **OVH**, kind **Service account**.
+
+**More domains**
+
+When you add a domain at OVH, check the policy first: if it only covers certain zones, add the new one as a resource. Then click **Fetch zones again** at an OVH zone, tick the new zone and take it over. You do not enter the access again.
+
+**If the check reports an error**
+
+| Message | Solution |
+|---|---|
+| Client ID or client secret is wrong, or another region | Copy the values again, check the region. If the secret is lost, create a new service account. |
+| The right `dnsZone:apiovh:…` is missing | Allow the action it names in the policy. |
+| The zone does not exist in this OVH account, or is missing from the resources | Add the zone as a resource of the policy. |
+| Only the first record shows whether CON10ER may create records | Not an error: OVH did not answer the question about write rights. |
+
+**AI assistant**
+
+Every zone CON10ER can write to has the switch **The assistant may add addresses here on its own**. It is off until you turn it on, also after importing a full backup. Only a person in their own session can change it, not the assistant and no API token. Without access to the provider it turns itself off.
+
+**Three keys**
+
+Choose **Three keys** at the zone. CON10ER gives you a link with everything filled in:
+
+1. Choose the **region** and click **Create keys at OVH**. Sign in at OVH. The rights are already filled in and only cover the DNS records of this one zone.
 2. Give the application a name, e.g. `CON10ER`, choose **unlimited** validity and create the keys.
 3. Copy the **application key**, **application secret** and **consumer key** into CON10ER and click **Check**. OVH shows them only once.
 
-The access may read, create and delete records of the zone and reload the zone (`/domain/zone/<zone>/record` and `/refresh`), nothing else. If you chose a limited validity, CON10ER shows the expiry date; after that you need new keys. Delete keys you no longer use in your OVH account.
+The access may read, create and delete records of the zone and reload the zone (`/domain/zone/<zone>/record` and `/refresh`), nothing else. If you chose a limited validity, CON10ER shows the expiry date; after that you need new keys. Delete accesses you no longer use in your OVH account.
 
 ### deSEC {#desec}
 

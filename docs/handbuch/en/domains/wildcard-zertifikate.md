@@ -29,7 +29,7 @@ Open **Domains › DNS & certificates** and click **Set up wildcard** on the rig
 
 1. Choose the domain, e.g. `example.com`, and the way **At the provider via API**.
 2. Check the **zone at the provider**. For `shop.example.com` it is usually `example.com`. CON10ER recognises the provider by the name servers.
-3. Enter the API access and click **Check and save access**. [API token](hb:dns/wildcard#token) says where to get it; for OVH there is a ready-made link, see [OVH](hb:dns/wildcard#ovh). If you have already set up the zone with an access, CON10ER uses that one.
+3. Enter the API access and click **Check and save access**. [API token](hb:dns/wildcard#token) says where to get it; for OVH a service account is best, see [OVH](hb:dns/wildcard#ovh). If you have already set up the zone with an access, CON10ER uses that one.
 4. The **live check** sets a test record, waits until all name servers of the zone show it and removes it again. If something is missing, you see exactly what: the access, the zone in the account or a right. “Pending” only means that the provider needs a moment.
 5. Click **Get certificate now** or **Automatically later**.
 
@@ -108,7 +108,7 @@ You store the API access of the provider yourself; the assistant never sees it. 
 |---|---|
 | “Access valid” with an error | Key wrong, expired or deleted. Create a new access and enter it with **Change access**. |
 | “Zone … in the account” with an error | The access belongs to another account, or the zone has another name at the provider. |
-| “Rights for the zone” with an error | The access lacks the right named there. For OVH, create new keys with the link in CON10ER. |
+| “Rights for the zone” with an error | The access lacks the right named there. For an OVH service account allow the action it names in the policy; for the three keys create new ones with the link in CON10ER. |
 | “No CNAME in the way” with an error | There is still a CNAME of an earlier delegation at `_acme-challenge`. Delete it at the provider. |
 | “the CNAME … is not visible yet” | The record is missing or old answers are still cached (TTL). Check the record, wait a few minutes. |
 | “the CNAME … points to … instead of …” | Typo in the target or an old record. Take the target over again with **Copy**. |
