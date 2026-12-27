@@ -6,6 +6,10 @@ Alle nennenswerten Änderungen an CON10ER stehen in dieser Datei. Das Format fol
 
 ## [Unreleased]
 
+### Geändert
+
+- **Dashboard:** Die Karten Container, Stacks, Hosts und Backups haben Hintergrundbilder.
+
 ## [0.13.0] – 2026-12-27
 
 CON10ER verwaltet DNS-Einträge bei OVH mit einem Dienstkonto, und der KI-Assistent richtet eine App unter einer Domain vollständig ein.

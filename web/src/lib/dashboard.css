@@ -1,0 +1,52 @@
+/*
+ * Background images of the dashboard cards. The image fills the height of the
+ * card, so that its blue edge ends at the border; the text keeps clear of the
+ * object on the right.
+ */
+.c10-card {
+	--c10-object: 6.25rem;
+	background-color: white;
+	background-image:
+		linear-gradient(to left, transparent var(--c10-object), white calc(var(--c10-object) + 5rem)),
+		var(--c10-image, none);
+	background-repeat: no-repeat;
+	background-position:
+		center,
+		right -1.5rem center;
+	background-size:
+		100% 100%,
+		auto 100%;
+}
+.c10-card > :not(.c10-wide) {
+	max-width: calc(100% - var(--c10-object) + 0.75rem);
+}
+.c10-container {
+	--c10-image: url('./assets/dashboard/container.webp');
+}
+.c10-stacks {
+	--c10-image: url('./assets/dashboard/stacks.webp');
+}
+.c10-hosts {
+	--c10-image: url('./assets/dashboard/hosts.webp');
+}
+.c10-backups {
+	--c10-image: url('./assets/dashboard/backups.webp');
+}
+/*
+ * Cards narrower than about 265px have no room for both: four in a row on a
+ * small desktop, two in a row next to the menu on a tablet. The text wins.
+ */
+@container (min-width: 968px) and (max-width: 1107px) {
+	.c10-card {
+		--c10-object: 0.75rem;
+		background-image: none;
+	}
+}
+@media (min-width: 640px) {
+	@container (max-width: 545px) {
+		.c10-card {
+			--c10-object: 0.75rem;
+			background-image: none;
+		}
+	}
+}

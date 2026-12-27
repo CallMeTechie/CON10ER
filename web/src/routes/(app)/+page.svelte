@@ -1,4 +1,5 @@
 <script lang="ts">
+	import '#lib/dashboard.css';
 	import { goto } from '$app/navigation';
 	import CloudNotices from '#lib/components/cloud/CloudNotices.svelte';
 	import CloudStart from '#lib/components/cloud/CloudStart.svelte';
@@ -251,7 +252,7 @@
 					? '@main-xl:grid-cols-4'
 					: '@main-xl:grid-cols-3'}"
 			>
-				<div class="card flex flex-col gap-3 p-5">
+				<div class="card c10-card c10-container flex flex-col gap-3 p-5">
 					{@render tileHead(m.dash_kpi_containers(), containers.total)}
 					{#if containers.total > 0}
 						<div
@@ -266,7 +267,7 @@
 								)}
 							{/if}
 						</div>
-						<div class="h-1.5 overflow-hidden rounded-full bg-line-soft">
+						<div class="c10-wide mt-auto h-1.5 overflow-hidden rounded-full bg-line-soft">
 							<svg
 								viewBox="0 0 100 6"
 								preserveAspectRatio="none"
@@ -307,7 +308,7 @@
 				</div>
 
 				{#if stacks}
-					<div class="card flex flex-col gap-3 p-5">
+					<div class="card c10-card c10-stacks flex flex-col gap-3 p-5">
 						{@render tileHead(m.dash_kpi_stacks(), stacks.total)}
 						{#if stacks.total > 0}
 							<div
@@ -337,7 +338,7 @@
 				{/if}
 
 				{#if withHosts}
-					<div class="card flex flex-col gap-3 p-5">
+					<div class="card c10-card c10-hosts flex flex-col gap-3 p-5">
 						{@render tileHead(m.dash_kpi_hosts(), hosts.total)}
 						{#if hosts.total > 0}
 							<div
@@ -363,7 +364,7 @@
 				{/if}
 
 				{#if ws && (!withHosts || (ws.cloudStacks > 0 && !data.backups?.repositories.length))}
-					<div class="card flex flex-col gap-3 p-5">
+					<div class="card c10-card c10-backups flex flex-col gap-3 p-5">
 						{@render tileHead(m.dash_kpi_backups(), undefined)}
 						<p class="text-[13px] text-ink-muted">
 							{!ws.backupEnabled
@@ -377,7 +378,7 @@
 						</a>
 					</div>
 				{:else if data.backups}
-					<div class="card flex flex-col gap-3 p-5">
+					<div class="card c10-card c10-backups flex flex-col gap-3 p-5">
 						{@render tileHead(m.dash_kpi_backups(), undefined)}
 						{#if data.backups.repositories.length === 0}
 							<p class="text-[13px] text-ink-muted">{m.dash_backup_none()}</p>
