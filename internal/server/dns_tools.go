@@ -18,6 +18,8 @@ import (
 
 func init() {
 	excludedOperations["revealDNSTsigKey"] = "TSIG-Schlüssel (Secret) zeigt CON10ER nur Menschen im Browser"
+	excludedOperations["listDNSAccessZones"] = "Den Zugang zum DNS-Anbieter gibt nur ein Mensch ein; vorhandene Zonen zeigt dns_zone_list"
+	excludedOperations["takeOverDNSZones"] = "Mit einem Zugang mehrere Zonen übernehmen macht nur ein Mensch in der Oberfläche"
 }
 
 func dnsTools() []toolDef {
@@ -42,7 +44,7 @@ func dnsTools() []toolDef {
 			withDesc("Prüft das gespeicherte API-Token des DNS-Anbieters und seinen Zugriff auf die Zone; ändert nichts beim Anbieter.")),
 		dnsZoneCreateTool(),
 		changeTool("dns_zone_update", "updateDNSZone", auth.PermDNSManage, "DNS-Zone ändern", "DNS-Zone {zone} ändern",
-			withSecrets("token"), withRisk(medium),
+			withSecrets("token"), withRisk(medium), withDrop("assistantNames"),
 			withDesc("Ändert eine Zone: Anbieter und Token, Wildcard-Namen, Ziel-IPs, DynDNS, zweiter Nameserver "+
 				"(secondaryName, secondaryIps dürfen die Zone per AXFR abholen), TSIG und NOTIFY, state active beendet die Einrichtung.")),
 		criticalTool("dns_zone_delete", "deleteDNSZone", auth.PermDNSManage, "DNS-Zone löschen",
@@ -163,7 +165,7 @@ func delegationStep(zone, v4, v6 string) humanArgs {
 
 func dnsZoneCreateTool() toolDef {
 	return apiTool(apiToolSpec{name: "dns_zone_create", op: "createDNSZone", title: "DNS-Zone einrichten", category: catChange,
-		perm: auth.PermDNSManage, risk: medium, secrets: []string{"token"},
+		perm: auth.PermDNSManage, risk: medium, secrets: []string{"token"}, drop: []string{"assistantNames"},
 		summary: "DNS-Zone {name} einrichten ({mode})",
 		description: "Richtet eine Zone ein, wie der Assistent \"DNS einrichten\" in der Oberfläche. mode provider: die Domain bleibt beim " +
 			"DNS-Anbieter (provider cloudflare, hetzner, inwx, ionos, ovh, desec mit API-Token; strato oder other ohne API), CON10ER prüft " +

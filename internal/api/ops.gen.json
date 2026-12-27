@@ -2667,6 +2667,10 @@
   ],
   "body": {
    "properties": {
+    "assistantNames": {
+     "description": "The built-in assistant may create new names in this zone on its own. Only a signed-in person in\ntheir own session may send this field (else 403); needs a zone CON10ER can write to: mode\nauthoritative, or a provider with a stored access.\n",
+     "type": "boolean"
+    },
     "dyndns": {
      "type": "boolean"
     },
@@ -2716,7 +2720,7 @@
      "type": "string"
     },
     "token": {
-     "description": "API token of the provider (INWX user:password; OVH region:applicationKey:applicationSecret:consumerKey with region eu, ca or us); stored encrypted, never returned",
+     "description": "API token of the provider (INWX user:password; OVH region:clientId:clientSecret of a service account or region:applicationKey:applicationSecret:consumerKey, with region eu, ca or us); stored encrypted, never returned",
      "maxLength": 4096,
      "type": "string"
     },
@@ -10452,6 +10456,44 @@
   ]
  },
  {
+  "id": "listDNSAccessZones",
+  "method": "POST",
+  "path": "/dns/access/zones",
+  "summary": "List the zones an API access of a DNS provider can see (needs `dns:manage`)",
+  "tags": [
+   "dns"
+  ],
+  "body": {
+   "description": "Either `zoneId` (the access stored with this zone) or `provider` and `token`",
+   "properties": {
+    "provider": {
+     "enum": [
+      "cloudflare",
+      "hetzner",
+      "inwx",
+      "ionos",
+      "ovh",
+      "strato",
+      "desec",
+      "other"
+     ],
+     "type": "string"
+    },
+    "token": {
+     "description": "API access in the form of `DnsZoneInput.token`; never returned",
+     "maxLength": 4096,
+     "type": "string"
+    },
+    "zoneId": {
+     "maxLength": 64,
+     "type": "string"
+    }
+   },
+   "type": "object"
+  },
+  "bodyRequired": true
+ },
+ {
   "id": "listDNSRecords",
   "method": "GET",
   "path": "/dns/zones/{zoneId}/records",
@@ -16529,6 +16571,60 @@
   }
  },
  {
+  "id": "takeOverDNSZones",
+  "method": "POST",
+  "path": "/dns/access/zones/take-over",
+  "summary": "Set up several zones at a DNS provider with one API access (needs `dns:manage`)",
+  "tags": [
+   "dns"
+  ],
+  "body": {
+   "properties": {
+    "assistantNames": {
+     "description": "true switches `assistantNames` on for the zones taken over, false or omitted leaves existing zones as\nthey are. Only a signed-in person in their own session may send this field (else 403).\n",
+     "type": "boolean"
+    },
+    "provider": {
+     "enum": [
+      "cloudflare",
+      "hetzner",
+      "inwx",
+      "ionos",
+      "ovh",
+      "strato",
+      "desec",
+      "other"
+     ],
+     "type": "string"
+    },
+    "token": {
+     "description": "API access in the form of `DnsZoneInput.token`; stored encrypted, never returned",
+     "maxLength": 4096,
+     "type": "string"
+    },
+    "zoneId": {
+     "description": "Use the access stored with this zone",
+     "maxLength": 64,
+     "type": "string"
+    },
+    "zones": {
+     "items": {
+      "maxLength": 253,
+      "type": "string"
+     },
+     "maxItems": 200,
+     "minItems": 1,
+     "type": "array"
+    }
+   },
+   "required": [
+    "zones"
+   ],
+   "type": "object"
+  },
+  "bodyRequired": true
+ },
+ {
   "id": "testAlertRule",
   "method": "POST",
   "path": "/monitoring/alert-rules/{ruleId}/test",
@@ -18561,6 +18657,10 @@
   ],
   "body": {
    "properties": {
+    "assistantNames": {
+     "description": "The built-in assistant may create new names in this zone on its own. Only a signed-in person in\ntheir own session may send this field (else 403); needs a zone CON10ER can write to: mode\nauthoritative, or a provider with a stored access.\n",
+     "type": "boolean"
+    },
     "clearToken": {
      "description": "Remove the stored token",
      "type": "boolean"
