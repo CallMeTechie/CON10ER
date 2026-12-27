@@ -25,11 +25,11 @@ func TestDNSZonesAndRecords(t *testing.T) {
 		}
 		got, err := db.GetDNSZone(ctx, "z1")
 		if err != nil || got.Name != z.Name || !slices.Equal(got.SecondaryIPs, z.SecondaryIPs) || !slices.Equal(got.TSIGSecret, z.TSIGSecret) ||
-			got.Token != nil || !got.TransferTSIG || got.TokenCheckedAt != nil {
+			got.Token != nil || !got.TransferTSIG || got.AssistantNames || got.TokenCheckedAt != nil {
 			t.Fatalf("get: %+v %v", got, err)
 		}
 		got.Mode, got.Provider, got.Token, got.TokenOK, got.TokenCheckedAt = DNSModeProvider, "hetzner", []byte{9}, true, &now
-		got.State, got.DynDNS = DNSStateActive, true
+		got.State, got.DynDNS, got.AssistantNames = DNSStateActive, true, true
 		if err := db.UpdateDNSZone(ctx, got); err != nil {
 			t.Fatal(err)
 		}
@@ -44,7 +44,7 @@ func TestDNSZonesAndRecords(t *testing.T) {
 		}
 		list, err := db.ListDNSZones(ctx)
 		if err != nil || len(list) != 1 || list[0].Serial != 2026121401 || list[0].ContentHash != "abc" || !slices.Equal(list[0].Token, []byte{9}) ||
-			list[0].TokenCheckedAt == nil || list[0].LastTransfer == "" || list[0].Mode != DNSModeProvider {
+			list[0].TokenCheckedAt == nil || list[0].LastTransfer == "" || !list[0].AssistantNames || list[0].Mode != DNSModeProvider {
 			t.Fatalf("list: %+v %v", list, err)
 		}
 
