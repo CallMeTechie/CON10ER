@@ -6,6 +6,14 @@ Alle nennenswerten Änderungen an CON10ER stehen in dieser Datei. Das Format fol
 
 ## [Unreleased]
 
+## [0.13.2] – 2026-12-28
+
+Unterhaltungen mit dem KI-Assistenten brechen nicht mehr ab. Die Datenbank ändert sich gegenüber 0.13.0 nicht.
+
+### Behoben
+
+- **KI-Assistent:** Nach einem Seitenwechsel oder am nächsten Tag brach eine laufende Unterhaltung mit „Nachricht konnte nicht verarbeitet werden“ ab (HTTP 400, „Invalid signature in thinking block“). CON10ER schickt dem Modell frühere Denkschritte jetzt nur noch innerhalb derselben Antwort zurück. Auch abgebrochene Unterhaltungen lassen sich fortsetzen, ebenso im Fernsupport.
+
 ## [0.13.1] – 2026-12-28
 
 Hintergrundbilder für das Dashboard. Die Datenbank ändert sich gegenüber 0.13.0 nicht.
@@ -760,7 +768,8 @@ Konfiguration, API und Datenbankschema noch inkompatibel ändern; Hinweise dazu 
 
 - Siehe [Threat-Model](docs/threat-model.md) für Vertrauensgrenzen, Gegenmaßnahmen und bekannte Grenzen.
 
-[Unreleased]: https://github.com/CallMeTechie/CON10ER/compare/v0.13.1...HEAD
+[Unreleased]: https://github.com/CallMeTechie/CON10ER/compare/v0.13.2...HEAD
+[0.13.2]: https://github.com/CallMeTechie/CON10ER/compare/v0.13.1...v0.13.2
 [0.13.1]: https://github.com/CallMeTechie/CON10ER/compare/v0.13.0...v0.13.1
 [0.13.0]: https://github.com/CallMeTechie/CON10ER/compare/v0.12.0...v0.13.0
 [0.12.0]: https://github.com/CallMeTechie/CON10ER/compare/v0.11.0...v0.12.0
