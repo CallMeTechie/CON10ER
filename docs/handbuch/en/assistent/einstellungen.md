@@ -30,7 +30,7 @@ In the chat each person chooses their own level, [with the gear](hb:assistent/ch
 
 - **View only:** the assistant sees hosts, containers, stacks, logs and backups, but proposes nothing. This also applies to connected programs and all service accounts with the Assistant role.
 - **Always ask:** every change becomes an approval request; nothing runs until a person agrees.
-- **Independent** (default): harmless things run at once in the chat, everything else needs an approval. Connected programs need an approval for every change.
+- **Independent** (default): changes run at once in the chat. Only what deletes, gives access to the server, replaces something that exists or concerns users and permissions needs an approval. Connected programs need an approval for every change.
 
 If a second person always has to approve in your tenant, “Always ask” is the most that applies in the chat.
 

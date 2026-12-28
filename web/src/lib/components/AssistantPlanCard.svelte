@@ -12,6 +12,7 @@
 		Zap
 	} from '@lucide/svelte';
 	import HumanStepPanel from './HumanStepPanel.svelte';
+	import AssistantAccessBox from './assistant/AssistantAccessBox.svelte';
 	import ComposeDiff from './assistant/ComposeDiff.svelte';
 	import DangerConfirmDialog from './assistant/DangerConfirmDialog.svelte';
 	import StepSecretBox, { type SecretSource } from './assistant/StepSecretBox.svelte';
@@ -36,6 +37,7 @@
 		type DecideOptions,
 		type PlanStep
 	} from '#lib/approvals.svelte.ts';
+	import { planAccess } from '#lib/assistantaccess.ts';
 	import { inlineMarkdown } from '#lib/assistantchat.ts';
 	import { session } from '#lib/session.svelte.ts';
 	import { m } from '#lib/i18n.ts';
@@ -138,9 +140,6 @@
 		human: 'bg-[#e8f0fb] text-brand-blue'
 	};
 	const due = $derived(a.status === 'waiting' ? waitingStep(a) : undefined);
-
-	/** A new app under a new address runs without approval by rules of its own. */
-	const published = $derived(a.steps.some((s) => s.tool === 'app_publish_verify'));
 
 	const n = $derived(a.steps.length);
 	const pending = $derived(a.status === 'pending');
@@ -280,6 +279,10 @@
 		a.steps
 			.slice(0, count)
 			.every((_, i) => secretSrc[i] !== 'input' || (secretVal[i] ?? '').trim() !== '')
+	);
+	/** How to reach what the plan set up; also when only its last check failed. */
+	const access = $derived(
+		a.status === 'executed' || a.status === 'failed' ? planAccess(a.steps) : undefined
 	);
 	const running = $derived(a.status === 'approved');
 	const doneSteps = $derived(a.steps.filter((st) => st.status === 'succeeded').length);
@@ -483,6 +486,9 @@
 			</li>
 		{/each}
 	</ol>
+	{#each access?.stacks ?? [] as id, i (id)}
+		<AssistantAccessBox stackId={id} dns={i === 0 ? access?.dns : undefined} />
+	{/each}
 
 	{#if deciding && a.scheduleOptions && dock && !showTime}
 		<div class="flex items-center gap-2 border-t border-line-soft px-4 py-2 text-xs text-ink-muted">
@@ -613,9 +619,7 @@
 				{a.pauseRequested
 					? m.dock_running_pausing()
 					: a.autonomous
-						? published
-							? m.asst_publish_running_text()
-							: m.asst_auto_running_text()
+						? m.asst_auto_running_text()
 						: m.dock_running_text({ users: a.approvedBy ?? '', time: decidedAt })}
 			</span>
 			<span class="flex-1"></span>
@@ -646,10 +650,7 @@
 				{a.continuationId
 					? m.dock_stopped_text({ n: n })
 					: a.autonomous
-						? (published ? m.asst_publish_done_text : m.asst_auto_done_text)({
-								user: a.requestedBy,
-								time: executedAt
-							})
+						? m.asst_auto_done_text({ user: a.requestedBy, time: executedAt })
 						: m.dock_done_text({ users: a.approvedBy ?? '', time: executedAt })}
 				{#if a.continuationId}
 					<a href={approvalHref(a.continuationId)} class="font-semibold underline">

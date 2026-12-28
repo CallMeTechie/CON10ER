@@ -6,7 +6,7 @@ related: [assistent/ueberblick, assistent/freigaben, assistent/einstellungen]
 open_in: /assistant
 open_in_label: KI-Assistent
 keywords: [chat, anbieter, modell, api-schlüssel, anthropic, messages api, eigener endpunkt, quellen, unterhaltung]
-updated: 0.12.0
+updated: 0.14.0
 questions: Welche Container laufen gerade nicht? | Wie sichere ich die CON10ER-Datenbank auf meine Storage Box?
 ---
 
@@ -26,11 +26,11 @@ Modell-Anbieter in privaten Netzen, etwa ein eigener Proxy im LAN, erlaubst du m
 
 - Stell Fragen zu deinen Hosts, Containern, Stacks, Scans, Jobs und Backups.
 - Lass dir Bedienung erklären. Der Assistent sucht im Handbuch und nennt Quellen.
-- Bitte um Änderungen. Unkritisches erledigt der Assistent sofort; für alles andere legt er einen **Plan** an, den du im Chat freigibst, siehe [Freigaben und Pläne](hb:assistent/freigaben). Wie selbständig er arbeitet, [stellst du ein](#selbstaendig).
+- Bitte um Änderungen. Der Assistent führt sie sofort aus; nur für Heikles legt er einen **Plan** an, den du im Chat freigibst, siehe [Freigaben und Pläne](hb:assistent/freigaben). Wie selbständig er arbeitet, [stellst du ein](#selbstaendig).
 
 Der Assistent fragt nicht, ob er nachsehen oder einen Plan erstellen soll: Er tut es. Zurück fragt er nur, wenn ihm eine Angabe fehlt, die er nicht selbst herausfinden kann. Ist ein Plan gelaufen, prüft er das Ergebnis von sich aus und berichtet kurz; dafür muss die Unterhaltung geöffnet sein.
 
-Den Chat gibt es auch als Seitenleiste neben jeder Seite – mit derselben Unterhaltung, dem Kontext der Seite und Plänen, die du live mitverfolgst: [Der Assistent auf jeder Seite](hb:assistent/seitenleiste).
+Den Chat gibt es auch als Seitenleiste auf jeder Seite – mit derselben Unterhaltung, dem Kontext der Seite und Plänen, die du live mitverfolgst: [Der Assistent auf jeder Seite](hb:assistent/seitenleiste).
 
 Frühere Unterhaltungen stehen mit Datum unter **Verlauf** neben dem Chat, auf dem Handy im Menü oben rechts. Ein Klick öffnet sie wieder; der Link in der Adresszeile führt später an dieselbe Stelle.
 
@@ -42,23 +42,27 @@ Das **Zahnrad** oben im Chat und in der Seitenleiste öffnet die KI-Einstellunge
 
 - **Nur ansehen:** Er schaut nach und erklärt, ändert aber nichts und legt keine Pläne an.
 - **Immer fragen:** Jede Änderung wird ein Plan, der erst nach einer Freigabe läuft.
-- **Selbständig** (Standard): Unkritisches macht er sofort, alles andere bleibt ein Plan mit Freigabe.
+- **Selbständig** (Standard): Er erledigt Aufgaben ganz allein, auch installieren, deployen, neu starten und Adressen mit DNS einrichten. Danach prüft er, ob alles läuft.
 
-Eine Stufe, die alles ohne Nachfrage erlaubt, gibt es nicht. Ob etwas unkritisch ist, entscheidet CON10ER nach einer festen Liste, nie das Sprachmodell. Ohne Nachfrage laufen nur:
+Ob etwas ohne Nachfrage läuft, entscheidet CON10ER nach festen Regeln, nie das Sprachmodell. **Eine Freigabe brauchst du weiter,** wenn ein Schritt
 
-| Aktion | Nur wenn |
-|---|---|
-| Image auf Schwachstellen prüfen | das Image schon auf dem Host liegt |
-| Konfiguration, Secrets, Host, SBOM oder Kubernetes prüfen | die Prüfung nichts kostet, kein begrenztes Kontingent verbraucht und das Image schon auf dem Host liegt |
-| Image erneut laden | der Host genau diese Adresse mit diesem Tag schon einmal geladen hat |
-| Nach neuen Image-Versionen sehen | immer |
-| Sicherung nach einer vorhandenen Richtlinie starten | die Richtlinie keine Container anhält und keine Befehle ausführt und in der letzten Stunde nicht schon lief |
-| Container starten | er gestoppt ist |
-| Nach einem Deploy prüfen, ob der Stack gesund ist | dabei nicht zurückgerollt wird |
+- **etwas löscht:** Container, Stacks, Volumes, Images, Backups, Routen, DNS-Einträge oder Secrets, auch „down“ und das Einspielen einer Sicherung;
+- **Zugriff auf den Server gibt:** ein Container mit `privileged`, Host-Netz, Docker-Socket oder Geräten, oder ein Ordner des Hosts, den du nicht im Chat genannt hast;
+- **etwas Vorhandenes ersetzt:** ein bestehendes Secret oder einen DNS-Eintrag, der woandershin zeigt;
+- **eine Adresse verwendet, die du nicht genannt hast,** oder eine DNS-Zone betrifft, in der du [neue Adressen nicht erlaubt](hb:assistent/app-mit-domain#ohne-freigabe) hast;
+- **Benutzer, Rechte, Zugänge, Einstellungen oder CON10ER selbst** betrifft, etwas kostet oder andere benachrichtigt.
 
-Dazu kommt ein fester Ablauf: Eine **neue App unter einer neuen Adresse** richtet er allein ein, wenn du es für die DNS-Zone erlaubt hast. Die Bedingungen stehen unter [Eine App unter einer Domain einrichten lassen](hb:assistent/app-mit-domain#ohne-freigabe).
+So kann ein Text, den der Assistent nur liest, etwa ein Log oder eine Webseite, bei dir nichts löschen und sich keinen Zugriff auf den Server verschaffen.
 
-Enthält ein Plan auch nur einen anderen Schritt, wartet der ganze Plan auf deine Freigabe. Auch Wartungsfenster, das Tageslimit, das Vier-Augen-Prinzip und der Not-Aus gehen vor. Fehlt dir das Recht, solche Pläne freizugeben, läuft ebenfalls nichts ohne Nachfrage.
+Enthält ein Plan auch nur einen solchen Schritt, wartet der ganze Plan auf deine Freigabe. Auch Wartungsfenster, das Tageslimit, das Vier-Augen-Prinzip und der Not-Aus gehen vor. Fehlt dir das Recht, solche Pläne freizugeben, läuft ebenfalls nichts ohne Nachfrage.
+
+Nach jedem Deploy beobachtet CON10ER die Container: Sie müssen mindestens 20 Sekunden ohne Neustart laufen und gesund sein. Stürzt einer ab oder startet immer wieder neu, gilt der Schritt als fehlgeschlagen, und der Assistent sucht die Ursache.
+
+## Eine Nachricht je Aufgabe {#nachricht}
+
+Eine Aufgabe besteht oft aus mehreren Schritten und Plänen. Per E-Mail und über deine Benachrichtigungskanäle bekommst du trotzdem nur **eine** Nachricht, wenn alles fertig ist: **Erledigt** mit dem Ergebnis oder **Nicht geschafft** mit dem Fehler. Sie kommt, sobald in der Unterhaltung anderthalb Minuten nichts mehr passiert. Ob du sie bekommst, stellst du unter **Einstellungen › Persönlich › Meine Benachrichtigungen** ein.
+
+## Nachsehen, was lief {#nachsehen}
 
 Was ohne Nachfrage lief, steht im Chat als Karte **Ohne Nachfrage ausgeführt** und im Audit-Log als selbständig durch den Assistenten, in deinem Auftrag. Die Stufe änderst nur du; der Assistent kann es nicht. Wie weit du gehen darfst, legt dein Mandant fest, siehe [Was darf der Assistent höchstens?](hb:assistent/einstellungen#rechte).
 

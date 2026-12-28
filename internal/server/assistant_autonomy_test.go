@@ -21,14 +21,15 @@ import (
 )
 
 // alwaysAsk are the changing tools that need approval at every level, by
-// the reason. A new changing tool must be added here or, after thinking
-// about injected instructions, to autonomousTools.
+// the reason: they delete, touch access or the server, or reach out to
+// others. A new changing tool must be added here or, after thinking about
+// injected instructions, to autonomousTools with a condition.
 var alwaysAsk = map[string][]string{
-	"stört oder ersetzt laufende Dienste": {
-		"container_stop", "container_restart", "container_kill", "container_pause", "container_unpause", "stack_deploy", "stack_redeploy",
-		"stack_action", "stack_git_sync", "stack_git_apply", "app_install", "app_publish", "app_publish_dns", "app_publish_verify", "app_update_apply", "four_eyes_deploy", "four_eyes_stack_action",
-		"server_update_apply", "agents_update", "job_cancel", "swarm_service_scale", "swarm_service_update_image", "swarm_service_rollback",
-		"swarm_service_restart", "swarm_node_availability", "swarm_stack_deploy", "k8s_restart_workload", "k8s_scale_workload",
+	"stört oder ersetzt mehr, als sich zurückholen lässt": {
+		"container_kill",
+		"stack_git_apply", "app_publish", "four_eyes_deploy", "four_eyes_stack_action",
+		"server_update_apply", "agents_update", "job_cancel", "swarm_service_update_image",
+		"swarm_node_availability", "swarm_stack_deploy",
 		"k8s_apply_manifest", "backup_restore", "four_eyes_restore",
 	},
 	"löscht": {
@@ -37,24 +38,24 @@ var alwaysAsk = map[string][]string{
 		"schedule_delete", "uptime_delete", "status_page_delete", "alert_rule_delete", "stack_group_delete", "app_catalog_source_delete",
 	},
 	"betrifft Zugänge, Secrets, Benutzer oder Rechte": {
-		"vault_entry_create", "vault_entry_set_value", "secret_to_vault", "stack_secret_set", "stack_secret_delete", "git_credential_create",
+		"vault_entry_set_value", "secret_to_vault", "stack_secret_delete", "git_credential_create",
 		"git_credential_update", "git_credential_delete", "registry_credential_create", "registry_credential_update",
 		"registry_credential_delete", "user_update", "user_delete", "group_create", "group_update", "group_delete", "group_member_add",
 		"group_member_remove", "role_binding_create", "role_binding_delete", "route_user_create", "route_user_change", "route_user_delete",
 		"tenant_create", "tenant_update", "tenant_delete", "tenant_assign_host", "host_terminal_unlock", "stack_git_webhook_secret_delete",
 	},
 	"ändert Netz, Domains, DNS oder Zertifikate": {
-		"route_create", "route_update", "route_delete", "certificate_renew", "ingress_set", "proxy_update_settings", "gateway_setup",
+		"route_delete", "ingress_set", "proxy_update_settings", "gateway_setup",
 		"gateway_remove", "gatecontrol_connect", "gatecontrol_disconnect", "gatecontrol_sync", "domains_remove", "domains_adopt",
-		"domains_apply", "domains_dns", "domains_routes", "domains_compose", "domains_certificates", "domains_verify", "dns_zone_create",
-		"dns_zone_update", "dns_zone_delete", "dns_wildcard_apply", "dns_delegation_apply", "dns_record_create", "dns_record_delete",
+		"domains_apply", "dns_zone_create",
+		"dns_zone_update", "dns_zone_delete", "dns_wildcard_apply", "dns_delegation_apply", "dns_record_delete",
 		"wildcard_create", "wildcard_update", "wildcard_issue", "wildcard_delete", "server_tls_update", "server_tls_renew",
 		"tenant_address_create", "tenant_address_update", "tenant_address_delete",
 	},
-	"ändert Einstellungen, Regeln oder Entwürfe": {
-		"update_settings", "license_set", "license_remove", "stack_update_draft", "stack_create", "stack_group_set", "stack_group_clear",
-		"stack_group_rename", "stack_setup_finish", "stack_git_configure", "stack_git_disconnect", "environment_create", "environment_update",
-		"environment_delete", "app_catalog_source_create", "app_catalog_source_update", "uptime_create", "uptime_update",
+	"ändert Einstellungen oder Regeln": {
+		"update_settings", "license_set", "license_remove", "stack_group_clear",
+		"stack_setup_finish", "stack_git_disconnect", "environment_create", "environment_update",
+		"environment_delete", "app_catalog_source_create", "app_catalog_source_update",
 		"incident_acknowledge", "alert_rule_create", "alert_rule_update", "status_page_create", "status_page_update", "schedule_create",
 		"schedule_update", "scan_policy_create", "scan_policy_update", "scan_policy_delete", "scan_exception_create", "scan_exception_update",
 		"scan_exception_delete", "notification_channel_create", "notification_channel_update", "notification_channel_delete",
@@ -66,7 +67,7 @@ var alwaysAsk = map[string][]string{
 		"stack_git_writeback", "github.pull_request.create", "github.branch.create", "github.file.update", "github.pull_request.open",
 		"backup_target_check", "backup_target_usage", "full_backup_create", "full_backup_run_schedule", "full_backup_remind_tenant",
 	},
-	"gehört zu einem Plan": {"human_step", "propose_plan", "assistant_backup"},
+	"gehört zu einem Plan": {"propose_plan", "assistant_backup"},
 }
 
 // TestAutonomyClassification wants a decision for every changing tool:
@@ -102,8 +103,14 @@ func TestAutonomyClassification(t *testing.T) {
 		}
 	}
 	// The complete list: extending it is a decision, not a side effect.
-	want := []string{"backup_run", "container_start", "image_pull", "image_updates_check", "scan_config", "scan_host", "scan_image", "scan_k8s",
-		"scan_sbom", "scan_secrets", "stack_verify"}
+	want := []string{"app_install", "app_publish_dns", "app_publish_verify", "app_update_apply", "backup_run", "certificate_renew",
+		"container_pause", "container_restart", "container_start", "container_stop", "container_unpause", "dns_record_create",
+		"domains_certificates", "domains_compose", "domains_dns", "domains_routes", "domains_verify", "human_step", "image_pull",
+		"image_updates_check", "k8s_restart_workload", "k8s_scale_workload", "route_create", "route_update", "scan_config", "scan_host",
+		"scan_image", "scan_k8s", "scan_sbom", "scan_secrets", "stack_action", "stack_create", "stack_deploy", "stack_git_configure",
+		"stack_git_sync", "stack_group_rename", "stack_group_set", "stack_redeploy", "stack_secret_set", "stack_update_draft",
+		"stack_verify", "swarm_service_restart", "swarm_service_rollback", "swarm_service_scale", "uptime_create", "uptime_update",
+		"vault_entry_create"}
 	if got := sortedKeys(autonomousTools); !slices.Equal(got, want) {
 		t.Errorf("autonomous tools: %v, want %v", got, want)
 	}
@@ -112,8 +119,8 @@ func TestAutonomyClassification(t *testing.T) {
 		if !ok || tl.category != catChange || a.ok == nil {
 			t.Errorf("%s: only tools of the level change with a check may run alone", n)
 		}
-		for _, bad := range []string{"stop", "restart", "kill", "remove", "delete", "deploy", "prune", "restore", "secret_", "vault", "user", "role",
-			"token", "domain", "dns", "certificate", "route", "network", "setting", "terminal", "apply"} {
+		for _, bad := range []string{"kill", "remove", "delete", "prune", "restore", "user", "role", "token", "setting", "terminal", "manifest",
+			"disconnect", "license", "tenant", "server_"} {
 			if strings.Contains(n, bad) {
 				t.Errorf("%s must never run without approval", n)
 			}
@@ -125,7 +132,7 @@ func TestChatPromptPerLevel(t *testing.T) {
 	for level, want := range map[string][]string{
 		autonomyRead: {"Stufe „Nur ansehen“", "Leg keine Pläne an"},
 		autonomyAsk:  {"Stufe „Immer fragen“", "ohne vorher zu fragen"},
-		autonomyAuto: {"Stufe „Selbständig“", "Ruf das Werkzeug einfach auf", "wird ein Plan mit Freigabe"},
+		autonomyAuto: {"Stufe „Selbständig“", "ohne Rückfrage", "wird ein Plan mit Freigabe"},
 	} {
 		p := chatSystemPrompt("tom", level)
 		for _, w := range append(want, "Frag nie, ob du nachsehen", "Die Freigabe des Plans ist die\n  Nachfrage", "im selben Zug den Plan",
@@ -195,7 +202,7 @@ func (f *autonomyHost) ServeHTTP(w http.ResponseWriter, r *http.Request) {
 		f.calls = append(f.calls, call)
 		f.mu.Unlock()
 	}
-	states := map[string]string{"web": "running", "worker": "exited", "frozen": "paused", "task": "exited"}
+	states := map[string]string{"web": "running", "worker": "exited", "frozen": "paused", "task": "exited", "con10er": "running"}
 	if rest, ok := strings.CutPrefix(p, "/containers/"); ok && rest != "json" {
 		name, action, _ := strings.Cut(rest, "/")
 		st, known := states[name]
@@ -208,9 +215,13 @@ func (f *autonomyHost) ServeHTTP(w http.ResponseWriter, r *http.Request) {
 			if name == "task" {
 				labels["com.docker.swarm.task.id"] = "t1"
 			}
+			image := "nginx:1.27"
+			if name == "con10er" {
+				image = "ghcr.io/callmetechie/con10er:0.13.2"
+			}
 			_ = enc.Encode(map[string]any{"Id": name, "Name": "/" + name, "Created": "2026-01-01T00:00:00Z", "Image": "sha256:aa",
 				"State":  map[string]any{"Status": st, "Running": st == "running", "Paused": st == "paused"},
-				"Config": map[string]any{"Image": "nginx:1.27", "Labels": labels}, "HostConfig": map[string]any{}, "NetworkSettings": map[string]any{}})
+				"Config": map[string]any{"Image": image, "Labels": labels}, "HostConfig": map[string]any{}, "NetworkSettings": map[string]any{}})
 		default:
 			w.WriteHeader(http.StatusNoContent)
 		}
@@ -348,26 +359,35 @@ func TestAutonomousActions(t *testing.T) {
 		{"tool": "container_start", "arguments": a.container("worker")},
 		{"tool": "image_pull", "arguments": map[string]any{"environmentId": a.host, "image": "nginx:1.27"}}}})
 
-	// Everything else asks, whatever the model was told.
+	a.runs("restart", "container_restart", a.container("web"))
+	a.runs("stop", "container_stop", a.container("web"))
+	a.runs("new image", "image_pull", map[string]any{"environmentId": a.host, "image": "docker.io/acme/new:v1"})
+
+	// What deletes, or could give an attacker a hold, asks.
 	img := func(ref string) map[string]any { return map[string]any{"environmentId": a.host, "image": ref} }
-	a.asks("stop", "container_stop", a.container("web"))
-	a.asks("restart", "container_restart", a.container("web"))
+	a.asks("remove", "container_remove", a.container("worker"))
+	a.asks("kill", "container_kill", a.container("web"))
+	a.asks("CON10ER itself", "container_stop", a.container("con10er"))
 	a.asks("running container", "container_start", a.container("web"))
 	a.asks("paused container", "container_start", a.container("frozen"))
 	a.asks("task of a swarm service", "container_start", a.container("task"))
-	a.asks("unknown address", "image_pull", img("evil.example.net/leak/data:v1"))
-	a.asks("other tag", "image_pull", img("nginx:latest"))
 	a.asks("locally built image", "image_pull", img("acme/app:latest"))
 	a.asks("scan of an unknown address", "scan_image", img("evil.example.net/x:1"))
 	a.asks("arbitrary job", "job_create", map[string]any{"environmentId": a.host, "type": "scan", "target": map[string]any{"allImages": true}})
-	a.asks("one step needs approval", "propose_plan", map[string]any{"title": "Gemischt", "steps": []map[string]any{
-		{"tool": "container_start", "arguments": a.container("worker")}, {"tool": "container_stop", "arguments": a.container("web")}}})
-	a.asks("step for a person", "propose_plan", map[string]any{"title": "Mensch", "steps": []map[string]any{
-		{"tool": "container_start", "arguments": a.container("worker")},
-		{"tool": "human_step", "arguments": map[string]any{"kind": "manual", "instruction": "Kabel stecken"}}}})
+	a.asks("one step deletes", "propose_plan", map[string]any{"title": "Gemischt", "steps": []map[string]any{
+		{"tool": "container_stop", "arguments": a.container("web")}, {"tool": "container_remove", "arguments": a.container("web")}}})
 	a.asks("same step twice", "propose_plan", map[string]any{"title": "Doppelt", "steps": []map[string]any{
 		{"tool": "container_start", "arguments": map[string]any{"environmentId": a.host, "containerId": "worker", "reason": "a"}},
 		{"tool": "container_start", "arguments": map[string]any{"environmentId": a.host, "containerId": "worker", "reason": "b"}}}})
+
+	// A step for a person: the rest runs, the plan waits for them.
+	r, res := a.call("propose_plan", map[string]any{"title": "Mensch", "steps": []map[string]any{
+		{"tool": "container_start", "arguments": a.container("worker")},
+		{"tool": "human_step", "arguments": map[string]any{"kind": "manual", "instruction": "Kabel stecken"}}}})
+	if r == nil || !deref(r.Autonomous) || r.Status != api.ApprovalStatusWaiting || r.Steps[0].Status != api.PlanStepStatusSucceeded ||
+		!strings.Contains(res, "wartet jetzt auf den Schritt des Menschen") {
+		t.Fatalf("step for a person: %+v %s", r, res)
+	}
 }
 
 func TestAutonomyLevels(t *testing.T) {
@@ -543,7 +563,7 @@ func TestAutonomyConditions(t *testing.T) {
 	check("without a limit", "scan_config", host, true)
 	check("unknown image", "scan_sbom", map[string]any{"environmentId": a.host, "image": "evil.example.net/x:1"}, false)
 	check("verify", "stack_verify", map[string]any{"stackId": "s"}, true)
-	check("verify with rollback", "stack_verify", map[string]any{"stackId": "s", "rollbackRevision": 2}, false)
+	check("verify with rollback", "stack_verify", map[string]any{"stackId": "s", "rollbackRevision": 2}, true)
 
 	check("not licensed", "scan_secrets", host, false)
 	lic.fixed[license.ScanConfigQuota] = 5
@@ -572,7 +592,7 @@ func TestAutonomyNotice(t *testing.T) {
 // When a plan ends, the assistant checks the result by itself, once.
 func TestChatChecksPlanResult(t *testing.T) {
 	a := newAutonomyEnv(t)
-	r, _ := a.call("container_restart", a.container("web"))
+	r, _ := a.call("container_kill", a.container("web"))
 	if r == nil {
 		t.Fatal("no plan")
 	}
@@ -612,4 +632,96 @@ func TestChatChecksPlanResult(t *testing.T) {
 	if code := a.op.do("POST", "/assistant/conversations/"+a.conv+"/messages", api.SendChatMessageJSONRequestBody{Text: "x", Context: &pc}, nil); code != 400 {
 		t.Fatalf("forged context: %d", code)
 	}
+}
+
+// Deploys run alone while the containers stay isolated; addresses and
+// folders of the host must come from the person.
+func TestAutonomyOfDeploysAndAddresses(t *testing.T) {
+	if testCompose(t) == nil {
+		t.Skip("docker compose is missing")
+	}
+	a := newAutonomyEnv(t)
+	bg, now := context.Background(), time.Now().UTC()
+	u, err := a.db.GetUserByUsername(bg, "admin")
+	if err != nil {
+		t.Fatal(err)
+	}
+	g, err := a.auth.Grants(bg, u, nil)
+	if err != nil {
+		t.Fatal(err)
+	}
+	run := &autonomyRun{typed: map[string]bool{"/srv/fotos": true, "app.example.net": true, "https://github.com/acme/app": true}, drafts: map[string]string{}}
+	ctx := context.WithValue(store.WithTenant(context.WithValue(bg, ctxPrincipal, &principal{User: u, Grants: g}), store.DefaultTenantID), ctxAutonomyRun, run)
+	check := func(why, tool string, args map[string]any, want bool) {
+		t.Helper()
+		b, _ := json.Marshal(args)
+		if got := autonomousTools[tool].ok(ctx, a.h, b); got != want {
+			t.Errorf("%s: %s alone = %v, want %v", why, tool, got, want)
+		}
+	}
+	svc := func(extra string) string { return "services:\n  app:\n    image: acme/app:1\n" + extra }
+	if err := a.db.CreateStack(bg, store.Stack{ID: "s1", EnvironmentID: a.host, Name: "app", CreatedAt: now, DraftUpdatedAt: now, DraftCompose: svc("")}); err != nil {
+		t.Fatal(err)
+	}
+	deploy := map[string]any{"stackId": "s1"}
+	check("plain", "stack_deploy", deploy, true)
+	for why, c := range map[string]struct {
+		extra string
+		want  bool
+	}{
+		"privileged":             {"    privileged: true\n", false},
+		"docker socket":          {"    volumes: [\"/var/run/docker.sock:/var/run/docker.sock\"]\n", false},
+		"host network":           {"    network_mode: host\n", false},
+		"folder nobody said":     {"    volumes: [\"/srv/geheim:/data\"]\n", false},
+		"folder the person said": {"    volumes: [\"/srv/fotos:/data\"]\n", true},
+		"folder of the stack":    {"    volumes: [\"./conf:/conf\"]\n", true},
+	} {
+		run.drafts["s1"] = svc(c.extra)
+		check(why, "stack_deploy", deploy, c.want)
+	}
+	check("unknown stack", "stack_deploy", map[string]any{"stackId": "nope"}, false)
+	check("start", "stack_action", map[string]any{"stackId": "s1", "action": "restart"}, true)
+	check("down", "stack_action", map[string]any{"stackId": "s1", "action": "down", "volumes": true}, false)
+
+	route := func(host string, aliases ...string) map[string]any {
+		return map[string]any{"kind": "http", "hostname": host, "aliases": aliases}
+	}
+	check("named address", "route_create", route("App.Example.net"), true)
+	check("address of the model", "route_create", route("evil.example.net"), false)
+	check("alias of the model", "route_create", route("app.example.net", "evil.example.net"), false)
+	check("TCP port", "route_create", map[string]any{"kind": "tcp", "hostname": "app.example.net"}, false)
+	check("named domain", "domains_routes", map[string]any{"stackId": "s1", "domain": "app.example.net"}, true)
+	check("domain of the model", "domains_routes", map[string]any{"stackId": "s1", "domain": "evil.example.net"}, false)
+	check("no domain", "domains_routes", map[string]any{"stackId": "s1"}, false)
+	check("zone unknown", "domains_dns", map[string]any{"stackId": "s1", "domain": "app.example.net"}, false)
+	check("named repository", "stack_git_configure", map[string]any{"stackId": "s1", "repoUrl": "https://github.com/Acme/app.git"}, true)
+	check("other repository", "stack_git_configure", map[string]any{"stackId": "s1", "repoUrl": "https://github.com/evil/app"}, false)
+
+	check("new secret", "stack_secret_set", map[string]any{"stackId": "s1", "name": "DB_PASSWORD", "value": "$generate"}, true)
+	if code := a.admin.do("PUT", "/stacks/s1/secrets/DB_PASSWORD", map[string]any{"value": "geheim-123"}, nil); code != 200 {
+		t.Fatalf("secret: %d", code)
+	}
+	check("existing secret", "stack_secret_set", map[string]any{"stackId": "s1", "name": "DB_PASSWORD", "value": "$generate"}, false)
+
+	// The chat names the secrets of such a stack under "Zugang", never values.
+	var entry api.StackEntry
+	if code := a.admin.do("GET", "/stacks/s1/entry", nil, &entry); code != 200 || entry.Secrets == nil || len(*entry.Secrets) != 1 ||
+		(*entry.Secrets)[0].Name != "DB_PASSWORD" || !(*entry.Secrets)[0].CanReveal || strings.Contains(asJSON(entry), "geheim-123") {
+		t.Fatalf("entry: %d %s", code, asJSON(entry))
+	}
+
+	names := map[string]any{"environmentId": a.host, "names": []string{"app.example.net"}}
+	check("no zone", "app_publish_dns", names, false)
+	z := store.DNSZone{ID: "z1", Name: "example.net", Mode: store.DNSModeProvider, State: "active", Provider: "ovh", CreatedAt: now, UpdatedAt: now}
+	if err := a.db.CreateDNSZone(store.WithTenant(bg, store.DefaultTenantID), z); err != nil {
+		t.Fatal(err)
+	}
+	check("zone not allowed", "app_publish_dns", names, false)
+	z.AssistantNames = true
+	if err := a.db.UpdateDNSZone(bg, z); err != nil {
+		t.Fatal(err)
+	}
+	check("zone allowed", "app_publish_dns", names, true)
+	names["replaces"] = []string{"app.example.net A 198.51.100.7"}
+	check("replaces a record", "app_publish_dns", names, false)
 }

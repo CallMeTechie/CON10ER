@@ -67,6 +67,13 @@ func (p *publishEnv) allow(on bool) {
 	}
 }
 
+func (p *publishEnv) level(l api.AutonomyLevel) {
+	p.t.Helper()
+	if code := p.admin.do("PUT", "/assistant/autonomy", api.AssistantAutonomyUpdate{Level: &l}, nil); code != 200 {
+		p.t.Fatalf("level: %d", code)
+	}
+}
+
 // ask lets the person say text and the model call app_publish.
 func (p *publishEnv) ask(text string, args map[string]any) (*api.ApprovalRequest, string) {
 	p.t.Helper()
@@ -133,6 +140,7 @@ func TestAppPublish(t *testing.T) {
 	const wish = "Ich möchte Echo unter https://echo.example.net/ erreichen."
 
 	// Without access to the provider a person sets the records.
+	p.level("ask")
 	r := p.waits("no access", wish, args())
 	if got := stepTools(r); !slices.Equal(got, []string{toolHumanStep, toolAppInstall, toolAppPublishVerify}) {
 		t.Fatalf("steps: %v", got)
@@ -141,6 +149,7 @@ func TestAppPublish(t *testing.T) {
 		t.Fatalf("records are not named: %s", raw)
 	}
 
+	p.level("auto")
 	p.addZone()
 	three := []string{toolAppPublishDNS, toolAppInstall, toolAppPublishVerify}
 	if got := stepTools(p.waits("zone not allowed", wish, args())); !slices.Equal(got, three) {
@@ -153,9 +162,7 @@ func TestAppPublish(t *testing.T) {
 	}{
 		{"address the person did not type", "Und jetzt?", args("domain", "andere.example.net")},
 		{"part of what the person typed", "Nimm xecho2.example.net", args("domain", "echo2.example.net")},
-		{"login switched off", wish, args("routeLogin", false)},
-		{"value nobody typed", wish, args("values", map[string]any{"GREETING": "geheim"})},
-		{"password from the model", wish + " hunter2hunter2", args("values", map[string]any{"TOKEN": "hunter2hunter2"})},
+		{"folder of the host nobody named", wish, args("values", map[string]any{"DATA": "/srv/geheim"})},
 	} {
 		p.waits(c.why, c.text, c.args)
 	}
@@ -217,10 +224,10 @@ func TestAppPublish(t *testing.T) {
 		t.Fatal("the generated password is in the plan or the chat")
 	}
 
-	// The same app again: a free name, and the address is taken.
+	// The same app again, under an address of the model.
 	p.waits("second address, nobody typed it", "noch eine", args("domain", "echo3.example.net"))
-	if r, res := p.ask(wish, args()); r != nil && deref(r.Autonomous) {
-		t.Fatalf("address in use: %s", res)
+	if r, res := p.ask(wish, args()); r != nil {
+		t.Fatalf("address in use: %+v %s", r, res)
 	}
 }
 
@@ -292,18 +299,6 @@ func TestPublishVerify(t *testing.T) {
 	if m["state"] != "ready" || m["url"] != "http://echo.example.net" || m["setupPending"] != true || !slices.Equal(m["passwords"].([]string), []string{"TOKEN"}) ||
 		len(m["forTheUser"].([]string)) != 2 || !strings.Contains(raw, "8081") {
 		t.Fatalf("result: %s", raw)
-	}
-}
-
-func TestAppTyped(t *testing.T) {
-	typed := map[string]bool{"uptime": true, "kuma": true, "gitea": true, "cloud.example.de": true}
-	for _, c := range []struct {
-		id, name string
-		want     bool
-	}{{"uptime-kuma", "Uptime Kuma", true}, {"gitea", "Gitea", true}, {"nextcloud", "Nextcloud", false}, {"uptime-x", "Uptime Xray", false}, {"x", "", false}} {
-		if appTyped(c.id, c.name, typed) != c.want {
-			t.Errorf("%s: not %v", c.name, c.want)
-		}
 	}
 }
 

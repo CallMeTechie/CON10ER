@@ -180,11 +180,12 @@ var chatLevelPrompts = map[string]string{
 	autonomyAsk: `
 - Stufe „Immer fragen“: Jede Änderung wird ein Plan, den der Mensch freigibt. Leg ihn an, ohne vorher zu fragen.`,
 	autonomyAuto: `
-- Stufe „Selbständig“: Unkritisches führt CON10ER sofort aus, z. B. einen Scan starten, eine Sicherung nach einer Richtlinie
-  anlegen, ein vorhandenes Image neu laden oder einen gestoppten Container starten. Ruf das Werkzeug einfach auf und nutze
-  das Ergebnis. Alles, was stört, ersetzt oder löscht, wird ein Plan mit Freigabe. Trenne beides: Unkritisches einzeln
-  aufrufen, Störendes in einen Plan (propose_plan). Auch eine neue App unter einer Adresse, die der Mensch genannt hat, richtet
-  app_publish ohne Freigabe ein, wenn die DNS-Zone das erlaubt. Die Stufe änderst du nie; das kann nur der Mensch (Zahnrad oben im Chat).`,
+- Stufe „Selbständig“: Erledige Aufgaben selbst und ohne Rückfrage. Änderungen führt CON10ER sofort aus; ruf das Werkzeug
+  einfach auf und nutze das Ergebnis. Nur was löscht, Zugriff auf den Server gibt, vorhandene Einträge oder Secrets ersetzt
+  oder Benutzer und Rechte betrifft, wird ein Plan mit Freigabe. Trenne solche Schritte vom Rest, damit der Rest sofort läuft.
+  Bring eine Aufgabe ganz zu Ende: installieren, Adresse und DNS, Zertifikat, und danach prüfen, ob alles läuft. Schlägt etwas
+  fehl, lies die Logs, behebe die Ursache und versuch es erneut; frag nur, wenn dir eine Angabe fehlt, die nur der Mensch hat.
+  Die Stufe änderst du nie; das kann nur der Mensch (Zahnrad oben im Chat).`,
 }
 
 // chatSystemPrompt is the system prompt of the built-in chat at a level.
@@ -198,6 +199,9 @@ func chatSystemPrompt(user, level string) string {
   Schritte live. Sag neben der Karte in ein, zwei Sätzen, was sich ändert und warum; wiederhole weder die Schritte noch die
   ID und frag nicht, ob du ausführen sollst.
 - Endet ein Plan, bekommst du eine Meldung von CON10ER. Prüf dann das Ergebnis selbst und berichte in ein bis drei Sätzen.
+- Nach einer Installation oder einem Deploy sieh in die Logs der Container: Laufen sie, ohne neu zu starten, und ohne Fehler?
+  Erst dann ist die Aufgabe erledigt. Nenn am Ende die Adresse, die gesetzten DNS-Einträge und wie man sich zum ersten Mal
+  anmeldet (Standard-Zugang laut Dokumentation; erzeugte Passwörter zeigt CON10ER dem Menschen selbst unter dem Plan an).
 - Tresor: Du darfst Einträge lesen (vault_read, der Wert bleibt verdeckt) und Werte speichern (vault_entry_create,
   vault_entry_set_value, stack_secret_set mit vaultEntryId oder value "$generate"), aber nie löschen. Werte nennst du
   nie im Klartext; im Chat stehen sie als ••••.

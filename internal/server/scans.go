@@ -380,13 +380,19 @@ func (h *handlers) DeleteScan(ctx context.Context, req api.DeleteScanRequestObje
 // afterDeploy reports the outcome of a deploy and, if the environment asks
 // for it, scans the images of the stack.
 func (h *handlers) afterDeploy(ctx context.Context, s store.Stack, err error, log string) {
+	// A deploy of a task of the assistant is part of the message about the task.
+	quiet := inChatPlan(ctx)
 	if err != nil {
-		h.notify(ctx, s.EnvironmentID, message{event: eventStackDeployFailed, severity: sevError,
-			title: "Deploy von Stack " + s.Name + " fehlgeschlagen", body: truncate(tail(log, 1500), 1500), link: "/stacks/" + s.ID})
+		if !quiet {
+			h.notify(ctx, s.EnvironmentID, message{event: eventStackDeployFailed, severity: sevError,
+				title: "Deploy von Stack " + s.Name + " fehlgeschlagen", body: truncate(tail(log, 1500), 1500), link: "/stacks/" + s.ID})
+		}
 		return
 	}
-	h.notify(ctx, s.EnvironmentID, message{event: eventStackDeploySucceeded, severity: sevInfo,
-		title: "Stack " + s.Name + " deployt", body: "Der Stack " + s.Name + " wurde erfolgreich deployt.", link: "/stacks/" + s.ID})
+	if !quiet {
+		h.notify(ctx, s.EnvironmentID, message{event: eventStackDeploySucceeded, severity: sevInfo,
+			title: "Stack " + s.Name + " deployt", body: "Der Stack " + s.Name + " wurde erfolgreich deployt.", link: "/stacks/" + s.ID})
+	}
 	// Routes of the stack: the gateway follows recreated containers and networks.
 	if routes, err := h.opts.Store.ListProxyRoutes(ctx, s.EnvironmentID); err == nil &&
 		slices.ContainsFunc(routes, func(r store.ProxyRoute) bool { return r.TargetProject == s.Name && r.Enabled }) {

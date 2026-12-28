@@ -638,6 +638,7 @@ func TestChatWithFakeProvider(t *testing.T) {
 	viewer := e.userWithRole(admin, "viewer", auth.RoleViewer)
 	op := e.userWithRole(admin, "op", auth.RoleOperator)
 
+	askFirst(t, op)
 	if code := viewer.do("GET", "/assistant/conversations", nil, nil); code != 403 {
 		t.Fatalf("viewer chat: %d", code)
 	}

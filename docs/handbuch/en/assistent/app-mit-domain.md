@@ -4,7 +4,7 @@ summary: One sentence is enough. The assistant creates the subdomain at the DNS 
 order: 16
 related: [assistent/chat, app-vorlagen/installieren, dns/weg-waehlen]
 keywords: [app, subdomain, domain, dns, ovh, service account, a record, aaaa, port, install, automatic, assistant, certificate, without approval, independent]
-updated: 0.13.0
+updated: 0.14.0
 questions: Can the assistant set up an app under a subdomain? | Does the assistant create DNS records at OVH? | Why does the assistant ask for an approval for a new app?
 ---
 
@@ -16,7 +16,7 @@ Tell the assistant which app you want under which address, for example: “I wan
 2. **Install the app.** It uses the template from the catalog, picks the stack name and free ports, generates the passwords and creates the route and the certificate. If there is a backup target and the template recommends a backup, it sets that up too.
 3. **Check the address.** It waits until the app answers with a valid certificate and tells you the address. If something fails, it says why.
 
-If something is missing that only you know, it asks for it. It never writes passwords into the chat: you see them on the page of the stack under **Secrets** with the eye.
+If something is missing that only you know, it asks for it. The language model never sees passwords. CON10ER shows them to you, masked, in the box **Access** of the card in the chat, together with the address and the DNS records, see [Access to the app](hb:assistent/seitenleiste#zugang). They are also on the page of the stack under **Secrets**.
 
 Some apps let their first visitor create the administrator account. Such apps stay behind the sign-in of CON10ER until you have done that and chosen **Setup done, open for everyone** on the page of the stack.
 
@@ -31,13 +31,12 @@ Some apps let their first visitor create the administrator account. Such apps st
 Otherwise the assistant shows a plan that you approve with one click. It runs without asking only if all of this is true:
 
 - **The assistant may add addresses here on its own** is switched on for the DNS zone. Only a person can do that, not the assistant.
-- You typed the app and the domain into the chat yourself, and your assistant works at the level **Independent**.
+- You typed the domain into the chat yourself, and your assistant works at the level **Independent**.
 - The address is new: no record is replaced and no other route uses it.
-- The app is from the official, signed catalog and becomes a new stack.
-- All values are defaults of the template or appear in your messages.
+- The app is from the official, signed catalog. For an app from elsewhere, such as a GitHub repository, the container must not ask for access to the server.
 - No four-eyes rule for deploys and no maintenance window stands in the way.
 
-This way, text that the assistant merely reads, such as a log or a web page, cannot set up an app on your system.
+[How independently the assistant works](hb:assistent/chat#selbstaendig) lists all rules.
 
 > [!NOTE]
 > If you delete the stack later, the DNS records stay at the provider. Remove them there when you no longer need them.

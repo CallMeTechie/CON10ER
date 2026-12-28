@@ -57,7 +57,8 @@
 		const url = new URL(page.url.href);
 		url.searchParams.set('tab', id);
 		url.searchParams.delete('user');
-		void goto(url, { replace: true, shallow: true });
+		// Not shallow: that leaves page.url alone, and the profile would come back.
+		void goto(url, { replace: true, reset: false });
 	}
 
 	$effect(() => {

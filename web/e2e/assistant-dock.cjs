@@ -671,12 +671,18 @@ async function autonomyScenario(ctx, page) {
 	await page.waitForTimeout(600);
 	await shot(page, 'dock-help-1440');
 
-	// 9. 1280×800: the dock still sits next to the page and fits the window.
+	// 9. 1280×800: the dock lies over the page, which keeps its size, and fits the window.
 	await page.setViewportSize({ width: 1280, height: 800 });
 	await page.getByTestId('dock-tab-assistant').click();
 	await page.waitForTimeout(400);
 	await fitsWindow(page);
 	await shot(page, 'dock-1280');
+	const mainWidth = () =>
+		page.evaluate(() => document.querySelector('main').getBoundingClientRect().width);
+	const withDock = await mainWidth();
+	await page.getByTestId('dock-close').click();
+	assert.equal(await mainWidth(), withDock, 'the dock does not change the size of the page');
+	await page.getByTestId('topbar-assistant').click();
 
 	// 10. The settings of the assistant: sharing with tenants, the tenant's view.
 	await page.setViewportSize({ width: 1440, height: 900 });

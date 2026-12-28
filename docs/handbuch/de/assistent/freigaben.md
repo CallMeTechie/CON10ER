@@ -9,7 +9,7 @@ keywords: [freigabe, approval, plan, schritt, vier-augen, stufe, risiko, ablehne
 updated: 0.12.0
 ---
 
-Will der Assistent etwas ändern, legt er einen **Plan** an. Er erscheint im Chat, im **Eingang** oben rechts und unter **Freigaben**. Nur wenige unkritische Aktionen laufen im eingebauten Chat ohne Freigabe, siehe [Wie selbständig der Assistent arbeitet](hb:assistent/chat#selbstaendig).
+Will der Assistent etwas ändern, legt er einen **Plan** an. Er erscheint im Chat, im **Eingang** oben rechts und unter **Freigaben**. Im eingebauten Chat laufen in der Stufe **Selbständig** die meisten Änderungen ohne Freigabe, siehe [Wie selbständig der Assistent arbeitet](hb:assistent/chat#selbstaendig).
 
 ## Einen Plan prüfen {#pruefen}
 

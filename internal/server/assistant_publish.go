@@ -15,7 +15,6 @@ import (
 	"github.com/miekg/dns"
 
 	"github.com/callmetechie/con10er/internal/api"
-	"github.com/callmetechie/con10er/internal/appcatalog"
 	"github.com/callmetechie/con10er/internal/auth"
 	"github.com/callmetechie/con10er/internal/dnscheck"
 	"github.com/callmetechie/con10er/internal/dnsprovider"
@@ -31,9 +30,8 @@ import (
 // with free host ports and the domain, and a test that waits until the
 // address answers with a certificate.
 //
-// The plan runs without asking only under the conditions of
-// publishMayRunAlone: a person allowed it for the DNS zone, typed the
-// domain themself, and nothing that exists is touched.
+// Whether the plan runs without asking is decided per step, see
+// autonomousTools.
 
 const (
 	toolAppPublish       = "app_publish"
@@ -44,8 +42,7 @@ const (
 
 // publishWhen is the condition for running without approval, for people
 // and the model.
-const publishWhen = "die DNS-Zone dem Assistenten neue Adressen erlaubt, der Mensch App und Domain selbst im Chat genannt hat, sie neu ist und " +
-	"alle Werte Vorgaben der Vorlage sind oder vom Menschen stammen"
+const publishWhen = "der Mensch die Adresse selbst im Chat genannt hat, die DNS-Zone dem Assistenten neue Adressen erlaubt und die App aus dem offiziellen Katalog stammt"
 
 // publishWait bounds the test of a new app and how often it looks: images
 // have to be pulled and Let's Encrypt has to answer, that takes several
@@ -78,7 +75,8 @@ type publishDNSArgs struct {
 
 type publishVerifyArgs struct {
 	StackID string `json:"stackId"`
-	Domain  string `json:"domain"`
+	// Domain is empty for an app without an address.
+	Domain string `json:"domain,omitempty"`
 }
 
 func appPublishTool() toolDef {
@@ -122,14 +120,18 @@ func publishSteps() []toolDef {
 			func(ctx context.Context, h *handlers, a *publishDNSArgs) (any, error) { return h.runPublishDNS(ctx, a) }),
 		tool(toolDef{name: toolAppPublishVerify, title: "Adresse der App prüfen", category: catChange, perm: auth.PermStackRead, risk: low,
 			description: "Wartet auf Deploy, Zertifikat und die erste Antwort der App unter ihrer Adresse (Teil von app_publish).",
-			schema:      objSchema(map[string]any{"stackId": strProp("Stack"), "domain": strProp("Adresse")}, "stackId", "domain")},
+			schema:      objSchema(map[string]any{"stackId": strProp("Stack"), "domain": strProp("Adresse (leer: nur Deploy und Container)")}, "stackId")},
 			func(ctx context.Context, _ *handlers, a *publishVerifyArgs) (toolPrep, error) {
 				linked, err := linkResults(ctx, a.StackID)
 				if err != nil {
 					return toolPrep{}, err
 				}
 				a.StackID, _ = linked.(string)
-				return toolPrep{summary: "Warten, bis **" + a.Domain + "** mit Zertifikat antwortet", perms: []string{auth.PermProxyRead}}, nil
+				sum := "Warten, bis **" + a.Domain + "** mit Zertifikat antwortet"
+				if a.Domain == "" {
+					sum = "Warten, bis die App stabil läuft"
+				}
+				return toolPrep{summary: sum, perms: []string{auth.PermProxyRead}}, nil
 			},
 			func(ctx context.Context, h *handlers, a *publishVerifyArgs) (any, error) {
 				return h.runPublishVerify(ctx, a)
@@ -219,6 +221,9 @@ func (h *handlers) expandAppPublish(ctx context.Context, raw json.RawMessage, be
 	names := publishNames(p)
 	if len(names) == 0 {
 		return nil, badRequest(p.tpl.Name + " hat keine Weboberfläche und bekommt keine Adresse. Installiere sie mit app_install")
+	}
+	if err := h.namesUnused(ctx, names); err != nil {
+		return nil, err
 	}
 	var out []stepInput
 	add := func(tool string, args any) {
@@ -322,6 +327,22 @@ func publishNames(p *appPlan) []string {
 		}
 	}
 	return out
+}
+
+// namesUnused refuses addresses another route of the tenant already has: the
+// installation would fail half way.
+func (h *handlers) namesUnused(ctx context.Context, names []string) error {
+	rows, err := h.opts.Store.ListProxyRoutes(ctx, "")
+	if err != nil {
+		return err
+	}
+	for _, r := range rows {
+		if slices.ContainsFunc(names, func(n string) bool { return strings.EqualFold(r.Hostname, n) }) {
+			return errStatus(http.StatusConflict, "address_in_use", r.Hostname+" gehört schon zu "+r.TargetProject+
+				". Frag den Menschen nach einer anderen Adresse oder was mit der vorhandenen App geschehen soll")
+		}
+	}
+	return nil
 }
 
 // publishBackup is the backup target the installation uses: the one of the
@@ -709,6 +730,15 @@ func (h *handlers) runPublishVerify(ctx context.Context, a *publishVerifyArgs) (
 		}
 		return nil, err
 	}
+	// Running and not crashing first: only then an address can answer.
+	if _, err := h.runVerify(ctx, &verifyArgs{StackID: s.ID}); err != nil {
+		return nil, err
+	}
+	if a.Domain == "" {
+		out["state"] = "running"
+		h.describeApp(ctx, s, api.StackEntry{}, out)
+		return out, nil
+	}
 	for {
 		_ = h.syncCertificates(wctx)
 		e, err := h.stackEntry(wctx, s, env)
@@ -716,6 +746,7 @@ func (h *handlers) runPublishVerify(ctx context.Context, a *publishVerifyArgs) (
 			return nil, err
 		}
 		if err == nil && e.State == api.StackEntryStateReady {
+			out["state"], out["url"] = "ready", deref(e.Url)
 			h.describeApp(ctx, s, e, out)
 			return out, nil
 		}
@@ -761,14 +792,13 @@ func (h *handlers) publishProblem(ctx context.Context, s store.Stack) string {
 // describeApp adds what the person needs to use the new app: the address,
 // how to sign in and what is left to do. Secret values are only named.
 func (h *handlers) describeApp(ctx context.Context, s store.Stack, e api.StackEntry, out map[string]any) {
-	out["state"], out["url"] = "ready", deref(e.Url)
 	var todo []string
 	if e.Setup != nil && string(*e.Setup) == store.AppSetupPending {
 		out["setupPending"] = true
 		m := "Die App lässt ihren ersten Besucher das Administratorkonto anlegen. Deshalb liegt sie hinter der CON10ER-Anmeldung, bis der Mensch das " +
 			"getan und auf der Seite des Stacks „Einrichtung fertig, für alle öffnen“ gewählt hat."
 		if e.FirstLogin != nil {
-			m = "Erste Anmeldung mit " + e.FirstLogin.User + " und dem Standardpasswort, das die Seite des Stacks zeigt. Der Mensch ändert es und schließt " +
+			m = "Erste Anmeldung mit " + e.FirstLogin.User + " und dem Standardpasswort, das die Karte des Plans im Chat und die Seite des Stacks zeigen. Der Mensch ändert es und schließt " +
 				"dort die Einrichtung ab. Bis dahin liegt die App hinter der CON10ER-Anmeldung."
 		}
 		todo = append(todo, m)
@@ -777,14 +807,12 @@ func (h *handlers) describeApp(ctx context.Context, s store.Stack, e api.StackEn
 	if err == nil {
 		if _, t, err := h.findApp(ctx, inst.SourceID, inst.AppID); err == nil {
 			var names []string
-			for _, p := range t.Parameters {
-				if p.ShowOnce && p.Secret() {
-					names = append(names, p.Name)
-				}
+			for _, p := range shownPasswords(t) {
+				names = append(names, p.Name)
 			}
 			if len(names) > 0 {
 				out["passwords"] = names
-				todo = append(todo, "Das Passwort zeigt die Seite des Stacks unter Secrets mit dem Auge: "+strings.Join(names, ", ")+".")
+				todo = append(todo, "Das Passwort zeigen die Karte des Plans im Chat unter „Zugang“ und die Seite des Stacks unter Secrets, jeweils mit dem Auge: "+strings.Join(names, ", ")+".")
 			}
 		}
 		var params map[string]string
@@ -817,7 +845,7 @@ func installResult(_ context.Context, _ *handlers, _ map[string]any, res any) (a
 		}
 		m["shownSecrets"] = names
 		if len(names) > 0 {
-			m["shownSecretsNote"] = "Die Werte sieht nur der Mensch: Seite des Stacks, Secrets, Auge."
+			m["shownSecretsNote"] = "Die Werte sieht nur der Mensch: Karte des Plans im Chat, „Zugang“, oder Seite des Stacks, Secrets, Auge."
 		}
 	}
 	if id, ok := m["stackId"]; ok {
@@ -826,146 +854,7 @@ func installResult(_ context.Context, _ *handlers, _ map[string]any, res any) (a
 	return m, nil
 }
 
-// ---- without asking ----
-
-// isPublishPlan reports whether steps are exactly those of app_publish.
-func isPublishPlan(steps []planStep) bool {
-	tools := make([]string, 0, len(steps))
-	for _, s := range steps {
-		if s.Category != catChange || s.Auto != "" {
-			return false
-		}
-		tools = append(tools, s.Tool)
-	}
-	return slices.Equal(tools, []string{toolAppPublishDNS, toolAppInstall, toolAppPublishVerify}) ||
-		slices.Equal(tools, []string{toolAppInstall, toolAppPublishVerify})
-}
-
-// publishMayRunAlone decides whether an app_publish plan runs without
-// asking. Text the model read (logs, web pages) may want an app somewhere,
-// so everything that matters must come from a person: the switch at the
-// DNS zone, the domain typed into this conversation, and every value that is
-// not a default. Only official signed templates, only names nobody uses.
-func (h *handlers) publishMayRunAlone(ctx context.Context, r store.ApprovalRequest, steps []planStep) bool {
-	if len(steps) == 3 {
-		var d publishDNSArgs
-		if json.Unmarshal(steps[0].Arguments, &d) != nil || len(d.Replaces) > 0 {
-			return false
-		}
-	}
-	at := len(steps) - 2
-	dec := map[string]json.RawMessage{}
-	if json.Unmarshal(steps[at].Arguments, &dec) != nil {
-		return false
-	}
-	for k := range dec {
-		if !slices.Contains([]string{"appId", "sourceId", "environmentId", "stackName", "domain", "values", "routeLogin", "backupRepositoryId"}, k) {
-			return false
-		}
-	}
-	var in struct {
-		AppID              string            `json:"appId"`
-		SourceID           string            `json:"sourceId"`
-		EnvironmentID      string            `json:"environmentId"`
-		StackName          string            `json:"stackName"`
-		Domain             string            `json:"domain"`
-		Values             map[string]string `json:"values"`
-		RouteLogin         *bool             `json:"routeLogin"`
-		BackupRepositoryID string            `json:"backupRepositoryId"`
-	}
-	if json.Unmarshal(steps[at].Arguments, &in) != nil || in.RouteLogin != nil && !*in.RouteLogin {
-		return false
-	}
-	if _, on := h.fourEyesRule(ctx, store.RuleDeploy, in.EnvironmentID); on {
-		return false
-	}
-	typed := h.typedWords(ctx, r.ConversationID)
-	if !typed[in.Domain] {
-		return false
-	}
-	ctx = context.WithValue(ctx, ctxNoDNSLookup, true)
-	p, err := h.planApp(ctx, in.SourceID, in.AppID, api.AppInstallInput{EnvironmentId: in.EnvironmentID, StackName: in.StackName, Domain: &in.Domain,
-		Values: &in.Values, RouteLogin: in.RouteLogin}, auth.PermStackWrite)
-	if err != nil || !p.preview.Valid || p.cat.id != officialSource || !p.cat.signed || p.domain != in.Domain {
-		return false
-	}
-	if !appTyped(p.tpl.ID, p.tpl.Name, typed) {
-		return false
-	}
-	if def, err := h.publishDefaultHost(ctx); (err != nil || def.ID != p.env.ID) && !typed[strings.ToLower(p.env.Name)] {
-		return false
-	}
-	if in.BackupRepositoryID != h.publishBackup(ctx, p) {
-		return false
-	}
-	for k, v := range in.Values {
-		prm, ok := p.tpl.Param(k)
-		if !ok || !valueFromPerson(prm, v, typed) {
-			return false
-		}
-	}
-	names := publishNames(p)
-	if len(names) == 0 || !h.namesFree(ctx, names) {
-		return false
-	}
-	step, human, err := h.publishDNSStep(ctx, p, names, false)
-	if err != nil || human != nil || (step != nil) != (len(steps) == 3) {
-		return false
-	}
-	if step != nil {
-		var d publishDNSArgs
-		if json.Unmarshal(steps[0].Arguments, &d) != nil || !slices.Equal(d.Names, step.Names) || d.EnvironmentID != in.EnvironmentID {
-			return false
-		}
-	}
-	return true
-}
-
-// appTyped reports whether the person named the app: by its id, or with all
-// words of its name.
-func appTyped(id, name string, typed map[string]bool) bool {
-	if typed[strings.ToLower(id)] {
-		return true
-	}
-	words := strings.Fields(strings.ToLower(name))
-	return len(words) > 0 && !slices.ContainsFunc(words, func(w string) bool { return !typed[w] })
-}
-
-// valueFromPerson reports whether a value needs no approval: the default, a
-// port CON10ER found free, or something the person typed. Passwords never.
-func valueFromPerson(prm appcatalog.Parameter, v string, typed map[string]bool) bool {
-	switch {
-	case prm.Secret():
-		return false
-	case v == prm.Default:
-		return true
-	case prm.Type == appcatalog.TypeHostPort:
-		n, err := strconv.Atoi(v)
-		return err == nil && n >= 1024
-	case prm.Type == appcatalog.TypeVolume && appcatalog.IsHostPath(v), prm.Type == appcatalog.TypeBool:
-		return false
-	}
-	return typed[strings.ToLower(v)]
-}
-
-// namesFree reports whether every name lies in a zone whose owner lets the
-// assistant add addresses, and no route uses it.
-func (h *handlers) namesFree(ctx context.Context, names []string) bool {
-	rows, err := h.opts.Store.ListProxyRoutes(ctx, "")
-	if err != nil {
-		return false
-	}
-	for _, n := range names {
-		z, ok := h.dnsZoneFor(ctx, n)
-		if !ok || !z.AssistantNames || n == z.Name {
-			return false
-		}
-		if slices.ContainsFunc(rows, func(r store.ProxyRoute) bool { return strings.EqualFold(r.Hostname, n) }) {
-			return false
-		}
-	}
-	return true
-}
+// ---- what the person typed ----
 
 // typedMessages is how many of the latest messages of the person count.
 const typedMessages = 6

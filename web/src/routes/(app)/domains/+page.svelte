@@ -16,6 +16,7 @@
 	import { shellData } from '#lib/shell.svelte.ts';
 	import { m } from '#lib/i18n.ts';
 	import { usePolling } from '#lib/polling.svelte.ts';
+	import { stepStackId } from '#lib/assistantaccess.ts';
 	import { assistantChanges } from '#lib/assistantdock.svelte.ts';
 	import AssistantIcon from '#lib/components/icons/AssistantIcon.svelte';
 	import {
@@ -87,19 +88,20 @@
 		const c = assistantChanges.last;
 		if (!c || c.seq === seenChange || c.target.kind !== 'domain') return;
 		seenChange = c.seq;
-		const stackId = (c.step.arguments as Record<string, unknown>)['stackId'];
-		if (typeof stackId === 'string' && !assistantStacks.includes(stackId))
+		const stackId = stepStackId(c.step);
+		if (stackId && !assistantStacks.includes(stackId))
 			assistantStacks = [...assistantStacks, stackId];
 		void refresh();
 	});
 	const byAssistant = (r: { stackId?: string }) =>
 		!!r.stackId && assistantStacks.includes(r.stackId);
 
-	// Order of the overview: conflicts with GateControl first, then the CON10ER interface, then by
+	// Order of the overview: what the assistant just changed (never on a later page), conflicts with GateControl first, then the CON10ER interface, then by
 	// creation, so the hostnames of one project stay together in the order of its services.
 	const all = $derived(
 		[...(routes ?? [])].sort(
 			(a, b) =>
+				Number(byAssistant(b)) - Number(byAssistant(a)) ||
 				Number(routeConflict(b)) - Number(routeConflict(a)) ||
 				Number(b.target.kind === 'ui') - Number(a.target.kind === 'ui') ||
 				a.createdAt.localeCompare(b.createdAt) ||

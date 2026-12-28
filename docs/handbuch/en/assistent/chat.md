@@ -6,7 +6,7 @@ related: [assistent/ueberblick, assistent/freigaben, assistent/einstellungen]
 open_in: /assistant
 open_in_label: AI assistant
 keywords: [chat, provider, model, api key, anthropic, messages api, own endpoint, sources, conversation]
-updated: 0.12.0
+updated: 0.14.0
 questions: Which containers are not running right now? | How do I back up the CON10ER database to my storage box?
 ---
 
@@ -26,11 +26,11 @@ You allow model providers in private networks, such as your own proxy in the LAN
 
 - Ask about your hosts, containers, stacks, scans, jobs and backups.
 - Let it explain how things work. The assistant searches the handbook and names sources.
-- Ask for changes. The assistant does harmless things at once; for everything else it creates a **plan** that you approve in the chat, see [Approvals and plans](hb:assistent/freigaben). How independently it works is [up to you](#selbstaendig).
+- Ask for changes. The assistant carries them out at once; only for delicate ones it creates a **plan** that you approve in the chat, see [Approvals and plans](hb:assistent/freigaben). How independently it works is [up to you](#selbstaendig).
 
 The assistant doesn't ask whether it should look something up or create a plan: it does it. It only asks back when it lacks a detail it cannot find out itself. When a plan has run, it checks the result on its own and reports briefly; the conversation has to be open for that.
 
-The chat is also a side panel next to every page – with the same conversation, the context of the page and plans you follow live: [The assistant on every page](hb:assistent/seitenleiste).
+The chat is also a side panel on every page – with the same conversation, the context of the page and plans you follow live: [The assistant on every page](hb:assistent/seitenleiste).
 
 Earlier conversations are listed with their date under **History** next to the chat, on a phone in the menu at the top right. A click opens them again; the link in the address bar leads back to the same place later.
 
@@ -42,23 +42,27 @@ The **gear** at the top of the chat and the side panel opens the AI settings. Th
 
 - **View only:** it looks things up and explains, but changes nothing and creates no plans.
 - **Always ask:** every change becomes a plan that runs only after an approval.
-- **Independent** (default): it does harmless things at once, everything else stays a plan with an approval.
+- **Independent** (default): it completes tasks on its own, including installing, deploying, restarting and setting up addresses with DNS. Then it checks that everything runs.
 
-There is no level that allows everything without asking. CON10ER decides what is harmless by a fixed list, never the language model. Only these run without asking:
+CON10ER decides by fixed rules whether something runs without asking, never the language model. **You still need to approve** when a step
 
-| Action | Only if |
-|---|---|
-| Scan an image for vulnerabilities | the image is already on the host |
-| Check configuration, secrets, host, SBOM or Kubernetes | the check costs nothing, uses up no limited quota and the image is already on the host |
-| Pull an image again | the host has pulled exactly this address with this tag before |
-| Look for new image versions | always |
-| Start a backup of an existing policy | the policy stops no containers, runs no commands and has not run within the last hour |
-| Start a container | it is stopped |
-| Check after a deploy whether the stack is healthy | nothing is rolled back |
+- **deletes something:** containers, stacks, volumes, images, backups, routes, DNS records or secrets, also “down” and restoring a backup;
+- **gives access to the server:** a container with `privileged`, host network, Docker socket or devices, or a folder of the host you did not name in the chat;
+- **replaces something that exists:** an existing secret or a DNS record that points elsewhere;
+- **uses an address you did not name,** or concerns a DNS zone in which you [did not allow new addresses](hb:assistent/app-mit-domain#ohne-freigabe);
+- **concerns users, permissions, access, settings or CON10ER itself,** costs money or notifies others.
 
-There is one fixed procedure on top: it sets up a **new app under a new address** on its own if you allowed that for the DNS zone. [Let the assistant set up an app under a domain](hb:assistent/app-mit-domain#ohne-freigabe) lists the conditions.
+This way, text that the assistant merely reads, such as a log or a web page, cannot delete anything on your system or gain access to the server.
 
-If a plan contains just one other step, the whole plan waits for your approval. Maintenance windows, the daily limit, the four-eyes principle and the kill switch also take precedence. If you lack the permission to approve such plans, nothing runs without asking either.
+If a plan contains just one such step, the whole plan waits for your approval. Maintenance windows, the daily limit, the four-eyes principle and the kill switch also take precedence. If you lack the permission to approve such plans, nothing runs without asking either.
+
+After every deploy CON10ER watches the containers: they have to run for at least 20 seconds without a restart and be healthy. If one crashes or keeps restarting, the step counts as failed and the assistant looks for the cause.
+
+## One message per task {#nachricht}
+
+A task often consists of several steps and plans. By email and through your notification channels you still get only **one** message when everything is finished: **Erledigt** (done) with the result or **Nicht geschafft** (failed) with the error. It is sent once nothing has happened in the conversation for a minute and a half. Whether you get it is up to you under **Settings › Personal › My notifications**.
+
+## See what ran {#nachsehen}
 
 What ran without asking shows up in the chat as a card **Done without asking** and in the audit log as done independently by the assistant, on your behalf. Only you change the level; the assistant cannot. Your tenant sets how far you may go, see [What may the assistant do at most?](hb:assistent/einstellungen#rechte).
 

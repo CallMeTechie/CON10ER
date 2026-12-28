@@ -32,6 +32,7 @@ type deployResult struct {
 	api.StackOperation
 	PreviousRevision int64  `json:"previousRevision,omitempty"`
 	NewRevision      int64  `json:"newRevision,omitempty"`
+	StackID          string `json:"stackId,omitempty"`
 	StackName        string `json:"stackName,omitempty"`
 }
 

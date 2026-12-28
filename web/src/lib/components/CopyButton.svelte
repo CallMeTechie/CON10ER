@@ -6,19 +6,29 @@
 	let {
 		text,
 		label = m.copy_label(),
+		name,
 		class: klass = 'btn btn-secondary btn-sm'
-	}: { text: string; label?: string; class?: string } = $props();
+	}: {
+		/** A function fetches the text on the click (undefined: it failed and said so). */
+		text: string | (() => Promise<string | undefined>);
+		label?: string;
+		/** Accessible name when `label` alone does not say what is copied. */
+		name?: string;
+		class?: string;
+	} = $props();
 
 	let copied = $state(false);
 	let timer: ReturnType<typeof setTimeout> | undefined;
 
 	async function copy() {
+		const value = typeof text === 'string' ? text : await text();
+		if (value === undefined) return;
 		try {
-			await navigator.clipboard.writeText(text);
+			await navigator.clipboard.writeText(value);
 		} catch {
 			// Clipboard API unavailable (e.g. plain HTTP on another host): fall back to a selection.
 			const area = document.createElement('textarea');
-			area.value = text;
+			area.value = value;
 			area.setAttribute('readonly', '');
 			area.className = 'fixed -left-[9999px]';
 			document.body.append(area);
@@ -38,7 +48,7 @@
 	$effect(() => () => clearTimeout(timer));
 </script>
 
-<button type="button" class={klass} onclick={copy}>
+<button type="button" class={klass} aria-label={name} onclick={copy}>
 	{#if copied}
 		<Check class="size-3.5" aria-hidden="true" />{m.copy_done()}
 	{:else}

@@ -101,6 +101,16 @@ func dockChat(t *testing.T, admin, c *cl, fp *scriptProvider) string {
 	return conv.Id
 }
 
+// askFirst sets the level of a person to "Immer fragen", for tests of plans
+// that wait for approval.
+func askFirst(t *testing.T, c *cl) {
+	t.Helper()
+	l := api.AutonomyLevel(autonomyAsk)
+	if code := c.do("PUT", "/assistant/autonomy", api.AssistantAutonomyUpdate{Level: &l}, nil); code != 200 {
+		t.Fatalf("level: %d", code)
+	}
+}
+
 func say(t *testing.T, c *cl, conv, text string, pc *[]api.AssistantContextItem) []api.ChatMessage {
 	t.Helper()
 	var added []api.ChatMessage
@@ -158,6 +168,7 @@ func TestAssistantDockContextVaultAndSecrets(t *testing.T) {
 		return "", nil
 	}}
 	conv := dockChat(t, admin, op, fp)
+	askFirst(t, op)
 
 	// The page context reaches the model and stays with the message.
 	pc := []api.AssistantContextItem{{Kind: "stack", Label: "Stack nextcloud · compose.yaml", Id: st.Id, Section: ptr("compose")}}
@@ -323,9 +334,12 @@ func TestAssistantDockStopAndUndo(t *testing.T) {
 	if testCompose(t) == nil {
 		t.Skip("docker-compose not available")
 	}
-	oldTimeout, oldSettle, oldInterval := verifyTimeout, verifySettle, verifyInterval
+	oldTimeout, oldSettle, oldInterval, oldStable := verifyTimeout, verifySettle, verifyInterval, verifyStable
+	verifyStable = 2 * time.Second
 	verifyTimeout, verifySettle, verifyInterval = 30*time.Second, time.Second, 300*time.Millisecond
-	t.Cleanup(func() { verifyTimeout, verifySettle, verifyInterval = oldTimeout, oldSettle, oldInterval })
+	t.Cleanup(func() {
+		verifyTimeout, verifySettle, verifyInterval, verifyStable = oldTimeout, oldSettle, oldInterval, oldStable
+	})
 	e := newEnvWith(t, func(o *Options) { o.AssistantPolicy = netguard.Policy{AllowPrivate: true} })
 	admin := e.admin()
 	op := e.userWithRole(admin, "op", auth.RoleOperator)
@@ -357,6 +371,7 @@ func TestAssistantDockStopAndUndo(t *testing.T) {
 		return "", nil
 	}}
 	conv := dockChat(t, admin, op, fp)
+	askFirst(t, op) // a person approves, stops and undoes
 	id := approvalIn(say(t, op, conv, "Bitte ändern", nil))
 	if id == "" {
 		t.Fatalf("no plan: %s", fp.lastResult())

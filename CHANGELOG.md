@@ -6,6 +6,32 @@ Alle nennenswerten Änderungen an CON10ER stehen in dieser Datei. Das Format fol
 
 ## [Unreleased]
 
+## [0.14.0] – 2026-12-28
+
+Der KI-Assistent erledigt Aufgaben selbständig, schickt eine Nachricht je Aufgabe und liegt über der Seite, statt sie zu verkleinern. Die Datenbank ändert sich gegenüber 0.13.0 nicht.
+
+### Vor dem Update prüfen
+
+- **Der KI-Assistent fragt in der Stufe „Selbständig“ kaum noch nach.** Installieren, Deployen, Neustarten, Stoppen, Adressen und DNS laufen im eingebauten Chat sofort. Eine Freigabe braucht weiter, was löscht, einem Container Zugriff auf den Server gibt, Vorhandenes ersetzt, eine nicht genannte Adresse verwendet oder Benutzer, Rechte und Einstellungen betrifft. Willst du das nicht, stell unter Einstellungen › Mandant › KI-Assistent › Freigabe-Stufen die höchste Stufe auf „Immer fragen“; jede Person kann das auch für sich am Zahnrad im Chat. MCP, Tokens und Fernsupport brauchen weiter für jede Änderung eine Freigabe.
+
+### Hinzugefügt
+
+- **Zugang zur App im Chat:** Hat der KI-Assistent eine App installiert oder einen Stack ausgerollt, zeigt die Karte des Plans Adresse, Zustand, Benutzer, erzeugte Passwörter und die gesetzten DNS-Einträge. Passwörter sind verdeckt; Anzeigen und Kopieren brauchen `stack:secrets.read` und stehen im Audit-Log. Das Sprachmodell bekommt die Werte nie.
+- **API:** Felder `loginUser` und `secrets` (Name, Bezeichnung, `canReveal`) an `GET /stacks/{stackId}/entry`.
+
+### Geändert
+
+- **Eine Nachricht je Aufgabe:** Gibst du dem Assistenten im Chat eine Aufgabe, bekommst du per E-Mail und über die Benachrichtigungskanäle nur noch eine Nachricht, wenn alles fertig ist, statt je Plan, Freigabe und Deploy eine. Deine eigene Freigabe im Chat wird nicht mehr gemeldet.
+- **Strengere Prüfung nach einem Deploy:** Die Container müssen 20 Sekunden ohne Neustart laufen. Eine Absturzschleife fällt damit auf. Container, die ihre Arbeit erledigt und sich fehlerfrei beendet haben, etwa eine Migration, gelten nicht mehr als Fehler. Die Prüfung läuft jetzt nach jedem Deploy und jeder Installation durch den Assistenten, auch ohne „Zurückrollen“.
+- **Seitenleiste des KI-Assistenten und der Hilfe:** Sie liegt jetzt immer über der Seite. Karten und Tabellen behalten ihre Größe, wenn du sie öffnest, schließt oder breiter ziehst. **Esc** schließt sie in jeder Fensterbreite. **Zeig mir** klappt sie ein, wenn sie die Änderung verdecken würde.
+
+### Behoben
+
+- **Schwachstellen › SBOM & Lizenzen:** Ohne vorhandenen SBOM-Scan zeigte der Reiter nur „500 – Etwas ist schiefgelaufen“.
+- **App unter einer schon belegten Adresse:** Der Assistent erkennt das vorher und fragt nach, statt die Installation halb auszuführen.
+- **Einstellungen › Mandant › KI-Assistent:** Die Knöpfe **Freigabe-Stufen**, **Werkzeuge** und **Not-Aus** wechselten nur die Adresse, nicht den Inhalt.
+- **Benutzer & Rollen:** Nach dem Öffnen eines Benutzerprofils kam beim Wechsel der Reiter das Profil statt der Benutzerliste zurück.
+
 ## [0.13.2] – 2026-12-28
 
 Unterhaltungen mit dem KI-Assistenten brechen nicht mehr ab. Die Datenbank ändert sich gegenüber 0.13.0 nicht.
@@ -768,7 +794,8 @@ Konfiguration, API und Datenbankschema noch inkompatibel ändern; Hinweise dazu 
 
 - Siehe [Threat-Model](docs/threat-model.md) für Vertrauensgrenzen, Gegenmaßnahmen und bekannte Grenzen.
 
-[Unreleased]: https://github.com/CallMeTechie/CON10ER/compare/v0.13.2...HEAD
+[Unreleased]: https://github.com/CallMeTechie/CON10ER/compare/v0.14.0...HEAD
+[0.14.0]: https://github.com/CallMeTechie/CON10ER/compare/v0.13.2...v0.14.0
 [0.13.2]: https://github.com/CallMeTechie/CON10ER/compare/v0.13.1...v0.13.2
 [0.13.1]: https://github.com/CallMeTechie/CON10ER/compare/v0.13.0...v0.13.1
 [0.13.0]: https://github.com/CallMeTechie/CON10ER/compare/v0.12.0...v0.13.0
