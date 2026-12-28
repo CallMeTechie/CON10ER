@@ -67,9 +67,11 @@
 	let stacks = $state<{ id: string; name: string }[]>([]);
 	$effect(() => {
 		if (!data || stacks.length || stack) return;
-		stacks = data.runs
+		const list = data.runs
 			.filter((r) => r.targetKind === 'stack')
 			.map((r) => ({ id: r.targetId, name: r.targetName }));
+		// A new empty list would run this effect again, without end.
+		if (list.length) stacks = list;
 	});
 	$effect(() => {
 		if (!stack && stacks[0]) stack = stacks[0].id;

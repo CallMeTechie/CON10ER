@@ -27,6 +27,7 @@ Der KI-Assistent erledigt Aufgaben selbständig, schickt eine Nachricht je Aufga
 
 ### Behoben
 
+- **Schwachstellen › SBOM & Lizenzen:** Ohne vorhandenen SBOM-Scan zeigte der Reiter nur „500 – Etwas ist schiefgelaufen“.
 - **App unter einer schon belegten Adresse:** Der Assistent erkennt das vorher und fragt nach, statt die Installation halb auszuführen.
 - **Einstellungen › Mandant › KI-Assistent:** Die Knöpfe **Freigabe-Stufen**, **Werkzeuge** und **Not-Aus** wechselten nur die Adresse, nicht den Inhalt.
 - **Benutzer & Rollen:** Nach dem Öffnen eines Benutzerprofils kam beim Wechsel der Reiter das Profil statt der Benutzerliste zurück.
