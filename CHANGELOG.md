@@ -6,6 +6,10 @@ Alle nennenswerten Änderungen an CON10ER stehen in dieser Datei. Das Format fol
 
 ## [Unreleased]
 
+### Geändert
+
+- **Dashboard:** Das Diagramm „Auslastung aller Hosts“ nutzt die ganze Breite der Karte. Die Karten „Auslastung aller Hosts“ und „Braucht Aufmerksamkeit“ haben Hintergrundbilder.
+
 ## [0.14.0] – 2026-12-28
 
 Der KI-Assistent erledigt Aufgaben selbständig, schickt eine Nachricht je Aufgabe und liegt über der Seite, statt sie zu verkleinern. Die Datenbank ändert sich gegenüber 0.13.0 nicht.
