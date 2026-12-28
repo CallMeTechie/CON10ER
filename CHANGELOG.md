@@ -6,6 +6,10 @@ Alle nennenswerten Änderungen an CON10ER stehen in dieser Datei. Das Format fol
 
 ## [Unreleased]
 
+## [0.14.1] – 2026-12-28
+
+Dashboard mit breitem Diagramm und zwei weiteren Bildern. Die Datenbank ändert sich gegenüber 0.13.0 nicht.
+
 ### Geändert
 
 - **Dashboard:** Das Diagramm „Auslastung aller Hosts“ nutzt die ganze Breite der Karte. Die Karten „Auslastung aller Hosts“ und „Braucht Aufmerksamkeit“ haben Hintergrundbilder.
@@ -798,7 +802,8 @@ Konfiguration, API und Datenbankschema noch inkompatibel ändern; Hinweise dazu 
 
 - Siehe [Threat-Model](docs/threat-model.md) für Vertrauensgrenzen, Gegenmaßnahmen und bekannte Grenzen.
 
-[Unreleased]: https://github.com/CallMeTechie/CON10ER/compare/v0.14.0...HEAD
+[Unreleased]: https://github.com/CallMeTechie/CON10ER/compare/v0.14.1...HEAD
+[0.14.1]: https://github.com/CallMeTechie/CON10ER/compare/v0.14.0...v0.14.1
 [0.14.0]: https://github.com/CallMeTechie/CON10ER/compare/v0.13.2...v0.14.0
 [0.13.2]: https://github.com/CallMeTechie/CON10ER/compare/v0.13.1...v0.13.2
 [0.13.1]: https://github.com/CallMeTechie/CON10ER/compare/v0.13.0...v0.13.1
