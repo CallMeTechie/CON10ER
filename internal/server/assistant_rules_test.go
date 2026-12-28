@@ -409,9 +409,12 @@ func TestVerifyRollsBack(t *testing.T) {
 	if testCompose(t) == nil {
 		t.Skip("docker-compose not available")
 	}
-	oldTimeout, oldSettle, oldInterval := verifyTimeout, verifySettle, verifyInterval
+	oldTimeout, oldSettle, oldInterval, oldStable := verifyTimeout, verifySettle, verifyInterval, verifyStable
+	verifyStable = 2 * time.Second
 	verifyTimeout, verifySettle, verifyInterval = 20*time.Second, 2*time.Second, 300*time.Millisecond
-	t.Cleanup(func() { verifyTimeout, verifySettle, verifyInterval = oldTimeout, oldSettle, oldInterval })
+	t.Cleanup(func() {
+		verifyTimeout, verifySettle, verifyInterval, verifyStable = oldTimeout, oldSettle, oldInterval, oldStable
+	})
 	e := newEnv(t)
 	admin := e.admin()
 	admin2 := e.userWithRole(admin, "admin2", auth.RoleAdministrator)

@@ -384,6 +384,7 @@ func TestForgotPassword(t *testing.T) {
 		e.h.prof.mu.Unlock()
 		anon.do("POST", "/auth/password/forgot", api.ForgotPasswordRequest{Login: "bob"}, nil)
 	}
+	mb.wait(t, "bob@example.com", 3) // sent in the background
 	time.Sleep(300 * time.Millisecond)
 	if got := len(mb.to("bob@example.com")); got != 3 {
 		t.Fatalf("rate limit: %d mails", got)

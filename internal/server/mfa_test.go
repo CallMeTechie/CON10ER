@@ -25,6 +25,11 @@ func enableTOTP(t *testing.T, c *cl) (string, []string) {
 	if code := c.do("POST", "/auth/mfa/totp/confirm", api.TotpCodeRequest{Code: "000000"}, nil); code != 400 {
 		t.Fatalf("wrong confirm code: %d", code)
 	}
+	// The code of the step before is the oldest one accepted: right before the
+	// next step it would be too old by the time it arrives.
+	if left := 30*time.Second - time.Duration(time.Now().UnixNano())%(30*time.Second); left < 5*time.Second {
+		time.Sleep(left + 100*time.Millisecond)
+	}
 	code, _ := totp.GenerateCode(en.Secret, time.Now().Add(-30*time.Second))
 	var rc api.RecoveryCodes
 	if st := c.do("POST", "/auth/mfa/totp/confirm", api.TotpCodeRequest{Code: code}, &rc); st != 200 || len(rc.Codes) != auth.RecoveryCodeCount {
