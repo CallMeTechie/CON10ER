@@ -20,7 +20,12 @@
 	const hidden = $derived(Math.max(0, (items?.length ?? 0) - max));
 </script>
 
-<section class="card flex flex-col gap-3.5 p-6" aria-labelledby="dash-attention">
+<section
+	class="card flex flex-col gap-3.5 p-6 {['card-attention', 'card-attention-one'][
+		items?.length ?? 9
+	] ?? ''}"
+	aria-labelledby="dash-attention"
+>
 	<h2 id="dash-attention" class="font-display text-lg font-semibold">{m.dash_attention_title()}</h2>
 	{#if items && items.length === 0}
 		<div

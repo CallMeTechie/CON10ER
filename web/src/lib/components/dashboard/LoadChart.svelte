@@ -43,11 +43,13 @@
 		void refresh();
 	}
 
-	// Geometry: 640 × 220 like the design; the plot spans x 40–630 and y 20 (100 %) to 195 (0 %).
-	const W = 640;
+	// Geometry in pixels: as wide as the card, 220 high. The plot spans x 40 to the right edge and
+	// y 20 (100 %) to 195 (0 %).
+	let width = $state(0);
+	const W = $derived(Math.max(width || 640, 240));
 	const H = 220;
 	const X0 = 40;
-	const X1 = 630;
+	const X1 = $derived(W - 1);
 	const Y0 = 20;
 	const Y1 = 195;
 	const y = (pct: number) => Y1 - (Math.min(100, Math.max(0, pct)) / 100) * (Y1 - Y0);
@@ -124,7 +126,7 @@
 			step = (range === '7d' ? 1 : 7) * 86_400_000;
 			fmt = (d) => (range === '7d' ? fmtDay.format(d) : fmtDate.format(d));
 		}
-		const minGap = (X1 - X0) * 0.1;
+		const minGap = Math.max((X1 - X0) * 0.05, 48);
 		for (let t = start.getTime(); t < span.to; t += step) {
 			const px = x(t);
 			if (X1 - px < minGap) break;
@@ -183,7 +185,7 @@
 	});
 </script>
 
-<div class="card flex flex-col gap-4 p-6">
+<div class="card card-host-load flex flex-col gap-4 p-6">
 	<div class="flex flex-wrap items-center justify-between gap-3">
 		<h2 class="font-display text-lg font-semibold">{m.dash_load_title()}</h2>
 		<div
@@ -210,7 +212,7 @@
 		<Notice kind="error">{m.dash_load_failed()} {failure}</Notice>
 	{/if}
 
-	<div class="relative">
+	<div class="relative" bind:clientWidth={width}>
 		<svg
 			bind:this={svg}
 			viewBox="0 0 {W} {H}"
@@ -226,7 +228,7 @@
 				{/each}
 				<line x1={X0} x2={X1} y1={Y1} y2={Y1} />
 			</g>
-			<g class="fill-ink-faint text-[11px]">
+			<g class="axis-labels fill-ink-muted text-[11px]">
 				{#each [100, 75, 50, 25] as g (g)}
 					<text x={X0 - 6} y={y(g) + 4} text-anchor="end">{g} %</text>
 				{/each}
@@ -316,7 +318,7 @@
 		</svg>
 		{#if history && points.length === 0}
 			<p
-				class="absolute top-1/2 right-6 left-16 -translate-y-1/2 rounded-lg bg-white/90 px-4 py-3 text-center text-sm text-ink-muted"
+				class="absolute top-1/2 right-6 left-16 -translate-y-1/2 rounded-lg bg-white/70 px-4 py-3 text-center text-sm text-ink-muted"
 			>
 				{m.dash_load_empty()}
 			</p>

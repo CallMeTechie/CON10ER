@@ -50,3 +50,28 @@
 		}
 	}
 }
+/* The chart lies over the image, its own background is transparent. */
+.card-host-load {
+	background: white url('./assets/dashboard/host-load.webp') right bottom / auto min(100%, 24rem)
+		no-repeat;
+}
+/* Labels of the time axis stay readable on the image. */
+.card-host-load .axis-labels {
+	paint-order: stroke;
+	stroke: rgb(255 255 255 / 85%);
+	stroke-width: 4px;
+	stroke-linejoin: round;
+}
+/*
+ * The shield below the list. With one entry there is room only next to the
+ * chart (the row is as high as that card), with more entries nowhere.
+ */
+.card-attention {
+	min-height: 17.5rem;
+	background: white url('./assets/dashboard/attention.webp') center bottom / contain no-repeat;
+}
+@container (min-width: 712px) {
+	.card-attention-one {
+		background: white url('./assets/dashboard/attention.webp') center bottom / contain no-repeat;
+	}
+}
