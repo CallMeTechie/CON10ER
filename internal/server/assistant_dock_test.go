@@ -368,6 +368,7 @@ func TestAssistantDockStopAndUndo(t *testing.T) {
 		return "", nil
 	}}
 	conv := dockChat(t, admin, op, fp)
+	askFirst(t, op) // a person approves, stops and undoes
 	id := approvalIn(say(t, op, conv, "Bitte ändern", nil))
 	if id == "" {
 		t.Fatalf("no plan: %s", fp.lastResult())
