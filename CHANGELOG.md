@@ -6,6 +6,20 @@ Alle nennenswerten Änderungen an CON10ER stehen in dieser Datei. Das Format fol
 
 ## [Unreleased]
 
+### Hinzugefügt
+
+- **Zugang zur App im Chat:** Hat der KI-Assistent eine App installiert oder einen Stack ausgerollt, zeigt die Karte des Plans Adresse, Zustand, Benutzer, erzeugte Passwörter und die gesetzten DNS-Einträge. Passwörter sind verdeckt; Anzeigen und Kopieren brauchen `stack:secrets.read` und stehen im Audit-Log. Das Sprachmodell bekommt die Werte nie.
+- **API:** Felder `loginUser` und `secrets` (Name, Bezeichnung, `canReveal`) an `GET /stacks/{stackId}/entry`.
+
+### Geändert
+
+- **Seitenleiste des KI-Assistenten und der Hilfe:** Sie liegt jetzt immer über der Seite. Karten und Tabellen behalten ihre Größe, wenn du sie öffnest, schließt oder breiter ziehst. **Esc** schließt sie in jeder Fensterbreite. **Zeig mir** klappt sie ein, wenn sie die Änderung verdecken würde.
+
+### Behoben
+
+- **Einstellungen › Mandant › KI-Assistent:** Die Knöpfe **Freigabe-Stufen**, **Werkzeuge** und **Not-Aus** wechselten nur die Adresse, nicht den Inhalt.
+- **Benutzer & Rollen:** Nach dem Öffnen eines Benutzerprofils kam beim Wechsel der Reiter das Profil statt der Benutzerliste zurück.
+
 ## [0.13.2] – 2026-12-28
 
 Unterhaltungen mit dem KI-Assistenten brechen nicht mehr ab. Die Datenbank ändert sich gegenüber 0.13.0 nicht.

@@ -14,7 +14,7 @@ Der KI-Assistent ist wie ein Teammitglied mit eigenem Konto: Er sieht nur, was s
 
 ## Drei Wege {#wege}
 
-- **Eingebauter Chat** direkt in CON10ER, mit einem Modellanbieter deiner Wahl – als Seitenleiste neben jeder Seite oder als Vollbild. Siehe [Chat](hb:assistent/chat) und [Der Assistent auf jeder Seite](hb:assistent/seitenleiste).
+- **Eingebauter Chat** direkt in CON10ER, mit einem Modellanbieter deiner Wahl – als Seitenleiste auf jeder Seite oder als Vollbild. Siehe [Chat](hb:assistent/chat) und [Der Assistent auf jeder Seite](hb:assistent/seitenleiste).
 - **MCP** für Claude Code, Claude Desktop, Codex und andere Clients. Siehe [Mit Claude, Codex & Co. verbinden](hb:mcp/einrichten).
 - **REST-API** mit Token für eigene Agenten und Skripte. Siehe [REST-API](hb:mcp/rest-api).
 

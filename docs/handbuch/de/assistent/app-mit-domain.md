@@ -16,7 +16,7 @@ Schreib dem Assistenten, welche App du unter welcher Adresse haben willst, zum B
 2. **App installieren.** Er nimmt die Vorlage aus dem Katalog, wählt Stack-Namen und freie Ports, erzeugt die Passwörter und legt Route und Zertifikat an. Gibt es ein Backup-Ziel und empfiehlt die Vorlage eine Sicherung, richtet er sie mit ein.
 3. **Adresse prüfen.** Er wartet, bis die App mit gültigem Zertifikat antwortet, und nennt dir die Adresse. Klappt etwas nicht, sagt er, woran es liegt.
 
-Fehlt eine Angabe, die nur du kennst, fragt er danach. Passwörter schreibt er nie in den Chat: Du siehst sie auf der Seite des Stacks unter **Secrets** mit dem Auge.
+Fehlt eine Angabe, die nur du kennst, fragt er danach. Passwörter bekommt das Sprachmodell nie zu sehen. CON10ER zeigt sie dir verdeckt im Feld **Zugang** der Karte im Chat, zusammen mit Adresse und DNS-Einträgen, siehe [Zugang zur App](hb:assistent/seitenleiste#zugang). Sie stehen auch auf der Seite des Stacks unter **Secrets**.
 
 Manche Apps lassen ihren ersten Besucher das Administratorkonto anlegen. Solche Apps liegen hinter der Anmeldung von CON10ER, bis du das getan und auf der Seite des Stacks **Einrichtung fertig, für alle öffnen** gewählt hast.
 

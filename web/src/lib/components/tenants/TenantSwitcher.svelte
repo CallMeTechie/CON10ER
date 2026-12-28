@@ -57,6 +57,7 @@
 	}
 	function onKey(e: KeyboardEvent) {
 		if (open && e.key === 'Escape') {
+			e.preventDefault();
 			open = false;
 			root?.querySelector<HTMLButtonElement>('button')?.focus();
 		}

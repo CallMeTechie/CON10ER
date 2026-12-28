@@ -24040,6 +24040,26 @@ components:
             the address stays behind the route login; `kept` and `open`: what the owner decided
         firstLogin:
           $ref: "#/components/schemas/StackFirstLogin"
+        loginUser:
+          type: string
+          description: User name the app template was installed with, for the passwords in `secrets`
+        secrets:
+          type: array
+          description: Generated passwords of the app template people sign in with (names only, never values)
+          items:
+            $ref: "#/components/schemas/StackEntrySecret"
+    StackEntrySecret:
+      type: object
+      required: [name, canReveal]
+      properties:
+        name:
+          type: string
+          description: Name of the stack secret (`POST /stacks/{stackId}/secrets/{name}/reveal` shows the value)
+        label:
+          $ref: "#/components/schemas/AppText"
+        canReveal:
+          type: boolean
+          description: The caller holds `stack:secrets.read` and the value is not taken from the vault
     StackFirstLogin:
       type: object
       description: Well-known login of a fresh app that has to be changed first (only while the setup is pending)

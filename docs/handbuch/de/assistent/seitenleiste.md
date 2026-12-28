@@ -1,6 +1,6 @@
 ---
 title: Der Assistent auf jeder Seite
-summary: Öffne den Assistenten neben jeder Seite. Er sieht, was du gerade ansiehst, erledigt Unkritisches sofort und führt alles andere nach deiner Freigabe aus – du siehst live zu und kannst rückgängig machen.
+summary: Öffne den Assistenten auf jeder Seite. Er sieht, was du gerade ansiehst, erledigt Unkritisches sofort und führt alles andere nach deiner Freigabe aus – du siehst live zu und kannst rückgängig machen.
 order: 15
 related: [assistent/chat, assistent/freigaben, tresor/ueberblick, zugriff/vier-augen]
 keywords: [seitenleiste, panel, dock, assistent öffnen, kontext, seite, zeig mir, rückgängig, anhalten, live, mitverfolgen, tresor, secret, ausführen, anpassen, gefährlich, bestätigen]
@@ -13,7 +13,8 @@ Der Assistent ist nicht nur unter **KI-Assistent** erreichbar, sondern auf **jed
 ## Die Seitenleiste {#leiste}
 
 - **Reiter „Assistent“ und „Hilfe“:** Die Hilfe zu Seiten und Feldern (das **?**) erscheint im selben Platz. Mit **Assistent dazu fragen** stellst du die Frage zum gerade gelesenen Abschnitt.
-- **Breite:** Ziehe am Griff links (oder nutze die Pfeiltasten auf dem Griff), 360 bis 720 Pixel. CON10ER merkt sich die Breite für dich. In Fenstern unter 1280 Pixel Breite liegt die Leiste über der Seite; **Esc** schließt sie dort.
+- **Breite:** Ziehe am Griff links (oder nutze die Pfeiltasten auf dem Griff), 360 bis 720 Pixel. CON10ER merkt sich die Breite für dich.
+- **Über der Seite:** Die Leiste liegt über dem rechten Teil der Seite und verändert deren Größe nicht. Du kannst die Seite daneben weiter bedienen und scrollen. Was darunter liegt, siehst du nach **Einklappen** oder **Schließen**; auch **Esc** schließt die Leiste, solange du nicht in einem Feld der Seite tippst.
 - **Oben rechts:** **Verlauf** (frühere Unterhaltungen, neue Unterhaltung), **KI-Einstellungen** (das Zahnrad, siehe [Wie selbständig der Assistent arbeitet](hb:assistent/chat#selbstaendig)), **Als Vollbild öffnen** (die Seite KI-Assistent mit derselben Unterhaltung), **Einklappen** (ein schmaler Rand bleibt stehen) und **Schließen**.
 - Die Leiste passt immer genau in die Fensterhöhe; der Verlauf scrollt in ihr, die Seite wird dadurch nicht länger.
 
@@ -52,7 +53,13 @@ Nach **Ausführen** zeigt die Karte jeden Schritt mit seinem Stand (erledigt, l�
 
 - **Nach diesem Schritt anhalten:** Der laufende Schritt wird fertig, die übrigen Schritte warten danach als neue Anfrage. Ein Healthcheck bleibt bei seinem Deploy.
 - Die **Seite aktualisiert sich**: Ändert der Plan den Stack, den du ansiehst, lädt der Editor den Entwurf neu und markiert die geänderten Zeilen kurz grün. Gesetzte Secrets und neu angelegte Domain-Routen werden hervorgehoben. Oben auf der betroffenen Seite steht „Der Assistent arbeitet hier gerade“.
-- **Zeig mir** öffnet die betroffene Seite und markiert die Änderung.
+- **Zeig mir** öffnet die betroffene Seite und markiert die Änderung. Verdeckt die Leiste zu viel davon, klappt sie sich ein; ein Klick auf den Rand holt sie zurück.
+
+## Zugang zur App {#zugang}
+
+Hat ein Plan eine App installiert oder einen Stack ausgerollt, zeigt seine Karte danach das Feld **Zugang**: die Adresse, ob sie schon erreichbar ist, den Benutzer, die von CON10ER erzeugten Passwörter der Vorlage und die DNS-Einträge, die CON10ER gesetzt hat.
+
+Passwörter sind verdeckt. Das Auge zeigt den Wert, **Kopieren** kopiert ihn, ohne ihn anzuzeigen. Beides geht nur mit dem Recht `stack:secrets.read` und steht im Audit-Log; ohne das Recht siehst du nur den Namen. Das Sprachmodell bekommt die Werte nie. Hast du ein Passwort in der App geändert, zeigt CON10ER weiter das von der Installation.
 
 ## Rückgängig machen {#rueckgaengig}
 

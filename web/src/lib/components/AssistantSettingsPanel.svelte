@@ -92,7 +92,8 @@
 		const url = new URL(page.url.href);
 		url.searchParams.set('sub', id);
 		url.hash = '';
-		void goto(url, { replace: true, shallow: true });
+		// Not shallow: that changes the address bar but not page.url, which `sub` follows.
+		void goto(url, { replace: true, reset: false });
 	}
 	// Trail after "Einstellungen / <level>": the page (the sections are the pills below).
 	$effect(() => {

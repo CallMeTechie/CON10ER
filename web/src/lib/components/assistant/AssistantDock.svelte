@@ -30,8 +30,9 @@
 	import { formatRelative, m } from '#lib/i18n.ts';
 
 	/**
-	 * The dock on the right of every page (0.8.0): the assistant and the context
-	 * help share it as tabs. It keeps its conversation across pages, its width per
+	 * The dock over the right of every page (0.8.0): the assistant and the context
+	 * help share it as tabs. It never changes the size of the page, which stays
+	 * usable next to it. It keeps its conversation across pages, its width per
 	 * user, and fits the window height (the content scrolls inside).
 	 */
 	const canAssistant = $derived(session.canAssistant);
@@ -49,11 +50,6 @@
 		if (u) assistantDock.load(u);
 		// Loaded once for the dock and the page of the assistant.
 		if (u && canAssistant && !vendor) void assistantAutonomy.load(u);
-	});
-	$effect(() => {
-		const onResize = () => assistantDock.relayout();
-		window.addEventListener('resize', onResize);
-		return () => window.removeEventListener('resize', onResize);
 	});
 	// Without the assistant the dock only shows the help.
 	$effect(() => {
@@ -126,12 +122,19 @@
 		e.preventDefault();
 	}
 
-	// Escape closes the dock while it lies over the page (too little room next to it).
+	// Escape closes the dock, unless the person is typing in a field, editor or terminal of the page.
 	$effect(() => {
 		if (!visible) return;
 		const onKey = (e: KeyboardEvent) => {
-			if (e.key !== 'Escape' || e.defaultPrevented || !assistantDock.overlay) return;
-			if (document.querySelector('dialog:modal')) return;
+			if (e.key !== 'Escape' || e.defaultPrevented) return;
+			// A dialog or an open menu closes first.
+			if (document.querySelector('dialog:modal, :popover-open')) return;
+			const t = e.target as HTMLElement | null;
+			if (
+				!t?.closest('#assistant-dock') &&
+				t?.closest('input, textarea, select, [contenteditable="true"], .cm-editor, .xterm')
+			)
+				return;
 			assistantDock.close();
 		};
 		window.addEventListener('keydown', onKey);
@@ -174,11 +177,10 @@
 	</button>
 {:else if visible}
 	<aside
-		class="no-print fixed top-16 right-0 bottom-0 z-30 flex w-[var(--dock-w,440px)] max-w-full flex-col border-l border-line bg-card text-ink shadow-[-12px_0_32px_rgba(16,24,40,0.08)]"
+		class="no-print fixed top-16 right-0 bottom-0 z-30 flex w-[var(--dock-w,440px)] max-w-full flex-col border-l border-line-strong bg-card text-ink shadow-[-16px_0_40px_rgba(16,24,40,0.18)]"
 		id="assistant-dock"
 		aria-label={m.dock_label()}
 		data-testid="assistant-dock"
-		data-overlay={assistantDock.overlay}
 	>
 		<!-- svelte-ignore a11y_no_noninteractive_element_interactions, a11y_no_noninteractive_tabindex -->
 		<div

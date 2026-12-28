@@ -7,7 +7,7 @@
 	/**
 	 * "Geändert durch den Assistenten · Rückgängig" (0.8.0): shown once a plan of
 	 * the dock ran, on whatever page the person is; undo only while nothing else
-	 * changed the same object.
+	 * changed the same object. It stands in the part of the page next to the dock.
 	 */
 	const done = $derived(dockChat.done);
 	const a = $derived(done?.approval);
@@ -25,10 +25,8 @@
 
 {#if a}
 	<div
-		class="no-print fixed bottom-5 left-1/2 z-40 {assistantDock.open &&
-		!assistantDock.collapsed &&
-		!assistantDock.overlay
-			? 'md:left-[calc(248px+(100vw-248px-var(--dock-w,440px))/2)]'
+		class="no-print fixed bottom-5 left-1/2 z-40 {assistantDock.open && !assistantDock.collapsed
+			? 'md:left-[max(424px,calc(248px+(100vw-248px-var(--dock-w,440px))/2))] md:max-w-[max(20rem,calc(100vw-280px-var(--dock-w,440px)))]'
 			: 'md:left-[calc(248px+(100vw-248px)/2)]'} flex max-w-[calc(100vw-2rem)] -translate-x-1/2 items-center gap-3 rounded-xl bg-[#101828] px-3.5 py-3 text-[13px] text-[#f8fafc] shadow-[0_16px_40px_rgba(16,24,40,0.35)]"
 		role="status"
 		data-testid="assistant-toast"

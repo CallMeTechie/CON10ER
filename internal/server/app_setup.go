@@ -7,6 +7,7 @@ import (
 	"errors"
 	"net"
 	"net/http"
+	"regexp"
 	"slices"
 	"strings"
 	"sync"
@@ -286,6 +287,9 @@ func (h *handlers) stackEntry(ctx context.Context, s store.Stack, e store.Enviro
 		if inst.Setup != "" {
 			out.Setup = ptr(api.StackEntrySetup(inst.Setup))
 		}
+		if err := h.entryLogin(ctx, s, inst, &out); err != nil {
+			return out, err
+		}
 		if f, _ := appcatalog.SetupNeeded(inst.AppID, nil); f.User != "" && inst.Setup == store.AppSetupPending {
 			out.FirstLogin = &api.StackFirstLogin{User: f.User, Password: f.Password}
 		}
@@ -311,6 +315,53 @@ func (h *handlers) stackEntry(ctx context.Context, s store.Stack, e store.Enviro
 	out.Url, out.Protected = ptr(scheme+"://"+r.Hostname+r.PathPrefix), r.RouteLogin
 	out.State, err = h.entryState(ctx, s, e, r)
 	return out, err
+}
+
+// loginUserParam matches the parameters of a template that name the account
+// of its generated password.
+var loginUserParam = regexp.MustCompile(`(^|_)(USER|USERNAME|ADMIN)$`)
+
+// shownPasswords are the generated passwords of a template people need.
+func shownPasswords(t *appcatalog.Template) []appcatalog.Parameter {
+	return slices.DeleteFunc(slices.Clone(t.Parameters), func(p appcatalog.Parameter) bool { return !p.ShowOnce || !p.Secret() })
+}
+
+// entryLogin adds the login the app was installed with. Values of secrets
+// are only named: a person reveals them one by one (audited).
+func (h *handlers) entryLogin(ctx context.Context, s store.Stack, inst store.AppInstall, out *api.StackEntry) error {
+	_, t, err := h.findApp(ctx, inst.SourceID, inst.AppID)
+	if err != nil {
+		return nil //nolint:nilerr // the template left its catalog
+	}
+	shown := shownPasswords(t)
+	if len(shown) == 0 {
+		return nil
+	}
+	have, err := h.opts.Store.ListStackSecrets(ctx, s.ID)
+	if err != nil {
+		return err
+	}
+	_, denied := requireEnv(ctx, auth.PermStackSecretsRead, s.EnvironmentID)
+	var list []api.StackEntrySecret
+	for _, p := range shown {
+		i := slices.IndexFunc(have, func(x store.StackSecret) bool { return x.Name == p.Name })
+		if i >= 0 {
+			list = append(list, api.StackEntrySecret{Name: p.Name, Label: optText(p.Label), CanReveal: denied == nil && have[i].VaultEntryID == ""})
+		}
+	}
+	if len(list) == 0 {
+		return nil
+	}
+	out.Secrets = &list
+	var values map[string]string
+	_ = json.Unmarshal([]byte(inst.Params), &values)
+	for _, p := range t.Parameters {
+		if p.Type == appcatalog.TypeString && values[p.Name] != "" && loginUserParam.MatchString(p.Name) {
+			out.LoginUser = ptr(values[p.Name])
+			break
+		}
+	}
+	return nil
 }
 
 func (h *handlers) entryState(ctx context.Context, s store.Stack, e store.Environment, r store.ProxyRoute) (api.StackEntryState, error) {

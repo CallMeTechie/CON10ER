@@ -32,6 +32,7 @@
 	import {
 		assistantChanges,
 		assistantDock,
+		scrollToChange,
 		contextKey,
 		pageContext,
 		suggestionsFor,
@@ -169,6 +170,8 @@
 				: t.href;
 		if (page.url.pathname + page.url.search !== href) await goto(href);
 		assistantChanges.emit({ target: t, step: s, approvalId: a.id, reveal: true });
+		assistantDock.uncover();
+		void scrollToChange();
 	}
 
 	const turnRefs = (t: (typeof turns)[number]) =>

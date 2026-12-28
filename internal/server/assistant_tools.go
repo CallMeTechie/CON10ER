@@ -674,7 +674,7 @@ func assistantTools() []toolDef {
 					return op, err
 				}
 				// The revision before is what "Rückgängig" goes back to (0.8.0).
-				res := deployResult{StackOperation: op, PreviousRevision: deref(s.ActiveRevision), StackName: s.Name}
+				res := deployResult{StackOperation: op, PreviousRevision: deref(s.ActiveRevision), StackID: s.ID, StackName: s.Name}
 				if now, err := h.opts.Store.GetStack(ctx, s.ID); err == nil && now.ActiveRevision != nil {
 					res.NewRevision = *now.ActiveRevision
 				}

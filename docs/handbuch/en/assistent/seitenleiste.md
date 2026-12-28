@@ -1,6 +1,6 @@
 ---
 title: The assistant on every page
-summary: Open the assistant next to any page. It knows what you are looking at, does harmless things at once and runs everything else after your approval – you follow along live and can undo.
+summary: Open the assistant on any page. It knows what you are looking at, does harmless things at once and runs everything else after your approval – you follow along live and can undo.
 order: 15
 related: [assistent/chat, assistent/freigaben, tresor/ueberblick, zugriff/vier-augen]
 keywords: [side panel, panel, dock, open assistant, context, page, show me, undo, stop, live, follow, vault, secret, run, adjust, dangerous, confirm]
@@ -13,7 +13,8 @@ The assistant is not only on the **AI assistant** page but on **every page**: cl
 ## The side panel {#leiste}
 
 - **Tabs “Assistant” and “Help”:** the help for pages and fields (the **?**) appears in the same place. **Ask the assistant** asks about the section you are reading.
-- **Width:** drag the handle on the left (or use the arrow keys on it), 360 to 720 pixels. CON10ER remembers the width for you. In windows narrower than 1280 pixels the panel lies over the page; **Esc** closes it there.
+- **Width:** drag the handle on the left (or use the arrow keys on it), 360 to 720 pixels. CON10ER remembers the width for you.
+- **Over the page:** the panel lies over the right part of the page and does not change its size. You can keep using and scrolling the page next to it. **Collapse** or **Close** shows what is underneath; **Esc** closes the panel too, unless you are typing in a field of the page.
 - **Top right:** **History** (earlier conversations, new conversation), **AI settings** (the gear, see [How independently the assistant works](hb:assistent/chat#selbstaendig)), **Open full screen** (the AI assistant page with the same conversation), **Collapse** (a narrow edge stays) and **Close**.
 - The panel always fits the window height; the conversation scrolls inside it and the page does not get longer.
 
@@ -52,7 +53,13 @@ After **Run** the card shows each step with its state (done, running, waiting). 
 
 - **Stop after this step:** the running step finishes, the remaining steps then wait as a new request. A health check stays with its deploy.
 - The **page updates itself**: if the plan changes the stack you are looking at, the editor reloads the draft and briefly marks the changed lines in green. Secrets that were set and new domain routes are highlighted. The affected page says “The assistant is working here”.
-- **Show me** opens the affected page and marks the change.
+- **Show me** opens the affected page and marks the change. If the panel hides too much of it, it collapses; a click on the edge brings it back.
+
+## Access to the app {#zugang}
+
+When a plan has installed an app or deployed a stack, its card then shows the box **Access**: the address, whether it can be reached yet, the user, the passwords of the template that CON10ER generated, and the DNS records CON10ER set.
+
+Passwords are masked. The eye shows the value, **Copy** copies it without showing it. Both need the permission `stack:secrets.read` and are recorded in the audit log; without the permission you only see the name. The language model never gets the values. If you changed a password in the app, CON10ER still shows the one from the installation.
 
 ## Undo {#rueckgaengig}
 
