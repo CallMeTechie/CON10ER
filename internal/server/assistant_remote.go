@@ -460,10 +460,7 @@ func (h *handlers) sendVendorChat(ctx context.Context, p *principal, vl *vendorL
 		vl.chats.setTitle(c.ID, strings.Join(strings.Fields(text), " "))
 	}
 	firstSeq := int64(len(history) + 1)
-	msgs := make([]assistant.Message, 0, len(history)+4)
-	for _, m := range history {
-		msgs = append(msgs, assistant.Message{Role: m.Role, Content: json.RawMessage(m.Content)})
-	}
+	msgs := earlierTurns(history)
 	addWith := func(role string, content json.RawMessage, pc string) error {
 		vl.chats.appendMsg(c.ID, role, content, pc)
 		msgs = append(msgs, assistant.Message{Role: role, Content: content})

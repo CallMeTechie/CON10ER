@@ -290,10 +290,7 @@ func (h *handlers) SendChatMessage(ctx context.Context, req api.SendChatMessageR
 	if n := len(history); n > 0 {
 		firstSeq = history[n-1].Seq + 1
 	}
-	msgs := make([]assistant.Message, 0, len(history)+4)
-	for _, m := range history {
-		msgs = append(msgs, assistant.Message{Role: m.Role, Content: json.RawMessage(m.Content)})
-	}
+	msgs := earlierTurns(history)
 	addWith := func(role string, content json.RawMessage, pc string) error {
 		_, err := h.opts.Store.AppendChatMessage(ctx, store.ChatMessage{ConversationID: c.ID, Role: role,
 			Content: string(content), CreatedAt: time.Now().UTC(), Context: pc})
@@ -436,6 +433,50 @@ func (h *handlers) chatRounds(actx context.Context, ts *toolSession, backend mod
 		}
 	}
 	return rounds, nil
+}
+
+// earlierTurns are the finished turns of a conversation as the model gets
+// them again: without the model's thinking. A thinking block is signed for the
+// exact request that produced it (system prompt, tools and all messages before
+// it), and between two turns these change: the page the person is on, the
+// date, the level, the model or CON10ER itself. The provider refuses such a
+// block and with it the whole request. Within a turn nothing changes, there
+// the blocks stay.
+func earlierTurns(history []store.ChatMessage) []assistant.Message {
+	out := make([]assistant.Message, 0, len(history)+4)
+	for _, m := range history {
+		content := json.RawMessage(m.Content)
+		if m.Role == "assistant" {
+			if content = withoutThinking(content); content == nil {
+				continue // nothing but thinking, e.g. an answer that was cut off
+			}
+		}
+		out = append(out, assistant.Message{Role: m.Role, Content: content})
+	}
+	return out
+}
+
+// withoutThinking removes the thinking from a list of content blocks; nil if
+// nothing else is left.
+func withoutThinking(content json.RawMessage) json.RawMessage {
+	var blocks []json.RawMessage
+	if json.Unmarshal(content, &blocks) != nil {
+		return content
+	}
+	kept := slices.DeleteFunc(blocks, func(b json.RawMessage) bool {
+		var t struct {
+			Type string `json:"type"`
+		}
+		return json.Unmarshal(b, &t) == nil && (t.Type == "thinking" || t.Type == "redacted_thinking")
+	})
+	if len(kept) == 0 {
+		return nil
+	}
+	out, err := json.Marshal(kept)
+	if err != nil {
+		return content
+	}
+	return out
 }
 
 // mergeRoles joins consecutive messages of the same role, as the Messages
