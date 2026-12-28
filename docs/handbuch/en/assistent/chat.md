@@ -30,7 +30,7 @@ You allow model providers in private networks, such as your own proxy in the LAN
 
 The assistant doesn't ask whether it should look something up or create a plan: it does it. It only asks back when it lacks a detail it cannot find out itself. When a plan has run, it checks the result on its own and reports briefly; the conversation has to be open for that.
 
-The chat is also a side panel next to every page – with the same conversation, the context of the page and plans you follow live: [The assistant on every page](hb:assistent/seitenleiste).
+The chat is also a side panel on every page – with the same conversation, the context of the page and plans you follow live: [The assistant on every page](hb:assistent/seitenleiste).
 
 Earlier conversations are listed with their date under **History** next to the chat, on a phone in the menu at the top right. A click opens them again; the link in the address bar leads back to the same place later.
 

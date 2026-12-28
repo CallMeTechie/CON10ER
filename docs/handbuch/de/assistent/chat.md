@@ -30,7 +30,7 @@ Modell-Anbieter in privaten Netzen, etwa ein eigener Proxy im LAN, erlaubst du m
 
 Der Assistent fragt nicht, ob er nachsehen oder einen Plan erstellen soll: Er tut es. Zurück fragt er nur, wenn ihm eine Angabe fehlt, die er nicht selbst herausfinden kann. Ist ein Plan gelaufen, prüft er das Ergebnis von sich aus und berichtet kurz; dafür muss die Unterhaltung geöffnet sein.
 
-Den Chat gibt es auch als Seitenleiste neben jeder Seite – mit derselben Unterhaltung, dem Kontext der Seite und Plänen, die du live mitverfolgst: [Der Assistent auf jeder Seite](hb:assistent/seitenleiste).
+Den Chat gibt es auch als Seitenleiste auf jeder Seite – mit derselben Unterhaltung, dem Kontext der Seite und Plänen, die du live mitverfolgst: [Der Assistent auf jeder Seite](hb:assistent/seitenleiste).
 
 Frühere Unterhaltungen stehen mit Datum unter **Verlauf** neben dem Chat, auf dem Handy im Menü oben rechts. Ein Klick öffnet sie wieder; der Link in der Adresszeile führt später an dieselbe Stelle.
 

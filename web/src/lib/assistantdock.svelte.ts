@@ -1,5 +1,5 @@
 /**
- * The assistant on every page (0.8.0): the dock next to the page with the tabs
+ * The assistant on every page (0.8.0): the dock over the right of the page with the tabs
  * "Assistent" and "Hilfe", the page context sent with each message and the
  * changes the assistant makes (for live updates and highlighting in the pages).
  */
@@ -15,16 +15,9 @@ export type DockTab = 'assistant' | 'help';
 export const DOCK_MIN = 360;
 export const DOCK_MAX = 720;
 export const DOCK_DEFAULT = 440;
-/**
- * Room the page keeps next to the dock (main column including its padding, without
- * the sidebar). The dock pushes the page while this much room is left; it narrows
- * itself (down to DOCK_MIN) to keep it, and lies over the page when even that does
- * not fit. The width the person chose stays stored either way and comes back on a
- * wider window. With the sidebar (248 px) the dock pushes from 1368 px on: 1440 px
- * gets the dock at 432 px at most, 1920 px any width up to DOCK_MAX.
- */
-export const PAGE_MIN = 760;
-/** The sidebar is shown from Tailwind's md breakpoint on. */
+/** What of the page has to stay visible next to the dock to show a change in it. */
+const SHOW_MIN = 480;
+/** The sidebar (248 px) is shown from Tailwind's md breakpoint on. */
 const SIDEBAR = 248;
 const SIDEBAR_FROM = 768;
 
@@ -46,8 +39,6 @@ class AssistantDock {
 	tab = $state<DockTab>('assistant');
 	collapsed = $state(false);
 	width = $state(DOCK_DEFAULT);
-	/** Whether the dock lies over the page (too little room to push it, see PAGE_MIN). */
-	overlay = $state(false);
 	/** The conversation the dock continues on every page (one per user). */
 	conversationId = $state('');
 	/** Text put into the input by another part of the app (never sent without the user). */
@@ -82,25 +73,16 @@ class AssistantDock {
 		localStorage.setItem(prefsKey(this.user), JSON.stringify(p));
 	}
 
-	/**
-	 * The width goes to a CSS variable (CSSOM, allowed by the CSP); whether the
-	 * dock pushes the page or lies over it follows the rule at PAGE_MIN.
-	 */
+	/** The width goes to a CSS variable (CSSOM, allowed by the CSP). */
 	#apply() {
 		if (typeof document === 'undefined') return;
-		const { width, overlay } = dockLayout(this.width, window.innerWidth);
-		this.overlay = overlay;
-		document.documentElement.style.setProperty('--dock-w', `${width}px`);
+		document.documentElement.style.setProperty('--dock-w', `${this.width}px`);
 	}
 
-	effectiveWidth(): number {
-		if (typeof window === 'undefined') return this.width;
-		return dockLayout(this.width, window.innerWidth).width;
-	}
-
-	/** Called on window resize. */
-	relayout() {
-		this.#apply();
+	/** "Zeig mir": folds the dock to its edge when it hides too much of the page. */
+	uncover() {
+		const w = window.innerWidth;
+		if (w - (w >= SIDEBAR_FROM ? SIDEBAR : 0) - this.width < SHOW_MIN) this.collapsed = true;
 	}
 
 	setWidth(w: number) {
@@ -120,7 +102,6 @@ class AssistantDock {
 		this.tab = tab;
 		this.open = true;
 		this.collapsed = false;
-		this.#apply();
 		this.#save();
 	}
 
@@ -141,19 +122,6 @@ class AssistantDock {
 		this.draft = text.slice(0, 4000);
 		this.show('assistant');
 	}
-}
-
-/**
- * Width and mode of the dock for the chosen width and the window width: next to
- * the page while PAGE_MIN stays for it (narrowed down to DOCK_MIN if needed),
- * otherwise over the page at the chosen width.
- */
-export function dockLayout(chosen: number, viewport: number): { width: number; overlay: boolean } {
-	const w = clampWidth(chosen);
-	const room = viewport - (viewport >= SIDEBAR_FROM ? SIDEBAR : 0) - PAGE_MIN;
-	if (room >= w) return { width: w, overlay: false };
-	if (room >= DOCK_MIN) return { width: Math.floor(room), overlay: false };
-	return { width: Math.min(w, viewport), overlay: true };
 }
 
 export const assistantDock = new AssistantDock();
@@ -332,6 +300,15 @@ class AssistantChanges {
 
 /** The last change of the assistant; pages refresh and highlight what it touched. */
 export const assistantChanges = new AssistantChanges();
+
+/** Scrolls to what the page marked as changed, once it has loaded it (routes ask DNS first). */
+export async function scrollToChange() {
+	for (let i = 0; i < 80; i++) {
+		await new Promise((r) => setTimeout(r, 150));
+		const el = document.querySelector('main [data-assistant-highlight]');
+		if (el) return el.scrollIntoView({ block: 'center' });
+	}
+}
 
 /** Whether a change touches the stack with this id (draft, deploy, secrets, domains). */
 export function touchesStack(c: AssistantChange | undefined, stackId: string): boolean {

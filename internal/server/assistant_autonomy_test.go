@@ -703,6 +703,13 @@ func TestAutonomyOfDeploysAndAddresses(t *testing.T) {
 	}
 	check("existing secret", "stack_secret_set", map[string]any{"stackId": "s1", "name": "DB_PASSWORD", "value": "$generate"}, false)
 
+	// The chat names the secrets of such a stack under "Zugang", never values.
+	var entry api.StackEntry
+	if code := a.admin.do("GET", "/stacks/s1/entry", nil, &entry); code != 200 || entry.Secrets == nil || len(*entry.Secrets) != 1 ||
+		(*entry.Secrets)[0].Name != "DB_PASSWORD" || !(*entry.Secrets)[0].CanReveal || strings.Contains(asJSON(entry), "geheim-123") {
+		t.Fatalf("entry: %d %s", code, asJSON(entry))
+	}
+
 	names := map[string]any{"environmentId": a.host, "names": []string{"app.example.net"}}
 	check("no zone", "app_publish_dns", names, false)
 	z := store.DNSZone{ID: "z1", Name: "example.net", Mode: store.DNSModeProvider, State: "active", Provider: "ovh", CreatedAt: now, UpdatedAt: now}

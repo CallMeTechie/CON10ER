@@ -20030,8 +20030,14 @@ type StackEntry struct {
 	// FirstLogin Well-known login of a fresh app that has to be changed first (only while the setup is pending)
 	FirstLogin *StackFirstLogin `json:"firstLogin,omitempty"`
 
+	// LoginUser User name the app template was installed with, for the passwords in `secrets`
+	LoginUser *string `json:"loginUser,omitempty"`
+
 	// Protected The address asks for the sign-in of CON10ER (route login)
 	Protected bool `json:"protected"`
+
+	// Secrets Generated passwords of the app template people sign in with (names only, never values)
+	Secrets *[]StackEntrySecret `json:"secrets,omitempty"`
 
 	// Setup Only for apps whose first visitor could take them over. `pending`: the owner has yet to create the account, the address stays behind the route login; `kept` and `open`: what the owner decided
 	Setup *StackEntrySetup `json:"setup,omitempty"`
@@ -20048,6 +20054,16 @@ type StackEntrySetup string
 
 // StackEntryState `none`: no web address, `stopped`: nothing runs, `starting`: the app does not answer yet, `certificate`: it answers but the certificate of the address is not there yet, `ready`: it can be opened
 type StackEntryState string
+
+// StackEntrySecret defines model for StackEntrySecret.
+type StackEntrySecret struct {
+	// CanReveal The caller holds `stack:secrets.read` and the value is not taken from the vault
+	CanReveal bool     `json:"canReveal"`
+	Label     *AppText `json:"label,omitempty"`
+
+	// Name Name of the stack secret (`POST /stacks/{stackId}/secrets/{name}/reveal` shows the value)
+	Name string `json:"name"`
+}
 
 // StackFirstLogin Well-known login of a fresh app that has to be changed first (only while the setup is pending)
 type StackFirstLogin struct {

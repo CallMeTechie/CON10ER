@@ -11,6 +11,7 @@ import (
 	"time"
 
 	"github.com/callmetechie/con10er/internal/api"
+	"github.com/callmetechie/con10er/internal/auth"
 	"github.com/callmetechie/con10er/internal/domains"
 	"github.com/callmetechie/con10er/internal/store"
 )
@@ -305,5 +306,55 @@ func TestAppAnswers(t *testing.T) {
 	}
 	if appAnswers(t.Context(), r, false, func(context.Context) (net.Conn, error) { return nil, net.ErrClosed }) {
 		t.Error("nobody there, but ready")
+	}
+}
+
+// TestStackEntryLogin: the entry names the generated passwords of the app and
+// its user, never a value; only who may read secrets is offered to see them.
+func TestStackEntryLogin(t *testing.T) {
+	e := newAppsEnv(t, officialFiles(t), nil)
+	admin, ctx, now := e.admin(), context.Background(), time.Now()
+	viewer := e.userWithRole(admin, "entryviewer", auth.RoleViewer)
+	must := func(err error) {
+		t.Helper()
+		if err != nil {
+			t.Fatal(err)
+		}
+	}
+	must(e.db.CreateStack(ctx, store.Stack{ID: "s1", EnvironmentID: e.envID, Name: "grafana", CreatedAt: now, DraftUpdatedAt: now}))
+	must(e.db.PutAppInstall(ctx, store.AppInstall{StackID: "s1", SourceID: officialSource, AppID: "grafana", TemplateVersion: 1,
+		Params: `{"GF_ADMIN_USER":"chefin"}`, InstalledAt: now, UpdatedAt: now}))
+	get := func(c *cl) (api.StackEntry, string) {
+		t.Helper()
+		var out api.StackEntry
+		if code := c.do("GET", "/stacks/s1/entry", nil, &out); code != 200 {
+			t.Fatalf("entry: %d", code)
+		}
+		return out, asJSON(out)
+	}
+	if out, raw := get(admin); out.Secrets != nil || out.LoginUser != nil {
+		t.Fatalf("the secret is gone: %s", raw)
+	}
+	must(e.db.SetStackSecret(ctx, store.StackSecret{StackID: "s1", Name: "GF_ADMIN_PASSWORD",
+		Value: e.h.opts.Secrets.Seal([]byte("sehr-geheim-1"), "s1/GF_ADMIN_PASSWORD"), UpdatedAt: now}))
+	for _, c := range []struct {
+		who *cl
+		can bool
+	}{{admin, true}, {viewer, false}} {
+		out, raw := get(c.who)
+		if deref(out.LoginUser) != "chefin" || out.Secrets == nil || len(*out.Secrets) != 1 || strings.Contains(raw, "sehr-geheim") {
+			t.Fatalf("entry: %s", raw)
+		}
+		s := (*out.Secrets)[0]
+		if s.Name != "GF_ADMIN_PASSWORD" || s.Label == nil || s.Label.En != "Admin password" || s.CanReveal != c.can {
+			t.Errorf("secret: %s", raw)
+		}
+		want := 200
+		if !c.can {
+			want = 403
+		}
+		if code := c.who.do("POST", "/stacks/s1/secrets/GF_ADMIN_PASSWORD/reveal", nil, nil); code != want {
+			t.Errorf("reveal: %d, want %d", code, want)
+		}
 	}
 }

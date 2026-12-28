@@ -798,7 +798,7 @@ func (h *handlers) describeApp(ctx context.Context, s store.Stack, e api.StackEn
 		m := "Die App lässt ihren ersten Besucher das Administratorkonto anlegen. Deshalb liegt sie hinter der CON10ER-Anmeldung, bis der Mensch das " +
 			"getan und auf der Seite des Stacks „Einrichtung fertig, für alle öffnen“ gewählt hat."
 		if e.FirstLogin != nil {
-			m = "Erste Anmeldung mit " + e.FirstLogin.User + " und dem Standardpasswort, das die Seite des Stacks zeigt. Der Mensch ändert es und schließt " +
+			m = "Erste Anmeldung mit " + e.FirstLogin.User + " und dem Standardpasswort, das die Karte des Plans im Chat und die Seite des Stacks zeigen. Der Mensch ändert es und schließt " +
 				"dort die Einrichtung ab. Bis dahin liegt die App hinter der CON10ER-Anmeldung."
 		}
 		todo = append(todo, m)
@@ -807,14 +807,12 @@ func (h *handlers) describeApp(ctx context.Context, s store.Stack, e api.StackEn
 	if err == nil {
 		if _, t, err := h.findApp(ctx, inst.SourceID, inst.AppID); err == nil {
 			var names []string
-			for _, p := range t.Parameters {
-				if p.ShowOnce && p.Secret() {
-					names = append(names, p.Name)
-				}
+			for _, p := range shownPasswords(t) {
+				names = append(names, p.Name)
 			}
 			if len(names) > 0 {
 				out["passwords"] = names
-				todo = append(todo, "Das Passwort zeigt die Seite des Stacks unter Secrets mit dem Auge: "+strings.Join(names, ", ")+".")
+				todo = append(todo, "Das Passwort zeigen die Karte des Plans im Chat unter „Zugang“ und die Seite des Stacks unter Secrets, jeweils mit dem Auge: "+strings.Join(names, ", ")+".")
 			}
 		}
 		var params map[string]string
@@ -847,7 +845,7 @@ func installResult(_ context.Context, _ *handlers, _ map[string]any, res any) (a
 		}
 		m["shownSecrets"] = names
 		if len(names) > 0 {
-			m["shownSecretsNote"] = "Die Werte sieht nur der Mensch: Seite des Stacks, Secrets, Auge."
+			m["shownSecretsNote"] = "Die Werte sieht nur der Mensch: Karte des Plans im Chat, „Zugang“, oder Seite des Stacks, Secrets, Auge."
 		}
 	}
 	if id, ok := m["stackId"]; ok {

@@ -16518,6 +16518,17 @@ export interface components {
 			 */
 			setup?: 'pending' | 'kept' | 'open';
 			firstLogin?: components['schemas']['StackFirstLogin'];
+			/** @description User name the app template was installed with, for the passwords in `secrets` */
+			loginUser?: string;
+			/** @description Generated passwords of the app template people sign in with (names only, never values) */
+			secrets?: components['schemas']['StackEntrySecret'][];
+		};
+		StackEntrySecret: {
+			/** @description Name of the stack secret (`POST /stacks/{stackId}/secrets/{name}/reveal` shows the value) */
+			name: string;
+			label?: components['schemas']['AppText'];
+			/** @description The caller holds `stack:secrets.read` and the value is not taken from the vault */
+			canReveal: boolean;
 		};
 		/** @description Well-known login of a fresh app that has to be changed first (only while the setup is pending) */
 		StackFirstLogin: {

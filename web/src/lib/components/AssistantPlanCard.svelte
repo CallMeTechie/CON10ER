@@ -12,6 +12,7 @@
 		Zap
 	} from '@lucide/svelte';
 	import HumanStepPanel from './HumanStepPanel.svelte';
+	import AssistantAccessBox from './assistant/AssistantAccessBox.svelte';
 	import ComposeDiff from './assistant/ComposeDiff.svelte';
 	import DangerConfirmDialog from './assistant/DangerConfirmDialog.svelte';
 	import StepSecretBox, { type SecretSource } from './assistant/StepSecretBox.svelte';
@@ -36,6 +37,7 @@
 		type DecideOptions,
 		type PlanStep
 	} from '#lib/approvals.svelte.ts';
+	import { planAccess } from '#lib/assistantaccess.ts';
 	import { inlineMarkdown } from '#lib/assistantchat.ts';
 	import { session } from '#lib/session.svelte.ts';
 	import { m } from '#lib/i18n.ts';
@@ -278,6 +280,10 @@
 			.slice(0, count)
 			.every((_, i) => secretSrc[i] !== 'input' || (secretVal[i] ?? '').trim() !== '')
 	);
+	/** How to reach what the plan set up; also when only its last check failed. */
+	const access = $derived(
+		a.status === 'executed' || a.status === 'failed' ? planAccess(a.steps) : undefined
+	);
 	const running = $derived(a.status === 'approved');
 	const doneSteps = $derived(a.steps.filter((st) => st.status === 'succeeded').length);
 	const runningIdx = $derived(a.steps.findIndex((st) => st.status === 'running'));
@@ -480,6 +486,9 @@
 			</li>
 		{/each}
 	</ol>
+	{#each access?.stacks ?? [] as id, i (id)}
+		<AssistantAccessBox stackId={id} dns={i === 0 ? access?.dns : undefined} />
+	{/each}
 
 	{#if deciding && a.scheduleOptions && dock && !showTime}
 		<div class="flex items-center gap-2 border-t border-line-soft px-4 py-2 text-xs text-ink-muted">

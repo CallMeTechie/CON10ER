@@ -16,7 +16,7 @@ Tell the assistant which app you want under which address, for example: “I wan
 2. **Install the app.** It uses the template from the catalog, picks the stack name and free ports, generates the passwords and creates the route and the certificate. If there is a backup target and the template recommends a backup, it sets that up too.
 3. **Check the address.** It waits until the app answers with a valid certificate and tells you the address. If something fails, it says why.
 
-If something is missing that only you know, it asks for it. It never writes passwords into the chat: you see them on the page of the stack under **Secrets** with the eye.
+If something is missing that only you know, it asks for it. The language model never sees passwords. CON10ER shows them to you, masked, in the box **Access** of the card in the chat, together with the address and the DNS records, see [Access to the app](hb:assistent/seitenleiste#zugang). They are also on the page of the stack under **Secrets**.
 
 Some apps let their first visitor create the administrator account. Such apps stay behind the sign-in of CON10ER until you have done that and chosen **Setup done, open for everyone** on the page of the stack.
 

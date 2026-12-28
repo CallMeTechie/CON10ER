@@ -88,14 +88,11 @@
 	--color-lv-shop-bg: #ecfeff;
 	--color-lv-shop-line: #a5e7f2;
 
-	/* Page layout by the width of <main> (a size container, 0.8.1): the dock next to the
-	   page takes room the viewport breakpoints do not see. @main-lg/xl/2xl are the
-	   content widths of <main> at a window of 1024/1280/1536 px without the dock
-	   (window minus sidebar 248 px and padding 64 px), so without the dock the pages
-	   look as before; with it they get the layout of the matching narrower window.
-	   Use them for page columns and grids inside <main>; dialogs (top layer) and the
-	   dock keep viewport breakpoints. sm/md stay viewport breakpoints: the dock pushes
-	   only while 760 px stay for the page (see PAGE_MIN in assistantdock.svelte.ts). */
+	/* Page layout by the width of <main> (a size container, 0.8.1). @main-lg/xl/2xl are the
+	   content widths of <main> at a window of 1024/1280/1536 px (window minus sidebar
+	   248 px and padding 64 px). Use them for page columns and grids inside <main>;
+	   dialogs (top layer) and the dock keep viewport breakpoints. The dock of the
+	   assistant lies over the page and does not change the width of <main>. */
 	--container-main-lg: 712px;
 	--container-main-xl: 968px;
 	--container-main-2xl: 1224px;
