@@ -6,6 +6,10 @@ Alle nennenswerten Änderungen an CON10ER stehen in dieser Datei. Das Format fol
 
 ## [Unreleased]
 
+## [0.13.1] – 2026-12-28
+
+Hintergrundbilder für das Dashboard. Die Datenbank ändert sich gegenüber 0.13.0 nicht.
+
 ### Geändert
 
 - **Dashboard:** Die Karten Container, Stacks, Hosts und Backups haben Hintergrundbilder.
@@ -756,7 +760,8 @@ Konfiguration, API und Datenbankschema noch inkompatibel ändern; Hinweise dazu 
 
 - Siehe [Threat-Model](docs/threat-model.md) für Vertrauensgrenzen, Gegenmaßnahmen und bekannte Grenzen.
 
-[Unreleased]: https://github.com/CallMeTechie/CON10ER/compare/v0.13.0...HEAD
+[Unreleased]: https://github.com/CallMeTechie/CON10ER/compare/v0.13.1...HEAD
+[0.13.1]: https://github.com/CallMeTechie/CON10ER/compare/v0.13.0...v0.13.1
 [0.13.0]: https://github.com/CallMeTechie/CON10ER/compare/v0.12.0...v0.13.0
 [0.12.0]: https://github.com/CallMeTechie/CON10ER/compare/v0.11.0...v0.12.0
 [0.11.0]: https://github.com/CallMeTechie/CON10ER/compare/v0.10.2...v0.11.0
