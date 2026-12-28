@@ -24,7 +24,7 @@ Für alle drei gelten dieselben Regeln, Freigaben und Grenzen.
 
 Lesende Werkzeuge, etwa Container auflisten, Logs lesen oder das Handbuch durchsuchen, laufen sofort. Ändernde Werkzeuge legen eine **Freigabe-Anfrage** an. Erst wenn Menschen zustimmen, führt CON10ER den Plan aus – mit den Rechten der Person, die ihn beantragt hat.
 
-Eine Ausnahme gilt im eingebauten Chat: Wenige unkritische Aktionen, etwa ein Scan oder eine Sicherung, laufen dort in der Stufe **Selbständig** sofort. Welche das sind und wie du das änderst, steht unter [Wie selbständig der Assistent arbeitet](hb:assistent/chat#selbstaendig).
+Eine Ausnahme gilt im eingebauten Chat: In der Stufe **Selbständig** erledigt der Assistent Aufgaben sofort. Eine Freigabe braucht dort nur, was löscht oder heikel ist. Was genau und wie du das änderst, steht unter [Wie selbständig der Assistent arbeitet](hb:assistent/chat#selbstaendig).
 
 ![Der Assistent liest sofort, schlägt Änderungen als Plan vor, Menschen geben frei, CON10ER führt aus.](assistent-de.svg)
 

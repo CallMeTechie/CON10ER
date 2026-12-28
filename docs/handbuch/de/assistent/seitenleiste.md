@@ -1,6 +1,6 @@
 ---
 title: Der Assistent auf jeder Seite
-summary: Öffne den Assistenten neben jeder Seite. Er sieht, was du gerade ansiehst, erledigt Unkritisches sofort und führt alles andere nach deiner Freigabe aus – du siehst live zu und kannst rückgängig machen.
+summary: Öffne den Assistenten neben jeder Seite. Er sieht, was du gerade ansiehst, erledigt Aufgaben selbst und fragt nur bei Heiklem nach – du siehst live zu und kannst rückgängig machen.
 order: 15
 related: [assistent/chat, assistent/freigaben, tresor/ueberblick, zugriff/vier-augen]
 keywords: [seitenleiste, panel, dock, assistent öffnen, kontext, seite, zeig mir, rückgängig, anhalten, live, mitverfolgen, tresor, secret, ausführen, anpassen, gefährlich, bestätigen]
@@ -27,7 +27,7 @@ Der Kontext nennt nur, was auf dem Bildschirm ist. Er gibt dem Assistenten **kei
 
 ## Pläne prüfen und ausführen {#plan}
 
-Unkritisches erledigt der Assistent sofort und zeigt es als Karte **Ohne Nachfrage ausgeführt**, siehe [Wie selbständig der Assistent arbeitet](hb:assistent/chat#selbstaendig). Für jede andere Änderung zeigt er einen **Plan** als Karte. Jeder Schritt sagt genau, was passiert:
+Die meisten Änderungen erledigt der Assistent sofort und zeigt sie als Karte **Ohne Nachfrage ausgeführt**, siehe [Wie selbständig der Assistent arbeitet](hb:assistent/chat#selbstaendig). Für alles, was löscht oder heikel ist, zeigt er einen **Plan** als Karte. Jeder Schritt sagt genau, was passiert:
 
 - **Compose-Änderungen** Zeile für Zeile mit Zeilennummern (rot entfernt, grün neu).
 - **Domains**: neue Route (Adresse → Stack), Zieldienst und Port, Zertifikat und DNS.

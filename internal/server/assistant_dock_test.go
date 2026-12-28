@@ -101,6 +101,16 @@ func dockChat(t *testing.T, admin, c *cl, fp *scriptProvider) string {
 	return conv.Id
 }
 
+// askFirst sets the level of a person to "Immer fragen", for tests of plans
+// that wait for approval.
+func askFirst(t *testing.T, c *cl) {
+	t.Helper()
+	l := api.AutonomyLevel(autonomyAsk)
+	if code := c.do("PUT", "/assistant/autonomy", api.AssistantAutonomyUpdate{Level: &l}, nil); code != 200 {
+		t.Fatalf("level: %d", code)
+	}
+}
+
 func say(t *testing.T, c *cl, conv, text string, pc *[]api.AssistantContextItem) []api.ChatMessage {
 	t.Helper()
 	var added []api.ChatMessage
@@ -158,6 +168,7 @@ func TestAssistantDockContextVaultAndSecrets(t *testing.T) {
 		return "", nil
 	}}
 	conv := dockChat(t, admin, op, fp)
+	askFirst(t, op)
 
 	// The page context reaches the model and stays with the message.
 	pc := []api.AssistantContextItem{{Kind: "stack", Label: "Stack nextcloud · compose.yaml", Id: st.Id, Section: ptr("compose")}}

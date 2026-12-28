@@ -1,6 +1,6 @@
 ---
 title: The assistant on every page
-summary: Open the assistant next to any page. It knows what you are looking at, does harmless things at once and runs everything else after your approval – you follow along live and can undo.
+summary: Open the assistant next to any page. It knows what you are looking at, completes tasks on its own and asks only when it is delicate – you follow along live and can undo.
 order: 15
 related: [assistent/chat, assistent/freigaben, tresor/ueberblick, zugriff/vier-augen]
 keywords: [side panel, panel, dock, open assistant, context, page, show me, undo, stop, live, follow, vault, secret, run, adjust, dangerous, confirm]
@@ -27,7 +27,7 @@ The context only names what is on the screen. It gives the assistant **no** addi
 
 ## Checking and running plans {#plan}
 
-The assistant does harmless things at once and shows them as a card **Done without asking**, see [How independently the assistant works](hb:assistent/chat#selbstaendig). For every other change it shows a **plan** as a card. Every step says exactly what happens:
+The assistant carries out most changes at once and shows them as a card **Done without asking**, see [How independently the assistant works](hb:assistent/chat#selbstaendig). For everything that deletes or is delicate it shows a **plan** as a card. Every step says exactly what happens:
 
 - **Compose changes** line by line with line numbers (red removed, green new).
 - **Domains**: new route (address → stack), target service and port, certificate and DNS.

@@ -24,7 +24,7 @@ The same rules, approvals and limits apply to all three.
 
 Read tools, such as listing containers, reading logs or searching the handbook, run right away. Changing tools create an **approval request**. Only when people agree does CON10ER run the plan – with the permissions of whoever requested it.
 
-There is one exception in the built-in chat: a few harmless actions, such as a scan or a backup, run at once there at the level **Independent**. [How independently the assistant works](hb:assistent/chat#selbstaendig) lists them and explains how to change this.
+There is one exception in the built-in chat: at the level **Independent** the assistant completes tasks at once. Only what deletes or is delicate needs an approval there. [How independently the assistant works](hb:assistent/chat#selbstaendig) lists it and explains how to change this.
 
 ![The assistant reads right away, proposes changes as a plan, people approve, CON10ER runs it.](assistent-en.svg)
 

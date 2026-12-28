@@ -139,9 +139,6 @@
 	};
 	const due = $derived(a.status === 'waiting' ? waitingStep(a) : undefined);
 
-	/** A new app under a new address runs without approval by rules of its own. */
-	const published = $derived(a.steps.some((s) => s.tool === 'app_publish_verify'));
-
 	const n = $derived(a.steps.length);
 	const pending = $derived(a.status === 'pending');
 	const deciding = $derived(pending && a.canDecide && !!ondecide);
@@ -613,9 +610,7 @@
 				{a.pauseRequested
 					? m.dock_running_pausing()
 					: a.autonomous
-						? published
-							? m.asst_publish_running_text()
-							: m.asst_auto_running_text()
+						? m.asst_auto_running_text()
 						: m.dock_running_text({ users: a.approvedBy ?? '', time: decidedAt })}
 			</span>
 			<span class="flex-1"></span>
@@ -646,10 +641,7 @@
 				{a.continuationId
 					? m.dock_stopped_text({ n: n })
 					: a.autonomous
-						? (published ? m.asst_publish_done_text : m.asst_auto_done_text)({
-								user: a.requestedBy,
-								time: executedAt
-							})
+						? m.asst_auto_done_text({ user: a.requestedBy, time: executedAt })
 						: m.dock_done_text({ users: a.approvedBy ?? '', time: executedAt })}
 				{#if a.continuationId}
 					<a href={approvalHref(a.continuationId)} class="font-semibold underline">

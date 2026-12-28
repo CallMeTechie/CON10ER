@@ -5,9 +5,11 @@ import (
 	"encoding/json"
 	"errors"
 	"fmt"
+	"maps"
 	"net/http"
 	"path"
 	"slices"
+	"strconv"
 	"strings"
 	"time"
 
@@ -259,15 +261,28 @@ var verifyTimeout = 90 * time.Second
 var (
 	verifyInterval = 3 * time.Second
 	verifySettle   = 15 * time.Second
+	// verifyStable is how long the containers have to run without a restart.
+	// Docker starts a crashing container again within seconds at first, so
+	// that a single look finds it running.
+	verifyStable = 20 * time.Second
 )
+
+// workDone reports a container that did its work and ended without an
+// error, e.g. a migration before the app starts.
+func workDone(c container.Summary) bool {
+	return c.State == container.StateExited && strings.HasPrefix(c.Status, "Exited (0)")
+}
 
 // stackHealth looks at the containers of a stack: ok when all run and
 // none is unhealthy; pending while a health check is still starting.
 func stackHealth(cs []container.Summary) (ok, pending bool, problem string) {
-	if len(cs) == 0 {
-		return false, false, "keine Container"
+	if !slices.ContainsFunc(cs, func(c container.Summary) bool { return !workDone(c) }) {
+		return false, false, "kein Container läuft"
 	}
 	for _, c := range cs {
+		if workDone(c) {
+			continue
+		}
 		name := strings.TrimPrefix(first(c.Names), "/")
 		switch {
 		case c.State != container.StateRunning:
@@ -280,6 +295,54 @@ func stackHealth(cs []container.Summary) (ok, pending bool, problem string) {
 		}
 	}
 	return !pending, pending, problem
+}
+
+// stableRun follows the containers of a stack over several looks.
+type stableRun struct {
+	starts    map[string]time.Time // by container, when it started
+	since     time.Time            // since when all run without a restart
+	restarts  int
+	restarted string
+}
+
+func (r *stableRun) look(starts map[string]time.Time, ok bool, now time.Time) {
+	for name, at := range starts {
+		if old, seen := r.starts[name]; seen && at.After(old) {
+			r.restarts, r.restarted, r.since = r.restarts+1, name, time.Time{}
+		}
+	}
+	if r.starts == nil {
+		r.starts = map[string]time.Time{}
+	}
+	maps.Copy(r.starts, starts)
+	switch {
+	case !ok:
+		r.since = time.Time{}
+	case r.since.IsZero():
+		r.since = now
+	}
+}
+
+// containerStarts returns when the containers were started last (those that
+// can be inspected).
+func (h *handlers) containerStarts(ctx context.Context, envID string, cs []container.Summary) map[string]time.Time {
+	out := map[string]time.Time{}
+	c, _, err := h.engine(ctx, envID)
+	if err != nil {
+		return out
+	}
+	ictx, cancel := context.WithTimeout(ctx, 10*time.Second)
+	defer cancel()
+	for _, x := range cs {
+		res, err := c.ContainerInspect(ictx, x.ID, client.ContainerInspectOptions{})
+		if err != nil || res.Container.State == nil {
+			continue
+		}
+		if at, err := time.Parse(time.RFC3339Nano, res.Container.State.StartedAt); err == nil {
+			out[strings.TrimPrefix(first(x.Names), "/")] = at
+		}
+	}
+	return out
 }
 
 func (h *handlers) runVerify(ctx context.Context, a *verifyArgs) (any, error) {
@@ -296,28 +359,39 @@ func (h *handlers) runVerify(ctx context.Context, a *verifyArgs) (any, error) {
 	}
 	start := time.Now()
 	deadline := start.Add(timeout)
-	problem, healthyOnce := "", false
+	problem, run := "", stableRun{}
 	for {
 		cs, err := h.projectContainers(ctx, s.EnvironmentID, s.Name)
 		if err != nil {
 			return nil, errStatus(http.StatusServiceUnavailable, "environment_unavailable", "Container nicht abrufbar: "+cleanDockerMessage(err))
 		}
 		ok, pending, why := stackHealth(cs)
-		switch {
-		case ok && healthyOnce:
-			// Healthy twice in a row: the containers did not crash right after starting.
-			return map[string]any{"stack": s.Name, "healthy": true, "containers": len(cs)}, nil
-		case ok:
-			healthyOnce = true
-		default:
-			healthyOnce, problem = false, why
+		if !ok {
+			problem = why
+		}
+		if ok || pending {
+			run.look(h.containerStarts(ctx, s.EnvironmentID, cs), ok, time.Now())
+		}
+		healthy := map[string]any{"stack": s.Name, "healthy": true, "containers": len(cs)}
+		if run.restarted != "" {
+			healthy["restarted"] = run.restarted + " ist beim Start einmal neu gestartet, läuft seitdem aber stabil"
+		}
+		if run.restarts >= 2 {
+			problem = run.restarted + " stürzt ab und startet immer wieder neu"
+			break
+		}
+		if ok && !run.since.IsZero() && time.Since(run.since) >= verifyStable {
+			return healthy, nil
 		}
 		if !ok && !pending && time.Since(start) > verifySettle {
 			break
 		}
 		if time.Now().After(deadline) {
+			if ok && run.restarts == 0 {
+				return healthy, nil
+			}
 			if ok {
-				return map[string]any{"stack": s.Name, "healthy": true, "containers": len(cs)}, nil
+				problem = run.restarted + " ist neu gestartet und läuft noch nicht lange genug"
 			}
 			break
 		}
@@ -354,7 +428,8 @@ func (h *handlers) prepareVerify(ctx context.Context, a *verifyArgs) (toolPrep, 
 		return toolPrep{}, badRequest("timeoutSeconds: 0 bis 900")
 	}
 	a.RollbackRevision = 0
-	if ps := planStateFrom(ctx); ps != nil {
+	rules, _ := h.assistantRules(ctx)
+	if ps := planStateFrom(ctx); ps != nil && rules.RollbackOnFailure {
 		if rev, ok := ps.deployed[s.ID]; ok {
 			a.RollbackRevision = rev
 		}
@@ -644,7 +719,8 @@ func (h *handlers) runAssistantBackupJob(ctx context.Context, run *jobs.Run) (an
 
 // insertSafetySteps adds the automatic steps of the rules to an assistant
 // plan: a backup before the first step that changes a stack or volumes,
-// and a health check after every deploy (rollback on).
+// and a health check after every step that starts containers. With "roll
+// back on failure" that check also goes back to the revision before.
 func (h *handlers) insertSafetySteps(ctx context.Context, rules assistantRules, steps []planStep) ([]planStep, error) {
 	backupTool, _ := h.toolByName(toolAssistantBackup)
 	verify, _ := h.toolByName(toolStackVerify)
@@ -668,7 +744,20 @@ func (h *handlers) insertSafetySteps(ctx context.Context, rules assistantRules, 
 			}
 		}
 		out = append(out, s)
-		if !rules.RollbackOnFailure || (s.Tool != "stack_deploy" && s.Tool != "stack_redeploy") {
+		if s.Tool == toolAppInstall && (i+1 == len(steps) || steps[i+1].Tool != toolAppPublishVerify) {
+			raw, _ := json.Marshal(publishVerifyArgs{StackID: resultRefPrefix + strconv.Itoa(s.Number)})
+			tl, _ := h.toolByName(toolAppPublishVerify)
+			prep, err := tl.prepare(ctx, h, raw)
+			if err != nil {
+				return nil, err
+			}
+			norm, _ := json.Marshal(prep.args)
+			out = append(out, planStep{Tool: toolAppPublishVerify, Arguments: norm, Summary: prep.summary, Category: catChange,
+				Permissions: []string{auth.PermStackRead, auth.PermProxyRead}, EnvironmentID: s.EnvironmentID, Status: stepPending,
+				Auto: autoVerify, Bound: s.Number, Actions: 1})
+			continue
+		}
+		if !slices.Contains([]string{"stack_deploy", "stack_redeploy", "stack_git_apply", "app_update_apply"}, s.Tool) {
 			continue
 		}
 		var a struct {

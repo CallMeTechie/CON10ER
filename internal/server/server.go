@@ -445,6 +445,7 @@ type handlers struct {
 	loops     sync.WaitGroup // background loops of the job system
 
 	assistant *assistantState
+	digests   chatDigests
 	oauth     *oauthState
 	// apiRouter serves API tools in-process (see internalAPI).
 	apiOnce   sync.Once

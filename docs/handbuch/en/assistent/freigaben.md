@@ -9,7 +9,7 @@ keywords: [approval, plan, step, four eyes, level, risk, reject, time]
 updated: 0.12.0
 ---
 
-If the assistant wants to change something, it creates a **plan**. It shows up in the chat, in the **inbox** at the top right and under **Approvals**. Only a few harmless actions run without an approval in the built-in chat, see [How independently the assistant works](hb:assistent/chat#selbstaendig).
+If the assistant wants to change something, it creates a **plan**. It shows up in the chat, in the **inbox** at the top right and under **Approvals**. In the built-in chat most changes run without an approval at the level **Independent**, see [How independently the assistant works](hb:assistent/chat#selbstaendig).
 
 ## Review a plan {#pruefen}
 

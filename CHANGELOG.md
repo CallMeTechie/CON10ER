@@ -6,6 +6,19 @@ Alle nennenswerten Änderungen an CON10ER stehen in dieser Datei. Das Format fol
 
 ## [Unreleased]
 
+### Vor dem Update prüfen
+
+- **Der KI-Assistent fragt in der Stufe „Selbständig“ kaum noch nach.** Installieren, Deployen, Neustarten, Stoppen, Adressen und DNS laufen im eingebauten Chat sofort. Eine Freigabe braucht weiter, was löscht, einem Container Zugriff auf den Server gibt, Vorhandenes ersetzt, eine nicht genannte Adresse verwendet oder Benutzer, Rechte und Einstellungen betrifft. Willst du das nicht, stell unter Einstellungen › Mandant › KI-Assistent › Freigabe-Stufen die höchste Stufe auf „Immer fragen“; jede Person kann das auch für sich am Zahnrad im Chat. MCP, Tokens und Fernsupport brauchen weiter für jede Änderung eine Freigabe.
+
+### Geändert
+
+- **Eine Nachricht je Aufgabe:** Gibst du dem Assistenten im Chat eine Aufgabe, bekommst du per E-Mail und über die Benachrichtigungskanäle nur noch eine Nachricht, wenn alles fertig ist, statt je Plan, Freigabe und Deploy eine. Deine eigene Freigabe im Chat wird nicht mehr gemeldet.
+- **Strengere Prüfung nach einem Deploy:** Die Container müssen 20 Sekunden ohne Neustart laufen. Eine Absturzschleife fällt damit auf. Container, die ihre Arbeit erledigt und sich fehlerfrei beendet haben, etwa eine Migration, gelten nicht mehr als Fehler. Die Prüfung läuft jetzt nach jedem Deploy und jeder Installation durch den Assistenten, auch ohne „Zurückrollen“.
+
+### Behoben
+
+- **App unter einer schon belegten Adresse:** Der Assistent erkennt das vorher und fragt nach, statt die Installation halb auszuführen.
+
 ## [0.13.2] – 2026-12-28
 
 Unterhaltungen mit dem KI-Assistenten brechen nicht mehr ab. Die Datenbank ändert sich gegenüber 0.13.0 nicht.

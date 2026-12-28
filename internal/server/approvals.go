@@ -1105,7 +1105,7 @@ func (h *handlers) executePlan(id string, scheduled bool) {
 		}
 		h.audit(ctx, auditEntry{Action: "approval.execute", ResourceType: "approval", ResourceID: r.ID, ResourceName: r.Title,
 			EnvironmentID: first(stepEnvs(steps)), Outcome: outcomeFailure, Details: executeDetails(r, map[string]any{"error": msg, "step": i + 1})})
-		h.notify(ctx, first(stepEnvs(steps)), message{event: eventApprovalFailed, severity: sevError,
+		h.planEnded(ctx, r, message{event: eventApprovalFailed, severity: sevError,
 			title: "Plan fehlgeschlagen: " + r.Title, body: msg, link: "/approvals/" + r.ID})
 		h.closeChildren(ctx, r.ID, "Abgebrochen: Der vorherige Teil des Plans ist fehlgeschlagen")
 	}
@@ -1121,6 +1121,9 @@ func (h *handlers) executePlan(id string, scheduled bool) {
 		return
 	}
 	pctx := context.WithValue(ctx, ctxPrincipal, p)
+	if chatPlan(r) {
+		pctx = context.WithValue(pctx, ctxChatPlan, true)
+	}
 	pctx = withAssistant(pctx, assistantCtx{Assistant: r.ActorKind == "assistant", Connection: r.Connection,
 		Conversation: r.ConversationID, ApprovalID: r.ID, Approvers: approverNames(decisions), Scheduled: scheduled, FourEyes: r.FourEyes,
 		Acting: acting, Autonomous: r.Autonomous})
@@ -1191,7 +1194,7 @@ func (h *handlers) executePlan(id string, scheduled bool) {
 	if r.Autonomous {
 		title = "Vom Assistenten ohne Nachfrage ausgeführt: "
 	}
-	h.notify(ctx, first(stepEnvs(steps)), message{event: eventApprovalExecuted, severity: sevInfo,
+	h.planEnded(ctx, r, message{event: eventApprovalExecuted, severity: sevInfo,
 		title: title + r.Title, body: fmt.Sprintf("%d Schritt(e) ausgeführt.", len(steps)), link: "/approvals/" + r.ID})
 }
 

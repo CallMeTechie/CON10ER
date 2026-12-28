@@ -30,7 +30,7 @@ Im Chat wählt jede Person ihre Stufe selbst, [am Zahnrad](hb:assistent/chat#sel
 
 - **Nur ansehen:** Der Assistent sieht Hosts, Container, Stacks, Logs und Backups, schlägt aber nichts vor. Das gilt auch für verbundene Programme und alle Dienstkonten mit der Rolle Assistent.
 - **Immer fragen:** Jede Änderung wird eine Freigabe-Anfrage; ausgeführt wird erst, wenn ein Mensch zustimmt.
-- **Selbständig** (Standard): Unkritisches läuft im Chat sofort, alles andere braucht eine Freigabe. Verbundene Programme brauchen für jede Änderung eine Freigabe.
+- **Selbständig** (Standard): Änderungen laufen im Chat sofort. Eine Freigabe braucht nur, was löscht, Zugriff auf den Server gibt, Vorhandenes ersetzt oder Benutzer und Rechte betrifft. Verbundene Programme brauchen für jede Änderung eine Freigabe.
 
 Muss in deinem Mandanten immer eine zweite Person freigeben, gilt im Chat höchstens „Immer fragen“.
 

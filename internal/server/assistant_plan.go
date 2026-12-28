@@ -290,8 +290,11 @@ func (h *handlers) finalizeApproval(ctx context.Context, r store.ApprovalRequest
 		}
 		body = fmt.Sprintf("Freigegeben von %s; geplant für %s.", strings.Join(approvers, ", "), at.Format(time.RFC3339))
 	}
-	h.notify(ctx, first(envs), message{event: eventApprovalDecided, severity: sevInfo, title: "Freigegeben: " + r.Title, body: body,
-		link: "/approvals/" + r.ID})
+	if !chatPlan(r) || !runNow || len(approvers) != 1 {
+		// Whoever approves their own plan in the chat knows that they did.
+		h.notify(ctx, first(envs), message{event: eventApprovalDecided, severity: sevInfo, title: "Freigegeben: " + r.Title, body: body,
+			link: "/approvals/" + r.ID})
+	}
 	if runNow {
 		id := r.ID
 		h.loops.Add(1)
