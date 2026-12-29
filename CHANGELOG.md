@@ -6,8 +6,20 @@ Alle nennenswerten Änderungen an CON10ER stehen in dieser Datei. Das Format fol
 
 ## [Unreleased]
 
+## [0.15.0] – 2026-12-29
+
+Der KI-Assistent installiert Apps wieder auch ohne eigene Domain. Der Betreiber der CON10ER Cloud kann die Stacks seiner Kunden auf einen anderen Cloud-Host umziehen. Die Datenbank bekommt zwei neue Tabellen (Migration 87).
+
+### Hinzugefügt
+
+- **Stacks umziehen:** Unter Einstellungen › Server › Cloud-Hosts zieht der Betreiber einen Stack oder alle Stacks eines Hosts um. CON10ER überträgt die Daten direkt, ohne Backup-Ziel, vergleicht jede Datei und räumt den alten Host erst auf, wenn der Stack auf dem neuen läuft. Klappt etwas nicht, läuft der Stack am alten Ort weiter, auch nach einem Neustart von CON10ER mitten im Umzug.
+- **Host verloren:** Antwortet ein Cloud-Host nicht mehr, baut CON10ER seine Stacks aus der letzten Sicherung auf anderen Hosts neu auf. Vorher steht da, von wann jede Sicherung ist und welche Stacks keine haben. Kommt der Host zurück, laufen die Stacks dort nicht wieder an, und der Betreiber entscheidet, wann die alten Daten gelöscht werden.
+- **Kunden** lesen währenddessen „Wartung läuft, gleich wieder da“, auch auf den Adressen ihrer Apps. Verfügbarkeitsprüfungen melden in dieser Zeit keinen Ausfall, geplante Aufgaben des Stacks warten.
+- **API:** `GET`/`POST /cloud/moves`, `POST /cloud/moves/{moveId}/cancel`, `GET /cloud/hosts/{envId}/stacks`, `DELETE /cloud/leftovers/{leftoverId}`, das Feld `leftovers` in `GET /cloud/hosts` und der Wert `maintenance` in `hold` eines Stacks.
+
 ### Geändert
 
+- **Cloud-Host entfernen:** geht nicht mehr, solange dort Volumes von Kunden liegen, auch solche ohne Stack. Ein Host ohne Verbindung lässt sich entfernen, sobald kein Stack mehr zu ihm gehört; offene Löschungen holt CON10ER nach, falls er zurückkommt.
 - **KI-Assistent in der CON10ER Cloud:** Er kennt die Regeln der Cloud: Ziel, automatische Adresse, Grenzen des Plans und was dort nicht geht. Werkzeuge für den Server gibt es für Kunden nicht mehr, die für Hosts, Backup-Ziele, Swarm und Kubernetes nur in Plänen mit eigenen Hosts. Sind alle Stacks belegt, sagt er es sofort, statt einen Plan zur Freigabe anzulegen, der nicht laufen kann.
 - **CON10ER Cloud, Texte:** Wer keine eigenen Hosts hat, liest in der Ankündigung der Löschung nichts mehr von Servern. **Domains** und **Container** nennen mit eigenen Hosts die CON10ER Cloud statt „dieser Server“. Ist ein Host nicht verbunden, zeigt die Adresse Besuchern eine neutrale Seite; im Zugriffsprotokoll steht weiter „offline“.
 - **API:** `GET /support/status` antwortet Kunden der CON10ER Cloud mit 403 `cloud_not_supported`. `database` in `GET /backup-overview` fehlt bei ihnen und ist jetzt optional.
@@ -817,9 +829,10 @@ Konfiguration, API und Datenbankschema noch inkompatibel ändern; Hinweise dazu 
 
 - Siehe [Threat-Model](docs/threat-model.md) für Vertrauensgrenzen, Gegenmaßnahmen und bekannte Grenzen.
 
-[Unreleased]: https://github.com/CallMeTechie/CON10ER/compare/v0.14.1...HEAD
-[0.14.1]: https://github.com/CallMeTechie/CON10ER/compare/v0.14.0...v0.14.1
-[0.14.0]: https://github.com/CallMeTechie/CON10ER/compare/v0.13.2...v0.14.0
+[Unreleased]: https://github.com/CallMeTechie/CON10ER/compare/v0.15.0...HEAD
+[0.15.0]: https://github.com/CallMeTechie/CON10ER/compare/v0.14.1...v0.15.0
+[0.14.1]: https://github.com/CallMeTechie/CON10ER/compare/v0.13.2...v0.14.1
+[0.14.0]: https://github.com/CallMeTechie/CON10ER/compare/v0.13.2...v0.14.1
 [0.13.2]: https://github.com/CallMeTechie/CON10ER/compare/v0.13.1...v0.13.2
 [0.13.1]: https://github.com/CallMeTechie/CON10ER/compare/v0.13.0...v0.13.1
 [0.13.0]: https://github.com/CallMeTechie/CON10ER/compare/v0.12.0...v0.13.0

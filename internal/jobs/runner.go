@@ -91,6 +91,17 @@ func Permanent(err error) error {
 	return permanent{err}
 }
 
+type laterError struct {
+	error
+	after time.Duration
+}
+
+func (e laterError) Unwrap() error { return e.error }
+
+// Later wraps err so that the job runs again after a while, however many
+// attempts it had: what it needs is on its way.
+func Later(err error, after time.Duration) error { return laterError{err, after} }
+
 // IsPermanent reports whether err was wrapped with Permanent.
 func IsPermanent(err error) bool {
 	var p permanent
@@ -463,6 +474,10 @@ func (r *Runner) execute(base, ctx context.Context, t Type, j store.Job, a *acti
 		runStatus, msg = store.JobFailed, err.Error()
 		final = IsPermanent(err) || j.Attempts >= j.MaxAttempts
 	}
+	var later laterError
+	if runStatus == store.JobFailed && errors.As(err, &later) {
+		final = false
+	}
 	if msg != "" {
 		run.Logf("Fehler: %s", msg)
 	}
@@ -475,6 +490,9 @@ func (r *Runner) execute(base, ctx context.Context, t Type, j store.Job, a *acti
 	}
 	if !final {
 		delay := backoff(t.Backoff, r.o.MaxBackoff, j.Attempts)
+		if later.error != nil {
+			delay = later.after
+		}
 		if derr := r.o.DB.RequeueJob(dctx, j.ID, now.Add(delay), msg); derr != nil {
 			r.o.Logger.ErrorContext(dctx, "requeue job", "job", j.ID, "error", derr)
 		}

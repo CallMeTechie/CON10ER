@@ -350,7 +350,7 @@ func (h *handlers) UpdateCloudHost(ctx context.Context, req api.UpdateCloudHostR
 }
 
 var errCloudHostInUse = errStatus(http.StatusConflict, "cloud_host_in_use",
-	"Auf dem Host liegen noch Stacks von Kunden oder Reste, die noch entfernt werden")
+	"Auf dem Host liegen noch Stacks oder Daten von Kunden oder Reste, die noch entfernt werden. Leere ihn zuerst.")
 
 func (h *handlers) RemoveCloudHost(ctx context.Context, req api.RemoveCloudHostRequestObject) (api.RemoveCloudHostResponseObject, error) {
 	if _, err := h.requireCloudOperator(ctx); err != nil {
@@ -361,7 +361,18 @@ func (h *handlers) RemoveCloudHost(ctx context.Context, req api.RemoveCloudHostR
 	if err != nil {
 		return nil, envNotFound(err)
 	}
-	slots, err := h.opts.Store.RemoveCloudHost(uctx, c.EnvID)
+	online := h.cloudHostOnline(c.EnvID)
+	if online {
+		// Volumes may outlive their stack; with the place they would be lost.
+		units, err := h.planMove(uctx, c, false)
+		if err != nil {
+			return nil, err
+		}
+		if len(units) > 0 {
+			return nil, errCloudHostInUse
+		}
+	}
+	slots, err := h.opts.Store.RemoveCloudHost(uctx, c.EnvID, !online)
 	if errors.Is(err, store.ErrCloudHostInUse) {
 		return nil, errCloudHostInUse
 	}
@@ -508,10 +519,21 @@ func (h *handlers) ListCloudHosts(ctx context.Context, _ api.ListCloudHostsReque
 	if err != nil {
 		return nil, err
 	}
+	left := []api.CloudLeftover{}
 	for _, c := range cleanups {
-		out.PendingCleanups = append(out.PendingCleanups, api.CloudCleanup{What: c.Label, HostName: names[c.HostEnvID], Since: c.CreatedAt,
+		host := names[c.HostEnvID]
+		if host == "" && c.HostEnvID != "" { // no cloud host any more
+			host = h.envName(uctx, c.HostEnvID)
+		}
+		if c.Kind == store.CloudCleanupLeft {
+			d := c.Objects()
+			left = append(left, api.CloudLeftover{Id: c.ID, What: c.Label, HostName: host, Since: c.CreatedAt, Volumes: len(d.Volumes), BackupAt: d.BackupAt})
+			continue
+		}
+		out.PendingCleanups = append(out.PendingCleanups, api.CloudCleanup{What: c.Label, HostName: host, Since: c.CreatedAt,
 			Attempts: c.Attempts, LastError: nonEmpty(c.LastError)})
 	}
+	out.Leftovers = &left
 	set, err := h.cloudSettings(ctx)
 	if err != nil {
 		return nil, err

@@ -68,6 +68,9 @@ func (h *handlers) runDueChecks(ctx context.Context, now time.Time) {
 		if !c.Enabled || (c.LastCheckedAt != nil && now.Sub(*c.LastCheckedAt) < time.Duration(c.IntervalSeconds)*time.Second-time.Second) {
 			continue
 		}
+		if h.moves().address(c.Target) {
+			continue // CON10ER stopped the stack for a moment
+		}
 		h.mon.mu.Lock()
 		busy := h.mon.running[c.ID]
 		h.mon.running[c.ID] = true

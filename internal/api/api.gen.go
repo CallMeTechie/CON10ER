@@ -1499,6 +1499,126 @@ func (e CloudHostCheckIsolation) Valid() bool {
 	}
 }
 
+// Defines values for CloudHostStackBackup.
+const (
+	CloudHostStackBackupNone      CloudHostStackBackup = "none"
+	CloudHostStackBackupNotNeeded CloudHostStackBackup = "not_needed"
+	CloudHostStackBackupOk        CloudHostStackBackup = "ok"
+)
+
+// Valid indicates whether the value is a known member of the CloudHostStackBackup enum.
+func (e CloudHostStackBackup) Valid() bool {
+	switch e {
+	case CloudHostStackBackupNone:
+		return true
+	case CloudHostStackBackupNotNeeded:
+		return true
+	case CloudHostStackBackupOk:
+		return true
+	default:
+		return false
+	}
+}
+
+// Defines values for CloudMoveStatus.
+const (
+	CloudMoveStatusCanceled  CloudMoveStatus = "canceled"
+	CloudMoveStatusCanceling CloudMoveStatus = "canceling"
+	CloudMoveStatusDone      CloudMoveStatus = "done"
+	CloudMoveStatusRunning   CloudMoveStatus = "running"
+)
+
+// Valid indicates whether the value is a known member of the CloudMoveStatus enum.
+func (e CloudMoveStatus) Valid() bool {
+	switch e {
+	case CloudMoveStatusCanceled:
+		return true
+	case CloudMoveStatusCanceling:
+		return true
+	case CloudMoveStatusDone:
+		return true
+	case CloudMoveStatusRunning:
+		return true
+	default:
+		return false
+	}
+}
+
+// Defines values for CloudMoveItemPhase.
+const (
+	CloudMoveItemPhasePrepare CloudMoveItemPhase = "prepare"
+	CloudMoveItemPhaseStart   CloudMoveItemPhase = "start"
+	CloudMoveItemPhaseStop    CloudMoveItemPhase = "stop"
+	CloudMoveItemPhaseUndo    CloudMoveItemPhase = "undo"
+)
+
+// Valid indicates whether the value is a known member of the CloudMoveItemPhase enum.
+func (e CloudMoveItemPhase) Valid() bool {
+	switch e {
+	case CloudMoveItemPhasePrepare:
+		return true
+	case CloudMoveItemPhaseStart:
+		return true
+	case CloudMoveItemPhaseStop:
+		return true
+	case CloudMoveItemPhaseUndo:
+		return true
+	default:
+		return false
+	}
+}
+
+// Defines values for CloudMoveItemState.
+const (
+	CloudMoveItemStateFailed    CloudMoveItemState = "failed"
+	CloudMoveItemStateMoved     CloudMoveItemState = "moved"
+	CloudMoveItemStateMoving    CloudMoveItemState = "moving"
+	CloudMoveItemStateQueued    CloudMoveItemState = "queued"
+	CloudMoveItemStateReturning CloudMoveItemState = "returning"
+	CloudMoveItemStateSkipped   CloudMoveItemState = "skipped"
+)
+
+// Valid indicates whether the value is a known member of the CloudMoveItemState enum.
+func (e CloudMoveItemState) Valid() bool {
+	switch e {
+	case CloudMoveItemStateFailed:
+		return true
+	case CloudMoveItemStateMoved:
+		return true
+	case CloudMoveItemStateMoving:
+		return true
+	case CloudMoveItemStateQueued:
+		return true
+	case CloudMoveItemStateReturning:
+		return true
+	case CloudMoveItemStateSkipped:
+		return true
+	default:
+		return false
+	}
+}
+
+// Defines values for CloudMoveKind.
+const (
+	CloudMoveKindHost  CloudMoveKind = "host"
+	CloudMoveKindLost  CloudMoveKind = "lost"
+	CloudMoveKindStack CloudMoveKind = "stack"
+)
+
+// Valid indicates whether the value is a known member of the CloudMoveKind enum.
+func (e CloudMoveKind) Valid() bool {
+	switch e {
+	case CloudMoveKindHost:
+		return true
+	case CloudMoveKindLost:
+		return true
+	case CloudMoveKindStack:
+		return true
+	default:
+		return false
+	}
+}
+
 // Defines values for CloudOperatorNoticeKind.
 const (
 	CloudOperatorNoticeKindContainers CloudOperatorNoticeKind = "containers"
@@ -6787,15 +6907,18 @@ func (e StackEntryState) Valid() bool {
 
 // Defines values for StackHold.
 const (
-	StackHoldCancelled StackHold = "cancelled"
-	StackHoldResuming  StackHold = "resuming"
-	StackHoldSuspended StackHold = "suspended"
+	StackHoldCancelled   StackHold = "cancelled"
+	StackHoldMaintenance StackHold = "maintenance"
+	StackHoldResuming    StackHold = "resuming"
+	StackHoldSuspended   StackHold = "suspended"
 )
 
 // Valid indicates whether the value is a known member of the StackHold enum.
 func (e StackHold) Valid() bool {
 	switch e {
 	case StackHoldCancelled:
+		return true
+	case StackHoldMaintenance:
 		return true
 	case StackHoldResuming:
 		return true
@@ -12494,6 +12617,9 @@ type CloudHostOverview struct {
 	Hosts           []CloudHost          `json:"hosts"`
 	HostsOnline     int                  `json:"hostsOnline"`
 
+	// Leftovers Old volumes on hosts that were lost and came back. They may be newer than the backups the stacks went on with, so they stay until the operator deletes them.
+	Leftovers *[]CloudLeftover `json:"leftovers,omitempty"`
+
 	// MaxStacks Places of every host that takes new stacks or has some
 	MaxStacks int `json:"maxStacks"`
 
@@ -12512,11 +12638,52 @@ type CloudHostOverview struct {
 	Warnings       []string        `json:"warnings"`
 }
 
+// CloudHostStack defines model for CloudHostStack.
+type CloudHostStack struct {
+	// Backup `not_needed`: the stack never ran
+	Backup       CloudHostStackBackup `json:"backup"`
+	BackupAt     *time.Time           `json:"backupAt,omitempty"`
+	CustomerName string               `json:"customerName"`
+	Id           string               `json:"id"`
+	Name         string               `json:"name"`
+
+	// With Stacks that move together with this one, because they share volumes or networks
+	With []string `json:"with"`
+}
+
+// CloudHostStackBackup `not_needed`: the stack never ran
+type CloudHostStackBackup string
+
+// CloudHostStacks defines model for CloudHostStacks.
+type CloudHostStacks struct {
+	// LooseVolumes Volumes of customers that belong to no stack any more
+	LooseVolumes *int `json:"looseVolumes,omitempty"`
+
+	// Online Without a connection only what the server knows is listed
+	Online bool             `json:"online"`
+	Stacks []CloudHostStack `json:"stacks"`
+}
+
 // CloudHostUpdate defines model for CloudHostUpdate.
 type CloudHostUpdate struct {
 	// Drain Take no new stacks; the ones there keep running
 	Drain     *bool `json:"drain,omitempty"`
 	MaxStacks *int  `json:"maxStacks,omitempty"`
+}
+
+// CloudLeftover defines model for CloudLeftover.
+type CloudLeftover struct {
+	// BackupAt How old the data was with which they went on
+	BackupAt *time.Time `json:"backupAt,omitempty"`
+	HostName string     `json:"hostName"`
+	Id       string     `json:"id"`
+
+	// Since When the stacks went on elsewhere
+	Since   time.Time `json:"since"`
+	Volumes int       `json:"volumes"`
+
+	// What Customer and stacks
+	What string `json:"what"`
 }
 
 // CloudLimits -1 = unlimited
@@ -12535,6 +12702,80 @@ type CloudMessage struct {
 	// Params Values of the text
 	Params map[string]string `json:"params"`
 	Text   string            `json:"text"`
+}
+
+// CloudMove defines model for CloudMove.
+type CloudMove struct {
+	CreatedAt  time.Time       `json:"createdAt"`
+	CreatedBy  string          `json:"createdBy"`
+	FinishedAt *time.Time      `json:"finishedAt,omitempty"`
+	HostId     string          `json:"hostId"`
+	HostName   string          `json:"hostName"`
+	Id         string          `json:"id"`
+	Items      []CloudMoveItem `json:"items"`
+	Kind       CloudMoveKind   `json:"kind"`
+	Status     CloudMoveStatus `json:"status"`
+}
+
+// CloudMoveStatus defines model for CloudMove.Status.
+type CloudMoveStatus string
+
+// CloudMoveItem defines model for CloudMoveItem.
+type CloudMoveItem struct {
+	// BackupAt For `lost`, how old the data is
+	BackupAt *time.Time `json:"backupAt,omitempty"`
+
+	// Code Why it failed: busy, no_place, no_disk, other_cpu, names_taken, source_offline, target_offline, source_back, image, file,
+	// create, stop, copy, compare, not_ready, backup, no_backup, changed, gone, canceled, interrupted, failed
+	Code *string `json:"code,omitempty"`
+
+	// Detail Names or the words of a program that go with the reason
+	Detail *string `json:"detail,omitempty"`
+	Id     string  `json:"id"`
+
+	// Label Customer and stacks
+	Label string `json:"label"`
+
+	// Message The reason in German
+	Message *string `json:"message,omitempty"`
+
+	// Percent How much of the data is copied
+	Percent *int `json:"percent,omitempty"`
+
+	// Phase `prepare`: the stack still runs; `stop`: its data is copied; `start`: it starts on the new host
+	Phase *CloudMoveItemPhase `json:"phase,omitempty"`
+
+	// Stacks Number of stacks, 0 for volumes without a stack
+	Stacks int `json:"stacks"`
+
+	// State `returning`: it did not work, the stack goes back to where it was
+	State      CloudMoveItemState `json:"state"`
+	TargetName *string            `json:"targetName,omitempty"`
+}
+
+// CloudMoveItemPhase `prepare`: the stack still runs; `stop`: its data is copied; `start`: it starts on the new host
+type CloudMoveItemPhase string
+
+// CloudMoveItemState `returning`: it did not work, the stack goes back to where it was
+type CloudMoveItemState string
+
+// CloudMoveKind defines model for CloudMoveKind.
+type CloudMoveKind string
+
+// CloudMoveStart defines model for CloudMoveStart.
+type CloudMoveStart struct {
+	// HostId Environment of the host the stacks leave, for `host` and `lost`
+	HostId *string       `json:"hostId,omitempty"`
+	Kind   CloudMoveKind `json:"kind"`
+
+	// StackId For `stack`
+	StackId *string `json:"stackId,omitempty"`
+
+	// TargetHostId Environment of the new host; without it CON10ER chooses as for new stacks
+	TargetHostId *string `json:"targetHostId,omitempty"`
+
+	// WithoutBackup For `lost`: also build stacks that have no backup, with empty volumes
+	WithoutBackup *bool `json:"withoutBackup,omitempty"`
 }
 
 // CloudOperatorNotice defines model for CloudOperatorNotice.
@@ -19676,7 +19917,7 @@ type StackDetail struct {
 	// Group Stack group the project belongs to (0.8.1, only visual)
 	Group *StackGroupRef `json:"group,omitempty"`
 
-	// Hold CON10ER stopped the stack, which was running in CON10ER Cloud. `cancelled`: the subscription ended (tenant `read_only`); `suspended`: the tenant is suspended; `resuming`: the subscription runs again and the stack starts by itself in a moment. Missing for every other stack, also for those the customer had stopped before: they stay stopped.
+	// Hold CON10ER stopped the stack, which was running in CON10ER Cloud. `cancelled`: the subscription ended (tenant `read_only`); `suspended`: the tenant is suspended; `resuming`: the subscription runs again and the stack starts by itself in a moment; `maintenance`: CON10ER is working on the stack, it is back in a moment and cannot be changed until then (409 `maintenance`). Missing for every other stack, also for those the customer had stopped before: they stay stopped.
 	Hold *StackHold `json:"hold,omitempty"`
 
 	// Id Missing for unmanaged Compose projects
@@ -20164,7 +20405,7 @@ type StackGroupRef struct {
 	Name string `json:"name"`
 }
 
-// StackHold CON10ER stopped the stack, which was running in CON10ER Cloud. `cancelled`: the subscription ended (tenant `read_only`); `suspended`: the tenant is suspended; `resuming`: the subscription runs again and the stack starts by itself in a moment. Missing for every other stack, also for those the customer had stopped before: they stay stopped.
+// StackHold CON10ER stopped the stack, which was running in CON10ER Cloud. `cancelled`: the subscription ended (tenant `read_only`); `suspended`: the tenant is suspended; `resuming`: the subscription runs again and the stack starts by itself in a moment; `maintenance`: CON10ER is working on the stack, it is back in a moment and cannot be changed until then (409 `maintenance`). Missing for every other stack, also for those the customer had stopped before: they stay stopped.
 type StackHold string
 
 // StackLayout defines model for StackLayout.
@@ -20308,7 +20549,7 @@ type StackSummary struct {
 	// Group Stack group the project belongs to (0.8.1, only visual)
 	Group *StackGroupRef `json:"group,omitempty"`
 
-	// Hold CON10ER stopped the stack, which was running in CON10ER Cloud. `cancelled`: the subscription ended (tenant `read_only`); `suspended`: the tenant is suspended; `resuming`: the subscription runs again and the stack starts by itself in a moment. Missing for every other stack, also for those the customer had stopped before: they stay stopped.
+	// Hold CON10ER stopped the stack, which was running in CON10ER Cloud. `cancelled`: the subscription ended (tenant `read_only`); `suspended`: the tenant is suspended; `resuming`: the subscription runs again and the stack starts by itself in a moment; `maintenance`: CON10ER is working on the stack, it is back in a moment and cannot be changed until then (409 `maintenance`). Missing for every other stack, also for those the customer had stopped before: they stay stopped.
 	Hold *StackHold `json:"hold,omitempty"`
 
 	// Id Missing for unmanaged Compose projects
@@ -24094,6 +24335,9 @@ type AddCloudHostJSONRequestBody = CloudHostAdd
 // UpdateCloudHostJSONRequestBody defines body for UpdateCloudHost for application/json ContentType.
 type UpdateCloudHostJSONRequestBody = CloudHostUpdate
 
+// StartCloudMoveJSONRequestBody defines body for StartCloudMove for application/json ContentType.
+type StartCloudMoveJSONRequestBody = CloudMoveStart
+
 // UpdateCloudSettingsJSONRequestBody defines body for UpdateCloudSettings for application/json ContentType.
 type UpdateCloudSettingsJSONRequestBody = CloudSettings
 
@@ -25074,6 +25318,21 @@ type ServerInterface interface {
 	// UpdateCloudHost Change the number of stacks of a cloud host or stop giving it new ones (platform administrators), audited
 	// (PATCH /cloud/hosts/{envId})
 	UpdateCloudHost(w http.ResponseWriter, r *http.Request, envId EnvId)
+	// ListCloudHostStacks Stacks of customers on a cloud host, with what would move together and their last backup (platform administrators)
+	// (GET /cloud/hosts/{envId}/stacks)
+	ListCloudHostStacks(w http.ResponseWriter, r *http.Request, envId EnvId)
+	// DeleteCloudLeftover Delete the old volumes of stacks on a host that was lost and came back (platform administrators), audited
+	// (DELETE /cloud/leftovers/{leftoverId})
+	DeleteCloudLeftover(w http.ResponseWriter, r *http.Request, leftoverId string)
+	// ListCloudMoves Moves of stacks between cloud hosts, running and the last ones, the newest first (platform administrators)
+	// (GET /cloud/moves)
+	ListCloudMoves(w http.ResponseWriter, r *http.Request)
+	// StartCloudMove Move stacks of customers to another cloud host (platform administrators), audited
+	// (POST /cloud/moves)
+	StartCloudMove(w http.ResponseWriter, r *http.Request)
+	// CancelCloudMove End a move; the stack it is working on goes back (platform administrators), audited
+	// (POST /cloud/moves/{moveId}/cancel)
+	CancelCloudMove(w http.ResponseWriter, r *http.Request, moveId string)
 	// GetCloudSettings Settings of CON10ER Cloud (platform administrators)
 	// (GET /cloud/settings)
 	GetCloudSettings(w http.ResponseWriter, r *http.Request)
@@ -27386,6 +27645,36 @@ func (_ Unimplemented) RemoveCloudHost(w http.ResponseWriter, r *http.Request, e
 // UpdateCloudHost Change the number of stacks of a cloud host or stop giving it new ones (platform administrators), audited
 // (PATCH /cloud/hosts/{envId})
 func (_ Unimplemented) UpdateCloudHost(w http.ResponseWriter, r *http.Request, envId EnvId) {
+	w.WriteHeader(http.StatusNotImplemented)
+}
+
+// ListCloudHostStacks Stacks of customers on a cloud host, with what would move together and their last backup (platform administrators)
+// (GET /cloud/hosts/{envId}/stacks)
+func (_ Unimplemented) ListCloudHostStacks(w http.ResponseWriter, r *http.Request, envId EnvId) {
+	w.WriteHeader(http.StatusNotImplemented)
+}
+
+// DeleteCloudLeftover Delete the old volumes of stacks on a host that was lost and came back (platform administrators), audited
+// (DELETE /cloud/leftovers/{leftoverId})
+func (_ Unimplemented) DeleteCloudLeftover(w http.ResponseWriter, r *http.Request, leftoverId string) {
+	w.WriteHeader(http.StatusNotImplemented)
+}
+
+// ListCloudMoves Moves of stacks between cloud hosts, running and the last ones, the newest first (platform administrators)
+// (GET /cloud/moves)
+func (_ Unimplemented) ListCloudMoves(w http.ResponseWriter, r *http.Request) {
+	w.WriteHeader(http.StatusNotImplemented)
+}
+
+// StartCloudMove Move stacks of customers to another cloud host (platform administrators), audited
+// (POST /cloud/moves)
+func (_ Unimplemented) StartCloudMove(w http.ResponseWriter, r *http.Request) {
+	w.WriteHeader(http.StatusNotImplemented)
+}
+
+// CancelCloudMove End a move; the stack it is working on goes back (platform administrators), audited
+// (POST /cloud/moves/{moveId}/cancel)
+func (_ Unimplemented) CancelCloudMove(w http.ResponseWriter, r *http.Request, moveId string) {
 	w.WriteHeader(http.StatusNotImplemented)
 }
 
@@ -33530,6 +33819,112 @@ func (siw *ServerInterfaceWrapper) UpdateCloudHost(w http.ResponseWriter, r *htt
 
 	handler := http.Handler(http.HandlerFunc(func(w http.ResponseWriter, r *http.Request) {
 		siw.Handler.UpdateCloudHost(w, r, envId)
+	}))
+
+	for _, middleware := range siw.HandlerMiddlewares {
+		handler = middleware(handler)
+	}
+
+	handler.ServeHTTP(w, r)
+}
+
+// ListCloudHostStacks operation middleware
+func (siw *ServerInterfaceWrapper) ListCloudHostStacks(w http.ResponseWriter, r *http.Request) {
+
+	var err error
+	_ = err
+
+	// ------------- Path parameter "envId" -------------
+	var envId EnvId
+
+	err = runtime.BindStyledParameterWithOptions("simple", "envId", chi.URLParam(r, "envId"), &envId, runtime.BindStyledParameterOptions{ParamLocation: runtime.ParamLocationPath, Explode: false, Required: true, Type: "string", Format: "", ValueIsUnescaped: r.URL.RawPath == ""})
+	if err != nil {
+		siw.ErrorHandlerFunc(w, r, &InvalidParamFormatError{ParamName: "envId", Err: err})
+		return
+	}
+
+	handler := http.Handler(http.HandlerFunc(func(w http.ResponseWriter, r *http.Request) {
+		siw.Handler.ListCloudHostStacks(w, r, envId)
+	}))
+
+	for _, middleware := range siw.HandlerMiddlewares {
+		handler = middleware(handler)
+	}
+
+	handler.ServeHTTP(w, r)
+}
+
+// DeleteCloudLeftover operation middleware
+func (siw *ServerInterfaceWrapper) DeleteCloudLeftover(w http.ResponseWriter, r *http.Request) {
+
+	var err error
+	_ = err
+
+	// ------------- Path parameter "leftoverId" -------------
+	var leftoverId string
+
+	err = runtime.BindStyledParameterWithOptions("simple", "leftoverId", chi.URLParam(r, "leftoverId"), &leftoverId, runtime.BindStyledParameterOptions{ParamLocation: runtime.ParamLocationPath, Explode: false, Required: true, Type: "string", Format: "", ValueIsUnescaped: r.URL.RawPath == ""})
+	if err != nil {
+		siw.ErrorHandlerFunc(w, r, &InvalidParamFormatError{ParamName: "leftoverId", Err: err})
+		return
+	}
+
+	handler := http.Handler(http.HandlerFunc(func(w http.ResponseWriter, r *http.Request) {
+		siw.Handler.DeleteCloudLeftover(w, r, leftoverId)
+	}))
+
+	for _, middleware := range siw.HandlerMiddlewares {
+		handler = middleware(handler)
+	}
+
+	handler.ServeHTTP(w, r)
+}
+
+// ListCloudMoves operation middleware
+func (siw *ServerInterfaceWrapper) ListCloudMoves(w http.ResponseWriter, r *http.Request) {
+
+	handler := http.Handler(http.HandlerFunc(func(w http.ResponseWriter, r *http.Request) {
+		siw.Handler.ListCloudMoves(w, r)
+	}))
+
+	for _, middleware := range siw.HandlerMiddlewares {
+		handler = middleware(handler)
+	}
+
+	handler.ServeHTTP(w, r)
+}
+
+// StartCloudMove operation middleware
+func (siw *ServerInterfaceWrapper) StartCloudMove(w http.ResponseWriter, r *http.Request) {
+
+	handler := http.Handler(http.HandlerFunc(func(w http.ResponseWriter, r *http.Request) {
+		siw.Handler.StartCloudMove(w, r)
+	}))
+
+	for _, middleware := range siw.HandlerMiddlewares {
+		handler = middleware(handler)
+	}
+
+	handler.ServeHTTP(w, r)
+}
+
+// CancelCloudMove operation middleware
+func (siw *ServerInterfaceWrapper) CancelCloudMove(w http.ResponseWriter, r *http.Request) {
+
+	var err error
+	_ = err
+
+	// ------------- Path parameter "moveId" -------------
+	var moveId string
+
+	err = runtime.BindStyledParameterWithOptions("simple", "moveId", chi.URLParam(r, "moveId"), &moveId, runtime.BindStyledParameterOptions{ParamLocation: runtime.ParamLocationPath, Explode: false, Required: true, Type: "string", Format: "", ValueIsUnescaped: r.URL.RawPath == ""})
+	if err != nil {
+		siw.ErrorHandlerFunc(w, r, &InvalidParamFormatError{ParamName: "moveId", Err: err})
+		return
+	}
+
+	handler := http.Handler(http.HandlerFunc(func(w http.ResponseWriter, r *http.Request) {
+		siw.Handler.CancelCloudMove(w, r, moveId)
 	}))
 
 	for _, middleware := range siw.HandlerMiddlewares {
@@ -48453,6 +48848,21 @@ func HandlerWithOptions(si ServerInterface, options ChiServerOptions) http.Handl
 		r.Patch(options.BaseURL+"/cloud/hosts/{envId}", wrapper.UpdateCloudHost)
 	})
 	r.Group(func(r chi.Router) {
+		r.Get(options.BaseURL+"/cloud/hosts/{envId}/stacks", wrapper.ListCloudHostStacks)
+	})
+	r.Group(func(r chi.Router) {
+		r.Get(options.BaseURL+"/cloud/moves", wrapper.ListCloudMoves)
+	})
+	r.Group(func(r chi.Router) {
+		r.Post(options.BaseURL+"/cloud/moves", wrapper.StartCloudMove)
+	})
+	r.Group(func(r chi.Router) {
+		r.Post(options.BaseURL+"/cloud/moves/{moveId}/cancel", wrapper.CancelCloudMove)
+	})
+	r.Group(func(r chi.Router) {
+		r.Delete(options.BaseURL+"/cloud/leftovers/{leftoverId}", wrapper.DeleteCloudLeftover)
+	})
+	r.Group(func(r chi.Router) {
 		r.Get(options.BaseURL+"/cloud/settings", wrapper.GetCloudSettings)
 	})
 	r.Group(func(r chi.Router) {
@@ -52213,6 +52623,109 @@ type UpdateCloudHostResponseObject interface {
 type UpdateCloudHost200JSONResponse CloudHost
 
 func (response UpdateCloudHost200JSONResponse) VisitUpdateCloudHostResponse(w http.ResponseWriter) error {
+
+	var buf bytes.Buffer
+	if err := runtime.JSONMarshalWrite(&buf, response); err != nil {
+		return err
+	}
+	w.Header().Set("Content-Type", "application/json")
+	w.WriteHeader(200)
+	_, err := buf.WriteTo(w)
+	return err
+}
+
+type ListCloudHostStacksRequestObject struct {
+	EnvId EnvId `json:"envId"`
+}
+
+type ListCloudHostStacksResponseObject interface {
+	VisitListCloudHostStacksResponse(w http.ResponseWriter) error
+}
+
+type ListCloudHostStacks200JSONResponse CloudHostStacks
+
+func (response ListCloudHostStacks200JSONResponse) VisitListCloudHostStacksResponse(w http.ResponseWriter) error {
+
+	var buf bytes.Buffer
+	if err := runtime.JSONMarshalWrite(&buf, response); err != nil {
+		return err
+	}
+	w.Header().Set("Content-Type", "application/json")
+	w.WriteHeader(200)
+	_, err := buf.WriteTo(w)
+	return err
+}
+
+type DeleteCloudLeftoverRequestObject struct {
+	LeftoverId string `json:"leftoverId"`
+}
+
+type DeleteCloudLeftoverResponseObject interface {
+	VisitDeleteCloudLeftoverResponse(w http.ResponseWriter) error
+}
+
+type DeleteCloudLeftover204Response struct {
+}
+
+func (response DeleteCloudLeftover204Response) VisitDeleteCloudLeftoverResponse(w http.ResponseWriter) error {
+	w.WriteHeader(204)
+	return nil
+}
+
+type ListCloudMovesRequestObject struct {
+}
+
+type ListCloudMovesResponseObject interface {
+	VisitListCloudMovesResponse(w http.ResponseWriter) error
+}
+
+type ListCloudMoves200JSONResponse []CloudMove
+
+func (response ListCloudMoves200JSONResponse) VisitListCloudMovesResponse(w http.ResponseWriter) error {
+
+	var buf bytes.Buffer
+	if err := runtime.JSONMarshalWrite(&buf, response); err != nil {
+		return err
+	}
+	w.Header().Set("Content-Type", "application/json")
+	w.WriteHeader(200)
+	_, err := buf.WriteTo(w)
+	return err
+}
+
+type StartCloudMoveRequestObject struct {
+	Body *StartCloudMoveJSONRequestBody
+}
+
+type StartCloudMoveResponseObject interface {
+	VisitStartCloudMoveResponse(w http.ResponseWriter) error
+}
+
+type StartCloudMove202JSONResponse CloudMove
+
+func (response StartCloudMove202JSONResponse) VisitStartCloudMoveResponse(w http.ResponseWriter) error {
+
+	var buf bytes.Buffer
+	if err := runtime.JSONMarshalWrite(&buf, response); err != nil {
+		return err
+	}
+	w.Header().Set("Content-Type", "application/json")
+	w.WriteHeader(202)
+	_, err := buf.WriteTo(w)
+	return err
+}
+
+type CancelCloudMoveRequestObject struct {
+	MoveId string `json:"moveId"`
+}
+
+type CancelCloudMoveResponseObject interface {
+	VisitCancelCloudMoveResponse(w http.ResponseWriter) error
+}
+
+type CancelCloudMove200JSONResponse CloudMove
+
+func (response CancelCloudMove200JSONResponse) VisitCancelCloudMoveResponse(w http.ResponseWriter) error {
 
 	var buf bytes.Buffer
 	if err := runtime.JSONMarshalWrite(&buf, response); err != nil {
@@ -63300,6 +63813,21 @@ type StrictServerInterface interface {
 	// UpdateCloudHost Change the number of stacks of a cloud host or stop giving it new ones (platform administrators), audited
 	// (PATCH /cloud/hosts/{envId})
 	UpdateCloudHost(ctx context.Context, request UpdateCloudHostRequestObject) (UpdateCloudHostResponseObject, error)
+	// ListCloudHostStacks Stacks of customers on a cloud host, with what would move together and their last backup (platform administrators)
+	// (GET /cloud/hosts/{envId}/stacks)
+	ListCloudHostStacks(ctx context.Context, request ListCloudHostStacksRequestObject) (ListCloudHostStacksResponseObject, error)
+	// DeleteCloudLeftover Delete the old volumes of stacks on a host that was lost and came back (platform administrators), audited
+	// (DELETE /cloud/leftovers/{leftoverId})
+	DeleteCloudLeftover(ctx context.Context, request DeleteCloudLeftoverRequestObject) (DeleteCloudLeftoverResponseObject, error)
+	// ListCloudMoves Moves of stacks between cloud hosts, running and the last ones, the newest first (platform administrators)
+	// (GET /cloud/moves)
+	ListCloudMoves(ctx context.Context, request ListCloudMovesRequestObject) (ListCloudMovesResponseObject, error)
+	// StartCloudMove Move stacks of customers to another cloud host (platform administrators), audited
+	// (POST /cloud/moves)
+	StartCloudMove(ctx context.Context, request StartCloudMoveRequestObject) (StartCloudMoveResponseObject, error)
+	// CancelCloudMove End a move; the stack it is working on goes back (platform administrators), audited
+	// (POST /cloud/moves/{moveId}/cancel)
+	CancelCloudMove(ctx context.Context, request CancelCloudMoveRequestObject) (CancelCloudMoveResponseObject, error)
 	// GetCloudSettings Settings of CON10ER Cloud (platform administrators)
 	// (GET /cloud/settings)
 	GetCloudSettings(ctx context.Context, request GetCloudSettingsRequestObject) (GetCloudSettingsResponseObject, error)
@@ -68850,6 +69378,139 @@ func (sh *strictHandler) UpdateCloudHost(w http.ResponseWriter, r *http.Request,
 		sh.options.ResponseErrorHandlerFunc(w, r, err)
 	} else if validResponse, ok := response.(UpdateCloudHostResponseObject); ok {
 		if err := validResponse.VisitUpdateCloudHostResponse(w); err != nil {
+			sh.options.ResponseErrorHandlerFunc(w, r, err)
+		}
+	} else if response != nil {
+		sh.options.ResponseErrorHandlerFunc(w, r, fmt.Errorf("unexpected response type: %T", response))
+	}
+}
+
+// ListCloudHostStacks operation middleware
+func (sh *strictHandler) ListCloudHostStacks(w http.ResponseWriter, r *http.Request, envId EnvId) {
+	var request ListCloudHostStacksRequestObject
+
+	request.EnvId = envId
+
+	handler := func(ctx context.Context, w http.ResponseWriter, r *http.Request, request any) (any, error) {
+		return sh.ssi.ListCloudHostStacks(ctx, request.(ListCloudHostStacksRequestObject))
+	}
+	for _, middleware := range sh.middlewares {
+		handler = middleware(handler, "ListCloudHostStacks")
+	}
+
+	response, err := handler(r.Context(), w, r, request)
+
+	if err != nil {
+		sh.options.ResponseErrorHandlerFunc(w, r, err)
+	} else if validResponse, ok := response.(ListCloudHostStacksResponseObject); ok {
+		if err := validResponse.VisitListCloudHostStacksResponse(w); err != nil {
+			sh.options.ResponseErrorHandlerFunc(w, r, err)
+		}
+	} else if response != nil {
+		sh.options.ResponseErrorHandlerFunc(w, r, fmt.Errorf("unexpected response type: %T", response))
+	}
+}
+
+// DeleteCloudLeftover operation middleware
+func (sh *strictHandler) DeleteCloudLeftover(w http.ResponseWriter, r *http.Request, leftoverId string) {
+	var request DeleteCloudLeftoverRequestObject
+
+	request.LeftoverId = leftoverId
+
+	handler := func(ctx context.Context, w http.ResponseWriter, r *http.Request, request any) (any, error) {
+		return sh.ssi.DeleteCloudLeftover(ctx, request.(DeleteCloudLeftoverRequestObject))
+	}
+	for _, middleware := range sh.middlewares {
+		handler = middleware(handler, "DeleteCloudLeftover")
+	}
+
+	response, err := handler(r.Context(), w, r, request)
+
+	if err != nil {
+		sh.options.ResponseErrorHandlerFunc(w, r, err)
+	} else if validResponse, ok := response.(DeleteCloudLeftoverResponseObject); ok {
+		if err := validResponse.VisitDeleteCloudLeftoverResponse(w); err != nil {
+			sh.options.ResponseErrorHandlerFunc(w, r, err)
+		}
+	} else if response != nil {
+		sh.options.ResponseErrorHandlerFunc(w, r, fmt.Errorf("unexpected response type: %T", response))
+	}
+}
+
+// ListCloudMoves operation middleware
+func (sh *strictHandler) ListCloudMoves(w http.ResponseWriter, r *http.Request) {
+	var request ListCloudMovesRequestObject
+
+	handler := func(ctx context.Context, w http.ResponseWriter, r *http.Request, request any) (any, error) {
+		return sh.ssi.ListCloudMoves(ctx, request.(ListCloudMovesRequestObject))
+	}
+	for _, middleware := range sh.middlewares {
+		handler = middleware(handler, "ListCloudMoves")
+	}
+
+	response, err := handler(r.Context(), w, r, request)
+
+	if err != nil {
+		sh.options.ResponseErrorHandlerFunc(w, r, err)
+	} else if validResponse, ok := response.(ListCloudMovesResponseObject); ok {
+		if err := validResponse.VisitListCloudMovesResponse(w); err != nil {
+			sh.options.ResponseErrorHandlerFunc(w, r, err)
+		}
+	} else if response != nil {
+		sh.options.ResponseErrorHandlerFunc(w, r, fmt.Errorf("unexpected response type: %T", response))
+	}
+}
+
+// StartCloudMove operation middleware
+func (sh *strictHandler) StartCloudMove(w http.ResponseWriter, r *http.Request) {
+	var request StartCloudMoveRequestObject
+
+	var body StartCloudMoveJSONRequestBody
+	if err := runtime.BindJSONBody(r, &body); err != nil {
+		sh.options.RequestErrorHandlerFunc(w, r, fmt.Errorf("can't decode JSON body: %w", err))
+		return
+	}
+	request.Body = &body
+
+	handler := func(ctx context.Context, w http.ResponseWriter, r *http.Request, request any) (any, error) {
+		return sh.ssi.StartCloudMove(ctx, request.(StartCloudMoveRequestObject))
+	}
+	for _, middleware := range sh.middlewares {
+		handler = middleware(handler, "StartCloudMove")
+	}
+
+	response, err := handler(r.Context(), w, r, request)
+
+	if err != nil {
+		sh.options.ResponseErrorHandlerFunc(w, r, err)
+	} else if validResponse, ok := response.(StartCloudMoveResponseObject); ok {
+		if err := validResponse.VisitStartCloudMoveResponse(w); err != nil {
+			sh.options.ResponseErrorHandlerFunc(w, r, err)
+		}
+	} else if response != nil {
+		sh.options.ResponseErrorHandlerFunc(w, r, fmt.Errorf("unexpected response type: %T", response))
+	}
+}
+
+// CancelCloudMove operation middleware
+func (sh *strictHandler) CancelCloudMove(w http.ResponseWriter, r *http.Request, moveId string) {
+	var request CancelCloudMoveRequestObject
+
+	request.MoveId = moveId
+
+	handler := func(ctx context.Context, w http.ResponseWriter, r *http.Request, request any) (any, error) {
+		return sh.ssi.CancelCloudMove(ctx, request.(CancelCloudMoveRequestObject))
+	}
+	for _, middleware := range sh.middlewares {
+		handler = middleware(handler, "CancelCloudMove")
+	}
+
+	response, err := handler(r.Context(), w, r, request)
+
+	if err != nil {
+		sh.options.ResponseErrorHandlerFunc(w, r, err)
+	} else if validResponse, ok := response.(CancelCloudMoveResponseObject); ok {
+		if err := validResponse.VisitCancelCloudMoveResponse(w); err != nil {
 			sh.options.ResponseErrorHandlerFunc(w, r, err)
 		}
 	} else if response != nil {

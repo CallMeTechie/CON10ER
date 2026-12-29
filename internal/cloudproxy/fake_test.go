@@ -181,7 +181,7 @@ func (f *fakeDocker) ServeHTTP(w http.ResponseWriter, r *http.Request) {
 	case path == "/networks" || seg[0] == "networks" && len(seg) == 2 && r.Method == http.MethodGet:
 		list := []obj{}
 		for id, name := range map[string]string{nwA: prefixA + "web_default", nwB: prefixB + "web_default", nwHost: "bridge"} {
-			n := obj{"Id": id, "Name": name, "Driver": "bridge", "Containers": obj{ctAgent: obj{"Name": "con10er-agent"}, ctB: obj{"Name": prefixB + "web-web-1"}}}
+			n := obj{"Id": id, "Name": name, "Driver": "bridge", "Labels": composeLabels(strings.TrimSuffix(name, "_default")), "Containers": obj{ctAgent: obj{"Name": "con10er-agent"}, ctB: obj{"Name": prefixB + "web-web-1"}}}
 			if len(seg) == 2 && (seg[1] == name || strings.HasPrefix(id, seg[1])) {
 				answer(200, n)
 				return

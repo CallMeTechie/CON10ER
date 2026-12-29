@@ -61,6 +61,11 @@ type Policy struct {
 	NoPull string
 	// KeepVolumes leaves the anonymous volumes of removed containers.
 	KeepVolumes bool
+	// Hidden is what CON10ER is bringing here or about to remove: it does not
+	// exist for the customer. Frozen may be read but not changed; the text is
+	// the reason. Both hold for System too.
+	Hidden, Frozen Objects
+	FrozenText     string
 	// System is for CON10ER's own helper containers (backup, restore, file
 	// browser, edge proxy). Never set it for requests whose content a customer
 	// writes, such as docker compose. Give the helpers a Proxy of their own.

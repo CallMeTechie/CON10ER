@@ -225,7 +225,7 @@ const auditPlainActions = `
 	assistant.window.delete assistant.window.update audit.anchor audit.convert audit.export audit.personal.erase audit.personal.expire
 	audit.personal.settings audit.reveal audit.verify backup.database_restore_instructions backup.policy.create backup.policy.delete backup.policy.update
 	backup.repository.create backup.repository.delete backup.repository.host_key_changed backup.repository.init backup.repository.update backup.restore
-	cloud.host.add cloud.host.remove cloud.host.update cloud.settings.update cloud.shop.confirm cloud.shop.connect cloud.shop.disconnect cloud.shop.rotate
+	cloud.host.add cloud.host.remove cloud.host.update cloud.leftover.delete cloud.move.cancel cloud.move.start cloud.settings.update cloud.shop.confirm cloud.shop.connect cloud.shop.disconnect cloud.shop.rotate
 	container.exec container.kill container.logs.download container.pause container.remove container.restart container.start container.stop
 	container.unpause dns.delegation.apply dns.record.create dns.record.delete dns.records.set dns.token.check dns.tsig.reveal dns.wildcard.apply
 	dns.zone.create dns.zone.delete dns.zone.update edge.kubernetes.apply edge.login edge.wildcard.create edge.wildcard.delete edge.wildcard.issue

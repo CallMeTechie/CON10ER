@@ -261,8 +261,10 @@ Danach verteilt CON10ER neue Stacks auf den Cloud-Host mit dem kleinsten Anteil 
 höchste Zahl an Stacks (Standard 50). Wie viele passen, hängt vor allem vom Arbeitsspeicher ab, siehe
 [Wie viele Stacks passen auf einen Host?](#wie-viele-stacks-passen-auf-einen-host)
 
-**Keine neuen Stacks** nimmt einen Host aus der Verteilung, zum Beispiel vor der Wartung. Vorhandene Stacks laufen weiter,
-CON10ER zieht sie nicht um. Entfernen lässt sich ein Host erst, wenn kein Stack und keine offene Löschung mehr darauf liegt.
+**Nichts Neues mehr annehmen** nimmt einen Host aus der Verteilung. Vorhandene Stacks laufen weiter. Mit **Host leeren** ziehen
+sie um, siehe [Stacks umziehen](#8-stacks-umziehen). Entfernen lässt sich ein Host erst, wenn keine Stacks, keine Volumes von
+Kunden und keine offene Löschung mehr darauf liegen. Einen Host, der nicht mehr antwortet, kannst du entfernen, sobald kein
+Stack mehr zu ihm gehört.
 
 ## 6. Obergrenzen, Adressen und Sicherung
 
@@ -381,10 +383,9 @@ auch ein Neustart von Docker oder des Hosts sie nicht startet. Volumes bleiben. 
 Container ihre alte Regel zurück, und die angehaltenen starten. Ein Host ohne Verbindung wird nachgeholt, sobald er wieder da
 ist. Starte solche Container nicht von Hand: CON10ER hält sie innerhalb einer Minute wieder an.
 
-**Host verloren:** CON10ER zieht Stacks nicht selbst um. Die Sicherungen liegen im Backup-Ziel, je Kunde in einem eigenen
-Repository mit dem Namen `con10er-cloud-<Mandanten-ID>` und je Stack mit einer Markierung (`cloud-stack:<id>`). Zurücksetzen kann CON10ER
-sie nur auf dem Host, auf dem der Stack liegt. Einen Umzug auf einen anderen Host gibt es noch nicht: Richte den verlorenen Host unter derselben
-Agent-Anbindung neu ein, dann bekommen die Stacks nach einem Deploy ihre Daten über **Sicherungen › Zurücksetzen** wieder.
+**Host verloren:** Antwortet ein Host nicht mehr und kommt er nicht wieder, bau seine Stacks auf anderen Hosts aus den Sicherungen neu
+auf, siehe [Host verloren](#host-verloren). Die Sicherungen liegen im Backup-Ziel, je Kunde in einem eigenen Repository mit dem Namen
+`con10er-cloud-<Mandanten-ID>` und je Stack mit einer Markierung (`cloud-stack:<id>`).
 
 **Gemeinsame Volumes:** Löscht ein Kunde einen Stack mit seinen Volumes, bleibt ein Volume, das ein anderer Stack des Kunden benutzt. Er kann es
 danach unter **Volumes** selbst löschen.
@@ -406,3 +407,59 @@ einen Dienst wie `ifconfig.me` aufruft. Das lässt sich nicht verhindern, solang
 Hosts; ein Geheimnis ist die Adresse aber nicht. Zwei Kunden können daran auch erkennen, dass sie auf demselben Host liegen. Sichere den
 Host deshalb so, als wäre seine Adresse bekannt: SSH nur von deinen Adressen, keine offenen Ports. Soll die Adresse des Hosts
 verborgen bleiben, leite den ausgehenden Verkehr der Container über ein eigenes NAT-Gateway.
+
+## 8. Stacks umziehen
+
+Du findest alles unter **Einstellungen › Server › Cloud-Hosts** im Menü **…** eines Hosts. Nur Plattform-Administratoren können
+umziehen. Kunden lesen währenddessen höchstens „Wartung läuft, gleich wieder da“, auch auf den Adressen ihrer Apps, und erfahren
+nichts von den Hosts.
+
+| Menüpunkt | Wann |
+|---|---|
+| **Stack umziehen …** | Ein einzelner Stack soll weg, zum Beispiel weil er viel Last macht. Das Ziel wählt CON10ER oder du. |
+| **Host leeren …** | Wartung, voller Host, Host abschaffen: Alle Stacks ziehen nacheinander um. |
+| **Host verloren …** | Der Host antwortet nicht mehr. Die Stacks starten woanders aus ihrer letzten Sicherung. |
+
+### So läuft ein Umzug
+
+1. CON10ER prüft Plätze, Speicherplatz, Prozessor-Art und Namen auf dem Ziel.
+2. Images, Volumes und Container entstehen auf dem Ziel. Der Stack läuft solange weiter.
+3. Der Stack hält an. Seine Daten gehen über den CON10ER-Server direkt auf den anderen Host; ein Backup-Ziel ist dafür nicht nötig.
+4. CON10ER vergleicht Namen, Rechte, Zeiten und die Prüfsumme jeder Datei auf beiden Seiten.
+5. Der Stack startet auf dem Ziel. Erst wenn er bereit ist, wechseln Adressen, Zeitpläne und alles andere dorthin.
+6. Danach räumt CON10ER den alten Host auf.
+
+Klappt etwas nicht, startet der Stack auf dem alten Host wieder, und die Reste auf dem Ziel verschwinden. Warum, steht auf der Seite.
+Das gilt auch für **Abbrechen** und wenn CON10ER währenddessen neu startet: Dann geht der angefangene Stack zurück und zieht noch einmal um.
+
+Gut zu wissen:
+
+- **Wie lange steht ein Stack still?** So lange, wie seine Daten zum Übertragen und Vergleichen brauchen. Beide Verbindungen laufen über
+  den CON10ER-Server.
+- **Gemeinsame Volumes und Netze:** Stacks eines Kunden, die sich etwas teilen, ziehen zusammen um oder gar nicht.
+- **Gesperrte und gekündigte Kunden:** Ihre Stacks bleiben auch auf dem Ziel angehalten.
+- **Einzeln angehaltene Dienste** bleiben angehalten. Einmalige Hilfscontainer, auf die andere Dienste warten, laufen auf dem Ziel noch
+  einmal, wie bei jedem Deploy.
+- **Volumes ohne Stack** ziehen beim Leeren als Letztes um.
+- **Images** lädt CON10ER in genau derselben Version aus der Registry. Geht das nicht, kopiert es sie von Host zu Host.
+- **Nicht dabei** sind Container-Logs, Dateien außerhalb von Volumes und erweiterte Dateiattribute (xattrs, ACLs).
+- **Antwortet das Ziel nicht mehr**, während der Stack dort schon starten könnte, lässt CON10ER ihn auf dem alten Host stehen, damit er
+  nie zweimal läuft, und sagt dir Bescheid. Kommt das Ziel nicht wieder, wähle bei ihm **Host verloren …**, dann läuft der Stack auf dem
+  alten Host weiter.
+
+### Host verloren
+
+1. Prüfe, dass der Host wirklich ausgefallen ist und nicht nur der Agent. CON10ER kann einen Host ohne Verbindung nicht anhalten: Laufen
+   seine Container noch, gibt es den Stack so lange zweimal, bis der Host wieder verbunden ist. Schalte ihn im Zweifel beim Anbieter aus.
+2. Wähle **Host verloren …**. Du siehst je Stack, von wann die letzte Sicherung ist und welche Stacks keine haben.
+3. **Neu aufbauen** startet die Stacks auf anderen Hosts. Was nach der Sicherung kam, fehlt. Stacks ohne Sicherung bleiben beim
+   verlorenen Host, außer du lässt sie leer neu aufbauen. Volumes ohne Namen und Volumes ohne Stack stehen in keiner Sicherung.
+4. Images kommen aus der Registry, bei Tags wie `latest` also in der heutigen Version. Gibt es ein Image dort nicht mehr, bleibt
+   der Stack beim verlorenen Host stehen.
+
+Kommt der Host später zurück, entfernt CON10ER dort die Container dieser Stacks. Ihre Volumes bleiben, denn sie können neuer als die
+Sicherung sein. Du bekommst eine Nachricht und entscheidest auf der Seite **Cloud-Hosts**, wann CON10ER sie löscht. Willst du vorher etwas
+daraus retten, hol es auf dem Host aus dem Volume; übernehmen kann CON10ER es nicht selbst.
+
+> **Achtung:** Hast du den Host in CON10ER ganz gelöscht, erreicht ihn CON10ER nicht mehr. Lösche dann den Server beim Anbieter, damit
+> dort nichts weiterläuft.

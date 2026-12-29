@@ -843,6 +843,25 @@
   ]
  },
  {
+  "id": "cancelCloudMove",
+  "method": "POST",
+  "path": "/cloud/moves/{moveId}/cancel",
+  "summary": "End a move; the stack it is working on goes back (platform administrators), audited",
+  "tags": [
+   "cloud"
+  ],
+  "params": [
+   {
+    "name": "moveId",
+    "in": "path",
+    "required": true,
+    "schema": {
+     "type": "string"
+    }
+   }
+  ]
+ },
+ {
   "id": "cancelFullBackupImport",
   "method": "DELETE",
   "path": "/full-backups/imports/{importId}",
@@ -5448,6 +5467,25 @@
   "params": [
    {
     "name": "repositoryId",
+    "in": "path",
+    "required": true,
+    "schema": {
+     "type": "string"
+    }
+   }
+  ]
+ },
+ {
+  "id": "deleteCloudLeftover",
+  "method": "DELETE",
+  "path": "/cloud/leftovers/{leftoverId}",
+  "summary": "Delete the old volumes of stacks on a host that was lost and came back (platform administrators), audited",
+  "tags": [
+   "cloud"
+  ],
+  "params": [
+   {
+    "name": "leftoverId",
     "in": "path",
     "required": true,
     "schema": {
@@ -10245,10 +10283,38 @@
   ]
  },
  {
+  "id": "listCloudHostStacks",
+  "method": "GET",
+  "path": "/cloud/hosts/{envId}/stacks",
+  "summary": "Stacks of customers on a cloud host, with what would move together and their last backup (platform administrators)",
+  "tags": [
+   "cloud"
+  ],
+  "params": [
+   {
+    "name": "envId",
+    "in": "path",
+    "required": true,
+    "schema": {
+     "type": "string"
+    }
+   }
+  ]
+ },
+ {
   "id": "listCloudHosts",
   "method": "GET",
   "path": "/cloud/hosts",
   "summary": "Hosts of the operator that carry CON10ER Cloud, with their load (platform administrators)",
+  "tags": [
+   "cloud"
+  ]
+ },
+ {
+  "id": "listCloudMoves",
+  "method": "GET",
+  "path": "/cloud/moves",
+  "summary": "Moves of stacks between cloud hosts, running and the last ones, the newest first (platform administrators)",
   "tags": [
    "cloud"
   ]
@@ -16064,6 +16130,48 @@
    },
    "type": "object"
   }
+ },
+ {
+  "id": "startCloudMove",
+  "method": "POST",
+  "path": "/cloud/moves",
+  "summary": "Move stacks of customers to another cloud host (platform administrators), audited",
+  "tags": [
+   "cloud"
+  ],
+  "body": {
+   "properties": {
+    "hostId": {
+     "description": "Environment of the host the stacks leave, for `host` and `lost`",
+     "type": "string"
+    },
+    "kind": {
+     "enum": [
+      "stack",
+      "host",
+      "lost"
+     ],
+     "type": "string"
+    },
+    "stackId": {
+     "description": "For `stack`",
+     "type": "string"
+    },
+    "targetHostId": {
+     "description": "Environment of the new host; without it CON10ER chooses as for new stacks",
+     "type": "string"
+    },
+    "withoutBackup": {
+     "description": "For `lost`: also build stacks that have no backup, with empty volumes",
+     "type": "boolean"
+    }
+   },
+   "required": [
+    "kind"
+   ],
+   "type": "object"
+  },
+  "bodyRequired": true
  },
  {
   "id": "startExternalScan",

@@ -157,6 +157,7 @@ var purgeSteps = []purgeStep{
 	{table: "audit_personal", where: `part <> 1 AND seq IN (SELECT seq FROM audit_events WHERE tenant_id = ?)`},
 
 	{table: "cloud_backups", where: `tenant_id = ?`},
+	{table: "cloud_move_items", where: `tenant_id = ?`},
 	{table: "cloud_slots", where: `tenant_id = ?`},
 	{table: "environments", where: `tenant_id = ?`},
 	{table: "users", where: `tenant_id = ?`},
@@ -220,6 +221,7 @@ var purgeKeeps = map[string]string{
 	"cloud_cleanups":     "what is still to be removed on cloud hosts and in backup targets, also after the tenant",
 	"cloud_hosts":        "hosts of the operator",
 	"cloud_host_images":  "images on hosts of the operator, without a name; the next round removes them there",
+	"cloud_moves":        "moves between hosts of the operator; what they say about customers is in cloud_move_items",
 	"cloud_repos":        "passwords of backups, needed until a cleanup has removed them; deleted then",
 	"oauth_clients":      "public metadata of assistant clients, shared by all tenants",
 	"oauth_requests":     "sign-ins of assistant clients not yet tied to a person; expire within minutes",

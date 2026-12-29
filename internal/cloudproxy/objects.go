@@ -21,8 +21,11 @@ func (c *call) network(ref string) (network.Inspect, error) {
 		return nw, notFound("network", ref)
 	}
 	err := c.get("/networks/"+ref, nil, &nw)
-	if errors.Is(err, errMissing) || err == nil && (!c.ownName(nw.Name) || !idRE.MatchString(nw.ID)) {
+	if errors.Is(err, errMissing) || err == nil && (!c.ownName(nw.Name) || !idRE.MatchString(nw.ID) || c.pol.Hidden.project(nw.Labels)) {
 		return network.Inspect{}, notFound("network", ref)
+	}
+	if err == nil {
+		err = c.thaw(nw.Labels, "")
 	}
 	return nw, err
 }
@@ -62,7 +65,7 @@ func (c *call) networks(f map[string][]string) ([]network.Summary, error) {
 	if err := c.get("/networks", filterQuery(f), &all); err != nil {
 		return nil, err
 	}
-	return slices.DeleteFunc(all, func(n network.Summary) bool { return !c.ownName(n.Name) }), nil
+	return slices.DeleteFunc(all, func(n network.Summary) bool { return !c.ownName(n.Name) || c.pol.Hidden.project(n.Labels) }), nil
 }
 
 func (c *call) networkCreate() error {
@@ -92,6 +95,9 @@ func (c *call) networkCreate() error {
 		return forbidden("diese Netzwerkart ist nicht erlaubt")
 	}
 	if err := c.labels(in.Labels); err != nil {
+		return err
+	}
+	if err := c.thaw(in.Labels, ""); err != nil {
 		return err
 	}
 	if !c.pol.System && !c.ownProject(in.Labels) {
@@ -187,6 +193,9 @@ func (c *call) endpoint(in *network.EndpointSettings) (*network.EndpointSettings
 // volumes have a random name; they belong to the customer if his containers
 // use them and nobody else does (compose moves them to the new container).
 func (c *call) ownVolume(name string) (bool, error) {
+	if c.pol.Hidden.volume(name) {
+		return false, nil
+	}
 	if c.ownName(name) {
 		return true, nil
 	}
@@ -206,7 +215,7 @@ func (c *call) volumeRef() (string, error) {
 	if !ok {
 		return "", notFound("volume", c.route.ref)
 	}
-	return c.route.ref, nil
+	return c.route.ref, c.thaw(nil, c.route.ref)
 }
 
 func hideVolume(v *volume.Volume) {
@@ -245,7 +254,7 @@ func (c *call) volumeList() error {
 func (c *call) keepVolumes(all []volume.Volume) []volume.Volume {
 	out := make([]volume.Volume, 0, len(all))
 	for _, v := range all {
-		if c.ownName(v.Name) {
+		if c.ownName(v.Name) && !c.pol.Hidden.volume(v.Name) {
 			hideVolume(&v)
 			out = append(out, v)
 		}
@@ -258,8 +267,11 @@ func (c *call) volumeCreate() error {
 	if err := c.decode(&in); err != nil {
 		return err
 	}
-	if !c.ownName(in.Name) {
+	if !c.ownName(in.Name) || c.pol.Hidden.volume(in.Name) {
 		return forbidden("dieser Volume-Name ist nicht erlaubt")
+	}
+	if err := c.thaw(in.Labels, in.Name); err != nil {
+		return err
 	}
 	// The driver "local" can mount host paths and network shares by options.
 	if in.Driver != "" && in.Driver != "local" || len(in.DriverOpts) > 0 || in.ClusterVolumeSpec != nil {

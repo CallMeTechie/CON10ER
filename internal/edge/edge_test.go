@@ -588,6 +588,17 @@ func TestEdgeAliases(t *testing.T) {
 	}
 }
 
+// A stack that CON10ER is moving is back in a moment.
+func TestEdgeUpkeep(t *testing.T) {
+	web := backend(t, "web")
+	e := startEdge(t, Config{Routes: []Route{{ID: "r", TenantID: "default", Kind: KindHTTP, Hostname: "shop.example.de", Upkeep: true,
+		Login: Login{Method: LoginUsers}, Target: target("web", web.Listener.Addr().String())}}}, nil)
+	code, body, h := get(t, e.client("127.0.0.1", false, nil), "http://shop.example.de/x")
+	if code != http.StatusServiceUnavailable || !strings.Contains(body, "Wartung läuft") || !strings.Contains(body, "leich wieder da") || h.Get("Retry-After") == "" {
+		t.Errorf("%d %q %v", code, body, h)
+	}
+}
+
 // Off answers with a neutral page: nothing reaches the target.
 func TestEdgeOff(t *testing.T) {
 	web := backend(t, "web")
