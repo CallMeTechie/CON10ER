@@ -330,6 +330,7 @@ func (h *handlers) ListStacks(ctx context.Context, req api.ListStacksRequestObje
 		if why, ok := holds[s.Name]; ok {
 			sum.Hold = &why
 		}
+		sum.Hold = h.upkeepHold(s.ID, sum.Hold)
 		if sum.Domain != nil {
 			sum.SetupApp = nonEmpty(setups[s.ID])
 		}
@@ -407,6 +408,7 @@ func (h *handlers) stackDetail(ctx context.Context, s store.Stack) (api.StackDet
 		if why, ok := h.stackHolds(ctx, s.EnvironmentID)[s.Name]; ok {
 			det.Hold = &why
 		}
+		det.Hold = h.upkeepHold(s.ID, det.Hold)
 		if e, err := h.opts.Store.GetEnvironment(store.Unscoped(ctx), s.EnvironmentID); err == nil {
 			if t, ok := h.lastCloudBackups(ctx, e)[s.ID]; ok {
 				det.LastBackupAt = ptr(t.UTC())
@@ -754,7 +756,7 @@ func (h *handlers) startOperation(ctx context.Context, s store.Stack, kind strin
 		StartedAt: time.Now(), StartedBy: actorName(ctx)}
 	live, ok := h.ops.start(s.ID, op.ID)
 	if !ok {
-		return api.StackOperation{}, nil, errStatus(http.StatusConflict, "busy", "Für diesen Stack läuft bereits ein Vorgang")
+		return api.StackOperation{}, nil, h.errStackBusy(s.ID, "Für diesen Stack läuft bereits ein Vorgang")
 	}
 	// It may have been deleted since the caller read it.
 	_, err := h.opts.Store.GetStack(ctx, s.ID)
@@ -1202,7 +1204,7 @@ func (h *handlers) DeleteStack(ctx context.Context, req api.DeleteStackRequestOb
 	// No deploy starts until the stack is gone: it would bring back containers
 	// that belong to no stack.
 	if _, ok := h.ops.start(s.ID, "delete-"+uuid.NewString()); !ok {
-		return nil, errStatus(http.StatusConflict, "busy", "Für diesen Stack läuft gerade ein Vorgang")
+		return nil, h.errStackBusy(s.ID, "Für diesen Stack läuft gerade ein Vorgang")
 	}
 	defer h.ops.done(s.ID)
 	s, e, err := h.loadStack(ctx, auth.PermStackDeploy, req.StackId)

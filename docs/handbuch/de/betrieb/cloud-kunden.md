@@ -30,10 +30,26 @@ Die Stacks deiner Kunden laufen auf **Cloud-Hosts**: eigenen Linux-Hosts von dir
 - **Von Hand vorbereiten:** Die Kunden müssen vom Host getrennt sein (gVisor oder `userns-remap`), und eine Firewall muss den Weg ins interne Netz sperren. CON10ER prüft das bei der Aufnahme, so weit es geht. Die vollständige Anleitung steht in `docs/cloud-hosts.md`.
 - **Vorhandenen Host aufnehmen:** auf den Knopf klicken und den Host wählen. Die Vorprüfung sagt dir, was noch fehlt; erst wenn sie grün ist, kannst du ihn aufnehmen. Hinweise halten dich nicht auf, etwa wenn IPv6 fehlt (BookStack und Paperless-ngx starten dann nicht) oder kein Zeitserver erreichbar ist (Joplin).
 - **Plätze:** Jeder Host nimmt höchstens so viele Stacks auf, wie du einstellst (Standard 50). Neue Stacks gehen auf den Host mit dem kleinsten Anteil belegter Plätze. Sind alle voll oder offline, lesen Kunden, dass gerade kein Platz frei ist, und du bekommst einen Hinweis.
-- **Keine neuen Stacks:** nimmt einen Host aus der Verteilung. Vorhandene Stacks bleiben dort.
-- **Entfernen:** geht erst, wenn kein Stack und keine offene Löschung mehr auf dem Host liegt.
+- **Nichts Neues mehr annehmen:** nimmt einen Host aus der Verteilung. Vorhandene Stacks bleiben dort.
+- **Leeren:** zieht alle Stacks auf andere Hosts um, siehe [Stacks umziehen](#umziehen).
+- **Entfernen:** geht erst, wenn keine Stacks, keine Daten von Kunden und keine offene Löschung mehr auf dem Host liegen.
 
 Cloud-Hosts und die Einstellungen dazu ändern nur Plattform-Administratoren, nicht der Shop.
+
+## Stacks umziehen {#umziehen}
+
+Im Menü **…** eines Cloud-Hosts ziehst du Stacks auf einen anderen Host um. Der Kunde merkt davon höchstens „Wartung läuft, gleich wieder da“. Den Host sieht er nie.
+
+- **Stack umziehen …:** ein einzelner Stack. CON10ER wählt den freiesten Host, oder du bestimmst ihn. Teilen sich Stacks eines Kunden Daten oder Netze, ziehen sie zusammen um.
+- **Host leeren …:** alle Stacks nacheinander, zum Beispiel vor einer Wartung. Du siehst den Fortschritt, kannst abbrechen und bekommst am Ende eine Liste dessen, was nicht ging und warum. Danach lässt sich der Host entfernen.
+- **Host verloren …:** Der Host antwortet nicht mehr. CON10ER baut die Stacks aus ihrer letzten Sicherung auf anderen Hosts neu auf. Vorher zeigt es dir, von wann jede Sicherung ist und welche Stacks keine haben.
+
+Ein Stack steht nur still, während CON10ER seine Daten überträgt und vergleicht. Klappt etwas nicht, läuft er am alten Ort weiter. Angehaltene Stacks von gesperrten oder gekündigten Kunden bleiben angehalten.
+
+Kommt ein verlorener Host zurück, laufen die umgezogenen Stacks dort nicht wieder an. Ihre alten Daten bleiben liegen, denn sie können neuer als die Sicherung sein. Auf der Seite **Cloud-Hosts** entscheidest du, wann CON10ER sie löscht.
+
+> [!ACHTUNG]
+> Wähle **Host verloren …** nur, wenn der Host wirklich ausgefallen ist. Alles, was nach der letzten Sicherung kam, fehlt danach.
 
 ## Obergrenzen, Adressen und Sicherung {#obergrenzen}
 

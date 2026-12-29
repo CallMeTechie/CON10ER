@@ -82,7 +82,8 @@ func (h *handlers) cloudHostOnline(hostEnvID string) bool {
 	return h.opts.Hub != nil && h.opts.Hub.Online(hostEnvID)
 }
 
-// startCloudSlots connects all slots.
+// startCloudSlots connects all slots. Stacks that a stopped server was moving
+// are out of reach before anybody can ask for them.
 func (h *handlers) startCloudSlots() {
 	if h.opts.Cloud.Enabled && h.opts.Store != nil {
 		h.opts.Store.NamePolicyOf = h.namePolicy
@@ -93,6 +94,7 @@ func (h *handlers) startCloudSlots() {
 	if h.opts.Compose != nil {
 		h.opts.Compose.Guarded = true
 	}
+	h.recallMoves()
 	list, err := h.opts.Store.ListCloudSlots(store.Unscoped(h.bg), "")
 	if err != nil {
 		h.log.Error("cloud slots", "error", err)
@@ -183,8 +185,14 @@ func (h *handlers) slotPolicy(ctx context.Context, s store.CloudSlot, system boo
 	if err != nil {
 		return cloudproxy.Policy{}, err
 	}
+	hidden, frozen, err := h.upkeepOf(ctx, s)
+	if err != nil {
+		return cloudproxy.Policy{}, err
+	}
 	if system {
-		return helperPolicy(host, s.TenantID, s.Prefix), nil
+		p := helperPolicy(host, s.TenantID, s.Prefix)
+		p.Hidden, p.Frozen, p.FrozenText = hidden, frozen, cloudUpkeepText
+		return p, nil
 	}
 	c, err := h.opts.Store.GetCloudTenant(ctx, s.TenantID)
 	if err != nil {
@@ -199,6 +207,7 @@ func (h *handlers) slotPolicy(ctx context.Context, s store.CloudSlot, system boo
 	if host.Isolation == store.CloudIsolationRunsc {
 		p.Runtime = "runsc"
 	}
+	p.Hidden, p.Frozen, p.FrozenText = hidden, frozen, cloudUpkeepText
 	switch c.State {
 	case store.CloudReadOnly, store.CloudSuspended, store.CloudDeleted:
 		p.ReadOnly = true

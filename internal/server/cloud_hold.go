@@ -239,6 +239,9 @@ func (h *handlers) holdSlot(ctx context.Context, raw *client.Client, sl store.Cl
 		if x.Labels[cloudproxy.OwnerLabel] != "" {
 			return nil // a helper of CON10ER, e.g. a backup
 		}
+		if h.moves().project(sl.EnvID, strings.TrimPrefix(x.Labels[docker.ComposeProjectLabel], sl.Prefix)) {
+			return nil // the move keeps it as it should be
+		}
 		res, err := raw.ContainerInspect(ctx, x.ID, client.ContainerInspectOptions{})
 		if docker.IsNotFound(err) {
 			return nil
@@ -361,6 +364,9 @@ func (h *handlers) resumeSlot(ctx context.Context, raw *client.Client, sl store.
 	err = each(records, func(r store.CloudHold) error {
 		if err := still(); err != nil {
 			return err
+		}
+		if h.moves().project(sl.EnvID, r.Project) {
+			return nil
 		}
 		// Of a deleted stack only the removal is still to come.
 		if !slices.ContainsFunc(have, func(s store.Stack) bool { return s.Name == r.Project }) {

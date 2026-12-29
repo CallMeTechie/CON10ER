@@ -5956,13 +5956,105 @@ export interface paths {
 		post?: never;
 		/**
 		 * Stop using an environment for CON10ER Cloud (platform administrators), audited
-		 * @description 409 `cloud_host_in_use` while stacks of customers or unfinished removals are on it. The environment itself stays.
+		 * @description 409 `cloud_host_in_use` while stacks of customers, their volumes, a move or unfinished removals are on it. A host that
+		 *     does not answer may go with open removals; they are done should it come back. The environment itself stays.
 		 */
 		delete: operations['removeCloudHost'];
 		options?: never;
 		head?: never;
 		/** Change the number of stacks of a cloud host or stop giving it new ones (platform administrators), audited */
 		patch: operations['updateCloudHost'];
+		trace?: never;
+	};
+	'/cloud/hosts/{envId}/stacks': {
+		parameters: {
+			query?: never;
+			header?: never;
+			path: {
+				envId: components['parameters']['EnvId'];
+			};
+			cookie?: never;
+		};
+		/**
+		 * Stacks of customers on a cloud host, with what would move together and their last backup (platform administrators)
+		 * @description 503 `host_offline` when Docker on the host does not answer although its agent is connected.
+		 */
+		get: operations['listCloudHostStacks'];
+		put?: never;
+		post?: never;
+		delete?: never;
+		options?: never;
+		head?: never;
+		patch?: never;
+		trace?: never;
+	};
+	'/cloud/moves': {
+		parameters: {
+			query?: never;
+			header?: never;
+			path?: never;
+			cookie?: never;
+		};
+		/** Moves of stacks between cloud hosts, running and the last ones, the newest first (platform administrators) */
+		get: operations['listCloudMoves'];
+		put?: never;
+		/**
+		 * Move stacks of customers to another cloud host (platform administrators), audited
+		 * @description `stack` moves one stack and those that share volumes or networks with it, `host` everything on a host, `lost` builds
+		 *     the stacks of a host that does not answer anew from their last backups. `host` and `lost` also stop new stacks on the
+		 *     host. Every stack stands still while its data is copied; if anything fails it goes on where it was. One entry in the
+		 *     audit log and one notice at the end per move.
+		 *
+		 *     404 `not_cloud`, 409 `host_online`, `host_offline`, `target_offline`, `target_drained`, `move_running` (one move per host),
+		 *     `too_early` (`lost` in the first minutes after a start of the server)
+		 *     and `nothing_to_move`, 503 `host_offline`.
+		 */
+		post: operations['startCloudMove'];
+		delete?: never;
+		options?: never;
+		head?: never;
+		patch?: never;
+		trace?: never;
+	};
+	'/cloud/moves/{moveId}/cancel': {
+		parameters: {
+			query?: never;
+			header?: never;
+			path: {
+				moveId: string;
+			};
+			cookie?: never;
+		};
+		get?: never;
+		put?: never;
+		/**
+		 * End a move; the stack it is working on goes back (platform administrators), audited
+		 * @description 409 `not_cancelable` when it is over.
+		 */
+		post: operations['cancelCloudMove'];
+		delete?: never;
+		options?: never;
+		head?: never;
+		patch?: never;
+		trace?: never;
+	};
+	'/cloud/leftovers/{leftoverId}': {
+		parameters: {
+			query?: never;
+			header?: never;
+			path: {
+				leftoverId: string;
+			};
+			cookie?: never;
+		};
+		get?: never;
+		put?: never;
+		post?: never;
+		/** Delete the old volumes of stacks on a host that was lost and came back (platform administrators), audited */
+		delete: operations['deleteCloudLeftover'];
+		options?: never;
+		head?: never;
+		patch?: never;
 		trace?: never;
 	};
 	'/cloud/settings': {
@@ -9972,10 +10064,10 @@ export interface components {
 		 */
 		StackStatus: 'running' | 'partial' | 'stopped' | 'draft' | 'unmanaged';
 		/**
-		 * @description CON10ER stopped the stack, which was running in CON10ER Cloud. `cancelled`: the subscription ended (tenant `read_only`); `suspended`: the tenant is suspended; `resuming`: the subscription runs again and the stack starts by itself in a moment. Missing for every other stack, also for those the customer had stopped before: they stay stopped.
+		 * @description CON10ER stopped the stack, which was running in CON10ER Cloud. `cancelled`: the subscription ended (tenant `read_only`); `suspended`: the tenant is suspended; `resuming`: the subscription runs again and the stack starts by itself in a moment; `maintenance`: CON10ER is working on the stack, it is back in a moment and cannot be changed until then (409 `maintenance`). Missing for every other stack, also for those the customer had stopped before: they stay stopped.
 		 * @enum {string}
 		 */
-		StackHold: 'cancelled' | 'suspended' | 'resuming';
+		StackHold: 'cancelled' | 'suspended' | 'resuming' | 'maintenance';
 		StackSummary: {
 			/**
 			 * Format: date-time
@@ -15410,6 +15502,107 @@ export interface components {
 			pendingCleanups: components['schemas']['CloudCleanup'][];
 			/** @description Stacks at their upper limit */
 			notices: components['schemas']['CloudOperatorNotice'][];
+			/** @description Old volumes on hosts that were lost and came back. They may be newer than the backups the stacks went on with, so they stay until the operator deletes them. */
+			leftovers?: components['schemas']['CloudLeftover'][];
+		};
+		CloudLeftover: {
+			id: string;
+			/** @description Customer and stacks */
+			what: string;
+			hostName: string;
+			/**
+			 * Format: date-time
+			 * @description When the stacks went on elsewhere
+			 */
+			since: string;
+			volumes: number;
+			/**
+			 * Format: date-time
+			 * @description How old the data was with which they went on
+			 */
+			backupAt?: string;
+		};
+		CloudHostStacks: {
+			/** @description Without a connection only what the server knows is listed */
+			online: boolean;
+			/** @description Volumes of customers that belong to no stack any more */
+			looseVolumes?: number;
+			stacks: components['schemas']['CloudHostStack'][];
+		};
+		CloudHostStack: {
+			id: string;
+			name: string;
+			customerName: string;
+			/** @description Stacks that move together with this one, because they share volumes or networks */
+			with: string[];
+			/**
+			 * @description `not_needed`: the stack never ran
+			 * @enum {string}
+			 */
+			backup: 'ok' | 'none' | 'not_needed';
+			/** Format: date-time */
+			backupAt?: string;
+		};
+		CloudMoveStart: {
+			kind: components['schemas']['CloudMoveKind'];
+			/** @description For `stack` */
+			stackId?: string;
+			/** @description Environment of the host the stacks leave, for `host` and `lost` */
+			hostId?: string;
+			/** @description Environment of the new host; without it CON10ER chooses as for new stacks */
+			targetHostId?: string;
+			/** @description For `lost`: also build stacks that have no backup, with empty volumes */
+			withoutBackup?: boolean;
+		};
+		/** @enum {string} */
+		CloudMoveKind: 'stack' | 'host' | 'lost';
+		CloudMove: {
+			id: string;
+			kind: components['schemas']['CloudMoveKind'];
+			hostId: string;
+			hostName: string;
+			/** @enum {string} */
+			status: 'running' | 'canceling' | 'done' | 'canceled';
+			/** Format: date-time */
+			createdAt: string;
+			createdBy: string;
+			/** Format: date-time */
+			finishedAt?: string;
+			items: components['schemas']['CloudMoveItem'][];
+		};
+		CloudMoveItem: {
+			id: string;
+			/** @description Customer and stacks */
+			label: string;
+			/** @description Number of stacks, 0 for volumes without a stack */
+			stacks: number;
+			/**
+			 * @description `returning`: it did not work, the stack goes back to where it was
+			 * @enum {string}
+			 */
+			state: 'queued' | 'moving' | 'returning' | 'moved' | 'failed' | 'skipped';
+			/**
+			 * @description `prepare`: the stack still runs; `stop`: its data is copied; `start`: it starts on the new host
+			 * @enum {string}
+			 */
+			phase?: 'prepare' | 'stop' | 'start' | 'undo';
+			/** @description How much of the data is copied */
+			percent?: number;
+			targetName?: string;
+			/**
+			 * Format: date-time
+			 * @description For `lost`, how old the data is
+			 */
+			backupAt?: string;
+			/**
+			 * @description Why it failed: busy, no_place, no_disk, other_cpu, names_taken, source_offline, target_offline, source_back, image, file,
+			 *     create, stop, copy, compare, not_ready, backup, no_backup, changed, gone, canceled, interrupted, failed
+			 */
+			code?: string;
+			/** @description The reason in German */
+			message?: string;
+			/** @description Names or the words of a program that go with the reason */
+			detail?: string;
 		};
 		CloudCleanup: {
 			hostName: string;
@@ -29160,6 +29353,114 @@ export interface operations {
 				content: {
 					'application/json': components['schemas']['CloudHost'];
 				};
+			};
+		};
+	};
+	listCloudHostStacks: {
+		parameters: {
+			query?: never;
+			header?: never;
+			path: {
+				envId: components['parameters']['EnvId'];
+			};
+			cookie?: never;
+		};
+		requestBody?: never;
+		responses: {
+			/** @description Stacks */
+			200: {
+				headers: {
+					[name: string]: unknown;
+				};
+				content: {
+					'application/json': components['schemas']['CloudHostStacks'];
+				};
+			};
+		};
+	};
+	listCloudMoves: {
+		parameters: {
+			query?: never;
+			header?: never;
+			path?: never;
+			cookie?: never;
+		};
+		requestBody?: never;
+		responses: {
+			/** @description Moves */
+			200: {
+				headers: {
+					[name: string]: unknown;
+				};
+				content: {
+					'application/json': components['schemas']['CloudMove'][];
+				};
+			};
+		};
+	};
+	startCloudMove: {
+		parameters: {
+			query?: never;
+			header?: never;
+			path?: never;
+			cookie?: never;
+		};
+		requestBody: {
+			content: {
+				'application/json': components['schemas']['CloudMoveStart'];
+			};
+		};
+		responses: {
+			/** @description Started */
+			202: {
+				headers: {
+					[name: string]: unknown;
+				};
+				content: {
+					'application/json': components['schemas']['CloudMove'];
+				};
+			};
+		};
+	};
+	cancelCloudMove: {
+		parameters: {
+			query?: never;
+			header?: never;
+			path: {
+				moveId: string;
+			};
+			cookie?: never;
+		};
+		requestBody?: never;
+		responses: {
+			/** @description Ending */
+			200: {
+				headers: {
+					[name: string]: unknown;
+				};
+				content: {
+					'application/json': components['schemas']['CloudMove'];
+				};
+			};
+		};
+	};
+	deleteCloudLeftover: {
+		parameters: {
+			query?: never;
+			header?: never;
+			path: {
+				leftoverId: string;
+			};
+			cookie?: never;
+		};
+		requestBody?: never;
+		responses: {
+			/** @description Deleted, or as soon as the host answers */
+			204: {
+				headers: {
+					[name: string]: unknown;
+				};
+				content?: never;
 			};
 		};
 	};

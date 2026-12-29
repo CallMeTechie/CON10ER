@@ -30,10 +30,26 @@ The stacks of your customers run on **cloud hosts**: Linux hosts of yours that y
 - **Preparing by hand:** customers have to be separated from the host (gVisor or `userns-remap`), and a firewall has to block the way into your internal network. CON10ER checks this as far as it can when you add the host. The full guide is in `docs/cloud-hosts.md` (German).
 - **Add an existing host:** click the button and choose the host. The check tells you what is missing; you can add it only once the check passes. Notes do not hold you back, for example when IPv6 is missing (BookStack and Paperless-ngx do not start then) or no time server can be reached (Joplin).
 - **Places:** every host takes at most as many stacks as you set (50 by default). New stacks go to the host with the smallest share of places in use. If all are full or offline, customers read that there is no place right now, and you get a notice.
-- **No new stacks:** takes a host out of the distribution. Existing stacks stay there.
-- **Removing:** works only when no stack and no pending removal is left on the host.
+- **Take nothing new:** takes a host out of the distribution. Existing stacks stay there.
+- **Emptying:** moves all stacks to other hosts, see [Moving stacks](#umziehen).
+- **Removing:** works only when no stacks, no data of customers and no pending removal are left on the host.
 
 Only platform administrators change cloud hosts and their settings, not the shop.
+
+## Moving stacks {#umziehen}
+
+In the menu **…** of a cloud host you move stacks to another host. At most the customer notices “Under maintenance, back in a moment”. They never see the host.
+
+- **Move a stack …:** a single stack. CON10ER chooses the host with the most room, or you name one. If stacks of a customer share data or networks, they move together.
+- **Empty the host …:** all stacks one after the other, for example before maintenance. You see the progress, can cancel, and at the end get a list of what did not work and why. After that the host can be removed.
+- **Host lost …:** the host does not answer any more. CON10ER rebuilds the stacks on other hosts from their last backup. Before that it shows you how old each backup is and which stacks have none.
+
+A stack only stands still while CON10ER transfers and compares its data. If something does not work it goes on in its old place. Stopped stacks of suspended or cancelled customers stay stopped.
+
+If a lost host comes back, the stacks that moved do not start there again. Their old data stays, because it may be newer than the backup. On the page **Cloud hosts** you decide when CON10ER deletes it.
+
+> [!ACHTUNG]
+> Only choose **Host lost …** when the host has really failed. Everything after the last backup is missing afterwards.
 
 ## Upper limits, addresses and backup {#obergrenzen}
 

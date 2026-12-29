@@ -133,6 +133,9 @@ type Route struct {
 	// Off answers every request with a neutral page instead of the target:
 	// what is behind the address stands still on purpose.
 	Off bool
+	// Upkeep answers every request with a page that says so: the target is
+	// back in a moment.
+	Upkeep bool
 }
 
 // Config is everything Edge serves; Apply replaces it as a whole.

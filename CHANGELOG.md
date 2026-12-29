@@ -6,6 +6,19 @@ Alle nennenswerten Änderungen an CON10ER stehen in dieser Datei. Das Format fol
 
 ## [Unreleased]
 
+Der Betreiber der CON10ER Cloud kann die Stacks seiner Kunden auf einen anderen Cloud-Host umziehen. Die Datenbank bekommt zwei neue Tabellen (Migration 87).
+
+### Hinzugefügt
+
+- **Stacks umziehen:** Unter Einstellungen › Server › Cloud-Hosts zieht der Betreiber einen Stack oder alle Stacks eines Hosts um. CON10ER überträgt die Daten direkt, ohne Backup-Ziel, vergleicht jede Datei und räumt den alten Host erst auf, wenn der Stack auf dem neuen läuft. Klappt etwas nicht, läuft der Stack am alten Ort weiter, auch nach einem Neustart von CON10ER mitten im Umzug.
+- **Host verloren:** Antwortet ein Cloud-Host nicht mehr, baut CON10ER seine Stacks aus der letzten Sicherung auf anderen Hosts neu auf. Vorher steht da, von wann jede Sicherung ist und welche Stacks keine haben. Kommt der Host zurück, laufen die Stacks dort nicht wieder an, und der Betreiber entscheidet, wann die alten Daten gelöscht werden.
+- **Kunden** lesen währenddessen „Wartung läuft, gleich wieder da“, auch auf den Adressen ihrer Apps. Verfügbarkeitsprüfungen melden in dieser Zeit keinen Ausfall, geplante Aufgaben des Stacks warten.
+- **API:** `GET`/`POST /cloud/moves`, `POST /cloud/moves/{moveId}/cancel`, `GET /cloud/hosts/{envId}/stacks`, `DELETE /cloud/leftovers/{leftoverId}`, das Feld `leftovers` in `GET /cloud/hosts` und der Wert `maintenance` in `hold` eines Stacks.
+
+### Geändert
+
+- **Cloud-Host entfernen:** geht nicht mehr, solange dort Volumes von Kunden liegen, auch solche ohne Stack. Ein Host ohne Verbindung lässt sich entfernen, sobald kein Stack mehr zu ihm gehört; offene Löschungen holt CON10ER nach, falls er zurückkommt.
+
 ## [0.14.1] – 2026-12-28
 
 Dashboard mit breitem Diagramm und zwei weiteren Bildern. Die Datenbank ändert sich gegenüber 0.13.0 nicht.
@@ -803,8 +816,8 @@ Konfiguration, API und Datenbankschema noch inkompatibel ändern; Hinweise dazu 
 - Siehe [Threat-Model](docs/threat-model.md) für Vertrauensgrenzen, Gegenmaßnahmen und bekannte Grenzen.
 
 [Unreleased]: https://github.com/CallMeTechie/CON10ER/compare/v0.14.1...HEAD
-[0.14.1]: https://github.com/CallMeTechie/CON10ER/compare/v0.14.0...v0.14.1
-[0.14.0]: https://github.com/CallMeTechie/CON10ER/compare/v0.13.2...v0.14.0
+[0.14.1]: https://github.com/CallMeTechie/CON10ER/compare/v0.13.2...v0.14.1
+[0.14.0]: https://github.com/CallMeTechie/CON10ER/compare/v0.13.2...v0.14.1
 [0.13.2]: https://github.com/CallMeTechie/CON10ER/compare/v0.13.1...v0.13.2
 [0.13.1]: https://github.com/CallMeTechie/CON10ER/compare/v0.13.0...v0.13.1
 [0.13.0]: https://github.com/CallMeTechie/CON10ER/compare/v0.12.0...v0.13.0

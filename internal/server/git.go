@@ -539,7 +539,7 @@ func (h *handlers) ApplyStackGit(ctx context.Context, req api.ApplyStackGitReque
 		return nil, err
 	}
 	if h.ops.get(s.ID) != nil {
-		return nil, errStatus(http.StatusConflict, "busy", "Für diesen Stack läuft bereits ein Vorgang")
+		return nil, h.errStackBusy(s.ID, "Für diesen Stack läuft bereits ein Vorgang")
 	}
 	o := syncOpts{trigger: "manual"}
 	pull := false

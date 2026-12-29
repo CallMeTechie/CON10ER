@@ -51,6 +51,14 @@ type dockerHost struct {
 	usesImage  map[string]string // container → image ID
 	sizes      map[string]int64  // of containers and volumes
 	addr       string
+	name       string            // as the time everything was made
+	made       map[string]string // volume or network → when, and the labels of what a move made
+	labels     map[string]map[string]string
+	imageID    string // of alpine:3.22, "" has no images by name
+	tagged     []string
+	exits      map[string]bool   // ends right after its start
+	onCall     func(call string) // before start, stop and the like, without the lock
+	onInspect  func(name string) // before a look at a container, without the lock
 }
 
 func (d *dockerHost) set(on bool) { d.mu.Lock(); d.online = on; d.mu.Unlock() }
@@ -149,7 +157,13 @@ func (d *dockerHost) ServeHTTP(w http.ResponseWriter, r *http.Request) {
 		}
 		return m{"Id": id(n), "Names": []string{"/" + n}, "Labels": l, "State": d.stateOf(n), "Status": "Up", "Image": "alpine:3.22",
 			"ImageID": d.usesImage[n], "SizeRw": d.sizes[n],
-			"Mounts": []m{{"Type": "volume", "Name": vol, "Source": "/var/lib/docker/x"}}}
+			"Mounts": []m{{"Type": "volume", "Name": vol, "Source": "/var/lib/docker/x", "Destination": "/data"}}}
+	}
+	labelsOf := func(n, def string) map[string]string {
+		if l, ok := d.labels[n]; ok {
+			return l
+		}
+		return map[string]string{"com.docker.compose.project": def}
 	}
 	var flt struct {
 		Label map[string]bool `json:"label"`
@@ -172,7 +186,7 @@ func (d *dockerHost) ServeHTTP(w http.ResponseWriter, r *http.Request) {
 		answer(200, m{"Version": "29.0.0", "ApiVersion": "1.51", "Os": "linux", "Arch": "amd64", "KernelVersion": "host-secret"})
 	case path == "/info":
 		answer(200, m{"Name": "fsn1-operator", "NCPU": 64, "MemTotal": 1 << 40, "OSType": "linux", "OperatingSystem": "host-secret",
-			"DockerRootDir": "/var/lib/docker", "SecurityOptions": []string{"name=userns"}, "Runtimes": m{}, "DefaultAddressPools": d.pools})
+			"DockerRootDir": "/var/lib/docker", "SecurityOptions": []string{"name=userns"}, "Runtimes": m{}, "DefaultAddressPools": d.pools, "Architecture": "x86_64"})
 	case path == "/containers/json":
 		list := []m{}
 		for n, l := range d.containers {
@@ -184,6 +198,27 @@ func (d *dockerHost) ServeHTTP(w http.ResponseWriter, r *http.Request) {
 	case path == "/containers/create":
 		d.created = append(d.created, string(body))
 		answer(500, m{"message": "host-secret: no containers here"})
+	case path == "/volumes/create" || path == "/networks/create":
+		var in struct {
+			Name   string
+			Labels map[string]string
+		}
+		_ = json.Unmarshal(body, &in)
+		if d.labels == nil {
+			d.labels, d.made = map[string]map[string]string{}, map[string]string{}
+		}
+		d.labels[in.Name], d.made[in.Name] = in.Labels, d.name
+		if seg[0] == "volumes" {
+			d.volumes[in.Name] = true
+		} else {
+			d.networks[in.Name] = true
+		}
+		answer(201, m{"Id": id(in.Name), "Name": in.Name, "CreatedAt": d.name, "Labels": in.Labels})
+	case d.imageID != "" && seg[0] == "images" && seg[len(seg)-1] == "tag":
+		d.tagged = append(d.tagged, r.URL.Query().Get("repo")+":"+r.URL.Query().Get("tag"))
+		answer(201, m{})
+	case d.imageID != "" && seg[0] == "images" && r.Method == http.MethodGet && (strings.Contains(path, "alpine:3.22") || strings.Contains(path, d.imageID)):
+		answer(200, m{"Id": d.imageID, "Size": 1 << 20, "RepoTags": []string{"alpine:3.22"}})
 	case seg[0] == "containers" && len(seg) == 3 && seg[2] == "logs":
 	case seg[0] == "containers" && len(seg) == 3 && seg[2] == "archive":
 		answer(404, m{"message": "no such path"})
@@ -208,6 +243,11 @@ func (d *dockerHost) ServeHTTP(w http.ResponseWriter, r *http.Request) {
 			}
 			if len(seg) == 3 && r.Method == http.MethodPost {
 				d.calls = append(d.calls, seg[2]+" "+n)
+				if fn := d.onCall; fn != nil {
+					d.mu.Unlock()
+					fn(seg[2] + " " + n)
+					d.mu.Lock()
+				}
 				switch {
 				case d.broken || d.noStart && seg[2] == "start":
 					answer(500, m{"message": "host-secret: broken"})
@@ -238,9 +278,15 @@ func (d *dockerHost) ServeHTTP(w http.ResponseWriter, r *http.Request) {
 				answer(204, nil)
 				return
 			}
+			if fn := d.onInspect; fn != nil {
+				d.mu.Unlock()
+				fn(n)
+				d.mu.Lock()
+			}
 			c, st := ct(n, l), d.stateOf(n)
 			c["Name"], c["State"], c["Config"] = "/"+n, m{"Status": st, "Running": st == "running" || st == "paused", "Paused": st == "paused", "Pid": 4711},
 				m{"Labels": l, "Image": "alpine:3.22"}
+			c["Image"] = d.imageID
 			c["LogPath"], c["HostConfig"] = "/var/lib/docker/log", m{"Runtime": "host-secret", "RestartPolicy": m{"Name": d.policyOf(n)}}
 			answer(200, c)
 			return
@@ -249,16 +295,16 @@ func (d *dockerHost) ServeHTTP(w http.ResponseWriter, r *http.Request) {
 	case path == "/networks":
 		list := []m{}
 		for n := range d.networks {
-			if match(strings.TrimSuffix(n, "_default")) {
-				list = append(list, m{"Id": id(n), "Name": n, "Driver": "bridge"})
+			if l := labelsOf(n, strings.TrimSuffix(n, "_default")); match(l["com.docker.compose.project"]) {
+				list = append(list, m{"Id": id(n), "Name": n, "Driver": "bridge", "Labels": l})
 			}
 		}
 		answer(200, list)
 	case path == "/volumes":
 		list := []m{}
 		for n := range d.volumes {
-			if match(strings.TrimSuffix(n, "_data")) {
-				list = append(list, m{"Name": n, "Mountpoint": "/var/lib/docker/volumes/" + n})
+			if l := labelsOf(n, strings.TrimSuffix(n, "_data")); match(l["com.docker.compose.project"]) {
+				list = append(list, m{"Name": n, "Mountpoint": "/var/lib/docker/volumes/" + n, "Labels": l, "CreatedAt": d.made[n]})
 			}
 		}
 		answer(200, m{"Volumes": list})
@@ -279,7 +325,7 @@ func (d *dockerHost) ServeHTTP(w http.ResponseWriter, r *http.Request) {
 					delete(set, n)
 					answer(204, nil)
 				} else {
-					answer(200, m{"Id": id(n), "Name": n, "Driver": "local", "Mountpoint": "/var/lib/docker/" + n})
+					answer(200, m{"Id": id(n), "Name": n, "Driver": "local", "Mountpoint": "/var/lib/docker/" + n, "CreatedAt": d.made[n]})
 				}
 				return
 			}

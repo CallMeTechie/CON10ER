@@ -2,16 +2,20 @@
 	import {
 		Check,
 		Ellipsis,
+		LifeBuoy,
 		Pause,
 		Play,
 		Plus,
 		Server,
 		SlidersHorizontal,
 		Trash2,
-		TriangleAlert
+		TriangleAlert,
+		Truck
 	} from '@lucide/svelte';
 	import CloudHostDialog from '#lib/components/cloud/CloudHostDialog.svelte';
 	import CloudHostSetupDialog from '#lib/components/cloud/CloudHostSetupDialog.svelte';
+	import CloudMoveCard from '#lib/components/cloud/CloudMoveCard.svelte';
+	import CloudMoveDialog from '#lib/components/cloud/CloudMoveDialog.svelte';
 	import CloudSettingsDialog from '#lib/components/cloud/CloudSettingsDialog.svelte';
 	import ConfirmDialog from '#lib/components/ConfirmDialog.svelte';
 	import Menu, { type MenuEntry } from '#lib/components/Menu.svelte';
@@ -28,7 +32,14 @@
 		type CloudOperatorNotice,
 		type CloudPlan
 	} from '#lib/cloud.svelte.ts';
+	import { backupWhen } from '#lib/cloudbackup.ts';
 	import { cloudMessageText } from '#lib/cloudmessages.ts';
+	import {
+		moveRuns,
+		type CloudLeftover,
+		type CloudMove,
+		type CloudMoveKind
+	} from '#lib/cloudmoves.ts';
 	import { formatNumber, formatRelative, m } from '#lib/i18n.ts';
 	import { usePolling } from '#lib/polling.svelte.ts';
 	import { toasts } from '#lib/toast.svelte.ts';
@@ -39,9 +50,14 @@
 	let data = $state<CloudHostOverview | undefined>();
 	let failure = $state('');
 
+	let moves = $state<CloudMove[]>([]);
+
 	async function load() {
 		try {
-			data = await call(api.GET('/cloud/hosts'));
+			[data, moves] = await Promise.all([
+				call(api.GET('/cloud/hosts')),
+				call(api.GET('/cloud/moves'))
+			]);
 			cloudHosts.count = data.hosts.length;
 			failure = '';
 		} catch (err) {
@@ -49,6 +65,86 @@
 		}
 	}
 	const refresh = usePolling(load, 15_000);
+
+	// A move changes by the second, the hosts do not.
+	$effect(() => {
+		if (!moves.some(moveRuns)) return;
+		const timer = setTimeout(() => {
+			call(api.GET('/cloud/moves'))
+				.then((list) => {
+					const ended = !list.some(moveRuns);
+					moves = list;
+					if (ended) void refresh();
+				})
+				.catch(() => (moves = [...moves])); // once more
+		}, 2000);
+		return () => clearTimeout(timer);
+	});
+	/** What runs, and per host the last one that ended within a day. The newest come first. */
+	let hidden = $state<string[]>([]);
+	const shownMoves = $derived(
+		moves.filter(
+			(v) =>
+				moveRuns(v) ||
+				(!hidden.includes(v.id) &&
+					Date.now() - Date.parse(v.finishedAt ?? '') < 86_400_000 &&
+					v.id === moves.find((o) => o.hostId === v.hostId)?.id)
+		)
+	);
+	const HIDDEN = 'c10.cloudmoves.hidden';
+	try {
+		hidden = JSON.parse(localStorage.getItem(HIDDEN) ?? '[]') as string[];
+	} catch {
+		// Without storage they come back with the next visit.
+	}
+	function hide(v: CloudMove) {
+		hidden = [...hidden, v.id].slice(-50);
+		try {
+			localStorage.setItem(HIDDEN, JSON.stringify(hidden));
+		} catch {
+			// See above.
+		}
+	}
+	const moving = (h: CloudHost) => moves.some((v) => v.hostId === h.environmentId && moveRuns(v));
+
+	let moveOpen = $state(false);
+	let moveKind = $state<CloudMoveKind>('stack');
+	let moveHost = $state<CloudHost | undefined>();
+	function move(h: CloudHost, kind: CloudMoveKind) {
+		moveHost = h;
+		moveKind = kind;
+		moveOpen = true;
+	}
+	async function cancelMove(v: CloudMove) {
+		try {
+			await call(api.POST('/cloud/moves/{moveId}/cancel', { params: { path: { moveId: v.id } } }));
+			toasts.success(m.cloud_mv_canceled());
+			await refresh();
+		} catch (err) {
+			toasts.error(errorMessage(err));
+		}
+	}
+
+	let leftOpen = $state(false);
+	let leftover = $state<CloudLeftover | undefined>();
+	async function deleteLeftover() {
+		if (!leftover) return;
+		busy = true;
+		try {
+			await call(
+				api.DELETE('/cloud/leftovers/{leftoverId}', {
+					params: { path: { leftoverId: leftover.id } }
+				})
+			);
+			toasts.success(m.cloud_mv_left_deleted());
+			leftOpen = false;
+			await refresh();
+		} catch (err) {
+			toasts.error(errorMessage(err));
+		} finally {
+			busy = false;
+		}
+	}
 
 	let hostOpen = $state(false);
 	let editing = $state<CloudHost | undefined>();
@@ -113,6 +209,40 @@
 		}
 	}
 
+	/** What works for the host as it is: away from it, or without it. */
+	function moveItems(h: CloudHost): MenuEntry[] {
+		const disabled = moving(h);
+		const hint = disabled ? m.cloud_mv_running_hint() : undefined;
+		if (h.status !== 'online')
+			return [
+				{
+					label: m.cloud_mv_lost(),
+					sub: m.cloud_mv_lost_sub(),
+					icon: LifeBuoy,
+					disabled,
+					hint,
+					onselect: () => move(h, 'lost')
+				}
+			];
+		return [
+			{
+				label: m.cloud_mv_stack(),
+				icon: Truck,
+				disabled: disabled || !h.stacks,
+				hint,
+				onselect: () => move(h, 'stack')
+			},
+			{
+				label: m.cloud_mv_host(),
+				sub: m.cloud_mv_host_sub(),
+				icon: Truck,
+				disabled,
+				hint,
+				onselect: () => move(h, 'host')
+			}
+		];
+	}
+
 	function items(h: CloudHost): MenuEntry[] {
 		return [
 			{
@@ -129,6 +259,7 @@
 						icon: Pause,
 						onselect: () => void drain(h, true)
 					},
+			...moveItems(h),
 			'separator',
 			{
 				label: m.cloud_ch_remove(),
@@ -247,6 +378,14 @@
 			{@render kpi(m.cloud_ch_k_load(), `${data.usedPercent} %`, m.cloud_ch_k_load_sub())}
 		</section>
 
+		{#each shownMoves as v (v.id)}
+			<CloudMoveCard
+				move={v}
+				empty={data.hosts.some((h) => h.environmentId === v.hostId && !h.stacks)}
+				oncancel={() => void cancelMove(v)}
+				onhide={() => hide(v)}
+			/>
+		{/each}
 		{#each data.warnings as w, i (i)}
 			<Notice kind="warning">{cloudMessageText(data.warningDetails?.[i], w)}</Notice>
 		{/each}
@@ -264,6 +403,37 @@
 								host: c.hostName,
 								when: formatRelative(c.since)
 							})}{c.lastError ? ` (${c.lastError})` : ''}
+						</li>
+					{/each}
+				</ul>
+			</Notice>
+		{/if}
+
+		{#if data.leftovers?.length}
+			<Notice kind="warning" title={m.cloud_mv_left_title()}>
+				<p>{m.cloud_mv_left_text()}</p>
+				<ul class="mt-2 flex flex-col gap-2">
+					{#each data.leftovers as l (l.id)}
+						<li class="flex flex-wrap items-center gap-x-3 gap-y-1">
+							<span class="min-w-0 break-words">
+								{l.backupAt
+									? m.cloud_mv_left_line({
+											what: l.what,
+											host: l.hostName,
+											when: backupWhen(l.backupAt)
+										})
+									: m.cloud_mv_left_line_empty({ what: l.what, host: l.hostName })}
+							</span>
+							<button
+								type="button"
+								class="font-semibold text-danger-ink hover:underline"
+								onclick={() => {
+									leftover = l;
+									leftOpen = true;
+								}}
+							>
+								{m.cloud_mv_left_do()}<span class="sr-only">: {l.what}</span>
+							</button>
 						</li>
 					{/each}
 				</ul>
@@ -374,6 +544,25 @@
 	onconnected={(e) => void added(e.id)}
 />
 <CloudSettingsDialog bind:open={settingsOpen} ondone={refresh} />
+<CloudMoveDialog
+	bind:open={moveOpen}
+	kind={moveKind}
+	host={moveHost}
+	hosts={data?.hosts ?? []}
+	ondone={refresh}
+/>
+<ConfirmDialog
+	bind:open={leftOpen}
+	title={m.cloud_mv_left_confirm()}
+	description={m.cloud_mv_left_confirm_text({
+		what: leftover?.what ?? '',
+		host: leftover?.hostName ?? ''
+	})}
+	confirmLabel={m.cloud_mv_left_delete()}
+	danger
+	{busy}
+	onconfirm={deleteLeftover}
+/>
 <ConfirmDialog
 	bind:open={removeOpen}
 	title={m.cloud_ch_remove_title({ name: removing?.name ?? '' })}

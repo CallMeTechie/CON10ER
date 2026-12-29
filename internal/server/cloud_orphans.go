@@ -147,8 +147,8 @@ func (h *handlers) projectKnown(ctx context.Context, hostEnvID string, sl *store
 	if err != nil {
 		return false, err
 	}
-	return slices.ContainsFunc(open, func(c store.CloudCleanup) bool {
-		return c.HostEnvID == hostEnvID && c.Prefix == prefix && (c.Project == "" || c.Project == prefix+name)
+	return h.moves().onHost(hostEnvID, prefix, name) || slices.ContainsFunc(open, func(c store.CloudCleanup) bool {
+		return c.HostEnvID == hostEnvID && c.Takes(prefix, prefix+name)
 	}), nil
 }
 

@@ -14,6 +14,8 @@ import (
 	"strings"
 	"time"
 
+	"github.com/moby/moby/client"
+
 	"github.com/callmetechie/con10er/internal/backup"
 	"github.com/callmetechie/con10er/internal/restic"
 	"github.com/callmetechie/con10er/internal/store"
@@ -189,13 +191,23 @@ func (h *handlers) cloudHelper(ctx context.Context, sl store.CloudSlot, vols []s
 	if err != nil {
 		return err
 	}
+	at := map[string]string{}
+	for _, v := range vols {
+		at[v] = v
+	}
+	return h.runCloudHelper(ctx, c, at, write, command, in, out)
+}
+
+// runCloudHelper is cloudHelper with a client of the caller; vols are the
+// volumes and the folders below cloudDataDir where the command finds them.
+func (h *handlers) runCloudHelper(ctx context.Context, c *client.Client, vols map[string]string, write bool, command []string, in io.Reader, out io.Writer) error {
 	ex := &backup.ContainerExecutor{Client: c, Image: h.backupImage(), Entrypoint: command, NetworkMode: "none", CapAdd: backup.ReadCaps,
 		Labels: map[string]string{"io.con10er.purpose": "cloud-backup"}}
 	if write {
 		ex.CapAdd = backup.RestoreCaps
 	}
-	for _, v := range vols {
-		ex.Mounts = append(ex.Mounts, backup.Mount{Volume: true, Source: v, Target: cloudDataDir + "/" + v, ReadOnly: !write})
+	for _, v := range sortedKeys(vols) {
+		ex.Mounts = append(ex.Mounts, backup.Mount{Volume: true, Source: v, Target: cloudDataDir + "/" + vols[v], ReadOnly: !write})
 	}
 	var exec restic.Executor = ex
 	if h.opts.BackupExecutor != nil {
@@ -309,6 +321,15 @@ func (h *handlers) saveVolumes(ctx context.Context, sl store.CloudSlot, rr *rest
 // loadVolumes replaces the content of the volumes by that of a snapshot. They
 // stay as they are until the archive has begun to arrive.
 func (h *handlers) loadVolumes(ctx context.Context, sl store.CloudSlot, rr *resticRun, snapshot string, vols []string) error {
+	c, err := h.helperEngine(sl.EnvID)
+	if err != nil {
+		return err
+	}
+	return h.loadVolumesOn(ctx, c, rr, snapshot, vols)
+}
+
+// loadVolumesOn is loadVolumes with a client of the caller.
+func (h *handlers) loadVolumesOn(ctx context.Context, c *client.Client, rr *resticRun, snapshot string, vols []string) error {
 	ctx, cancel := context.WithCancel(ctx)
 	defer cancel()
 	_, nodes, err := rr.runner.Ls(ctx, rr.repo, snapshot, "/")
@@ -333,7 +354,11 @@ func (h *handlers) loadVolumes(ctx context.Context, sl store.CloudSlot, rr *rest
 	first := make([]byte, 1)
 	_, err = io.ReadFull(pr, first)
 	if err == nil {
-		err = h.cloudHelper(ctx, sl, vols, true, []string{"sh", "-c", cloudUnpack, "sh", strconv.FormatUint(nodes[i].Size, 10)},
+		at := map[string]string{}
+		for _, v := range vols {
+			at[v] = v
+		}
+		err = h.runCloudHelper(ctx, c, at, true, []string{"sh", "-c", cloudUnpack, "sh", strconv.FormatUint(nodes[i].Size, 10)},
 			io.MultiReader(bytes.NewReader(first), pr), io.Discard)
 	}
 	if err == nil {

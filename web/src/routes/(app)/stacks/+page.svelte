@@ -310,6 +310,7 @@
 		const list = stacks ?? [];
 		if (cloudAway) return '';
 		if (!list.length) return m.cloud_stacks_none();
+		if (list.some((s) => s.hold === 'maintenance')) return m.cloud_stacks_upkeep();
 		if (list.some((s) => s.hold === 'resuming')) return m.cloud_stacks_resuming();
 		if (list.some((s) => s.hold)) return m.cloud_stacks_held();
 		const running = list.filter((s) => s.status === 'running').length;
