@@ -939,9 +939,10 @@ func (h *handlers) ListAssistantTools(ctx context.Context, _ api.ListAssistantTo
 		return nil, err
 	}
 	out := make(api.ListAssistantTools200JSONResponse, 0, len(h.tools))
+	hidden := h.toolHidden(ctx)
 	for _, t := range h.tools {
 		at := api.AssistantTool{Name: t.name, Title: t.title, Description: t.description,
-			Category: api.ToolCategory(t.category), Permission: t.perm, InputSchema: t.schema, Available: toolAvailable(p, t)}
+			Category: api.ToolCategory(t.category), Permission: t.perm, InputSchema: t.schema, Available: toolAvailable(p, t) && !hidden(t.name)}
 		if a, ok := autonomousTools[t.name]; ok {
 			at.AutonomousWhen = ptr(a.when)
 		} else if t.name == toolAppPublish {
@@ -985,6 +986,9 @@ func (h *handlers) callTool(ctx context.Context, name string, args json.RawMessa
 			return toolError(errAssistantVaultDelete), true, nil
 		}
 		return "", true, errUnknownTool
+	}
+	if h.toolHidden(ctx)(name) {
+		return toolError(errNotInCloud("Dieses Werkzeug")), true, nil
 	}
 	if len(args) == 0 || string(args) == "null" {
 		args = json.RawMessage("{}")

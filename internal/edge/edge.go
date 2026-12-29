@@ -636,7 +636,8 @@ func (s *Server) proxy(rt *Route) http.Handler {
 			s.log.Debug("edge upstream", "route", rt.ID, "target", t.String(), "error", err)
 			msg := "Der Dienst antwortet nicht."
 			if errors.Is(err, ErrOffline) {
-				msg = "Der Host des Dienstes ist gerade nicht verbunden."
+				// Visitors read this: nothing about hosts, the access log says "offline".
+				msg = "Der Dienst ist gerade nicht verbunden. Bitte versuche es später noch einmal."
 			}
 			writePage(w, http.StatusBadGateway, "Dienst nicht erreichbar", msg)
 		},

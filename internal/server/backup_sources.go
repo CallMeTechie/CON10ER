@@ -159,6 +159,8 @@ func (h *handlers) GetBackupOverview(ctx context.Context, _ api.GetBackupOvervie
 			}
 		}
 	}
-	out.Database = h.databaseInfo(ctx)
+	if _, ok := h.cloudClient(ctx); !ok {
+		out.Database = ptr(h.databaseInfo(ctx))
+	}
 	return api.GetBackupOverview200JSONResponse(out), nil
 }

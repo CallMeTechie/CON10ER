@@ -497,9 +497,11 @@
 			<h1 class="font-display text-[30px] leading-tight font-bold">{m.nav_containers()}</h1>
 			{#if loaded}
 				<p class="mt-1.5 text-[15px] text-ink-muted">
-					{onlineShown.length === 1
-						? m.containers_subtitle({ count: rows.length, host: onlineShown[0]?.name ?? '' })
-						: m.ctr_list_subtitle({ count: rows.length, hosts: onlineShown.length })}
+					{onlineShown.length > 1 && onlineShown.some((e) => e.kind === 'cloud')
+						? m.cloud_containers_subtitle({ count: rows.length })
+						: onlineShown.length === 1
+							? m.containers_subtitle({ count: rows.length, host: onlineShown[0]?.name ?? '' })
+							: m.ctr_list_subtitle({ count: rows.length, hosts: onlineShown.length })}
 				</p>
 			{/if}
 		</div>

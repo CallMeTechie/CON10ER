@@ -110,12 +110,16 @@ func (h *handlers) GetDNSServer(ctx context.Context, _ api.GetDNSServerRequestOb
 		out.Error = ptr(err.Error())
 	}
 	local := dnscheck.LocalAddrs()
+	if _, ok := h.cloudClient(ctx); ok {
+		// Nothing about the server but its public address, which is in DNS anyway.
+		out.Host, out.Error, out.Addresses, local = nil, nil, []string{}, nil
+	}
 	for _, a := range local {
 		out.LocalAddresses = append(out.LocalAddresses, a.String())
 	}
 	if v4.IsValid() {
 		out.PublicIpv4 = ptr(v4.String())
-		out.NatSuspected = !slices.Contains(local, v4)
+		out.NatSuspected = len(local) > 0 && !slices.Contains(local, v4)
 	}
 	if v6.IsValid() {
 		out.PublicIpv6 = ptr(v6.String())

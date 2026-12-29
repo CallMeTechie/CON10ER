@@ -199,7 +199,7 @@ func (c *call) config(in container.Config) (*container.Config, error) {
 	}
 	for k, v := range in.Labels {
 		// Paths on the CON10ER server.
-		if k != projectLabel+".config_files" && k != projectLabel+".environment_file" {
+		if k != projectLabel+".config_files" && k != projectLabel+".environment_file" && k != projectLabel+".working_dir" {
 			out.Labels[k] = v
 		}
 	}

@@ -133,6 +133,7 @@ func TestCreateForwarded(t *testing.T) {
 	b.pol.MemoryBytes, b.pol.NanoCPUs, b.pol.Pids, b.pol.Runtime = 1<<30, 1e9, 100, "runsc"
 	body := createBody(func(m obj) {
 		m["Labels"].(obj)["com.docker.compose.project.config_files"] = "/server/secret"
+		m["Labels"].(obj)["com.docker.compose.project.working_dir"] = "/server/secret"
 		m["Healthcheck"] = obj{"Test": []string{"CMD", "true"}, "Interval": 1000000}
 		h := m["HostConfig"].(obj)
 		h["Memory"], h["MemorySwap"], h["NanoCpus"], h["PidsLimit"] = 8<<30, -1, 0, -1

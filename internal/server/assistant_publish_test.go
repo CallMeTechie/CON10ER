@@ -313,3 +313,36 @@ func TestLeftRunning(t *testing.T) {
 		t.Fatal("wrong plan reported")
 	}
 }
+
+// An installation on its own, not through app_publish: the check CON10ER adds
+// refers to the last step of the plan.
+func TestInstallAlone(t *testing.T) {
+	p := newPublishEnv(t)
+	p.fp.script = func(string) (string, map[string]any) { return toolAppInstall, p.args }
+	e, err := p.db.GetLocalEnvironment(t.Context())
+	if err != nil {
+		t.Fatal(err)
+	}
+	r, res := p.ask("Installiere bitte Echo", map[string]any{"appId": "echo", "environmentId": e.ID, "stackName": "echo"})
+	if r == nil {
+		t.Fatalf("no plan: %s", res)
+	}
+	if got := stepTools(r); !slices.Equal(got, []string{toolAppInstall, toolAppPublishVerify}) {
+		t.Fatalf("steps: %v", got)
+	}
+}
+
+// The plan names the entrance that is in use.
+func TestRoutesPlanText(t *testing.T) {
+	e := newEnv(t)
+	ctx, dc := t.Context(), &domainContext{}
+	if got := e.h.routesPlanText(ctx, dc, "a.example.de", nil); !strings.Contains(got, "nur intern erreichbar") {
+		t.Errorf("without an entrance: %q", got)
+	}
+	if err := e.db.SetSetting(ctx, settingIngress, IngressEdge); err != nil {
+		t.Fatal(err)
+	}
+	if got := e.h.routesPlanText(ctx, dc, "a.example.de", nil); !strings.Contains(got, "CON10ER Edge") || strings.Contains(got, "nur intern") {
+		t.Errorf("with CON10ER Edge: %q", got)
+	}
+}

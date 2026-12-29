@@ -7,7 +7,7 @@ open_in: /
 open_in_label: Dashboard
 keywords: [cloud, con10er cloud, plan, limit, testphase, abo, kündigung, nur lesen, upgrade, einladung, manage.con10er.com, stacks, sicherung, zurücksetzen, adresse]
 questions: Brauche ich einen eigenen Server?|Warum kann ich keinen weiteren Stack anlegen?|Wie setze ich einen Stack auf eine Sicherung zurück?|Was passiert nach der Kündigung mit meinen Daten?
-updated: 0.11.0
+updated: 0.14.1
 ---
 
 In **CON10ER Cloud** laufen deine Apps bei uns. Du brauchst keinen eigenen Server: Du legst einen **Stack** an, und wir kümmern uns um Platz, Updates der Plattform und die tägliche Sicherung. Mit Team und Business kannst du zusätzlich [eigene Hosts](#server) verbinden.
@@ -92,7 +92,16 @@ Beim Starten einer App wählst du dann, ob sie in der CON10ER Cloud oder auf ein
 
 ## Team einladen {#team}
 
-Gib die E-Mail-Adresse und eine Rolle an. Die Person bekommt einen Link und legt ihr Passwort selbst fest. Eine Adresse kann auf dem Server nur ein Konto haben.
+Gib die E-Mail-Adresse und eine Rolle an. Die Person bekommt einen Link und legt ihr Passwort selbst fest. Eine Adresse kann in der CON10ER Cloud nur ein Konto haben.
+
+## KI-Assistent {#assistent}
+
+Der [KI-Assistent](hb:assistent/ueberblick) kennt die Regeln der CON10ER Cloud. Ist er eingerichtet, genügt ein Satz wie „Installiere Vikunja“: Er legt den Stack in der CON10ER Cloud an, die Adresse kommt von selbst, und er prüft, ob die App antwortet.
+
+- Er arbeitet nur in deinem Arbeitsbereich und mit deinen Rechten.
+- Für ihn gilt dein Plan. Sind alle Stacks belegt, sagt er es gleich und legt keinen Plan zur Freigabe an.
+- Bevor er etwas löscht, fragt er dich, auch in der Stufe **Selbständig**.
+- Werkzeuge für Hosts, Backup-Ziele, Swarm und Kubernetes hat er nur, wenn dein Plan eigene Hosts enthält.
 
 ## Dein Plan {#plan}
 

@@ -413,7 +413,7 @@ func (h *handlers) runMove(ctx context.Context, id string) {
 		// The place on either side may be cut off for good: only the operator
 		// can end that, see StartCloudMove with a lost host.
 		next := store.CloudMoveQueued
-		if mv.Status != store.CloudMoveRunning || it.Attempts >= cloudMoveTries {
+		if mv.Status != store.CloudMoveRunning || it.Attempts >= cloudMoveTries || a.d.TargetGone {
 			next = store.CloudMoveFailed
 		}
 		if h.undoMove(a, next, moveFails("interrupted", nil)); h.bg.Err() != nil {

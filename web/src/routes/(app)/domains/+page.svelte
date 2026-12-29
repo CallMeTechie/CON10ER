@@ -1,4 +1,5 @@
 <script lang="ts">
+	import { meCloud } from '#lib/cloud.svelte.ts';
 	import { ingress, ingressHostText, itext } from '#lib/ingress.svelte.ts';
 	import { page } from '$app/state';
 	import { Search } from '@lucide/svelte';
@@ -187,7 +188,7 @@
 	const conflicts = $derived(all.filter(routeConflict));
 	const lastSeen = $derived(new Map(hosts.map((h) => [h.environmentId, h.lastSeen])));
 	const subtitle = $derived(
-		shellData.cloudOnly
+		meCloud() // also with own hosts: the entrance is the cloud, not "this server"
 			? m.cloud_domains_subtitle()
 			: ingress.value?.mode === 'edge'
 				? itext('gc_ov_subtitle', { ip: ingress.value.flow?.address || '–' })

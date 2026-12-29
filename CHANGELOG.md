@@ -6,7 +6,9 @@ Alle nennenswerten Änderungen an CON10ER stehen in dieser Datei. Das Format fol
 
 ## [Unreleased]
 
-Der Betreiber der CON10ER Cloud kann die Stacks seiner Kunden auf einen anderen Cloud-Host umziehen. Die Datenbank bekommt zwei neue Tabellen (Migration 87).
+## [0.15.0] – 2026-12-29
+
+Der KI-Assistent installiert Apps wieder auch ohne eigene Domain. Der Betreiber der CON10ER Cloud kann die Stacks seiner Kunden auf einen anderen Cloud-Host umziehen. Die Datenbank bekommt zwei neue Tabellen (Migration 87).
 
 ### Hinzugefügt
 
@@ -18,6 +20,18 @@ Der Betreiber der CON10ER Cloud kann die Stacks seiner Kunden auf einen anderen 
 ### Geändert
 
 - **Cloud-Host entfernen:** geht nicht mehr, solange dort Volumes von Kunden liegen, auch solche ohne Stack. Ein Host ohne Verbindung lässt sich entfernen, sobald kein Stack mehr zu ihm gehört; offene Löschungen holt CON10ER nach, falls er zurückkommt.
+- **KI-Assistent in der CON10ER Cloud:** Er kennt die Regeln der Cloud: Ziel, automatische Adresse, Grenzen des Plans und was dort nicht geht. Werkzeuge für den Server gibt es für Kunden nicht mehr, die für Hosts, Backup-Ziele, Swarm und Kubernetes nur in Plänen mit eigenen Hosts. Sind alle Stacks belegt, sagt er es sofort, statt einen Plan zur Freigabe anzulegen, der nicht laufen kann.
+- **CON10ER Cloud, Texte:** Wer keine eigenen Hosts hat, liest in der Ankündigung der Löschung nichts mehr von Servern. **Domains** und **Container** nennen mit eigenen Hosts die CON10ER Cloud statt „dieser Server“. Ist ein Host nicht verbunden, zeigt die Adresse Besuchern eine neutrale Seite; im Zugriffsprotokoll steht weiter „offline“.
+- **API:** `GET /support/status` antwortet Kunden der CON10ER Cloud mit 403 `cloud_not_supported`. `database` in `GET /backup-overview` fehlt bei ihnen und ist jetzt optional.
+
+### Behoben
+
+- **KI-Assistent installiert Apps wieder ohne eigene Domain:** Seit 0.14.0 schlug jede Installation mit `app_install` fehl („$result:N muss auf einen früheren Schritt …“), außer sie lief über `app_publish`. Betroffen waren alle Installationen, nicht nur die Cloud.
+- **Pläne des KI-Assistenten für Adressen** nennen CON10ER Edge, wenn es der Eingang ist, statt „keine GateControl-Verbindung, nur intern erreichbar“.
+
+### Sicherheit
+
+- **CON10ER Cloud:** Kunden konnten über die API und den KI-Assistenten Angaben zum Server des Betreibers lesen: Name und interne IP-Adressen (`GET /dns/server`), freien und belegten Speicherplatz, Datenbank und Lizenzzustand (`GET /support/status`), Pfad der Datenbankdatei (`GET /backup-overview`), Zahl aller Zertifikate (`GET /proxy/settings`) und Ordner der Compose-Dateien in den Labels der Container. Das ist jetzt zu. Zugangsdaten und Daten anderer Kunden waren nicht dabei. Die Labels verschwinden mit dem nächsten Deploy eines Stacks.
 
 ## [0.14.1] – 2026-12-28
 
@@ -815,7 +829,8 @@ Konfiguration, API und Datenbankschema noch inkompatibel ändern; Hinweise dazu 
 
 - Siehe [Threat-Model](docs/threat-model.md) für Vertrauensgrenzen, Gegenmaßnahmen und bekannte Grenzen.
 
-[Unreleased]: https://github.com/CallMeTechie/CON10ER/compare/v0.14.1...HEAD
+[Unreleased]: https://github.com/CallMeTechie/CON10ER/compare/v0.15.0...HEAD
+[0.15.0]: https://github.com/CallMeTechie/CON10ER/compare/v0.14.1...v0.15.0
 [0.14.1]: https://github.com/CallMeTechie/CON10ER/compare/v0.13.2...v0.14.1
 [0.14.0]: https://github.com/CallMeTechie/CON10ER/compare/v0.13.2...v0.14.1
 [0.13.2]: https://github.com/CallMeTechie/CON10ER/compare/v0.13.1...v0.13.2

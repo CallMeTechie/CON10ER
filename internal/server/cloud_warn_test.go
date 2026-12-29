@@ -203,3 +203,34 @@ func TestCloudContactInvalid(t *testing.T) {
 		t.Errorf("address in the audit log: %s", l)
 	}
 }
+
+// Who has no own hosts never reads of servers.
+func TestCloudDeleteMailSpeaksOfOwnHostsOnly(t *testing.T) {
+	e := newCloudTest(t, nil)
+	ct, _ := e.order(t, cloudOrder("acme"))
+	texts := func() string {
+		c := e.state(t, ct.TenantId)
+		var b strings.Builder
+		for _, lang := range []string{"de", "en"} {
+			for _, admin := range []bool{true, false} {
+				b.WriteString(asJSON(e.h.cloudDeleteMail(t.Context(), c, cloudPerson{lang: lang, admin: admin}, cloudStageEarly, time.Now())))
+			}
+		}
+		return strings.ToLower(b.String())
+	}
+	if s := texts(); strings.Contains(s, "server") {
+		t.Errorf("without own hosts: %s", s)
+	}
+	e.patch(t, ct.TenantId, map[string]any{"plan": "team"})
+	jana := e.signIn(t, "it@acme.example")
+	id, code, er := e.host(t, jana, "keller")
+	if code != 201 {
+		t.Fatalf("host: %d %+v", code, er)
+	}
+	if _, err := e.enroll(t, jana, id); err != nil {
+		t.Fatal(err)
+	}
+	if n := strings.Count(texts(), "server"); n != 4 {
+		t.Errorf("with an own host: %d of 4 mails name it", n)
+	}
+}

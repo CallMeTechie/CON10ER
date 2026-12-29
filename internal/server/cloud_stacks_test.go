@@ -548,8 +548,13 @@ func TestCloudStacksInParallel(t *testing.T) {
 func TestCloudStackLimitEverywhere(t *testing.T) {
 	s := newStackCloud(t, 50)
 	_, jana := s.order(t, cloudOrder("lena"))
+	_, token := s.assistantBot(jana, "bot", auth.RoleAssistant)
 	var first api.StackDetail
+	var id string
 	for i := range 3 {
+		if i == 2 {
+			id = approvalOf(t, s.mcpTool(token, "stack_create", map[string]any{"envId": "cloud", "name": "x", "compose": cloudCompose}))
+		}
 		st, code, _ := s.stack(t, jana, fmt.Sprintf("app-%d", i))
 		if code != 201 {
 			t.Fatalf("stack: %d", code)
@@ -572,9 +577,7 @@ func TestCloudStackLimitEverywhere(t *testing.T) {
 	limit("place by ID", st, body)
 	st, body = jana.keyed("POST", "/apps/uptime-kuma/install", map[string]any{"environmentId": "cloud", "stackName": "kuma", "values": map[string]any{}}, "")
 	limit("app", st, body)
-	// Through the assistant: the plan runs once a person approved it.
-	_, token := s.assistantBot(jana, "bot", auth.RoleAssistant)
-	id := approvalOf(t, s.mcpTool(token, "stack_create", map[string]any{"envId": "cloud", "name": "x", "compose": cloudCompose}))
+	// Through the assistant: planned while there was room, approved too late.
 	if code, body := jana.keyed("POST", "/approvals/"+id+"/approve", api.ApprovalDecisionRequest{}, ""); code != 200 {
 		t.Fatalf("approve: %d %s", code, body)
 	}

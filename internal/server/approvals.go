@@ -279,6 +279,8 @@ func (h *handlers) proposePlan(ctx context.Context, p *principal, in planInput) 
 		if err != nil {
 			return api.ApprovalRequest{}, err
 		}
+		// Added steps stand behind the proposed ones and may refer to all.
+		ps.pos = len(in.steps) + 1
 		if steps, err = h.insertSafetySteps(ctx, rules, steps); err != nil {
 			var he *httpError
 			if errors.As(err, &he) {

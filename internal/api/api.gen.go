@@ -11917,10 +11917,12 @@ type BackupHostRequest struct {
 
 // BackupOverview defines model for BackupOverview.
 type BackupOverview struct {
-	BuiltinPolicies int                `json:"builtinPolicies"`
-	Database        BackupDatabaseInfo `json:"database"`
-	Failed24h       int                `json:"failed24h"`
-	Policies        int                `json:"policies"`
+	BuiltinPolicies int `json:"builtinPolicies"`
+
+	// Database Database of CON10ER; missing for customers of CON10ER Cloud
+	Database  *BackupDatabaseInfo `json:"database,omitempty"`
+	Failed24h int                 `json:"failed24h"`
+	Policies  int                 `json:"policies"`
 
 	// Repositories Targets with snapshots
 	Repositories int `json:"repositories"`
