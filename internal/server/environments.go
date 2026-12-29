@@ -437,6 +437,10 @@ func (h *handlers) DeleteEnvironment(ctx context.Context, req api.DeleteEnvironm
 	if err := h.opts.Store.DeleteEnvironment(ctx, e.ID); err != nil {
 		return nil, envNotFound(err)
 	}
+	// Nobody reaches the host any more.
+	if err := h.opts.Store.DropCloudCleanupsOf(store.Unscoped(ctx), e.ID); err != nil {
+		h.log.WarnContext(ctx, "cloud cleanups of a deleted host", "error", err)
+	}
 	if h.opts.Hub != nil {
 		h.opts.Hub.Disconnect(e.ID)
 	}

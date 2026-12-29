@@ -20,6 +20,7 @@ import (
 
 	"github.com/callmetechie/con10er/internal/api"
 	"github.com/callmetechie/con10er/internal/auth"
+	"github.com/callmetechie/con10er/internal/compose"
 	"github.com/callmetechie/con10er/internal/license"
 	"github.com/callmetechie/con10er/internal/store"
 )
@@ -44,6 +45,9 @@ type CloudOptions struct {
 	Online func(hostEnvID string) bool
 	// Disk replaces the free and total bytes of a cloud host (tests).
 	Disk func(hostEnvID string) (free, total uint64, ok bool)
+	// Compose replaces docker compose while a stack moves to another host;
+	// host is its target (tests).
+	Compose func(ctx context.Context, host, engine string, p compose.Project, args ...string) error
 	// Now replaces the clock of the lifecycle (tests).
 	Now func() time.Time
 }
@@ -89,6 +93,7 @@ type cloudState struct {
 	slots   slotState
 	keep    keepState
 	holds   holdState
+	moving  moveState
 }
 
 // cloudPlanName is the name of a plan in messages.
@@ -1031,6 +1036,9 @@ func (h *handlers) deleteCloud(ctx context.Context, c store.CloudTenant, why str
 		return err
 	}
 	defer h.fbRelease(scope)
+	if err := h.stopMovesOf(uctx, c.TenantID); err != nil {
+		return err
+	}
 	envs, err := h.opts.Store.ListEnvironments(store.WithTenant(uctx, c.TenantID))
 	if err != nil {
 		return err
@@ -1273,6 +1281,7 @@ func (h *handlers) startCloud() {
 	}
 	h.cloud.keep.kick = make(chan struct{}, 1)
 	h.cloud.holds.kick = make(chan struct{}, 1)
+	h.resumeMoves()
 	h.loops.Add(3)
 	go func() {
 		defer h.loops.Done()

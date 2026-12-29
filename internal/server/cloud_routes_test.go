@@ -223,6 +223,8 @@ func foreignThings(t *testing.T, s *stackCloud, slug, tenantID, user, slotEnv, s
 	run := row("fullbackup_runs", n("import"), m{"scope": store.FullBackupTenantScope(tenantID), "kind": "import", "status": "uploaded", "steps": "[]", "log": "[]", "report": "{}", "created_by_id": user})
 	out["/full-backups/imports/{importId}"], out["/setup/restore/{importId}"] = run, run
 	row("external_domains", "", m{"domain": domain})
+	out["/cloud/moves/{moveId}"] = row("cloud_moves", n("move"), m{"kind": "host", "host_env_id": "env-cloudhost-1", "host_name": "h", "status": "done"})
+	out["/cloud/leftovers/{leftoverId}"] = row("cloud_cleanups", n("leftover"), m{"kind": store.CloudCleanupLeft, "host_env_id": "env-cloudhost-9", "prefix": "x-"})
 	out["/external-scan/domains/{domain}"] = domain
 	out["/external-scan/runs/{runId}"] = row("external_scan_runs", n("extrun"), m{"domain": domain, "status": "succeeded", "report": "{}"})
 	out["/oauth/grants/{grantId}"] = row("oauth_grants", n("oauthgrant"), m{"api_token_id": n("mytoken"), "client_id": "c"})

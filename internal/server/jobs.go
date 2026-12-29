@@ -53,6 +53,9 @@ func (h *handlers) registerJobKind(k jobKind) {
 		if err := h.cloudJobAllowed(ctx, r.Job.EnvironmentID); err != nil {
 			return nil, jobs.Permanent(err)
 		}
+		if h.moves().job(r.Job.EnvironmentID, r.Job.Target) {
+			return nil, jobs.Later(errCloudUpkeep, cloudUpkeepLater)
+		}
 		return run(ctx, r)
 	}
 	h.runner.Register(jobs.Type{Name: k.name, Handler: handler, Timeout: k.timeout, MaxAttempts: k.maxAttempts, Backoff: k.backoff})

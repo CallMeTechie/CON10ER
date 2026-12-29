@@ -51,7 +51,7 @@ func (c *call) ownContainer(name string, labels map[string]string) bool {
 	if c.pol.System && labels[OwnerLabel] == c.pol.Prefix {
 		return true
 	}
-	return c.ownContainerName(strings.TrimPrefix(name, "/")) && c.ownProject(labels)
+	return c.ownContainerName(strings.TrimPrefix(name, "/")) && c.ownProject(labels) && !c.pol.Hidden.project(labels)
 }
 
 // container looks up a container of the customer. Callers go on with its ID.
@@ -59,6 +59,9 @@ func (c *call) container(ref string) (container.InspectResponse, error) {
 	ct, err := c.anyContainer(ref)
 	if err == nil && !c.ownContainer(ct.Name, ct.Config.Labels) {
 		return container.InspectResponse{}, notFound("container", ref)
+	}
+	if err == nil {
+		err = c.thaw(ct.Config.Labels, "")
 	}
 	return ct, err
 }

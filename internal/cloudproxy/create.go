@@ -84,6 +84,9 @@ func (c *call) containerCreate() error {
 	if err != nil {
 		return err
 	}
+	if err := c.thaw(cfg.Labels, ""); err != nil {
+		return err
+	}
 	out := container.CreateRequest{Config: cfg, HostConfig: host}
 	if in.NetworkingConfig != nil {
 		if out.NetworkingConfig, err = c.networking(in.NetworkingConfig); err != nil {
@@ -351,7 +354,7 @@ func (c *call) volumes(in, rest, out *container.HostConfig) error {
 		} else if !ok {
 			return forbidden("%q darf nicht eingebunden werden, nur Volumes dieses Kontos (keine Host-Pfade)", name)
 		}
-		return nil
+		return c.thaw(nil, name)
 	}
 	for _, b := range in.Binds {
 		part := strings.Split(b, ":")

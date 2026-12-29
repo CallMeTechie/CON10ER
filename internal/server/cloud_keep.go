@@ -151,6 +151,9 @@ func (h *handlers) cloudCleanups(ctx context.Context) {
 	}
 	groups := map[string][]store.CloudCleanup{} // by host or backup target
 	for _, c := range list {
+		if c.Kind == store.CloudCleanupLeft {
+			continue // the operator decides
+		}
 		// Removals wait longer after failures, at most an hour.
 		if c.LastTryAt != nil && time.Since(*c.LastTryAt) < min(time.Hour, time.Duration(c.Attempts)*time.Minute) {
 			continue
@@ -208,6 +211,9 @@ func (h *handlers) cleanupLocked(ctx context.Context, c store.CloudCleanup) erro
 	} else {
 		if !h.cloudHostOnline(c.HostEnvID) {
 			return errCloudOffline
+		}
+		if c.Kind == store.CloudCleanupMoved || c.Kind == store.CloudCleanupLost {
+			return h.cleanupMoved(ctx, c)
 		}
 		var cl *client.Client
 		pol := cloudproxy.Policy{TenantID: c.TenantID, Prefix: c.Prefix, System: true, KeepVolumes: c.Kind == store.CloudCleanupOrphan}
@@ -369,7 +375,7 @@ func (h *handlers) takeName(ctx context.Context, envID, name string) (_ func(), 
 		return nil, err
 	}
 	for _, c := range list {
-		if c.HostEnvID == sl.HostEnvID && c.Prefix == sl.Prefix && c.Project == sl.Prefix+name {
+		if c.HostEnvID == sl.HostEnvID && c.Takes(sl.Prefix, sl.Prefix+name) && (c.Project != "" || c.Detail != "") {
 			if err := h.cleanupLocked(uctx, c); err != nil {
 				return nil, errCloudOffline
 			}

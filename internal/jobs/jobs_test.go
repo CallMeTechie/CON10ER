@@ -417,3 +417,29 @@ func TestScheduler(t *testing.T) {
 		t.Fatal("invalid cron accepted")
 	}
 }
+
+// What a job needs is on its way: it waits, however few attempts it has.
+func TestLater(t *testing.T) {
+	r, db, clk := newRunner(t, 1)
+	var there atomic.Bool
+	r.Register(Type{Name: "waits", MaxAttempts: 1, Handler: func(context.Context, *Run) (any, error) {
+		if !there.Load() {
+			return nil, Later(errors.New("on its way"), 7*time.Minute)
+		}
+		return "ok", nil
+	}})
+	ctx := context.Background()
+	j, _ := r.Enqueue(ctx, Spec{Type: "waits"})
+	for range 3 {
+		r.Dispatch(ctx)
+		r.Wait()
+		if got := waitStatus(t, db, j.ID, store.JobQueued); !got.RunAfter.Equal(clk.Now().Add(7*time.Minute)) || got.Error != "on its way" {
+			t.Fatalf("waiting: %+v", got)
+		}
+		clk.Add(7 * time.Minute)
+	}
+	there.Store(true)
+	r.Dispatch(ctx)
+	r.Wait()
+	waitStatus(t, db, j.ID, store.JobSucceeded)
+}

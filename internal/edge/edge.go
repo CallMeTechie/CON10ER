@@ -531,6 +531,12 @@ func (s *Server) serve(w http.ResponseWriter, r *http.Request, secure bool) {
 		writePage(rec, http.StatusServiceUnavailable, "Gerade nicht verfügbar", "Diese Seite ist im Moment nicht verfügbar. Bitte versuche es später noch einmal.")
 		return
 	}
+	if rt.Upkeep {
+		note = "upkeep"
+		rec.Header().Set("Retry-After", "60")
+		writePage(rec, http.StatusServiceUnavailable, "Wartung läuft", "Gleich wieder da. Bitte lade die Seite in ein paar Minuten neu.")
+		return
+	}
 	lookup := func(p string) *Route { return t.HTTP(local, host, p) }
 	if strings.HasPrefix(r.URL.Path, pathPrefix) && s.login.serveLogin(rec, r, lookup, cfg.SessionHours) {
 		return
@@ -717,7 +723,7 @@ func (s *Server) serveTCP(c net.Conn, port int) {
 		acc.Status, acc.Note = 429, "rate_limited"
 		return
 	}
-	if rt.Off {
+	if rt.Off || rt.Upkeep {
 		acc.Status, acc.Note = 503, "off"
 		return
 	}

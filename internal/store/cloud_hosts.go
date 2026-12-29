@@ -131,9 +131,10 @@ func (d *DB) UpdateCloudHost(ctx context.Context, envID string, maxStacks int, d
 var ErrCloudHostInUse = errors.New("cloud host is in use")
 
 // RemoveCloudHost ends the use of an environment as a cloud host together
-// with its empty slots (their IDs are returned). It is refused while a stack
-// or an unfinished removal is on it.
-func (d *DB) RemoveCloudHost(ctx context.Context, envID string) (slots []string, err error) {
+// with its empty slots (their IDs are returned). It is refused while a stack,
+// a move or an unfinished removal is on it. With gone, for a host that does
+// not answer, removals stay and are done should it come back.
+func (d *DB) RemoveCloudHost(ctx context.Context, envID string, gone bool) (slots []string, err error) {
 	err = d.InTx(ctx, func(tx *sql.Tx) error {
 		// The row is locked: a stack being placed waits or is seen.
 		res, err := tx.ExecContext(ctx, d.q(`UPDATE cloud_hosts SET drain = drain WHERE env_id = ?`), envID)
@@ -143,9 +144,15 @@ func (d *DB) RemoveCloudHost(ctx context.Context, envID string) (slots []string,
 		if err := mustAffect(res); err != nil {
 			return err
 		}
-		var n int
+		var n, away int
+		if gone {
+			away = 1
+		}
 		if err := tx.QueryRowContext(ctx, d.q(`SELECT (SELECT COUNT(*) FROM stacks s JOIN cloud_slots c ON c.env_id = s.environment_id WHERE c.host_env_id = ?)
-			+ (SELECT COUNT(*) FROM cloud_cleanups WHERE host_env_id = ?)`), envID, envID).Scan(&n); err != nil {
+			+ (SELECT COUNT(*) FROM cloud_cleanups WHERE host_env_id = ? AND ? = 0)
+			+ (SELECT COUNT(*) FROM cloud_move_items WHERE phase IN ('prepare', 'stop', 'start', 'undo')
+				AND (target_host_id = ? OR source_env_id IN (SELECT env_id FROM cloud_slots WHERE host_env_id = ?)))`),
+			envID, envID, away, envID, envID).Scan(&n); err != nil {
 			return err
 		}
 		if n > 0 {
@@ -238,8 +245,7 @@ func (d *DB) PlaceCloudStack(ctx context.Context, tenantID string, online []stri
 		if _, err := tx.ExecContext(ctx, `UPDATE cloud_hosts SET drain = drain`); err != nil {
 			return err
 		}
-		rows, err := tx.QueryContext(ctx, d.q(`SELECT h.env_id, h.max_stacks, (SELECT COUNT(*) FROM stacks s JOIN cloud_slots c ON c.env_id = s.environment_id
-			WHERE c.host_env_id = h.env_id) FROM cloud_hosts h WHERE h.drain = ? ORDER BY h.env_id`), false)
+		rows, err := tx.QueryContext(ctx, d.q(`SELECT h.env_id, h.max_stacks, `+cloudUsed+` FROM cloud_hosts h WHERE h.drain = ? ORDER BY h.env_id`), false)
 		if err != nil {
 			return err
 		}
@@ -318,8 +324,7 @@ func (d *DB) CheckStackRoom(ctx context.Context, tx *sql.Tx, envID string, extra
 		return err
 	}
 	var limit, used int
-	if err := tx.QueryRowContext(ctx, d.q(`SELECT h.max_stacks, (SELECT COUNT(*) FROM stacks s JOIN cloud_slots c ON c.env_id = s.environment_id
-		WHERE c.host_env_id = h.env_id) FROM cloud_hosts h WHERE h.env_id = (SELECT host_env_id FROM cloud_slots WHERE env_id = ?)`), envID).
+	if err := tx.QueryRowContext(ctx, d.q(`SELECT h.max_stacks, `+cloudUsed+` FROM cloud_hosts h WHERE h.env_id = (SELECT host_env_id FROM cloud_slots WHERE env_id = ?)`), envID).
 		Scan(&limit, &used); err != nil {
 		return err
 	}
@@ -392,6 +397,8 @@ type CloudCleanup struct {
 	Attempts  int
 	LastTryAt *time.Time
 	LastError string
+	// Detail is a CloudCleanupDetail (JSON), "" for removals of a project.
+	Detail string
 }
 
 // Kinds of CloudCleanup.
@@ -402,16 +409,24 @@ const (
 	// CloudCleanupOrphan leaves all volumes, also those without a name.
 	CloudCleanupOrphan  = "orphan"
 	CloudCleanupBackups = "backups"
+	// CloudCleanupMoved takes what a move left on one side: exactly what its
+	// detail names, also the volumes.
+	CloudCleanupMoved = "moved"
+	// CloudCleanupLost is for a host that was given up and may come back: the
+	// containers go, the volumes may be newer than the backup. Then it becomes
+	// CloudCleanupLeft, which waits for the operator.
+	CloudCleanupLost = "lost"
+	CloudCleanupLeft = "left"
 )
 
-const cleanupColumns = `id, kind, host_env_id, repository_id, tenant_id, label, prefix, project, created_at, attempts, last_try_at, last_error`
+const cleanupColumns = `id, kind, host_env_id, repository_id, tenant_id, label, prefix, project, created_at, attempts, last_try_at, last_error, detail`
 
 func insertCleanup(ctx context.Context, d *DB, x interface {
 	ExecContext(context.Context, string, ...any) (sql.Result, error)
 }, c CloudCleanup,
 ) error {
-	_, err := x.ExecContext(ctx, d.q(`INSERT INTO cloud_cleanups (`+cleanupColumns+`) VALUES (?, ?, ?, ?, ?, ?, ?, ?, ?, 0, NULL, '')`),
-		c.ID, c.Kind, c.HostEnvID, c.RepositoryID, c.TenantID, c.Label, c.Prefix, c.Project, micros(c.CreatedAt))
+	_, err := x.ExecContext(ctx, d.q(`INSERT INTO cloud_cleanups (`+cleanupColumns+`) VALUES (?, ?, ?, ?, ?, ?, ?, ?, ?, 0, NULL, '', ?)`),
+		c.ID, c.Kind, c.HostEnvID, c.RepositoryID, c.TenantID, c.Label, c.Prefix, c.Project, micros(c.CreatedAt), c.Detail)
 	return err
 }
 
@@ -424,7 +439,11 @@ func (d *DB) AddCloudCleanup(ctx context.Context, c CloudCleanup) error {
 // it leaves behind on cloud hosts and in backup targets.
 func (d *DB) planTenantCleanups(ctx context.Context, tx *sql.Tx, tenantID string, at time.Time) error {
 	collect := func(q string) ([]string, error) {
-		rows, err := tx.QueryContext(ctx, d.q(q), tenantID)
+		args := make([]any, strings.Count(q, "?"))
+		for i := range args {
+			args[i] = tenantID
+		}
+		rows, err := tx.QueryContext(ctx, d.q(q), args...)
 		if err != nil {
 			return nil, err
 		}
@@ -440,8 +459,15 @@ func (d *DB) planTenantCleanups(ctx context.Context, tx *sql.Tx, tenantID string
 		return out, rows.Err()
 	}
 	name := DeletedCloudName(tenantID)
-	hosts, err := collect(`SELECT host_env_id FROM cloud_slots WHERE tenant_id = ?`)
+	// Also hosts the stacks left, and those a move is under way to.
+	hosts, err := collect(`SELECT host_env_id FROM cloud_slots WHERE tenant_id = ?
+		UNION SELECT host_env_id FROM cloud_cleanups WHERE tenant_id = ? AND host_env_id <> ''
+		UNION SELECT target_host_id FROM cloud_move_items WHERE tenant_id = ? AND target_host_id <> '' AND phase IN ('prepare', 'stop', 'start', 'undo')`)
 	if err != nil {
+		return err
+	}
+	// Everything goes: single removals are part of it.
+	if _, err := tx.ExecContext(ctx, d.q(`DELETE FROM cloud_cleanups WHERE tenant_id = ? AND host_env_id <> ''`), tenantID); err != nil {
 		return err
 	}
 	for _, id := range hosts {
@@ -478,7 +504,7 @@ func (d *DB) ListCloudCleanups(ctx context.Context) ([]CloudCleanup, error) {
 			try sql.NullInt64
 		)
 		if err := rows.Scan(&c.ID, &c.Kind, &c.HostEnvID, &c.RepositoryID, &c.TenantID, &c.Label, &c.Prefix, &c.Project, &at, &c.Attempts, &try,
-			&c.LastError); err != nil {
+			&c.LastError, &c.Detail); err != nil {
 			return nil, err
 		}
 		c.CreatedAt, c.LastTryAt = fromMicros(at), fromNullMicros(try)

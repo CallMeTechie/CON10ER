@@ -116,7 +116,7 @@ func TestPlaceCloudStack(t *testing.T) {
 			t.Errorf("cloud hosts = %+v, %v", hosts, err)
 		}
 		// Only empty hosts can be removed; empty slots go with them.
-		if _, err := db.RemoveCloudHost(ctx, "h2"); !errors.Is(err, ErrCloudHostInUse) {
+		if _, err := db.RemoveCloudHost(ctx, "h2", false); !errors.Is(err, ErrCloudHostInUse) {
 			t.Errorf("removing a used host: %v", err)
 		}
 		if err := db.DeleteEnvironment(ctx, "h2"); err == nil {
@@ -125,7 +125,7 @@ func TestPlaceCloudStack(t *testing.T) {
 		if err := db.DeleteStack(ctx, "s1"); err != nil {
 			t.Fatal(err)
 		}
-		if gone, err := db.RemoveCloudHost(ctx, "h2"); err != nil || len(gone) != 1 {
+		if gone, err := db.RemoveCloudHost(ctx, "h2", false); err != nil || len(gone) != 1 {
 			t.Errorf("removing an empty host: %v, %v", gone, err)
 		}
 		if ok, err := db.IsCloudHost(ctx, "h2"); err != nil || ok {
@@ -338,7 +338,7 @@ func TestCloudImagesBackupsNotices(t *testing.T) {
 				t.Fatal(err)
 			}
 		}
-		if _, err := db.RemoveCloudHost(ctx, "h1"); !errors.Is(err, ErrCloudHostInUse) {
+		if _, err := db.RemoveCloudHost(ctx, "h1", false); !errors.Is(err, ErrCloudHostInUse) {
 			t.Errorf("removing a host with unfinished work: %v", err)
 		}
 		if l, _ = db.ListCloudCleanups(ctx); l[0].Attempts != 1 || l[0].LastError != "offline" || l[0].LastTryAt == nil {

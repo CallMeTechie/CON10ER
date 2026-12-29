@@ -829,6 +829,7 @@ func (h *handlers) buildEdgeConfig(ctx context.Context, s edgeSettings) (cfg edg
 				return edge.Config{}, nil, nil, nil, err
 			}
 			er.Off = held
+			er.Upkeep = !held && h.moves().down(env.ID, r.TargetProject)
 			// The agent of the real host looks for the real names.
 			er.Target.EnvID, er.Target.Project, er.Target.Network = s.HostEnvID, s.Prefix+r.TargetProject, s.Prefix+nw
 		}

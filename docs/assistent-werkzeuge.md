@@ -227,10 +227,15 @@ also genau die der API.
 | `getCloudAppDomain` | `GET /cloud/app-domain` | – | ausgeschlossen | – | App-Domain und ihr Wildcard-Zertifikat richtet nur ein Mensch beim Betreiber ein |
 | `cloudEmailAvailable` | `GET /cloud/email-available` | – | ausgeschlossen | – | Verrät, ob eine Adresse ein Konto hat – nur für die Bestellung im Shop |
 | `checkCloudHost` | `GET /cloud/hosts/check` | – | ausgeschlossen | – | Die Hosts von CON10ER Cloud verwaltet nur ein Mensch beim Betreiber |
+| `listCloudHostStacks` | `GET /cloud/hosts/{envId}/stacks` | – | ausgeschlossen | – | Umzüge zwischen Cloud-Hosts startet und beendet nur ein Mensch beim Betreiber |
 | `removeCloudHost` | `DELETE /cloud/hosts/{envId}` | – | ausgeschlossen | – | Die Hosts von CON10ER Cloud verwaltet nur ein Mensch beim Betreiber |
 | `updateCloudHost` | `PATCH /cloud/hosts/{envId}` | – | ausgeschlossen | – | Die Hosts von CON10ER Cloud verwaltet nur ein Mensch beim Betreiber |
 | `listCloudHosts` | `GET /cloud/hosts` | – | ausgeschlossen | – | Die Hosts von CON10ER Cloud verwaltet nur ein Mensch beim Betreiber |
 | `addCloudHost` | `POST /cloud/hosts` | – | ausgeschlossen | – | Die Hosts von CON10ER Cloud verwaltet nur ein Mensch beim Betreiber |
+| `deleteCloudLeftover` | `DELETE /cloud/leftovers/{leftoverId}` | – | ausgeschlossen | – | Alte Daten von Kunden löscht nur ein Mensch beim Betreiber |
+| `cancelCloudMove` | `POST /cloud/moves/{moveId}/cancel` | – | ausgeschlossen | – | Umzüge zwischen Cloud-Hosts startet und beendet nur ein Mensch beim Betreiber |
+| `listCloudMoves` | `GET /cloud/moves` | – | ausgeschlossen | – | Umzüge zwischen Cloud-Hosts startet und beendet nur ein Mensch beim Betreiber |
+| `startCloudMove` | `POST /cloud/moves` | – | ausgeschlossen | – | Umzüge zwischen Cloud-Hosts startet und beendet nur ein Mensch beim Betreiber |
 | `getCloudSettings` | `GET /cloud/settings` | – | ausgeschlossen | – | Obergrenzen, App-Domain und Backup-Ziel legt nur ein Mensch beim Betreiber fest |
 | `updateCloudSettings` | `PUT /cloud/settings` | – | ausgeschlossen | – | Obergrenzen, App-Domain und Backup-Ziel legt nur ein Mensch beim Betreiber fest |
 | `disconnectCloudShop` | `POST /cloud/shop-link/disconnect` | – | ausgeschlossen | – | Den Shop trennt nur ein Mensch mit frischer Bestätigung, nie ein Assistent |
@@ -871,4 +876,4 @@ also genau die der API.
 
 ## Summe
 
-626 Operationen: 348 mit Werkzeug, 278 ausgeschlossen. 377 Werkzeuge.
+631 Operationen: 348 mit Werkzeug, 283 ausgeschlossen. 377 Werkzeuge.

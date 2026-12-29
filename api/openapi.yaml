@@ -7535,10 +7535,99 @@ paths:
       operationId: removeCloudHost
       tags: [cloud]
       summary: Stop using an environment for CON10ER Cloud (platform administrators), audited
-      description: 409 `cloud_host_in_use` while stacks of customers or unfinished removals are on it. The environment itself stays.
+      description: |
+        409 `cloud_host_in_use` while stacks of customers, their volumes, a move or unfinished removals are on it. A host that
+        does not answer may go with open removals; they are done should it come back. The environment itself stays.
       responses:
         "204":
           description: Removed
+  /cloud/hosts/{envId}/stacks:
+    parameters:
+      - $ref: "#/components/parameters/EnvId"
+    get:
+      operationId: listCloudHostStacks
+      tags: [cloud]
+      summary: Stacks of customers on a cloud host, with what would move together and their last backup (platform administrators)
+      description: 503 `host_offline` when Docker on the host does not answer although its agent is connected.
+      responses:
+        "200":
+          description: Stacks
+          content:
+            application/json:
+              schema:
+                $ref: "#/components/schemas/CloudHostStacks"
+  /cloud/moves:
+    get:
+      operationId: listCloudMoves
+      tags: [cloud]
+      summary: Moves of stacks between cloud hosts, running and the last ones, the newest first (platform administrators)
+      responses:
+        "200":
+          description: Moves
+          content:
+            application/json:
+              schema:
+                type: array
+                items:
+                  $ref: "#/components/schemas/CloudMove"
+    post:
+      operationId: startCloudMove
+      tags: [cloud]
+      summary: Move stacks of customers to another cloud host (platform administrators), audited
+      description: |
+        `stack` moves one stack and those that share volumes or networks with it, `host` everything on a host, `lost` builds
+        the stacks of a host that does not answer anew from their last backups. `host` and `lost` also stop new stacks on the
+        host. Every stack stands still while its data is copied; if anything fails it goes on where it was. One entry in the
+        audit log and one notice at the end per move.
+
+        404 `not_cloud`, 409 `host_online`, `host_offline`, `target_offline`, `target_drained`, `move_running` (one move per host)
+        and `nothing_to_move`, 503 `host_offline`.
+      requestBody:
+        required: true
+        content:
+          application/json:
+            schema:
+              $ref: "#/components/schemas/CloudMoveStart"
+      responses:
+        "202":
+          description: Started
+          content:
+            application/json:
+              schema:
+                $ref: "#/components/schemas/CloudMove"
+  /cloud/moves/{moveId}/cancel:
+    parameters:
+      - name: moveId
+        in: path
+        required: true
+        schema:
+          type: string
+    post:
+      operationId: cancelCloudMove
+      tags: [cloud]
+      summary: End a move; the stack it is working on goes back (platform administrators), audited
+      description: 409 `not_cancelable` when it is over.
+      responses:
+        "200":
+          description: Ending
+          content:
+            application/json:
+              schema:
+                $ref: "#/components/schemas/CloudMove"
+  /cloud/leftovers/{leftoverId}:
+    parameters:
+      - name: leftoverId
+        in: path
+        required: true
+        schema:
+          type: string
+    delete:
+      operationId: deleteCloudLeftover
+      tags: [cloud]
+      summary: Delete the old volumes of stacks on a host that was lost and came back (platform administrators), audited
+      responses:
+        "204":
+          description: Deleted, or as soon as the host answers
   /cloud/settings:
     get:
       operationId: getCloudSettings
@@ -12708,11 +12797,12 @@ components:
       enum: [running, partial, stopped, draft, unmanaged]
     StackHold:
       type: string
-      enum: [cancelled, suspended, resuming]
+      enum: [cancelled, suspended, resuming, maintenance]
       description: >-
         CON10ER stopped the stack, which was running in CON10ER Cloud. `cancelled`: the subscription ended (tenant
         `read_only`); `suspended`: the tenant is suspended; `resuming`: the subscription runs again and the stack starts by
-        itself in a moment. Missing for every other stack, also for those the customer had stopped before: they stay stopped.
+        itself in a moment; `maintenance`: CON10ER is working on the stack, it is back in a moment and cannot be changed until then
+        (409 `maintenance`). Missing for every other stack, also for those the customer had stopped before: they stay stopped.
     StackSummary:
       type: object
       required: [name, environmentId, managed, status, services]
@@ -22091,6 +22181,158 @@ components:
           description: Stacks at their upper limit
           items:
             $ref: "#/components/schemas/CloudOperatorNotice"
+        leftovers:
+          type: array
+          description: >-
+            Old volumes on hosts that were lost and came back. They may be newer than the backups the stacks went on with, so
+            they stay until the operator deletes them.
+          items:
+            $ref: "#/components/schemas/CloudLeftover"
+    CloudLeftover:
+      type: object
+      required: [id, what, hostName, since, volumes]
+      properties:
+        id:
+          type: string
+        what:
+          type: string
+          description: Customer and stacks
+        hostName:
+          type: string
+        since:
+          type: string
+          format: date-time
+          description: When the stacks went on elsewhere
+        volumes:
+          type: integer
+        backupAt:
+          type: string
+          format: date-time
+          description: How old the data was with which they went on
+    CloudHostStacks:
+      type: object
+      required: [online, stacks]
+      properties:
+        online:
+          type: boolean
+          description: Without a connection only what the server knows is listed
+        looseVolumes:
+          type: integer
+          description: Volumes of customers that belong to no stack any more
+        stacks:
+          type: array
+          items:
+            $ref: "#/components/schemas/CloudHostStack"
+    CloudHostStack:
+      type: object
+      required: [id, name, customerName, with, backup]
+      properties:
+        id:
+          type: string
+        name:
+          type: string
+        customerName:
+          type: string
+        with:
+          type: array
+          description: Stacks that move together with this one, because they share volumes or networks
+          items:
+            type: string
+        backup:
+          type: string
+          enum: [ok, none, not_needed]
+          description: "`not_needed`: the stack never ran"
+        backupAt:
+          type: string
+          format: date-time
+    CloudMoveStart:
+      type: object
+      required: [kind]
+      properties:
+        kind:
+          $ref: "#/components/schemas/CloudMoveKind"
+        stackId:
+          type: string
+          description: For `stack`
+        hostId:
+          type: string
+          description: Environment of the host the stacks leave, for `host` and `lost`
+        targetHostId:
+          type: string
+          description: Environment of the new host; without it CON10ER chooses as for new stacks
+        withoutBackup:
+          type: boolean
+          description: "For `lost`: also build stacks that have no backup, with empty volumes"
+    CloudMoveKind:
+      type: string
+      enum: [stack, host, lost]
+    CloudMove:
+      type: object
+      required: [id, kind, hostId, hostName, status, createdAt, createdBy, items]
+      properties:
+        id:
+          type: string
+        kind:
+          $ref: "#/components/schemas/CloudMoveKind"
+        hostId:
+          type: string
+        hostName:
+          type: string
+        status:
+          type: string
+          enum: [running, canceling, done, canceled]
+        createdAt:
+          type: string
+          format: date-time
+        createdBy:
+          type: string
+        finishedAt:
+          type: string
+          format: date-time
+        items:
+          type: array
+          items:
+            $ref: "#/components/schemas/CloudMoveItem"
+    CloudMoveItem:
+      type: object
+      required: [id, label, state, stacks]
+      properties:
+        id:
+          type: string
+        label:
+          type: string
+          description: Customer and stacks
+        stacks:
+          type: integer
+          description: Number of stacks, 0 for volumes without a stack
+        state:
+          type: string
+          enum: [queued, moving, returning, moved, failed, skipped]
+          description: "`returning`: it did not work, the stack goes back to where it was"
+        phase:
+          type: string
+          enum: [prepare, stop, start, undo]
+          description: "`prepare`: the stack still runs; `stop`: its data is copied; `start`: it starts on the new host"
+        percent:
+          type: integer
+          description: How much of the data is copied
+        targetName:
+          type: string
+        backupAt:
+          type: string
+          format: date-time
+          description: For `lost`, how old the data is
+        code:
+          type: string
+          description: |
+            Why it failed: busy, no_place, no_disk, other_cpu, names_taken, source_offline, target_offline, source_back, image, file,
+            create, stop, copy, compare, not_ready, backup, no_backup, changed, gone, canceled, interrupted, failed
+        message:
+          type: string
+          description: The reason in German
+        detail:
+          type: string
+          description: Names or the words of a program that go with the reason
     CloudCleanup:
       type: object
       required: [hostName, what, since, attempts]
