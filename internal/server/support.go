@@ -30,6 +30,9 @@ func (h *handlers) GetSupportStatus(ctx context.Context, _ api.GetSupportStatusR
 	if _, err := require(ctx, ""); err != nil {
 		return nil, err
 	}
+	if _, ok := h.cloudClient(ctx); ok {
+		return nil, errNotInCloud("Diese Funktion")
+	}
 	return api.GetSupportStatus200JSONResponse(h.supportStatus(ctx)), nil
 }
 

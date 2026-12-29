@@ -4934,7 +4934,10 @@ export interface paths {
 			path?: never;
 			cookie?: never;
 		};
-		/** State of the built-in DNS server and the public addresses of this server (needs `dns:read`) */
+		/**
+		 * State of the built-in DNS server and the public addresses of this server (needs `dns:read`)
+		 * @description Customers of CON10ER Cloud get neither the name of the server nor its other addresses.
+		 */
 		get: operations['getDNSServer'];
 		put?: never;
 		post?: never;
@@ -7730,7 +7733,10 @@ export interface paths {
 			path?: never;
 			cookie?: never;
 		};
-		/** Status and diagnosis of the server for Hilfe & Support (versions, database, licence and update server, disk) */
+		/**
+		 * Status and diagnosis of the server for Hilfe & Support (versions, database, licence and update server, disk)
+		 * @description Not for customers of CON10ER Cloud (403 `cloud_not_supported`).
+		 */
 		get: operations['getSupportStatus'];
 		put?: never;
 		post?: never;
@@ -13034,7 +13040,8 @@ export interface components {
 			usedBytes: number;
 			/** @description Targets whose usage is above 80 % of their total or quota */
 			repositoriesOver80: number;
-			database: components['schemas']['BackupDatabaseInfo'];
+			/** @description Database of CON10ER; missing for customers of CON10ER Cloud */
+			database?: components['schemas']['BackupDatabaseInfo'];
 		};
 		BackupDatabaseRestoreVariant: {
 			/** @enum {string} */

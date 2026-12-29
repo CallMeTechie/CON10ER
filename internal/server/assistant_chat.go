@@ -305,7 +305,7 @@ func (h *handlers) SendChatMessage(ctx context.Context, req api.SendChatMessageR
 	if err := addWith("user", assistant.TextBlock(text), ctxJSON); err != nil {
 		return nil, err
 	}
-	rounds, err := h.chatRounds(actx, ts, h.backendFor(conn, settingsTenant(ctx)), chatSystemPrompt(p.User.Username, ts.level)+contextPrompt(pageCtx), &msgs, add, c)
+	rounds, err := h.chatRounds(actx, ts, h.backendFor(conn, settingsTenant(ctx)), chatSystemPrompt(p.User.Username, ts.level)+h.cloudInstructions(ctx)+contextPrompt(pageCtx), &msgs, add, c)
 	if err != nil {
 		return nil, err
 	}

@@ -7,7 +7,7 @@ open_in: /
 open_in_label: Dashboard
 keywords: [cloud, con10er cloud, plan, limit, trial, subscription, cancel, read-only, upgrade, invitation, manage.con10er.com, stacks, backup, restore, address]
 questions: Do I need a server of my own?|Why can I not create another stack?|How do I put a stack back to a backup?|What happens to my data after I cancel?
-updated: 0.11.0
+updated: 0.14.1
 ---
 
 In **CON10ER Cloud** your apps run with us. You do not need a server: you create a **stack**, and we take care of the space, updates of the platform and the daily backup. With Team and Business you can also connect [your own hosts](#server).
@@ -92,7 +92,16 @@ When you start an app you then choose whether it runs in CON10ER Cloud or on a h
 
 ## Inviting your team {#team}
 
-Enter the e-mail address and a role. The person gets a link and sets their password themselves. An address can have only one account on the server.
+Enter the e-mail address and a role. The person gets a link and sets their password themselves. An address can have only one account in CON10ER Cloud.
+
+## AI assistant {#assistent}
+
+The [AI assistant](hb:assistent/ueberblick) knows the rules of CON10ER Cloud. Once it is set up, one sentence such as “Install Vikunja” is enough: it creates the stack in CON10ER Cloud, the address comes by itself, and it checks whether the app answers.
+
+- It works only in your workspace and with your permissions.
+- Your plan applies to it. When all stacks are taken, it says so at once and does not create a plan for approval.
+- It asks you before it deletes anything, also at the level **Independent**.
+- It has tools for hosts, backup targets, Swarm and Kubernetes only if your plan includes own hosts.
 
 ## Your plan {#plan}
 

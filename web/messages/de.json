@@ -10888,6 +10888,7 @@
 	"cloud_asst_empty": "Frag den Assistenten nach deinen Stacks, z. B. „Welche Container laufen nicht?“, oder gib ihm eine Aufgabe.",
 	"cloud_repos_intro": "Hier kannst du eigene Ziele für deine Komplettsicherungen anlegen. Deine Stacks sichern wir ohnehin jeden Tag.",
 	"cloud_remote_text": "Der Support schaut mit dir in deinen Arbeitsbereich – nur mit deiner Freigabe.",
+	"cloud_containers_subtitle": "{count} Container in der CON10ER Cloud und auf deinen eigenen Hosts",
 	"cloud_domains_subtitle": "Alle Adressen deiner Stacks.",
 	"cloud_held_plan": "Solange der Stack angehalten ist, gibt es keine Vorschau.",
 	"cloud_stacks_resuming": "Dein Abo läuft wieder. Deine Stacks starten gerade.",

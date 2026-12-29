@@ -6,6 +6,21 @@ Alle nennenswerten Änderungen an CON10ER stehen in dieser Datei. Das Format fol
 
 ## [Unreleased]
 
+### Geändert
+
+- **KI-Assistent in der CON10ER Cloud:** Er kennt die Regeln der Cloud: Ziel, automatische Adresse, Grenzen des Plans und was dort nicht geht. Werkzeuge für den Server gibt es für Kunden nicht mehr, die für Hosts, Backup-Ziele, Swarm und Kubernetes nur in Plänen mit eigenen Hosts. Sind alle Stacks belegt, sagt er es sofort, statt einen Plan zur Freigabe anzulegen, der nicht laufen kann.
+- **CON10ER Cloud, Texte:** Wer keine eigenen Hosts hat, liest in der Ankündigung der Löschung nichts mehr von Servern. **Domains** und **Container** nennen mit eigenen Hosts die CON10ER Cloud statt „dieser Server“. Ist ein Host nicht verbunden, zeigt die Adresse Besuchern eine neutrale Seite; im Zugriffsprotokoll steht weiter „offline“.
+- **API:** `GET /support/status` antwortet Kunden der CON10ER Cloud mit 403 `cloud_not_supported`. `database` in `GET /backup-overview` fehlt bei ihnen und ist jetzt optional.
+
+### Behoben
+
+- **KI-Assistent installiert Apps wieder ohne eigene Domain:** Seit 0.14.0 schlug jede Installation mit `app_install` fehl („$result:N muss auf einen früheren Schritt …“), außer sie lief über `app_publish`. Betroffen waren alle Installationen, nicht nur die Cloud.
+- **Pläne des KI-Assistenten für Adressen** nennen CON10ER Edge, wenn es der Eingang ist, statt „keine GateControl-Verbindung, nur intern erreichbar“.
+
+### Sicherheit
+
+- **CON10ER Cloud:** Kunden konnten über die API und den KI-Assistenten Angaben zum Server des Betreibers lesen: Name und interne IP-Adressen (`GET /dns/server`), freien und belegten Speicherplatz, Datenbank und Lizenzzustand (`GET /support/status`), Pfad der Datenbankdatei (`GET /backup-overview`), Zahl aller Zertifikate (`GET /proxy/settings`) und Ordner der Compose-Dateien in den Labels der Container. Das ist jetzt zu. Zugangsdaten und Daten anderer Kunden waren nicht dabei. Die Labels verschwinden mit dem nächsten Deploy eines Stacks.
+
 ## [0.14.1] – 2026-12-28
 
 Dashboard mit breitem Diagramm und zwei weiteren Bildern. Die Datenbank ändert sich gegenüber 0.13.0 nicht.

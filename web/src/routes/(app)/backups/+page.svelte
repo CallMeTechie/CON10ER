@@ -275,7 +275,7 @@
 					out.push({
 						kind: 'db',
 						label:
-							overview?.database.driver === 'postgres'
+							overview?.database?.driver === 'postgres'
 								? m.bkp2_chip_db_pg()
 								: m.bkp2_chip_db_sqlite()
 					});

@@ -6331,6 +6331,7 @@ paths:
       operationId: getDNSServer
       tags: [dns]
       summary: State of the built-in DNS server and the public addresses of this server (needs `dns:read`)
+      description: Customers of CON10ER Cloud get neither the name of the server nor its other addresses.
       responses:
         "200":
           description: Status
@@ -9542,6 +9543,7 @@ paths:
       operationId: getSupportStatus
       tags: [support]
       summary: Status and diagnosis of the server for Hilfe & Support (versions, database, licence and update server, disk)
+      description: Not for customers of CON10ER Cloud (403 `cloud_not_supported`).
       responses:
         "200":
           description: Status
@@ -17821,7 +17823,7 @@ components:
           format: int64
     BackupOverview:
       type: object
-      required: [policies, builtinPolicies, succeeded24h, failed24h, skipped24h, snapshots, repositories, usedBytes, repositoriesOver80, database]
+      required: [policies, builtinPolicies, succeeded24h, failed24h, skipped24h, snapshots, repositories, usedBytes, repositoriesOver80]
       properties:
         policies:
           type: integer
@@ -17846,7 +17848,9 @@ components:
           type: integer
           description: Targets whose usage is above 80 % of their total or quota
         database:
-          $ref: "#/components/schemas/BackupDatabaseInfo"
+          description: Database of CON10ER; missing for customers of CON10ER Cloud
+          allOf:
+            - $ref: "#/components/schemas/BackupDatabaseInfo"
     BackupDatabaseRestoreVariant:
       type: object
       required: [type, stopCommand, startCommand, script]

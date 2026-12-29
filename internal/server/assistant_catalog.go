@@ -146,7 +146,7 @@ func apiToolCatalog() []toolDef {
 
 		// Stacks.
 		changeTool("stack_create", "createStack", auth.PermStackWrite, "Stack anlegen",
-			"Stack {name} auf {env} anlegen (Entwurf, ohne Deploy)", withRisk(low), withDrop("env"),
+			"Stack {name} auf {env} anlegen (Entwurf, ohne Deploy)", withRisk(low), withDrop("env"), withCheck(planRoom),
 			withDesc("Legt einen Compose-Stack als Entwurf an (deployt nicht). Secrets nicht in die Compose-Datei, sondern mit stack_secret_set als ${NAME}.")),
 		criticalTool("stack_delete", "deleteStack", auth.PermStackDeploy, "Stack löschen", "Stack {stack} löschen", withRisk(high)),
 		readTool("stack_validate", "validateStack", auth.PermStackRead, "Compose prüfen", withDrop("env")),
@@ -248,10 +248,10 @@ func apiToolCatalog() []toolDef {
 			withDesc("Prüft je Port und Protokoll (tcp, udp, tcp+udp), ob ein Host-Port auf einem Host frei ist: belegt durch einen Container, "+
 				"CON10ER selbst (Edge, DNS, Oberfläche) oder ein Programm außerhalb von Docker; mit Hinweisen (Port 53, unter 1024, UDP) und dem nächsten freien Port.")),
 		changeTool("app_install", "installApp", auth.PermStackWrite, "App installieren",
-			"App {appId} als Stack {stackName} auf {environmentId} installieren (Domain {domain}, Backup-Ziel {backupRepositoryId})",
+			"App {appId} als Stack {stackName} auf {env} installieren (Domain {domain}, Backup-Ziel {backupRepositoryId})",
 			withRisk(medium), withDesc("Installiert eine App als normalen Stack mit Revision. Soll sie unter einer Domain laufen, nimm app_publish: Das legt auch den DNS-Eintrag an und prüft die Adresse. Vorher app_install_preview aufrufen und die Vorschau zeigen; "+
 				"leere Passwörter erzeugt CON10ER. Deploy über den normalen Weg, eine Vier-Augen-Regel für Deploys gilt."),
-			withSecretsFn(appInstallSecrets), withResult(installResult)),
+			withSecretsFn(appInstallSecrets), withResult(installResult), withCheck(planRoom)),
 		readTool("app_update_check", "listAppUpdates", auth.PermStackRead, "Neue Vorlagen-Versionen",
 			withDesc("Installierte Apps des Mandanten, für die es eine neue Version der Vorlage gibt.")),
 		readTool("app_stack_get", "getStackApp", auth.PermStackRead, "Vorlage eines Stacks",
@@ -827,7 +827,10 @@ func environmentCreateTool() toolDef {
 			"CON10ER plant dafür einen Schritt und macht weiter, sobald der Agent verbunden ist), socket (Unix-Socket auf dem " +
 			"Server, z. B. Podman: /run/podman/podman.sock) oder tcp-tls (Docker-API über TCP mit gegenseitigem TLS; den privaten " +
 			"Schlüssel tls.key trägt am besten ein Mensch ein). runtime docker oder podman; labels und location für Wartungsfenster und Filter.",
-		prepare: func(_ context.Context, _ *handlers, args map[string]any, p *toolPrep) error {
+		prepare: func(ctx context.Context, h *handlers, args map[string]any, p *toolPrep) error {
+			if err := h.cloudCheckOwnHosts(ctx, tenantOfCtx(ctx)); err != nil {
+				return err
+			}
 			if c, _ := args["connection"].(string); c == "" || c == "agent" {
 				p.humanAfter = append(p.humanAfter, humanArgs{Kind: humanManual,
 					Instruction: "Agent auf dem Host einrichten: den Befehl kopieren und dort ausführen",

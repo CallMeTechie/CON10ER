@@ -371,8 +371,9 @@ func TestEdgeRoutingIsolationAndTLS(t *testing.T) {
 	if code, body, _ := get(t, srv, "http://con10er.example.de/"); code != 200 || body != "CON10ER UI" {
 		t.Fatalf("ui: %d %q", code, body)
 	}
-	if code, _, _ := get(t, srv, "http://gone.example.de/"); code != http.StatusBadGateway {
-		t.Fatalf("offline: %d", code)
+	// Visitors read nothing about hosts.
+	if code, body, _ := get(t, srv, "http://gone.example.de/"); code != http.StatusBadGateway || strings.Contains(body, "Host") {
+		t.Fatalf("offline: %d %q", code, body)
 	}
 	// Tenant isolation: kw's route only on kw's address.
 	if code, body, _ := get(t, e.client("127.0.0.2", false, nil), "http://akten.kanzlei.de/"); code != 200 || !strings.HasPrefix(body, "akten") {

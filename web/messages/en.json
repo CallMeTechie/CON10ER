@@ -10888,6 +10888,7 @@
 	"cloud_asst_empty": "Ask the assistant about your stacks, e.g. “Which containers are not running?”, or give it a task.",
 	"cloud_repos_intro": "Here you can add your own targets for complete backups. We back up your stacks every day anyway.",
 	"cloud_remote_text": "Support looks at your workspace with you – only with your permission.",
+	"cloud_containers_subtitle": "{count} containers in CON10ER Cloud and on your own hosts",
 	"cloud_domains_subtitle": "All addresses of your stacks.",
 	"cloud_held_plan": "There is no preview while the stack is stopped.",
 	"cloud_stacks_resuming": "Your subscription is running again. Your stacks are starting.",

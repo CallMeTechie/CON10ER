@@ -602,9 +602,19 @@ func (h *handlers) proxySettingsResponse(ctx context.Context, s proxySettings) (
 	if err != nil {
 		return out, err
 	}
+	// Customers and other tenants count only the certificates of their own addresses.
+	var own map[string]store.Environment
+	if p, ok := principalFrom(ctx); ok && !p.Grants.PlatformAdmin() {
+		if own, err = h.certificateHosts(ctx, auth.PermProxyRead); err != nil {
+			return out, err
+		}
+	}
 	now := time.Now()
 	problems := 0
 	for _, c := range certs {
+		if _, ok := own[c.Name]; own != nil && !ok {
+			continue
+		}
 		switch certStatus(c, now) {
 		case "failed":
 			problems++

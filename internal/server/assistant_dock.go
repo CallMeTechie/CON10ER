@@ -121,8 +121,9 @@ func (h *handlers) newToolSession(ctx context.Context, a actingPrincipal, conn, 
 // Tools lists the tools the session may use, in the form the model gets.
 func (s *toolSession) Tools() []assistant.Tool {
 	var tools []assistant.Tool
+	hidden := s.h.toolHidden(s.ctx)
 	for _, t := range s.h.tools {
-		if toolAvailable(s.acting.p, t) && (t.category == catRead || s.level != autonomyRead) {
+		if toolAvailable(s.acting.p, t) && !hidden(t.name) && (t.category == catRead || s.level != autonomyRead) {
 			desc := t.description
 			if t.category != catRead {
 				desc += s.changeNote(t)

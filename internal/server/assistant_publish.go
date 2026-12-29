@@ -198,6 +198,9 @@ func (h *handlers) expandAppPublish(ctx context.Context, raw json.RawMessage, be
 	if err := errors.Join(requireArg("appId", a.AppID), requireArg("domain", a.Domain)); err != nil {
 		return nil, badRequest("appId und domain sind Pflicht")
 	}
+	if err := planRoom(ctx, h, nil); err != nil {
+		return nil, err
+	}
 	// Nobody asks public resolvers for the name before it exists: they would
 	// remember for minutes that it does not.
 	ctx = context.WithValue(ctx, ctxNoDNSLookup, true)

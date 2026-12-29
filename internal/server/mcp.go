@@ -204,8 +204,9 @@ func (h *handlers) serveMCP(w http.ResponseWriter, r *http.Request) {
 		return
 	}
 	p.Grants = g
-	srv := &mcp.Server{Name: "con10er", Title: "CON10ER", Version: version.Version, Instructions: assistantInstructions}
-	srv.ServeHTTP(w, r.WithContext(store.WithTenant(actx, g.Tenant())), mcpBackend{h: h})
+	tctx := store.WithTenant(actx, g.Tenant())
+	srv := &mcp.Server{Name: "con10er", Title: "CON10ER", Version: version.Version, Instructions: assistantInstructions + h.cloudInstructions(tctx)}
+	srv.ServeHTTP(w, r.WithContext(tctx), mcpBackend{h: h})
 }
 
 type mcpBackend struct{ h *handlers }
@@ -216,8 +217,9 @@ func (b mcpBackend) Tools(ctx context.Context) []mcp.Tool {
 		return nil
 	}
 	var out []mcp.Tool
+	hidden := b.h.toolHidden(ctx)
 	for _, t := range b.h.tools {
-		if !toolAvailable(p, t) {
+		if !toolAvailable(p, t) || hidden(t.name) {
 			continue
 		}
 		desc := t.description

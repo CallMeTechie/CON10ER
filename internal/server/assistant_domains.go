@@ -320,6 +320,9 @@ func routeLabel(r store.ProxyRoute) string {
 // routesPlanText is the plan text of the routes of a domain, e.g.
 // "Routen in GateControl über Gateway srv-hetzner-01: shop.example.de → web".
 func (h *handlers) routesPlanText(ctx context.Context, dc *domainContext, domain string, cs []domains.Choice) string {
+	if h.ingressMode(store.Unscoped(ctx)) == IngressEdge {
+		return "Routen in CON10ER Edge: " + routeSummary(domain, cs)
+	}
 	if _, ok, _ := h.loadGCConnection(ctx); !ok {
 		return "Routen speichern (keine GateControl-Verbindung, nur intern erreichbar): " + routeSummary(domain, cs)
 	}

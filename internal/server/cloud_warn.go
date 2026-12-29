@@ -200,6 +200,14 @@ func (h *handlers) cloudDeleteMail(ctx context.Context, c store.CloudTenant, p c
 	if lang == "en" {
 		account = h.shopBase() + strings.Replace(cloudShopAccountPath, "/de/", "/en/", 1)
 	}
+	// Who has no own hosts never reads of servers.
+	u, err := h.opts.Store.CloudUsageOf(store.Unscoped(ctx), c.TenantID)
+	own := func(de, en string) string {
+		if err == nil && u.Hosts == 0 {
+			return ""
+		}
+		return tr(lang, de, en)
+	}
 	subject := tr(lang, "Dein CON10ER-Cloud-Arbeitsbereich wird am "+day+" gelöscht", "Your CON10ER Cloud workspace will be deleted on "+day)
 	if stage == cloudStageLate {
 		subject = tr(lang, "Morgen wird dein CON10ER-Cloud-Arbeitsbereich gelöscht", "Your CON10ER Cloud workspace will be deleted tomorrow")
@@ -211,13 +219,15 @@ func (h *handlers) cloudDeleteMail(ctx context.Context, c store.CloudTenant, p c
 			"Want to go on? Choose “Reactivate” in your customer area before then: your stacks and data are back at once. "+account),
 	}}
 	if p.admin {
-		out.Paras = append(out.Paras, tr(lang, "Lade vorher die Komplettsicherung herunter, wenn du CON10ER selbst betreiben oder später zurückkommen willst. Deine Container auf deinen Servern laufen weiter.",
-			"Download the full backup before, if you want to run CON10ER yourself or come back later. Your containers on your servers keep running."))
+		out.Paras = append(out.Paras, tr(lang, "Lade vorher die Komplettsicherung herunter, wenn du CON10ER selbst betreiben oder später zurückkommen willst.",
+			"Download the full backup before, if you want to run CON10ER yourself or come back later.")+own(
+			" Deine Container auf deinen Servern laufen weiter.", " Your containers on your servers keep running."))
 		out.Button, out.Link = tr(lang, "Komplettsicherung herunterladen", "Download the full backup"), h.link(ctx, "/backups?tab=complete")
 		return out
 	}
-	out.Paras = append(out.Paras, tr(lang, "Brauchst du die Daten noch? Ein Administrator des Arbeitsbereichs kann vorher die Komplettsicherung herunterladen. Container auf euren eigenen Servern laufen weiter.",
-		"Do you still need the data? An administrator of the workspace can download the full backup before. Containers on your own servers keep running."))
+	out.Paras = append(out.Paras, tr(lang, "Brauchst du die Daten noch? Ein Administrator des Arbeitsbereichs kann vorher die Komplettsicherung herunterladen.",
+		"Do you still need the data? An administrator of the workspace can download the full backup before.")+own(
+		" Container auf euren eigenen Servern laufen weiter.", " Containers on your own servers keep running."))
 	out.Button, out.Link = tr(lang, "Zum Kundenbereich", "Go to the customer area"), account
 	return out
 }
