@@ -983,8 +983,13 @@ func TestCloudMoveTargetLost(t *testing.T) {
 	m.forget()
 	m.h.recallMoves()
 	m.h.goMove(mv.Id)
-	if got := m.codes(m.wait(mv.Id)); !strings.HasPrefix(got, "failed") && got != "moved" {
+	began := time.Now()
+	if got := m.codes(m.wait(mv.Id)); !strings.HasPrefix(got, "failed") {
 		t.Errorf("ended as %s", got)
+	}
+	// It does not try the host again that was given up.
+	if d := time.Since(began); d > 10*time.Second {
+		t.Errorf("took %s", d)
 	}
 	m.set(nil)
 	dst.set(true)
