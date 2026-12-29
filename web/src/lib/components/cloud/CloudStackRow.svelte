@@ -37,7 +37,10 @@
 
 	/** CON10ER stopped it: the subscription ended or the workspace is locked. */
 	const held = $derived(s.hold === 'cancelled' || s.hold === 'suspended');
-	const busy = $derived(s.hold === 'resuming' || (!held && s.lastOperation?.status === 'running'));
+	const upkeep = $derived(s.hold === 'maintenance');
+	const busy = $derived(
+		s.hold === 'resuming' || upkeep || (!held && s.lastOperation?.status === 'running')
+	);
 	const dot = $derived(
 		busy
 			? 'bg-brand-cyan'
@@ -95,7 +98,9 @@
 		<span class="inline-flex items-center gap-2">
 			<span class="size-2 shrink-0 rounded-full {dot}" aria-hidden="true"></span>
 			{busy
-				? m.cloud_starting()
+				? upkeep
+					? m.cloud_upkeep()
+					: m.cloud_starting()
 				: held
 					? m.cloud_held()
 					: s.status === 'running'

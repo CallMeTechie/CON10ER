@@ -119,6 +119,26 @@ const NOTICES: Record<string, (p: Params) => OperatorText> = {
 		title: m.cloud_on_measure(),
 		text: m.cloud_on_measure_text({ host: p.host ?? '', count: p.count ?? '' })
 	}),
+	move_done: (p) => ({
+		title: m.cloud_on_move_done({ host: p.host ?? '' }),
+		text: m.cloud_on_move_done_text({ moved: p.moved ?? '' })
+	}),
+	move_failed: (p) => ({
+		title: m.cloud_on_move_failed({ host: p.host ?? '' }),
+		text: m.cloud_on_move_failed_text({ moved: p.moved ?? '', failed: p.failed ?? '' })
+	}),
+	move_canceled: (p) => ({
+		title: m.cloud_on_move_canceled({ host: p.host ?? '' }),
+		text: m.cloud_on_move_done_text({ moved: p.moved ?? '' })
+	}),
+	move_stuck: (p) => ({
+		title: m.cloud_on_move_stuck(),
+		text: m.cloud_on_move_stuck_text({ what: p.what ?? '', host: p.host ?? '' })
+	}),
+	move_leftover: (p) => ({
+		title: m.cloud_on_move_leftover(),
+		text: m.cloud_on_move_leftover_text({ host: p.host ?? '' })
+	}),
 	storage_full: (p) => ({
 		title: m.cloud_on_storage_full(),
 		text: m.cloud_on_storage_full_text({

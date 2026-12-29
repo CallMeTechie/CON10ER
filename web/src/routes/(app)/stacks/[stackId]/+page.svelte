@@ -185,7 +185,9 @@
 	const canDeploy = $derived(session.can('stack:deploy') && !cloudHeld());
 	const canReveal = $derived(session.can('stack:secrets.read'));
 	const running = $derived(activeOp?.status === 'running');
-	const busy = $derived(!!stack?.busy || stack?.hold === 'resuming' || running || acting);
+	/** It is back by itself in a moment. */
+	const back = $derived(stack?.hold === 'resuming' || stack?.hold === 'maintenance');
+	const busy = $derived(!!stack?.busy || back || running || acting);
 	const envId = $derived(stack?.environmentId ?? '');
 	const canGitRead = $derived(!!envId && canInEnvironment('git:read', envId));
 	const canGitManage = $derived(!!envId && canInEnvironment('git:manage', envId) && !cloudHeld());
@@ -579,13 +581,11 @@
 						</span>
 					{:else}
 						<StatusChip
-							tone={stack.hold === 'resuming'
-								? 'info'
-								: stack.hold
-									? 'warn'
-									: stackStatusTone(stack.status)}
-							label={stack.hold === 'resuming'
-								? m.cloud_starting()
+							tone={back ? 'info' : stack.hold ? 'warn' : stackStatusTone(stack.status)}
+							label={back
+								? stack.hold === 'maintenance'
+									? m.cloud_upkeep()
+									: m.cloud_starting()
 								: stack.hold
 									? m.cloud_held()
 									: stackStatusLabel(stack.status)}
@@ -740,6 +740,8 @@
 
 		{#if stack.hold === 'resuming'}
 			<Notice kind="info" title={m.cloud_resuming_title()}>{m.cloud_resuming_text()}</Notice>
+		{:else if stack.hold === 'maintenance'}
+			<Notice kind="info">{m.cloud_upkeep_text()}</Notice>
 		{:else if stack.hold}
 			<Notice kind="warning" title={m.cloud_held_title()}>
 				{stack.hold === 'suspended' ? m.cloud_held_locked() : m.cloud_held_ended()}

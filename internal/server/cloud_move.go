@@ -44,10 +44,15 @@ const (
 	cloudUpkeepText  = "Wartung läuft, gleich wieder da."
 	cloudUpkeepLater = 2 * time.Minute
 
-	cloudMoveTries  = 2 // after restarts of the server
+	cloudMoveTries  = 2               // after restarts of the server
+	cloudMoveWait   = 3 * time.Minute // for a host that may just be reconnecting
 	cloudMovesShown = 10
 	cloudMovesKept  = 90 * 24 * time.Hour
 )
+
+// cloudLostGrace is how long after a start of the server nobody may say that a
+// host is lost: the agents are only just coming back. Changed by tests.
+var cloudLostGrace = 2 * time.Minute
 
 var errCloudUpkeep = errStatus(http.StatusConflict, "maintenance", cloudUpkeepText)
 
@@ -127,6 +132,7 @@ type moveDetail struct {
 // moveState is what is on its way now.
 type moveState struct {
 	mu     sync.Mutex
+	since  time.Time              // start of the server
 	active map[string]*activeMove // by item
 	runs   map[string]*moveRun    // by move
 }
@@ -319,6 +325,9 @@ func (h *handlers) dropMove(a *activeMove) {
 // recallMoves reads what a stopped server was moving.
 func (h *handlers) recallMoves() {
 	ctx := store.Unscoped(h.bg)
+	h.moves().mu.Lock()
+	h.moves().since = time.Now()
+	h.moves().mu.Unlock()
 	items, err := h.opts.Store.ActiveCloudMoveItems(ctx)
 	if err != nil {
 		h.log.Error("cloud moves", "error", err)
@@ -420,7 +429,9 @@ func (h *handlers) runMove(ctx context.Context, id string) {
 		if i < 0 || mv.Status != store.CloudMoveRunning {
 			break
 		}
-		h.moveItem(ctx, mv, mv.Items[i])
+		if h.awaitHosts(ctx, mv); ctx.Err() == nil {
+			h.moveItem(ctx, mv, mv.Items[i])
+		}
 	}
 	if h.bg.Err() != nil {
 		return // it goes on after the restart
@@ -438,6 +449,39 @@ func (h *handlers) runMove(ctx context.Context, id string) {
 	}
 	if mv, err = h.opts.Store.GetCloudMove(uctx, id); err == nil {
 		h.tellMoved(uctx, mv)
+	}
+}
+
+// lostGrace is how long it is still too early to call a host lost.
+func (h *handlers) lostGrace() time.Duration {
+	h.moves().mu.Lock()
+	defer h.moves().mu.Unlock()
+	return cloudLostGrace - time.Since(h.moves().since)
+}
+
+// awaitHosts gives the hosts of a move time to connect again, after a restart
+// of the server or a short cut. What is missing then is a reason to fail.
+func (h *handlers) awaitHosts(ctx context.Context, mv store.CloudMove) {
+	ready := func() bool {
+		if mv.Kind == store.CloudMoveLost {
+			if h.lostGrace() > 0 && !h.cloudHostOnline(mv.HostID) {
+				return false
+			}
+		} else if !h.cloudHostOnline(mv.HostID) {
+			return false
+		}
+		if mv.TargetID != "" {
+			return h.cloudHostOnline(mv.TargetID)
+		}
+		online, err := h.onlineCloudHosts(store.Unscoped(ctx))
+		return err != nil || slices.ContainsFunc(online, func(id string) bool { return id != mv.HostID })
+	}
+	for until := time.Now().Add(cloudMoveWait); !ready() && time.Now().Before(until); {
+		select {
+		case <-ctx.Done():
+			return
+		case <-time.After(time.Second):
+		}
 	}
 }
 
@@ -640,6 +684,8 @@ func (h *handlers) StartCloudMove(ctx context.Context, req api.StartCloudMoveReq
 	switch {
 	case mv.Kind == store.CloudMoveLost && online:
 		return nil, errStatus(http.StatusConflict, "host_online", "Der Host antwortet. Leere ihn, dann bleiben alle Daten auf dem neuesten Stand.")
+	case mv.Kind == store.CloudMoveLost && h.lostGrace() > 0:
+		return nil, errStatus(http.StatusConflict, "too_early", "CON10ER ist gerade erst gestartet, der Host verbindet sich vielleicht noch. Versuch es in zwei Minuten noch einmal.")
 	case mv.Kind != store.CloudMoveLost && !online:
 		return nil, errStatus(http.StatusConflict, "host_offline", "Der Host antwortet nicht. Kommt er nicht wieder, bau die Stacks aus ihren Sicherungen neu auf.")
 	}
@@ -693,6 +739,8 @@ func (h *handlers) StartCloudMove(ctx context.Context, req api.StartCloudMoveReq
 	if len(mv.Items) == 0 {
 		return nil, errStatus(http.StatusConflict, "nothing_to_move", "Auf dem Host liegt nichts, was umziehen könnte")
 	}
+	// From here on it happens, whether or not somebody waits for the answer.
+	uctx = context.WithoutCancel(uctx)
 	if mv.Kind != store.CloudMoveStack && !host.Drain {
 		if err := h.opts.Store.UpdateCloudHost(uctx, host.EnvID, host.MaxStacks, true); err != nil {
 			return nil, err

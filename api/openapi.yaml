@@ -7580,7 +7580,8 @@ paths:
         host. Every stack stands still while its data is copied; if anything fails it goes on where it was. One entry in the
         audit log and one notice at the end per move.
 
-        404 `not_cloud`, 409 `host_online`, `host_offline`, `target_offline`, `target_drained`, `move_running` (one move per host)
+        404 `not_cloud`, 409 `host_online`, `host_offline`, `target_offline`, `target_drained`, `move_running` (one move per host),
+        `too_early` (`lost` in the first minutes after a start of the server)
         and `nothing_to_move`, 503 `host_offline`.
       requestBody:
         required: true

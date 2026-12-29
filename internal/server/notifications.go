@@ -273,6 +273,7 @@ func (h *handlers) agentEvent(envID, name string, connected bool) {
 	ctx := withActor(h.bg, actor{Type: "system", Name: "hub"})
 	if connected {
 		h.kickCloudCleanups() // of a cloud host that was given up
+		h.kickCloudHolds()
 		h.agentConnectedForUpdates(envID)
 		h.notify(ctx, envID, message{event: eventAgentConnected, severity: sevInfo, title: "Agent verbunden: " + name,
 			body: fmt.Sprintf("Der Agent der Umgebung %s ist verbunden.", name), link: "/hosts"})

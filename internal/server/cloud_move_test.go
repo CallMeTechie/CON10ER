@@ -41,7 +41,9 @@ func newMoveCloud(t *testing.T, places ...int) *moveCloud {
 	t.Helper()
 	oldMax, oldEvery := cloudReadyMax, cloudReadyEvery
 	cloudReadyMax, cloudReadyEvery = 3*time.Second, 5*time.Millisecond
-	t.Cleanup(func() { cloudReadyMax, cloudReadyEvery = oldMax, oldEvery })
+	oldGrace := cloudLostGrace
+	cloudLostGrace = 0
+	t.Cleanup(func() { cloudReadyMax, cloudReadyEvery, cloudLostGrace = oldMax, oldEvery, oldGrace })
 	m := &moveCloud{t: t, data: map[string]string{}}
 	m.stackCloud = newStackCloudWith(t, func(o *Options) {
 		o.Cloud.Compose = m.compose
@@ -482,7 +484,7 @@ func TestCloudMoveFails(t *testing.T) {
 	}{
 		{"no place", "no_place", func() { _ = m.db.UpdateCloudHost(ctx, to, 5, true) }, func() { _ = m.db.UpdateCloudHost(ctx, to, 5, false) }},
 		{"no disk", "no_disk", func() {
-			m.h.opts.Cloud.Disk = func(id string) (uint64, uint64, bool) { return 1 << 20, 100 << 30, true }
+			m.h.opts.Cloud.Disk = func(string) (uint64, uint64, bool) { return 1 << 20, 100 << 30, true }
 		}, func() { m.h.opts.Cloud.Disk = nil }},
 		{"name taken", "names_taken", func() { dst.do(func() { dst.volumes[sl.Prefix+"shop_data"] = true }) },
 			func() { dst.do(func() { delete(dst.volumes, sl.Prefix+"shop_data") }) }},
@@ -586,7 +588,7 @@ func TestCloudMoveRestart(t *testing.T) {
 			if step == "ready" { // it runs there already
 				m.set(nil)
 				dst.do(func() {
-					dst.onInspect = func(n string) {
+					dst.onInspect = func(string) {
 						if m.running(name) == 1 {
 							dst.do(func() { dst.onInspect = nil })
 							stop()

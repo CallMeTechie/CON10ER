@@ -32,6 +32,9 @@ func TestCloudMoveWithDocker(t *testing.T) {
 	if sock2 == "" {
 		t.Skip("CON10ER_TEST_CLOUD_SOCKET2 not set")
 	}
+	oldGrace := cloudLostGrace
+	cloudLostGrace = 0
+	t.Cleanup(func() { cloudLostGrace = oldGrace })
 	alpine, whoami := image("ALPINE", "alpine:3.22"), image("WHOAMI", "traefik/whoami:latest")
 	ctx := store.Unscoped(context.Background())
 	e := newCloudTest(t, func(o *Options) {

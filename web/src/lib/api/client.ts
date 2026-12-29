@@ -230,6 +230,22 @@ function codeText(err: ApiFailure): string | undefined {
 			return m.cloud_err_plan_feature();
 		case 'remote_end_failed':
 			return m.rs06_end_unsaved();
+		case 'maintenance':
+			return m.cloud_err_upkeep();
+		case 'host_online':
+			return m.cloud_err_host_online();
+		case 'host_offline':
+			return m.cloud_err_host_offline();
+		case 'target_offline':
+			return m.cloud_err_target_offline();
+		case 'target_drained':
+			return m.cloud_err_target_drained();
+		case 'move_running':
+			return m.cloud_err_move_running();
+		case 'too_early':
+			return m.cloud_err_too_early();
+		case 'nothing_to_move':
+			return m.cloud_mv_nothing();
 		case 'app_setup_pending':
 			return m.appsetup_err_pending();
 		case 'cloud_full':
