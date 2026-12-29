@@ -263,7 +263,8 @@ zeilen" && head -c 20000000 /dev/urandom >gross && truncate -s 50M duenn && chow
 	if now := docker("env-two", "exec", pre+"shop-db-1", "sh", "-c", show); now != tree {
 		t.Errorf("the data on the second host:\n%s\nwant\n%s", now, tree)
 	}
-	if v := docker("env-two", "exec", pre+"blog-leser-1", "sh", "-c", "cat /daten/s && nc -z db 1 2>&1; ping -c1 -W1 db >/dev/null 2>&1; nslookup db >/dev/null && echo netz"); !strings.Contains(v, "a") || !strings.Contains(v, "netz") {
+	// getent asks like a program does; nslookup fails where the host has a search domain.
+	if v := docker("env-two", "exec", pre+"blog-leser-1", "sh", "-c", "cat /daten/s && getent hosts db && echo netz"); !strings.Contains(v, "a") || !strings.Contains(v, "netz") {
 		t.Errorf("blog: %s", v)
 	}
 	for name, want := range map[string]string{"shop-db-1": "running always", "shop-web-1": "running unless-stopped", "shop-pause-1": "created unless-stopped",
