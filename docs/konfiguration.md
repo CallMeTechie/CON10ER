@@ -268,6 +268,29 @@ Diese Variablen liest nicht der Server, sondern `docker compose` aus der `.env` 
 | `CON10ER_IPV6` | – | `off` nach `install.sh --no-ipv6`: Das Skript schlägt das Netz mit IPv6 (`compose.ipv6.yaml`) nicht mehr vor, siehe [IPv6](installation.md#ipv6). |
 | `CON10ER_COMPOSE_SHA256` | – | Prüfsumme der von `install.sh` geschriebenen `compose.yaml`; weicht die Datei ab, ersetzt das Skript sie beim Update nicht. |
 
+### Weitere Variablen an den Server geben
+
+Aus der `.env` gibt die mitgelieferte `compose.yaml` nur `CON10ER_PUBLIC_URL`, `CON10ER_SECRET_KEY` und `CON10ER_CLOUD`
+(ab 0.15.1) an den Server weiter. Alle anderen Variablen des Servers wirken in der `.env` allein nicht. Lege für sie neben
+`compose.yaml` eine Zusatzdatei an, zum Beispiel `compose.local.yaml`:
+
+```yaml
+services:
+  con10er:
+    environment:
+      CON10ER_LOG_LEVEL: debug
+```
+
+Nimm sie in der `.env` in `COMPOSE_FILE` auf und starte CON10ER mit `docker compose up -d` neu. Steht dort schon etwas, hänge
+die Datei hinten an, sonst schreibe:
+
+```bash
+COMPOSE_FILE=compose.yaml:compose.local.yaml
+```
+
+`install.sh` lässt die Zusatzdatei und den Eintrag bei Updates stehen. Ändere `compose.yaml` nicht selbst: Das Skript ersetzt
+eine geänderte Datei nicht mehr, und Verbesserungen neuer Versionen kämen dann nicht an.
+
 ## Nur für Tests
 
 Diese Variablen wertet nur die Testsuite aus (`go test`), nie der Server oder Agent:

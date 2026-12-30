@@ -7,14 +7,14 @@ open_in: /settings/server/cloud
 open_in_label: Cloud customers
 keywords: [cloud, cloud customers, shop, connect the shop, CON10ER_CLOUD, CON10ER_CLOUD_TOKEN, "cloud:manage", limits, suspend, trial, deletion, cloud hosts, upper limits, app domain, backup]
 questions: How do I connect the shop to CON10ER?|How do I renew the shop's token without an outage?|How do I change the limit of a customer?|What is removed when a customer is deleted?
-updated: 0.11.0
+updated: 0.15.1
 ---
 
 With **CON10ER Cloud** a shop sells workspaces on your server. Every customer is a **tenant** of its own that the shop creates through the cloud API after the order. You find them all under **Settings › Server › Cloud customers**.
 
 ## Switching it on {#einschalten}
 
-Set `CON10ER_CLOUD=on` and restart CON10ER. Without the switch the page is missing and the API answers 404. You also need:
+Set `CON10ER_CLOUD=on` in the `.env` next to `compose.yaml` and restart CON10ER there with `docker compose up -d`. If you installed CON10ER before version 0.15.1, run the installation script once with `--update` first, because older `compose.yaml` files do not pass the switch on. Without the switch the page is missing and the API answers 404. You also need:
 
 - **e-mail delivery** (Settings › Server › E-mail delivery) – without it no invitations go out and orders are refused,
 - a licence that allows enough **tenants**,

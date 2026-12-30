@@ -23,6 +23,10 @@
 #   CON10ER_DATA (con10er_data)   named volume or host directory for /data
 #   CON10ER_CONTAINER_NAME (con10er)
 #   CON10ER_SECRET_KEY            master key (otherwise /data/secret.key is created)
+#   CON10ER_CLOUD (off)           on = CON10ER Cloud for operators, see docs/konfiguration.md
+#
+# Only the variables under "environment" below reach the server. Set others in an additional Compose file
+# named in COMPOSE_FILE (docs/konfiguration.md): install.sh replaces this file on updates unless it was changed.
 #
 # There is no networks section on purpose: changing the default network (e.g. enable_ipv6) makes Compose
 # create it anew, which fails and leaves CON10ER stopped while other containers are attached to it. To see
@@ -44,6 +48,8 @@ services:
       CON10ER_PUBLIC_URL: "${CON10ER_PUBLIC_URL:-}"
       # Master key for encrypted secrets; empty = /data/secret.key (created on first start).
       CON10ER_SECRET_KEY: "${CON10ER_SECRET_KEY:-}"
+      # CON10ER Cloud for operators who sell workspaces (on or off).
+      CON10ER_CLOUD: "${CON10ER_CLOUD:-off}"
     volumes:
       # A name is a Docker volume, a path (e.g. /opt/con10er/data, owned by 65532:65532) a host directory.
       - ${CON10ER_DATA:-con10er_data}:/data
