@@ -6,6 +6,10 @@ Alle nennenswerten Änderungen an CON10ER stehen in dieser Datei. Das Format fol
 
 ## [Unreleased]
 
+### Behoben
+
+- **CON10ER Cloud einschalten:** `CON10ER_CLOUD=on` in der `.env` wirkt jetzt. Die mitgelieferte `compose.yaml` gab den Schalter nicht an den Server weiter. Bei bestehenden Installationen bringt das Installationsskript mit `--update` die neue Datei. Wie andere Variablen an den Server kommen, steht jetzt in der [Konfigurationsreferenz](docs/konfiguration.md#weitere-variablen-an-den-server-geben).
+
 ## [0.15.0] – 2026-12-29
 
 Der KI-Assistent installiert Apps wieder auch ohne eigene Domain. Der Betreiber der CON10ER Cloud kann die Stacks seiner Kunden auf einen anderen Cloud-Host umziehen. Die Datenbank bekommt zwei neue Tabellen (Migration 87).

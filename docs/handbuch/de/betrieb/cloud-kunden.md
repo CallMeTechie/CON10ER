@@ -7,14 +7,14 @@ open_in: /settings/server/cloud
 open_in_label: Cloud-Kunden
 keywords: [cloud, cloud-kunden, shop, shop verbinden, CON10ER_CLOUD, CON10ER_CLOUD_TOKEN, "cloud:manage", limits, sperren, testphase, löschung, cloud-hosts, obergrenzen, app-domain, sicherung]
 questions: Wie verbinde ich den Shop mit CON10ER?|Wie erneuere ich das Token des Shops ohne Ausfall?|Wie ändere ich das Limit eines Kunden?|Was wird bei der Löschung eines Kunden entfernt?
-updated: 0.11.0
+updated: 0.15.1
 ---
 
 Mit **CON10ER Cloud** verkauft ein Shop Arbeitsbereiche auf deinem Server. Jeder Kunde ist ein eigener **Mandant**, den der Shop nach der Bestellung über die Cloud-Schnittstelle anlegt. Du siehst alle unter **Einstellungen › Server › Cloud-Kunden**.
 
 ## Einschalten {#einschalten}
 
-Setze `CON10ER_CLOUD=on` und starte CON10ER neu. Ohne den Schalter fehlt die Seite, und die Schnittstelle antwortet mit 404. Außerdem brauchst du:
+Setze `CON10ER_CLOUD=on` in der `.env` neben `compose.yaml` und starte CON10ER dort mit `docker compose up -d` neu. Hast du CON10ER vor Version 0.15.1 installiert, führe vorher einmal das Installationsskript mit `--update` aus, denn ältere `compose.yaml` geben den Schalter nicht weiter. Ohne den Schalter fehlt die Seite, und die Schnittstelle antwortet mit 404. Außerdem brauchst du:
 
 - den **E-Mail-Versand** (Einstellungen › Server › E-Mail-Versand) – ohne ihn gehen keine Einladungen hinaus, und Bestellungen werden abgelehnt,
 - eine Lizenz, die genug **Mandanten** erlaubt,
